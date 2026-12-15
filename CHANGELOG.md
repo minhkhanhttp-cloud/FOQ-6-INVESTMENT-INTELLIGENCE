@@ -6,7 +6,7 @@ All notable framework and repository changes are recorded here.
 - Hardened SI claim/event timezone validation with IANA identifier syntax plus runtime zone database and offset-consistency regression checks.
 - Extended MRD OMO accounting with a separately recorded early principal repayment field, net impulse arithmetic and closing-stock reconciliation tests.
 - Tightened CIE output schema to require explicit canonical MA, RS, A/D, CMF20, OBV and Volume Profile keys; unavailable indicators use explicit nulls and field-level status.
-- Added synthetic SI claim/event fixture and acceptance cases T-114–T-119. All specifications remain Draft pending user review; no production calculation engine is introduced.
+- Added synthetic SI claim/event fixture and acceptance cases T-114–T-119. SI, MRD and CIE v1.0 were formally accepted by the user on 2026-12-15 and merged via PR #2. The first deterministic calculation-engine implementation is tracked separately; no live-data integration or production-readiness claim is implied.
 
 ## [0.9.0] - 2026-12-15
 - Added a dedicated SI per-item annotation schema and synthetic q(j) fixture with deterministic product validation.
