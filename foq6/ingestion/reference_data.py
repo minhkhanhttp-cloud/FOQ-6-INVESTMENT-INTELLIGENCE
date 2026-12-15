@@ -1,6 +1,7 @@
 """Point-in-time reference-data lookups with explicit UNKNOWN states."""
 from copy import deepcopy
 from datetime import date, datetime
+import math
 
 from .common import validate_schema
 
@@ -21,7 +22,40 @@ class EffectiveDatedReferenceData:
             end = date.fromisoformat(record["valid_to"]) if record["valid_to"] else None
             if end is not None and end <= start:
                 raise ValueError(f"invalid half-open interval at reference record {index}")
+            self._validate_attributes(record, index)
             self._records.append(deepcopy(record))
+
+    @staticmethod
+    def _validate_attributes(record, index):
+        attrs = record["attributes"]
+        kind = record["reference_type"]
+        if kind == "SECURITY_IDENTITY":
+            for key in ("instrument_id", "ticker", "exchange", "issuer_id"):
+                if not isinstance(attrs.get(key), str) or not attrs[key].strip():
+                    raise ValueError(f"reference record {index}: {key} must be a non-empty string")
+            if attrs["exchange"] not in {"HOSE", "HNX", "UPCOM", "OTHER", "UNKNOWN"}:
+                raise ValueError(f"reference record {index}: unsupported exchange")
+        elif kind == "EXCHANGE_CALENDAR_SESSION":
+            for key in ("exchange", "session_date", "session_open", "session_close", "session_status"):
+                if not isinstance(attrs.get(key), str) or not attrs[key].strip():
+                    raise ValueError(f"reference record {index}: {key} must be a non-empty string")
+            session_date = date.fromisoformat(attrs["session_date"])
+            if session_date.isoformat() != record["valid_from"]:
+                raise ValueError(f"reference record {index}: session_date must equal valid_from")
+            try:
+                opened = datetime.fromisoformat(f"{attrs['session_date']}T{attrs['session_open']}")
+                closed = datetime.fromisoformat(f"{attrs['session_date']}T{attrs['session_close']}")
+            except ValueError as exc:
+                raise ValueError(f"reference record {index}: invalid session boundary") from exc
+            if opened.utcoffset() is None or closed.utcoffset() is None or closed <= opened:
+                raise ValueError(f"reference record {index}: session boundaries need offsets and close after open")
+        elif kind == "INDEX_CONSTITUENT_WEIGHT":
+            for key in ("index_id", "instrument_id"):
+                if not isinstance(attrs.get(key), str) or not attrs[key].strip():
+                    raise ValueError(f"reference record {index}: {key} must be a non-empty string")
+            weight = attrs.get("weight")
+            if isinstance(weight, bool) or not isinstance(weight, (int, float)) or not math.isfinite(weight) or not 0 <= weight <= 1:
+                raise ValueError(f"reference record {index}: weight must be finite and in [0,1]")
 
     @staticmethod
     def _valid_on(record, on_date):
