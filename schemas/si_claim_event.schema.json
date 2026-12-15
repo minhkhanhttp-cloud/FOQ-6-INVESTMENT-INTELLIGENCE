@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:foq6:schemas:si-claim-event:0.1",
+  "title": "FOQ-6 SI Claim/Event",
+  "description": "Draft SI claim/event contract. claim_verification_status describes the truth/verification state of a claim and is intentionally separate from market-observation verification_status.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "claim_id",
+    "claim_text",
+    "claim_verification_status",
+    "source_class",
+    "published_at",
+    "retrieved_at",
+    "evidence"
+  ],
+  "properties": {
+    "claim_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "related_claim_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "claim_text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ticker": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "issuer_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "sector": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "market_scope": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_class": {
+      "enum": [
+        "OFFICIAL",
+        "COMPANY_CONFIRMED",
+        "ATTRIBUTABLE_MEDIA",
+        "MARKET_COMMENTARY",
+        "SOCIAL_UNVERIFIED",
+        "USER_PROVIDED",
+        "MODEL_DERIVED"
+      ]
+    },
+    "source_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "observed_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "retrieved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "claim_verification_status": {
+      "enum": [
+        "VERIFIED",
+        "CORROBORATED",
+        "REPORTED",
+        "UNVERIFIED",
+        "DISPUTED",
+        "DENIED",
+        "RETRACTED_CORRECTED",
+        "EXPIRED"
+      ]
+    },
+    "supporting_evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "contradicting_evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "independence_assessment": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "correction_history": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status_updated_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "expiry_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  }
+}
