@@ -2,7 +2,7 @@
 **Version:** 1.0-draft  
 **Status:** Draft — pending user review  
 **Primary frequency:** Daily (D1)  
-**Dependencies:** PM-03, PM-05, PM-06, PM-09, ESI, BFI and MRD
+**Direct dependencies:** PM-03 (technical definitions), PM-05 (benchmark/universe definitions), PM-06 (separately identified flow records), PM-09 (validated completed-session market data).
 
 ## 1. Purpose
 Provide a reproducible daily technical and market-structure assessment combining early warning with confirmation. CIE describes trend, momentum, relative strength, breadth, volume participation and volume-profile structure. It does not determine intrinsic value or independently authorize trades.
@@ -39,6 +39,8 @@ Required benchmarks: VN-Index and, when available, relevant sector index or repr
 ## 5. Volume and accumulation/distribution
 ### 5.1 Volume
 Record daily matched and negotiated volume separately; volume ratio versus declared rolling baseline (candidate default 20 valid sessions, versioned); up/down/unchanged-day volume and price response; turnover and liquidity warnings. State whether indicator calculations use matched volume, total reported volume or another source. Do not interpret large negotiated volume as directional accumulation without verified counterparty/ownership evidence.
+
+**Canonical default:** A/D, CMF20 and OBV use matched on-exchange volume only. Negotiated transactions remain separate and are excluded from these default indicators. A total-reported-volume variant must be separately named/versioned and expose both components. Volume-profile calculations use matched executions with price/volume timestamps; negotiated trades are excluded by default. Any alternative policy must be separately named/versioned. If source granularity is inadequate, return unavailable or an explicitly labeled approximation; never imply daily OHLCV reconstructs exact traded-at-price volume.
 
 ### 5.2 A/D line
 Money-flow multiplier (MFM) = ((Close - Low) - (High - Close)) / (High - Low); money-flow volume = MFM × declared volume; A/D line is the cumulative sum of money-flow volume from a declared seed/reset date. If High = Low, set that bar's contribution to zero only with a ZERO_RANGE_BAR quality flag. Invalid OHLC (Low > High, Close outside range beyond declared tolerance) blocks that bar and may block the series. State volume basis and seed date.
