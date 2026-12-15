@@ -85,36 +85,108 @@
         },
         "moving_averages": {
           "type": "object",
-          "additionalProperties": {
-            "type": [
-              "number",
-              "null"
-            ]
+          "additionalProperties": false,
+          "required": [
+            "ma9",
+            "ma21",
+            "ma50",
+            "ma200"
+          ],
+          "properties": {
+            "ma9": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "ma21": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "ma50": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "ma200": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
           }
         },
         "relative_strength": {
           "type": "object",
-          "additionalProperties": {
-            "type": [
-              "number",
-              "null"
-            ]
+          "additionalProperties": false,
+          "required": [
+            "rs5",
+            "rs10",
+            "rs20"
+          ],
+          "properties": {
+            "rs5": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "rs10": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "rs20": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
           }
         },
         "volume_indicators": {
           "type": "object",
-          "additionalProperties": {
-            "type": [
-              "number",
-              "null"
-            ]
+          "additionalProperties": false,
+          "required": [
+            "ad",
+            "cmf20",
+            "obv"
+          ],
+          "properties": {
+            "ad": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "cmf20": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "obv": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
           }
         },
         "volume_profile": {
           "type": "object",
+          "additionalProperties": false,
           "required": [
             "status",
-            "method"
+            "method",
+            "poc",
+            "vah",
+            "val",
+            "bin_width"
           ],
           "properties": {
             "status": {
@@ -125,7 +197,8 @@
               ]
             },
             "method": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1
             },
             "poc": {
               "type": [
