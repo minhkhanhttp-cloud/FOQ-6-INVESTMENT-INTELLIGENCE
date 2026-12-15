@@ -10,7 +10,7 @@ OUTPUT_FIXTURES = json.loads((ROOT / "tests/fixtures/module_outputs.sample.json"
 
 from foq6.ingestion.common import validate_schema
 from foq6.ingestion.raw_capture import create_raw_capture
-from foq6.ingestion.normalization import normalize_observation
+from foq6.ingestion.normalization import normalize_observation, identify_conflict_groups
 from foq6.ingestion.reference_data import EffectiveDatedReferenceData
 from foq6.ingestion.run_manifest import build_input_snapshot, build_run_manifest
 from foq6.ingestion.output_envelope import (
@@ -57,6 +57,13 @@ class RawCaptureTests(unittest.TestCase):
         self.assertNotEqual(first.raw_capture_id, second.raw_capture_id)
         self.assertEqual(first.payload_sha256, __import__("hashlib").sha256(payload).hexdigest())
         validate_schema(first.to_dict(), "raw_capture.schema.json", SCHEMA_DIR)
+
+    def test_non_uuid_capture_id_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "UUID"):
+            create_raw_capture(b"x", source_name="Synthetic", source_type="MARKET_DATA",
+                retrieved_at=NOW, retrieval_method="fixture", adapter_version="v1",
+                payload_media_type="application/octet-stream", payload_encoding="BINARY",
+                payload_reference="synthetic://x", raw_capture_id="not-a-uuid", schema_dir=SCHEMA_DIR)
 
     def test_reference_only_requires_reason_and_hashes_bytes(self):
         record = make_capture(b"payload", "REFERENCE_ONLY", "synthetic://permitted/ref")
@@ -109,6 +116,15 @@ class NormalizationTests(unittest.TestCase):
         self.assertEqual(len(conflict_rows), 2)
         self.assertEqual({row["conflict_group_id"] for row in conflict_rows}, {"CG-SYN-01"})
         self.assertEqual({row["value"] for row in conflict_rows}, {12500, 12600})
+
+    def test_conflict_detection_marks_both_sources_without_collapsing(self):
+        rows = [make_observation(observation_id="A", value=10), make_observation(observation_id="B", value=11)]
+        result = identify_conflict_groups(rows)
+        self.assertEqual(len(result["observations"]), 2)
+        self.assertEqual(len(result["conflict_groups"]), 1)
+        self.assertEqual({row["verification_status"] for row in result["observations"]}, {"CONFLICTED"})
+        self.assertEqual({row["conflict_group_id"] for row in result["observations"]},
+                         {result["conflict_groups"][0]["conflict_group_id"]})
 
     def test_raw_and_adjusted_prices_remain_distinct(self):
         capture = make_capture()
