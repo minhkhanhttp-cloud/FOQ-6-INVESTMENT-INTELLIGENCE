@@ -8,15 +8,16 @@ from .run_manifest import build_input_snapshot, build_run_manifest
 
 def ingest_synthetic_record(source_record, payload_bytes, *, source_name,
                             source_type, retrieved_at, retrieval_method,
-                            adapter_version, payload_media_type="application/json",
-                            payload_encoding="JSON", payload_reference="synthetic://fixture",
-                            payload_storage_status="REFERENCE_ONLY", schema_dir=None):
+                            adapter_version, payload_reference_reader,
+                            payload_media_type="application/json", payload_encoding="JSON",
+                            payload_reference, payload_storage_status="REFERENCE_ONLY", schema_dir=None):
     """Capture and normalize one synthetic/user-supplied record, without claiming a calculation."""
     capture = create_raw_capture(
         payload_bytes, source_name=source_name, source_type=source_type,
         retrieved_at=retrieved_at, retrieval_method=retrieval_method,
         adapter_version=adapter_version, payload_media_type=payload_media_type,
         payload_encoding=payload_encoding, payload_reference=payload_reference,
+        payload_reference_reader=payload_reference_reader,
         payload_storage_status=payload_storage_status,
         retention_restriction_reason=("Phase 0.2A fixture reference only; no persistent production payload store."
                                       if payload_storage_status == "REFERENCE_ONLY" else None),
@@ -33,7 +34,8 @@ def run_synthetic_module(source_record, payload_bytes, *, module, status,
                          calculation_version, output_payload=None, field_status=None,
                          quality_flags=None, parameters=None, source_name,
                          source_type, retrieved_at, retrieval_method,
-                         adapter_version, schema_dir=None):
+                         adapter_version, payload_reference_reader, payload_reference,
+                         schema_dir=None):
     """Run an offline module-envelope test against a synthetic normalized input.
 
     When the module schema cannot represent missing critical fields, pass no
@@ -49,7 +51,8 @@ def run_synthetic_module(source_record, payload_bytes, *, module, status,
     ingested = ingest_synthetic_record(
         source_record, payload_bytes, source_name=source_name, source_type=source_type,
         retrieved_at=retrieved_at, retrieval_method=retrieval_method,
-        adapter_version=adapter_version, schema_dir=schema_dir,
+        adapter_version=adapter_version, payload_reference_reader=payload_reference_reader,
+        payload_reference=payload_reference, schema_dir=schema_dir,
     )
     snapshot = ingested["input_snapshot"]
     lineage = [f"input_snapshot:{snapshot['input_snapshot_id']}"]
