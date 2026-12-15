@@ -2,6 +2,12 @@
 
 All notable framework and repository changes are recorded here.
 
+## [0.5.0] - 2026-12-15
+- Added draft v1.0 specifications for ESI (Early Signal Intelligence) and BFI (Bottom Fishing Intelligence).
+- Formalized ESI as an early-warning workflow with signal lifecycle, evidence quality, confirmation and invalidation rules.
+- Formalized BFI as a multi-gate decision filter requiring business-value integrity, weakening selling pressure, valuation margin of safety, acceptable risk/reward, and a disciplined capital plan.
+- Updated roadmap and approval register. Both specifications remain pending user review.
+
 ## [0.4.0] - 2026-12-15
 - Added draft v1.0 specifications for PM-03 Technical Intelligence, PM-04 Quant Intelligence, PM-05 Market Intelligence, PM-06 Institutional Flow, PM-07 Portfolio Intelligence, PM-08 Contrarian Intelligence, and PM-09 Quality Assurance.
 - Updated the module roadmap and approval register.
