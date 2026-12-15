@@ -85,3 +85,42 @@ Preserve three layers:
 3. **Derived:** indicators, aggregates, forecasts and model outputs with formulas and lineage.
 
 Corrections create a new version/record and preserve the prior value and reason. Never silently rewrite history.
+
+
+## 8. Separate data quality from claim verification (canonical)
+
+The existing `verification_status` field on a market observation is the **data verification status** only. It answers whether the observation itself is adequately sourced, current and reconciled. It must not be used to represent whether a news claim or rumor is true.
+
+For SI event/claim records, use a separate `claim_verification_status` field with exactly these values:
+- `VERIFIED`
+- `CORROBORATED`
+- `REPORTED`
+- `UNVERIFIED`
+- `DISPUTED`
+- `DENIED`
+- `RETRACTED_CORRECTED`
+- `EXPIRED`
+
+Rules:
+- `verification_status` remains the backward-compatible name for observation/data quality and retains its existing schema enum.
+- `claim_verification_status` is only populated on claim/event records; it is not a substitute for observation-level `verification_status`.
+- `DENIED` records an attributable denial and does not erase the original report.
+- `EXPIRED` means no longer current/actionable, not necessarily false.
+- Reposts, sentiment polarity, virality and price movement never upgrade claim verification.
+- Missing/unknown values remain explicit; do not coerce UNKNOWN to neutral, false or verified.
+
+## 9. Canonical shared calculation ownership
+
+| Metric / output | Sole calculation owner | Consumers / interpretation |
+|---|---|---|
+| MA9/21/50/200, RS 5/10/20, A/D, CMF20, OBV, POC/VAH/VAL, technical event states | CIE | PM-03 defines analytical use; ESI/BFI consume outputs |
+| Macro changes, liquidity aggregates, regime, Ex-Vingroup analytical reference | MRD | PM-05/PM-01/ESI/BFI consume outputs |
+| Claim verification, sentiment index, event-reaction observations | SI | MRD/ESI/PM-01 consume eligible outputs |
+| Ownership/transaction attribution | PM-06 | CIE may show separately sourced volume context; ESI/BFI consume PM-06 attribution |
+| Quantitative calibration and predictive threshold validation | PM-04 | All modules may cite validated model artifacts |
+
+No consumer may silently recalculate a canonical metric with different parameters. Any alternative is a separately named/versioned metric with explicit methodology and lineage.
+
+## 10. Canonical CIE volume basis
+
+For CIE's default A/D, CMF20 and OBV outputs, use **matched volume**. Keep negotiated volume as a separate flow/activity field and do not combine it into the default indicator volume. A total-reported-volume variant is permitted only as a separately named/versioned sensitivity series, with component definitions and coverage disclosed. PM-06 remains the owner of transaction/ownership attribution; volume alone is not accumulation evidence.
