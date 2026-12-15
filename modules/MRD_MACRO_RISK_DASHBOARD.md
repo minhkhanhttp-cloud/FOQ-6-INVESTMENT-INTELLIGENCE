@@ -147,3 +147,19 @@ As-of timestamp and freshness; DXY/US10Y; USD/VND/Brent; interbank/SBV/OMO; VN-I
 
 ## 9. Acceptance criteria
 Every value has unit/source/timestamp/freshness; frequencies are not conflated; FX quote type and Brent contract basis are explicit; OMO gross flows/maturities/net are distinct; matched/negotiated liquidity are separate; foreign-flow universe/sign convention are declared; ex-Vingroup reference has effective-dated group membership and constituent weights, explicit re-normalization, no-look-ahead inputs, consistent corporate-action/return basis, visible missing-data coverage, reproducible chaining and an analytical-proxy disclaimer; regime/alerts list evidence; data-quality defects propagate.
+
+
+## 10. Canonical dependency and calculation ownership
+
+MRD is the calculation owner for macro/FX/rates/commodity change summaries, liquidity aggregates/regime, breadth/concentration dashboard context and the Ex-Vingroup analytical reference. It consumes validated source observations from PM-09, disclosed flow records from PM-06, and SI claim-verification metadata for material events. It does not consume CIE or PM-05 derived regime outputs; PM-05 consumes MRD's published context.
+
+### 10.1 Correct Ex-Vingroup daily return formula
+
+[
+r_{exV,t} =
+\frac{\sum_{i\in C_t\setminus G_t} w_{i,t-1}r_{i,t}}
+{\sum_{i\in C_t\setminus G_t} w_{i,t-1}}
+]
+
+Here (w_{i,t-1}) is the effective prior-close weight, and the denominator re-normalizes the remaining non-Vingroup constituents to 100%. Use a consistent index-return/corporate-action basis. The official VN-Index remains the published official series. Label the ex-Vingroup series as an analytical reference, not an official index. If the denominator is zero or material inputs are unavailable beyond the approved coverage rule, return unavailable and report coverage; never silently zero-fill.
+
