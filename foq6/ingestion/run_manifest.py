@@ -30,7 +30,8 @@ def build_run_manifest(*, module, output_schema_version, calculation_version,
         raise ValueError("a valid input_snapshot is required")
     ids = input_snapshot.get("observation_ids")
     expected = build_input_snapshot(ids)
-    if expected["input_snapshot_id"] != input_snapshot["input_snapshot_id"]:
+    if (expected["input_snapshot_id"] != input_snapshot["input_snapshot_id"]
+            or input_snapshot.get("snapshot_sha256") != expected["snapshot_sha256"]):
         raise ValueError("input_snapshot digest does not reconcile")
     if output is None and status in {"PASS", "PASS_WITH_WARNING"}:
         raise ValueError("successful runs require a schema-validated output and output_reference")
@@ -53,6 +54,10 @@ def build_run_manifest(*, module, output_schema_version, calculation_version,
             raise ValueError("module output must reference the exact input snapshot in data_lineage")
     if output is None and output_reference is not None:
         raise ValueError("output_reference must be null when no output document exists")
+    if quality_flags is not None and (not isinstance(quality_flags, list) or any(not isinstance(x, str) or not x for x in quality_flags)):
+        raise ValueError("quality_flags must be a list of non-empty strings")
+    if errors is not None and not isinstance(errors, list):
+        raise ValueError("errors must be a list")
     params_hash = sha256_hex(canonical_json_bytes(parameters))
     output_hash = sha256_hex(canonical_json_bytes(output)) if output is not None else None
     manifest = {
