@@ -42,6 +42,8 @@ VERIFIED; CORROBORATED; REPORTED; UNVERIFIED; DISPUTED; DENIED; RETRACTED/CORREC
 Use VERIFIED only with authoritative primary evidence or sufficient direct documentary evidence. CORROBORATED requires genuinely independent attributable sources. DENIED records an explicit denial but does not erase the original claim. EXPIRED means no longer current/actionable, not necessarily false. Reposts, virality and price movement do not upgrade verification.
 
 ## 4. Required claim/event record
+The machine-readable contract for this record is [si_claim_event.schema.json](../schemas/si_claim_event.schema.json) (schema version 0.2). The schema enforces the required fields below while keeping claim verification separate from market-observation data quality.
+
 Each record contains:
 - claim_id, event_id and related claim/cluster IDs;
 - neutral claim summary; issuer/ticker(s), sector and market-wide scope;
