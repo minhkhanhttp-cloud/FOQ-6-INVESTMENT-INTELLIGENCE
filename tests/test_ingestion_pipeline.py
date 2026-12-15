@@ -182,11 +182,11 @@ class SnapshotAndPipelineTests(unittest.TestCase):
         module_output = build_module_output(
             sample["module"], status=sample["status"], as_of=sample["as_of"],
             output_version=sample["output_version"], calculation_version=sample["calculation_version"],
-            data_lineage=sample["data_lineage"], quality_flags=sample["quality_flags"],
+            data_lineage=[f"input_snapshot:{snapshot['input_snapshot_id']}"], quality_flags=sample["quality_flags"],
             payload=sample["payload"], field_status=sample["field_status"], schema_dir=SCHEMA_DIR)
         manifest = build_run_manifest(
-            module="SI", output_schema_version="0.1", calculation_version="test-1",
-            software_build="synthetic-build", as_of=NOW, started_at=NOW, completed_at=NOW,
+            module="SI", output_schema_version=sample["output_version"], calculation_version=sample["calculation_version"],
+            software_build="synthetic-build", as_of=sample["as_of"], started_at=NOW, completed_at=NOW,
             parameters={"method": "identity"}, input_snapshot=snapshot,
             output_reference="synthetic://output/1", output=module_output, schema_dir=SCHEMA_DIR)
         validate_schema(manifest, "calculation_run.schema.json", SCHEMA_DIR)
