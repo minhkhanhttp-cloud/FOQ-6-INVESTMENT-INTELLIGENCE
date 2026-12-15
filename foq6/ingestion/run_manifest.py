@@ -38,6 +38,19 @@ def build_run_manifest(*, module, output_schema_version, calculation_version,
         raise ValueError("output_reference is required when an output is supplied")
     if output is not None:
         validate_schema(output, f"{module.lower()}_output.schema.json", schema_dir)
+        if output.get("module") != module:
+            raise ValueError("module output module does not match run manifest")
+        if output.get("output_version") != output_schema_version:
+            raise ValueError("module output schema version does not match run manifest")
+        if output.get("calculation_version") != calculation_version:
+            raise ValueError("module output calculation version does not match run manifest")
+        if output.get("as_of") != as_of:
+            raise ValueError("module output as_of does not match run manifest")
+        if output.get("status") != status:
+            raise ValueError("module output status does not match run manifest")
+        required_lineage = f"input_snapshot:{input_snapshot['input_snapshot_id']}"
+        if required_lineage not in output.get("data_lineage", []):
+            raise ValueError("module output must reference the exact input snapshot in data_lineage")
     if output is None and output_reference is not None:
         raise ValueError("output_reference must be null when no output document exists")
     params_hash = sha256_hex(canonical_json_bytes(parameters))
