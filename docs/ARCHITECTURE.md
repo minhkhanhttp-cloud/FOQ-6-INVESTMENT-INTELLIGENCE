@@ -54,8 +54,8 @@ Canonical dependency order:
    - CIE: technical indicators, breadth/market structure and descriptive chart state.
 5. ESI consumes validated observations and SI/MRD/CIE/PM-06 outputs to form early hypotheses.
 6. BFI consumes ESI and the fundamental, valuation, technical, market, flow, portfolio-risk and QA evidence to assess bottom-fishing eligibility.
-7. PM-07 alone translates an eligible setup into portfolio implementation.
-8. PM-01 integrates the final cross-layer assessment; PM-04 validates quantitative models, thresholds and calibration claims.
+7. PM-01 integrates specialist outputs and the eligible BFI assessment into the final cross-layer investment view.
+8. PM-07 consumes the integrated assessment and BFI eligibility result to translate it into portfolio implementation; PM-04 validates quantitative models, thresholds and calibration claims.
 
 Hard dependency rules:
 - SI MUST NOT depend on MRD or CIE.
