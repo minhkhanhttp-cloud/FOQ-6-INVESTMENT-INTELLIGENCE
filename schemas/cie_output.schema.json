@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:foq6:schemas:cie-output:0.1",
+  "title": "FOQ-6 CIE Derived Output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "module",
+    "status",
+    "as_of",
+    "output_version",
+    "calculation_version",
+    "data_lineage",
+    "quality_flags",
+    "payload"
+  ],
+  "properties": {
+    "module": {
+      "const": "CIE"
+    },
+    "status": {
+      "enum": [
+        "PASS",
+        "PASS_WITH_WARNING",
+        "BLOCKED",
+        "UNKNOWN",
+        "NOT_APPLICABLE"
+      ]
+    },
+    "as_of": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "output_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "calculation_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "data_lineage": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "quality_flags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ticker",
+        "trading_date",
+        "state",
+        "moving_averages",
+        "relative_strength",
+        "volume_indicators",
+        "volume_profile"
+      ],
+      "properties": {
+        "ticker": {
+          "type": "string",
+          "minLength": 1
+        },
+        "trading_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "state": {
+          "enum": [
+            "BEARISH_STRUCTURE",
+            "NEUTRAL_TRANSITION",
+            "EARLY_IMPROVEMENT",
+            "BULLISH_CONFIRMATION",
+            "DATA_BLOCKED"
+          ]
+        },
+        "moving_averages": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "relative_strength": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "volume_indicators": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "volume_profile": {
+          "type": "object",
+          "required": [
+            "status",
+            "method"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "AVAILABLE",
+                "APPROXIMATE",
+                "UNAVAILABLE"
+              ]
+            },
+            "method": {
+              "type": "string"
+            },
+            "poc": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "vah": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "val": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "bin_width": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
