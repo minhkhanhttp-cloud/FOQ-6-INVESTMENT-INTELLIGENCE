@@ -80,7 +80,8 @@
         "opening_outstanding": 500,
         "closing_outstanding": 570,
         "reconciliation_residual": 0,
-        "reconciliation_status": "RECONCILED"
+        "reconciliation_status": "RECONCILED",
+        "early_repayment": 0
       }
     }
   },
