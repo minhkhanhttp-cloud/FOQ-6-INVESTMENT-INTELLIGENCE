@@ -68,13 +68,15 @@ class RawCaptureRecord:
 def create_raw_capture(payload, *, source_name, source_type, retrieved_at,
                        retrieval_method, adapter_version, payload_media_type,
                        payload_encoding, payload_storage_status,
-                       payload_reference=None, retention_restriction_reason=None,
-                       source_url=None, retrieval_metadata=None, raw_capture_id=None,
-                       schema_dir=None):
+                       payload_reference=None, payload_reference_reader=None,
+                       retention_restriction_reason=None, source_url=None,
+                       retrieval_metadata=None, raw_capture_id=None, schema_dir=None):
     """Create immutable capture metadata and hash exact bytes before parsing.
 
-    The caller must ensure payload_reference points to durable caller-managed storage
-    for STORED or REFERENCE_ONLY records; this function does not persist payloads.
+    For STORED and REFERENCE_ONLY records, payload_reference_reader must retrieve
+    the referenced exact bytes. The bytes are checked against the captured payload
+    before the record is accepted. The reader is caller-managed; this module does
+    not provide storage or guarantee future retention.
     """
     parse_aware_datetime(retrieved_at, "retrieved_at")
     if payload_storage_status not in {"STORED", "REFERENCE_ONLY", "UNAVAILABLE"}:
@@ -88,6 +90,16 @@ def create_raw_capture(payload, *, source_name, source_type, retrieved_at,
         reference = payload_reference
         if not isinstance(reference, str) or not reference.strip():
             raise ValueError("payload_reference is required when payload is STORED or REFERENCE_ONLY")
+        if not callable(payload_reference_reader):
+            raise ValueError("payload_reference_reader is required to verify STORED or REFERENCE_ONLY references")
+        try:
+            referenced_payload = payload_reference_reader(reference)
+        except Exception as exc:
+            raise ValueError("payload_reference could not be retrieved for verification") from exc
+        if not isinstance(referenced_payload, bytes):
+            raise TypeError("payload_reference_reader must return exact bytes")
+        if referenced_payload != payload:
+            raise ValueError("payload_reference content does not match captured payload bytes")
     if payload_storage_status == "REFERENCE_ONLY" and not (
         isinstance(retention_restriction_reason, str) and retention_restriction_reason.strip()
     ):
