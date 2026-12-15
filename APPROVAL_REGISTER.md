@@ -18,3 +18,8 @@
 | 2026-12-15 | BFI — Bottom Fishing Intelligence | 1.0-draft | Pending user review | Mandatory business, selling-pressure, valuation/MoS, risk/reward and capital-plan gates; seven-step workflow. |
 
 **Approval rule:** A draft becomes approved only after the user explicitly confirms that version. Repository commits record implementation, not user approval.
+
+| 2026-12-15 | FOQ-6 consistency audit | 0.1-draft | Pending user review | Records cross-module findings, severity and normalization actions; HNX effective date remains unverified. |
+| 2026-12-15 | Canonical data dictionary and JSON Schema | 0.1-draft | Pending user review | Common identity, timestamp, unit, adjustment, provenance, quality and lineage fields. |
+| 2026-12-15 | Module interface registry | 0.1-draft | Pending user review | Defines module inputs/outputs, dependencies, status propagation and decision-safety invariants. |
+| 2026-12-15 | FOQ-6 regression test suite | 0.1-draft | Pending user review | Test plan, 30 documented cases, synthetic fixtures and runnable standard-library smoke tests. |
