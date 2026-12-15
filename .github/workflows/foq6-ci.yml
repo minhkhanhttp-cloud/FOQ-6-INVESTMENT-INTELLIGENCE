@@ -43,19 +43,38 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-test.txt
 
-      - name: Validate JSON files
+      - name: Validate all schemas and synthetic fixtures
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
+          from jsonschema import Draft202012Validator
 
-          paths = [
-              Path("schemas/market_observation.schema.json"),
-              Path("tests/fixtures/market_observations.sample.json"),
-          ]
-          for path in paths:
-              json.loads(path.read_text(encoding="utf-8"))
-              print(f"VALID JSON: {path}")
+          schema_dir = Path("schemas")
+          schemas = {}
+          for path in sorted(schema_dir.glob("*.schema.json")):
+              schema = json.loads(path.read_text(encoding="utf-8"))
+              Draft202012Validator.check_schema(schema)
+              schemas[path.name] = schema
+              print(f"VALID SCHEMA: {path}")
+
+          market_schema = schemas["market_observation.schema.json"]
+          observations = json.loads(Path("tests/fixtures/market_observations.sample.json").read_text(encoding="utf-8"))
+          Draft202012Validator(market_schema, format_checker=Draft202012Validator.FORMAT_CHECKER).validate(observations[0])
+          for observation in observations[1:]:
+              Draft202012Validator(market_schema, format_checker=Draft202012Validator.FORMAT_CHECKER).validate(observation)
+          print("VALID FIXTURE: market observations")
+
+          output_schemas = {
+              "SI": schemas["si_output.schema.json"],
+              "MRD": schemas["mrd_output.schema.json"],
+              "CIE": schemas["cie_output.schema.json"],
+          }
+          outputs = json.loads(Path("tests/fixtures/module_outputs.sample.json").read_text(encoding="utf-8"))
+          for output in outputs:
+              validator = Draft202012Validator(output_schemas[output["module"]], format_checker=Draft202012Validator.FORMAT_CHECKER)
+              validator.validate(output)
+              print(f"VALID OUTPUT FIXTURE: {output['module']}")
           PY
 
       - name: Run FOQ-6 contract tests
