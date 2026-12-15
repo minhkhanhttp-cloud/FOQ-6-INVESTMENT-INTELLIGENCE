@@ -63,3 +63,32 @@ No module may silently:
 - A falling price ≠ weakening business or opportunity by itself.
 - Model confidence ≠ calibrated probability.
 - Repository commit ≠ user approval.
+
+
+## 6. Canonical interface contracts for SI, MRD and CIE (supersedes conflicting dependency rows above)
+
+| Module | Required inputs | Canonical outputs | Direct dependencies | Must not depend on |
+|---|---|---|---|---|
+| SI | PM-09 validated source/time metadata; PM-05 security/sector taxonomy; PM-06 disclosed ownership-event records where relevant; attributable public/user-provided claims | Claim/event records with separate data and claim verification states; target/topic sentiment; sample/coverage metadata; event reaction and confounder flags | PM-09, PM-05, PM-06 | MRD, CIE, ESI, BFI |
+| MRD | PM-09 validated macro/FX/rates/commodity/index/constituent data; PM-06 flow records; SI verified/qualified event metadata | Metric freshness; macro/liquidity regime; breadth/concentration context; official VN-Index comparison; Ex-Vingroup analytical reference with method/coverage/quality | PM-09, PM-06, SI (claim metadata only) | CIE, PM-05 derived regime, ESI, BFI |
+| CIE | PM-09 validated completed D1 OHLCV and calendar; PM-03 technical definitions; PM-05 benchmark/universe definitions; PM-06 separately identified flow/ownership observations | MA, RS, A/D, CMF20, OBV, breadth, POC/VAH/VAL, event observations, early-warning/confirmation fields and descriptive chart state | PM-09, PM-03, PM-05, PM-06 | MRD, SI, ESI, BFI |
+| ESI | Validated fundamentals/price/flow; SI/MRD/CIE outputs | Signal hypothesis, qualitative evidence confidence, confirmation/invalidation | PM-09, PM-01/02, PM-03/05/06/08, SI, MRD, CIE | BFI decision state |
+| BFI | PM-01/02/05/06/07/08/09, ESI and CIE evidence | Gate-by-gate PASS/FAIL/UNKNOWN, setup lifecycle state, conditional plan | Upstream evidence modules including ESI/CIE/MRD | Any feedback dependency into SI/MRD/CIE/ESI |
+
+### 6.1 Canonical status model
+
+Use the following common processing status for module/interface execution:
+- `PASS`: required inputs and checks satisfy the contract.
+- `PASS_WITH_WARNING`: usable with disclosed non-critical limitations.
+- `BLOCKED`: critical input is missing, invalid, stale beyond its metric policy, or materially conflicted.
+- `UNKNOWN`: evidence is insufficient to determine status; never coerce to PASS.
+- `NOT_APPLICABLE`: module is not relevant to the task.
+
+These execution statuses are distinct from SI's `claim_verification_status`, observation `verification_status`, and CIE/ESI descriptive signal states. Do not place all status types in one enum.
+
+### 6.2 BFI state-transition contract
+
+- `SETUP_DEVELOPING`: business-integrity and valuation/MoS gates are PASS; risk/capital plan is defined; supply-pressure evidence is improving but confirmation is incomplete. This state is a research/watch state, not trade authorization.
+- `QUALIFIED_SETUP`: every mandatory BFI gate A–E is PASS with sufficient, traceable evidence and no critical PM-09 defect. Any mandatory gate `UNKNOWN`, `FAIL` or `BLOCKED` prevents qualification.
+- CIE `BULLISH_CONFIRMATION` is not a universal hard prerequisite. BFI may qualify only when its Gate B is independently supported by sufficient non-duplicative evidence and a documented risk/invalidation plan; a CIE early-warning state alone is insufficient.
+- Neither `SETUP_DEVELOPING` nor `QUALIFIED_SETUP` is a buy order. PM-07 applies portfolio sizing/risk controls; user approval remains controlling.
