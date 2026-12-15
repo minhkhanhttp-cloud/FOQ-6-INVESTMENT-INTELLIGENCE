@@ -1,0 +1,59 @@
+"""Immutable input snapshots and reproducible calculation-run manifests."""
+from uuid import uuid4
+
+from .common import canonical_json_bytes, parse_aware_datetime, sha256_hex, validate_schema
+
+
+def build_input_snapshot(observation_ids):
+    if not isinstance(observation_ids, list) or any(not isinstance(x, str) or not x for x in observation_ids):
+        raise ValueError("observation_ids must be a list of non-empty strings")
+    if len(set(observation_ids)) != len(observation_ids):
+        raise ValueError("input observation IDs must be unique")
+    body = {"observation_ids": list(observation_ids)}
+    digest = sha256_hex(canonical_json_bytes(body))
+    return {"input_snapshot_id": f"snapshot:sha256:{digest}", **body,
+            "snapshot_sha256": digest}
+
+
+def build_run_manifest(*, module, output_schema_version, calculation_version,
+                       software_build, as_of, started_at, completed_at,
+                       parameters, input_snapshot, reference_versions=None,
+                       output_reference=None, output=None, status="PASS",
+                       quality_flags=None, errors=None, run_id=None, schema_dir=None):
+    for key, value in (("as_of", as_of), ("started_at", started_at), ("completed_at", completed_at)):
+        parse_aware_datetime(value, key)
+    if parse_aware_datetime(completed_at, "completed_at") < parse_aware_datetime(started_at, "started_at"):
+        raise ValueError("completed_at cannot precede started_at")
+    if not isinstance(parameters, dict):
+        raise ValueError("parameters must be a mapping")
+    if not isinstance(input_snapshot, dict) or "input_snapshot_id" not in input_snapshot:
+        raise ValueError("a valid input_snapshot is required")
+    ids = input_snapshot.get("observation_ids")
+    expected = build_input_snapshot(ids)
+    if expected["input_snapshot_id"] != input_snapshot["input_snapshot_id"]:
+        raise ValueError("input_snapshot digest does not reconcile")
+    params_hash = sha256_hex(canonical_json_bytes(parameters))
+    output_hash = sha256_hex(canonical_json_bytes(output)) if output is not None else None
+    manifest = {
+        "run_id": run_id or str(uuid4()),
+        "input_snapshot_id": input_snapshot["input_snapshot_id"],
+        "module": module,
+        "output_schema_version": output_schema_version,
+        "calculation_version": calculation_version,
+        "software_build": software_build,
+        "as_of": as_of,
+        "started_at": started_at,
+        "completed_at": completed_at,
+        "parameters": parameters,
+        "parameters_sha256": params_hash,
+        "input_observation_ids": list(ids),
+        "reference_versions": reference_versions or {
+            "calendar_version": None, "identity_version": None, "universe_version": None},
+        "output_reference": output_reference,
+        "output_sha256": output_hash,
+        "status": status,
+        "quality_flags": list(quality_flags or []),
+        "errors": list(errors or []),
+    }
+    validate_schema(manifest, "calculation_run.schema.json", schema_dir)
+    return manifest
