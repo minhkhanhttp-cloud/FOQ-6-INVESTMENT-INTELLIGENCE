@@ -23,7 +23,12 @@ def normalize_observation(source_record, raw_capture, *, source_event_id=None, s
     observation["retrieved_at"] = capture["retrieved_at"]
     if not observation.get("market"):
         raise ValueError("market is required; normalization will not infer it")
-    lineage = list(observation.get("lineage") or [])
+    if source_event_id is not None and (not isinstance(source_event_id, str) or not source_event_id.strip()):
+        raise ValueError("source_event_id must be a non-empty string when supplied")
+    existing_lineage = observation.get("lineage") or []
+    if not isinstance(existing_lineage, list):
+        raise ValueError("lineage must be a list")
+    lineage = list(existing_lineage)
     lineage.append(f"raw_capture:{capture['raw_capture_id']}")
     if source_event_id:
         lineage.append(f"source_event:{source_event_id}")
@@ -44,33 +49,39 @@ def normalize_observation(source_record, raw_capture, *, source_event_id=None, s
 
 
 def identify_conflict_groups(observations):
-    """Return non-mutating conflict annotations; retain every competing observation."""
+    """Return non-mutating conflict annotations; retain original order and every row."""
     from copy import deepcopy
     from .common import canonical_json_bytes, sha256_hex
 
     if not isinstance(observations, list):
         raise ValueError("observations must be a list")
     groups = {}
-    for row in observations:
+    for index, row in enumerate(observations):
         if not isinstance(row, dict):
             raise ValueError("every observation must be a mapping")
-        key = (row.get("instrument_id"), row.get("metric"), row.get("observed_at"),
-               row.get("trading_date"), row.get("unit"), row.get("price_basis"))
-        groups.setdefault(key, []).append(row)
-    annotated, conflicts = [], []
-    for key, rows in groups.items():
-        distinct = {canonical_json_bytes({"value": row.get("value"), "currency": row.get("currency")})
-                    for row in rows}
-        if len(rows) > 1 and len(distinct) > 1:
+        identity = (row.get("instrument_id"), row.get("ticker"),
+                    row.get("exchange"), row.get("market"))
+        key = (identity, row.get("metric"), row.get("observed_at"),
+               row.get("trading_date"), row.get("unit"), row.get("currency"),
+               row.get("price_basis"))
+        groups.setdefault(key, []).append(index)
+
+    annotated = [deepcopy(row) for row in observations]
+    conflicts = []
+    for key, indexes in groups.items():
+        distinct = {canonical_json_bytes({
+            "value": observations[index].get("value"),
+            "currency": observations[index].get("currency"),
+        }) for index in indexes}
+        if len(indexes) > 1 and len(distinct) > 1:
             group_id = "conflict:sha256:" + sha256_hex(canonical_json_bytes(key))
-            conflicts.append({"conflict_group_id": group_id,
-                              "observation_ids": [row.get("observation_id") for row in rows]})
-            for row in rows:
-                item = deepcopy(row)
-                item["conflict_group_id"] = group_id
-                item["verification_status"] = "CONFLICTED"
-                item["quality_flags"] = list(dict.fromkeys(list(item.get("quality_flags") or []) + ["CONFLICTED"]))
-                annotated.append(item)
-        else:
-            annotated.extend(deepcopy(rows))
+            conflicts.append({
+                "conflict_group_id": group_id,
+                "observation_ids": [observations[index].get("observation_id") for index in indexes],
+            })
+            for index in indexes:
+                annotated[index]["conflict_group_id"] = group_id
+                annotated[index]["verification_status"] = "CONFLICTED"
+                flags = list(annotated[index].get("quality_flags") or [])
+                annotated[index]["quality_flags"] = list(dict.fromkeys(flags + ["CONFLICTED"]))
     return {"observations": annotated, "conflict_groups": conflicts}
