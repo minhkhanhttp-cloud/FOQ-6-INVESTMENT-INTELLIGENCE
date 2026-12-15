@@ -154,6 +154,9 @@ Each alert records metric/event, rule version, timestamp, source, confirmation, 
 ## 8. Standard dashboard output
 As-of timestamp and freshness; DXY/US10Y; USD/VND/Brent; interbank/SBV/OMO; VN-Index and HOSE matched liquidity; breadth/foreign flows/sector rotation; concentration and ex-Vingroup analytical reference (including method, excluded weight, coverage and performance gap); regime with evidence; top risk transmissions; alerts/data defects; implications for risk budget, discount rate, entry selectivity and monitoring—not automatic trade direction.
 
+### 8.1 OMO reconciliation and output requirements
+Every OMO record carries instrument/type, transaction ID where available, announcement/award/settlement/maturity dates, gross principal, currency, lifecycle status and source. Reconcile opening and closing outstanding by instrument and flag unexplained residuals. Never infer system-wide liquidity from OMO alone; display interbank rates and other available liquidity indicators separately.
+
 ## 9. Acceptance criteria
 Every value has unit/source/timestamp/freshness; frequencies are not conflated; FX quote type and Brent contract basis are explicit; OMO gross flows/maturities/net are distinct; matched/negotiated liquidity are separate; foreign-flow universe/sign convention are declared; ex-Vingroup reference has effective-dated group membership and constituent weights, explicit re-normalization, no-look-ahead inputs, consistent corporate-action/return basis, visible missing-data coverage, reproducible chaining and an analytical-proxy disclaimer; regime/alerts list evidence; data-quality defects propagate.
 
