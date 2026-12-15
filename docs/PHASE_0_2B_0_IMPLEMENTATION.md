@@ -25,7 +25,7 @@
 
 ## Test coverage
 
-Contract/regression tests cover CSV and JSON, explicit mapping, raw-byte SHA-256 and lineage, deterministic replay, partial rows, malformed JSON, duplicate headers/IDs, missing files, unsupported formats and blocked ambiguous configuration.
+Contract/regression tests cover CSV and JSON, explicit mapping, raw-byte SHA-256 and lineage, deterministic canonical replay (with a new UUID capture ID for each acquisition), partial rows, malformed JSON, duplicate headers/IDs, stale thresholds, conflict preservation, unmapped columns, missing files, unsupported formats and blocked ambiguous configuration.
 
 Run:
 
