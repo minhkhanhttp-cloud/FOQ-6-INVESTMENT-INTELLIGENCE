@@ -146,7 +146,7 @@ Track first known publication, number of independent source families (not repost
 | Confounders | Concurrent news, regime, liquidity, trading calendar |
 | Action | Verify, monitor, escalate or close; never auto-trade |
 
-## 11. Safety and QA
+## 12. Safety and QA
 - Do not publish personal data, private allegations or unsupported accusations.
 - Do not identify anonymous sources or infer identities.
 - Do not present rumor as fact in headlines or downstream modules.
@@ -157,7 +157,7 @@ Track first known publication, number of independent source families (not repost
 - Label sentiment samples incomplete when platform coverage is partial.
 - Qualitative confidence is not a calibrated probability.
 
-## 12. Acceptance criteria
+## 13. Acceptance criteria
 Every record has source class, verification state and timezone-aware timeline; sentiment polarity is stored separately from verification; aggregates disclose formula, target, window, half-life, sample count and coverage; duplicate/author clustering prevents repost domination; ambiguous items abstain; model annotations are versioned and audited; no uncalibrated probability is emitted; reaction calculations specify benchmark/window/price and volume basis; confounded events and incomplete coverage are flagged; a rumor or sentiment score alone cannot create a trade instruction or override PM-01/02/07.
 
 
