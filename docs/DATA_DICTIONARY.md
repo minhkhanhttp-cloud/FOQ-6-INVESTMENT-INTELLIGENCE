@@ -130,7 +130,7 @@ For CIE's default A/D, CMF20 and OBV outputs, use **matched volume**. Keep negot
 
 ## 11. SI, MRD and CIE calculation/output conventions
 
-- SI `timezone` is a required IANA timezone identifier; all SI date-time values use RFC3339 with an explicit UTC offset. `q(j)` is `relevance × annotation_confidence × content_integrity`, each component in [0,1], with its rubric version and component values retained.
+- SI per-item annotations use `si_sentiment_item.schema.json`; `q_weight` must equal the product of relevance, annotation confidence and content integrity and is checked numerically by unit tests. SI `timezone` is a required IANA timezone identifier; all SI date-time values use RFC3339 with an explicit UTC offset. `q(j)` is `relevance × annotation_confidence × content_integrity`, each component in [0,1], with its rubric version and component values retained.
 - MRD OMO `net_impulse` is a settled-flow measure: settled gross injection minus settled gross withdrawal minus settled maturity/repayment. Announced/awarded-but-unsettled amounts are not realized flows. Outstanding balance is a stock and is reconciled separately; never add stock to flow.
 - CIE canonical SMA windows use consecutive completed exchange sessions; a missing/invalid expected close blocks the canonical MA output. Alternate valid-observation windows must be separately named/versioned.
 - CIE exact volume profile requires trade-level matched price/volume observations. Fixed-width binning, lower-price tie-breaks, adjacent-bin expansion and value-area overshoot are deterministic and versioned. D1 OHLCV allocations are APPROXIMATE only.
