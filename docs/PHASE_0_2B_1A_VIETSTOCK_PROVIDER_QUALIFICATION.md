@@ -29,7 +29,8 @@ No requests have been made to Vietstock. No credentials, endpoints, cookies or b
 | Evidence | What it establishes | What it does not establish |
 |---|---|---|
 | [Vietstock DataFeed home](https://datafeed.vietstock.vn/) | DataFeed is presented as a financial-data integration service for customer applications/products, with API, Streaming and Sync Data offerings. | FOQ-6-specific license, package, price or storage permissions. |
-| [DataFeed API documentation](https://datafeed.vietstock.vn/Home/ApiDocumentation) | Public API catalogue; 68 APIs in nine categories. It includes historical trading data, exchange trading data, stock detail, company/financial data, news and events. The page says customers should request a data package/access authorization. | A public anonymous endpoint or unrestricted right to call, store or reuse those APIs. Exact access credentials, plan, rate limits and historical coverage. |
+| [DataFeed API documentation](https://datafeed.vietstock.vn/Home/ApiDocumentation) and [Historical trading data API](https://datafeed.vietstock.vn/Home/ApiDocumentation?selectedApiId=13) | Public API catalogue; 68 APIs in nine categories. The historical-trading entry shows a demo URL with symbol/date/page parameters. | A public anonymous production endpoint or unrestricted right to call, store or reuse those APIs. Exact production endpoint, account authorization, plan, rate limits and historical coverage. |
+| [Timeframe trading API](https://datafeed.vietstock.vn/Home/ApiDocumentation?selectedApiId=10) | Public documentation shows a demo daily-resolution history request and fields for time, OHLC, volume and status. | Does not establish whether the volume is matched-only or includes negotiated trades, price adjustment basis, production entitlement or retention rights. |
 | [DataFeed Streaming documentation](https://datafeed.vietstock.vn/Streaming) | A documented authenticated streaming architecture is described, using API key/secret, access token and SignalR/WebSocket. | That streaming is needed or licensed for this daily EOD pilot; no credentials or access granted by documentation alone. |
 | [Vietstock community terms](https://community.vietstock.vn/terms) | The community portal terms state Vietstock's copyright claims and restrict reproduction, copying, resale and commercial exploitation of services. | The terms page is expressly for the community portal; it is not a complete DataFeed/VietstockFinance license for this use case. |
 | [Vietstock Finance user guide (2025)](https://static1.vietstock.vn/vietstock/2025/VSTF_Huong_dan_su_dung_2025.pdf) | Describes user-account registration, membership upgrades and user-facing Finance service. | Permission for automated extraction, long-term dataset storage or use as an application data source. |
@@ -49,6 +50,8 @@ The provider must confirm in writing which contract and product govern the propo
 | VietstockFinance website/manual export | A user-facing Finance service and account/membership workflow are documented. No explicit automated export or storage permission established. | Manual user export may be considered only after applicable terms and export permissions are confirmed. |
 | Website scraping, private endpoints, reverse-engineered calls, reuse of browser cookies/session | No permission established. | **Prohibited for this project.** |
 | Public demo endpoints/examples | Documentation examples are not evidence of production access rights or a license to collect/retain data. | Not approved for ingestion. |
+
+**Additional technical finding:** The public API catalogue exposes two potentially relevant demo examples: (a) historical trading data with code/date/page parameters and (b) a timeframe-history API whose documented daily resolution returns time/OHLC/volume/status arrays. These are useful to ask Vietstock about, but the URLs shown are explicitly demo examples and do not authorize production requests. The data semantics needed by FOQ-6—especially adjusted versus raw prices and matched versus negotiated volume—remain unconfirmed.
 
 **Access gate:** Only a documented, provider-authorized product and method, issued for the user's account and the stated FOQ-6 purpose, may proceed. Any change in product, account, method or purpose requires requalification.
 
@@ -175,7 +178,7 @@ AUD-0B0-01 remains a hard prerequisite: the current raw-capture implementation u
 4. Present a completed provider qualification record and unresolved exceptions to the user.
 5. Only after user approval, freeze the provider-specific data contract and begin offline parser/fixture work. A live adapter requires a separate explicit authorization.
 
-Official DataFeed contact route: [Request data / API access](https://datafeed.vietstock.vn/) (the official DataFeed page provides a data request form). No request has been submitted by this repository change.
+Official DataFeed contact route: [Request data / API access](https://datafeed.vietstock.vn/) (the official DataFeed page provides a data request form). The published VietstockFinance user guide also lists **data@vietstock.vn** and **0908 16 98 98** for technical/data support. No request has been submitted by this repository change.
 
 ## 10. Explicit prohibitions
 
