@@ -1,9 +1,4 @@
-"""Offline, user-supplied CSV/JSON adapter for Phase 0.2B-0.
-
-This module performs no network access, credential handling, scheduling or persistence.
-All parsing choices that can change data meaning must be supplied explicitly.
-"""
-from collections import Counter
+"""Offline, user-supplied CSV/JSON adapter for Phase 0.2B-0."""
 from dataclasses import dataclass, field
 import csv
 import io
@@ -18,10 +13,6 @@ from .raw_capture import create_raw_capture
 
 
 ACQUISITION_STATES = {"SUCCESS", "PARTIAL", "FAILED", "BLOCKED", "UNSUPPORTED"}
-CONTROLLED_FIELDS = {
-    "source_name", "source_type", "retrieved_at", "verification_status",
-    "quality_flags", "lineage", "retrieval_method", "source_url",
-}
 REQUIRED_MAPPED_FIELDS = {"observation_id", "metric", "value", "unit", "frequency", "market"}
 ALLOWED_MAPPED_FIELDS = {
     "observation_id", "instrument_id", "ticker", "issuer_name", "exchange", "market",
@@ -63,14 +54,19 @@ class FileAdapterConfig:
                 errors.append("one source column cannot map to multiple canonical fields")
         if not isinstance(self.encoding, str) or not self.encoding.strip():
             errors.append("encoding must be explicit")
-        if file_format == "csv":
-            if not isinstance(self.delimiter, str) or len(self.delimiter) != 1:
-                errors.append("CSV delimiter must be explicitly configured as one character")
-        if not isinstance(self.ignored_columns, (tuple, list)) or any(not isinstance(x, str) or not x.strip() for x in self.ignored_columns):
+        if file_format == "csv" and (not isinstance(self.delimiter, str) or len(self.delimiter) != 1):
+            errors.append("CSV delimiter must be explicitly configured as one character")
+        if not isinstance(self.ignored_columns, (tuple, list)) or any(
+            not isinstance(x, str) or not x.strip() for x in self.ignored_columns
+        ):
             errors.append("ignored_columns must contain only non-empty source column names")
-        if set(self.mapping.values()) & set(self.ignored_columns):
+        elif set(self.mapping.values()) & set(self.ignored_columns):
             errors.append("a mapped source column cannot also be ignored")
-        if self.max_age_seconds is not None and (isinstance(self.max_age_seconds, bool) or not isinstance(self.max_age_seconds, int) or self.max_age_seconds < 0):
+        if self.max_age_seconds is not None and (
+            isinstance(self.max_age_seconds, bool)
+            or not isinstance(self.max_age_seconds, int)
+            or self.max_age_seconds < 0
+        ):
             errors.append("max_age_seconds must be a non-negative integer when supplied")
         if file_format == "json" and self.records_key is not None and (
             not isinstance(self.records_key, str) or not self.records_key.strip()
@@ -86,11 +82,8 @@ class QuarantinedRow:
     reasons: tuple[str, ...]
 
     def to_dict(self):
-        return {
-            "source_row_number": self.source_row_number,
-            "source_record": self.source_record,
-            "reasons": list(self.reasons),
-        }
+        return {"source_row_number": self.source_row_number,
+                "source_record": self.source_record, "reasons": list(self.reasons)}
 
 
 @dataclass(frozen=True)
@@ -149,90 +142,99 @@ class AcquisitionResult:
 
 
 class UserFileAdapter:
-    """Read a single user-supplied CSV/JSON file and normalize mapped rows offline."""
-
+    """Read one user-supplied CSV/JSON file and normalize mapped rows offline."""
     adapter_id = "foq6.user-file"
     adapter_version = "0.1.0"
 
     def __init__(self, config: FileAdapterConfig):
         self.config = config
 
-    def acquire(self, file_path, *, source_name: str, retrieved_at: str,
-                schema_dir=None) -> AcquisitionResult:
+    def acquire(self, file_path, *, source_name: str, started_at: str,
+                retrieved_at: str, schema_dir=None) -> AcquisitionResult:
         path = Path(file_path)
         file_format = path.suffix.lower().lstrip(".")
-        config_errors = self.config.validate(file_format)
         if file_format not in {"csv", "json"}:
-            return self._empty_result(
-                source_name, started_at, retrieved_at, "UNSUPPORTED",
-                [f"unsupported file format: .{file_format or '(none)'}"],
-            )
-        if config_errors:
-            return self._empty_result(source_name, started_at, retrieved_at, "BLOCKED", config_errors)
-
+            return self._empty(source_name, started_at, retrieved_at, "UNSUPPORTED",
+                               [f"unsupported file format: .{file_format or '(none)'}"])
+        errors = self.config.validate(file_format)
+        if errors:
+            return self._empty(source_name, started_at, retrieved_at, "BLOCKED", errors)
+        try:
+            parse_aware_datetime(started_at, "started_at")
+            parse_aware_datetime(retrieved_at, "retrieved_at")
+        except ValueError as exc:
+            return self._empty(source_name, started_at, retrieved_at, "BLOCKED", [str(exc)])
         try:
             payload = path.read_bytes()
         except OSError as exc:
-            return self._empty_result(source_name, started_at, retrieved_at, "FAILED",
-                                      [f"file missing or unreadable: {exc.__class__.__name__}"])
+            return self._empty(source_name, started_at, retrieved_at, "FAILED",
+                               [f"file missing or unreadable: {exc.__class__.__name__}"])
 
-        source_reference = f"file://{path.name}"
         digest = sha256_hex(payload)
         capture = create_raw_capture(
             payload, source_name=source_name, source_type="USER_PROVIDED",
             retrieved_at=retrieved_at, retrieval_method="USER_SUPPLIED_FILE",
             adapter_version=self.adapter_version,
-            payload_media_type=("text/csv" if file_format == "csv" else "application/json"),
-            payload_encoding=("CSV" if file_format == "csv" else "JSON"),
+            payload_media_type="text/csv" if file_format == "csv" else "application/json",
+            payload_encoding="CSV" if file_format == "csv" else "JSON",
             payload_storage_status="STORED",
             payload_reference=f"urn:foq6:raw:sha256:{digest}",
             payload_reference_reader=lambda reference, exact=payload: exact,
             retrieval_metadata={
                 "file_name": path.name, "payload_size_bytes": len(payload),
                 "adapter_id": self.adapter_id, "parser_version": self.config.parser_version,
-                "mapping_version": self.config.mapping_version,
-                "mapping": dict(self.config.mapping),
+                "mapping_version": self.config.mapping_version, "mapping": dict(self.config.mapping),
                 "encoding": self.config.encoding,
                 "delimiter": self.config.delimiter if file_format == "csv" else None,
                 "records_key": self.config.records_key if file_format == "json" else None,
-            },
-            schema_dir=schema_dir,
+                "ignored_columns": list(self.config.ignored_columns),
+                "max_age_seconds": self.config.max_age_seconds,
+            }, schema_dir=schema_dir,
         )
-
         try:
-            text = payload.decode(self.config.encoding, errors="strict")
-            rows = self._parse_csv(text) if file_format == "csv" else self._parse_json(text)
+            decoded = payload.decode(self.config.encoding, errors="strict")
+            rows = self._parse_csv(decoded) if file_format == "csv" else self._parse_json(decoded)
         except (UnicodeError, csv.Error, json.JSONDecodeError, ValueError) as exc:
-            return self._result(
-                source_name, started_at, retrieved_at, source_reference, capture, "FAILED",
-                0, [], [], [f"file parse failed: {exc.__class__.__name__}: {exc}"],
-            )
+            return self._result(source_name, started_at, retrieved_at, path.name, capture,
+                                "FAILED", 0, [], [], [f"file parse failed: {exc.__class__.__name__}: {exc}"])
 
-        observations = []
-        quarantined = []
-        seen_ids = set()
+        observations, quarantined, seen_ids = [], [], set()
+        expected_columns = set(self.config.mapping.values()) | set(self.config.ignored_columns)
         for row_number, source_row in rows:
-            reasons = []
             if not isinstance(source_row, dict):
-                quarantined.append(QuarantinedRow(row_number, source_row,
-                                                   ("source row must be an object",)))
+                quarantined.append(QuarantinedRow(row_number, source_row, ("source row must be an object",)))
                 continue
-            missing_columns = [column for column in self.config.mapping.values()
-                               if column not in source_row]
-            if missing_columns:
-                reasons.append("missing mapped source columns: " + ", ".join(missing_columns))
+            reasons = []
+            missing = sorted(column for column in self.config.mapping.values() if column not in source_row)
+            unexpected = sorted(str(column) for column in source_row if column not in expected_columns)
+            if None in source_row:
+                unexpected.append("<extra CSV values>")
+            if missing:
+                reasons.append("missing mapped source columns: " + ", ".join(missing))
+            if unexpected:
+                reasons.append("unmapped source columns require explicit mapping or ignore declaration: "
+                               + ", ".join(unexpected))
             if reasons:
                 quarantined.append(QuarantinedRow(row_number, source_row, tuple(reasons)))
                 continue
+
             canonical = {field: source_row[column] for field, column in self.config.mapping.items()}
             canonical.update({
-                "source_name": source_name,
-                "source_type": "USER_PROVIDED",
-                "retrieved_at": retrieved_at,
-                "verification_status": "UNVERIFIED",
-                "quality_flags": (["MISSING"] if canonical.get("value") is None else []),
+                "source_name": source_name, "source_type": "USER_PROVIDED",
+                "retrieved_at": retrieved_at, "verification_status": "UNVERIFIED",
+                "quality_flags": ["MISSING"] if canonical.get("value") is None else [],
                 "lineage": [],
             })
+            if self.config.max_age_seconds is not None and canonical.get("observed_at") is not None:
+                try:
+                    observed = parse_aware_datetime(canonical["observed_at"], "observed_at")
+                    retrieved = parse_aware_datetime(retrieved_at, "retrieved_at")
+                    if (retrieved - observed).total_seconds() > self.config.max_age_seconds:
+                        canonical["verification_status"] = "STALE"
+                        canonical["quality_flags"] = list(dict.fromkeys(canonical["quality_flags"] + ["STALE"]))
+                except ValueError as exc:
+                    quarantined.append(QuarantinedRow(row_number, source_row, (str(exc),)))
+                    continue
             observation_id = canonical.get("observation_id")
             if observation_id in seen_ids:
                 quarantined.append(QuarantinedRow(
@@ -242,9 +244,7 @@ class UserFileAdapter:
                 continue
             try:
                 observation = normalize_observation(
-                    canonical, capture, source_event_id=f"source-row:{row_number}",
-                    schema_dir=schema_dir,
-                )
+                    canonical, capture, source_event_id=f"source-row:{row_number}", schema_dir=schema_dir)
                 defects = validate_observation(observation)
                 if defects:
                     raise ValueError("; ".join(defects))
@@ -255,20 +255,13 @@ class UserFileAdapter:
             observations.append(observation)
 
         received = len(rows)
-        accepted = len(observations)
         quarantined_count = len(quarantined)
-        if quarantined_count and accepted:
-            status = "PARTIAL"
-        elif quarantined_count:
-            status = "FAILED"
-        else:
-            status = "SUCCESS"
+        status = ("PARTIAL" if observations and quarantined else
+                  "FAILED" if quarantined else "SUCCESS")
         warnings = ([f"{quarantined_count} row(s) quarantined; original bytes remain captured."]
                     if quarantined_count else [])
-        return self._result(
-            source_name, started_at, retrieved_at, source_reference, capture, status,
-            received, observations, quarantined, [], warnings=warnings,
-        )
+        return self._result(source_name, started_at, retrieved_at, path.name, capture,
+                            status, received, observations, quarantined, [], warnings)
 
     def _parse_csv(self, text):
         reader = csv.DictReader(io.StringIO(text, newline=""), delimiter=self.config.delimiter)
@@ -276,7 +269,7 @@ class UserFileAdapter:
             raise ValueError("CSV header row is required")
         if len(reader.fieldnames) != len(set(reader.fieldnames)):
             raise ValueError("duplicate CSV headers are ambiguous")
-        return [(index, row) for index, row in enumerate(reader, start=2)]
+        return [(number, row) for number, row in enumerate(reader, start=2)]
 
     def _parse_json(self, text):
         document = json.loads(text)
@@ -288,25 +281,23 @@ class UserFileAdapter:
             raise ValueError("JSON must be a top-level array or specify records_key for an object")
         if not isinstance(records, list):
             raise ValueError("configured JSON records_key must resolve to an array")
-        return [(index, row) for index, row in enumerate(records, start=1)]
+        return [(number, row) for number, row in enumerate(records, start=1)]
 
-    def _empty_result(self, source_name, retrieved_at, status, errors):
-        return self._result(source_name, retrieved_at, None, None, status,
-                            0, [], [], errors)
+    def _empty(self, source_name, started_at, retrieved_at, status, errors):
+        return self._result(source_name, started_at, retrieved_at, None, None,
+                            status, 0, [], [], errors)
 
-    def _result(self, source_name, retrieved_at, source_reference, capture,
+    def _result(self, source_name, started_at, retrieved_at, source_reference, capture,
                 status, received, observations, quarantined, errors, warnings=()):
         capture_dict = capture.to_dict() if capture is not None else None
         return AcquisitionResult(
             adapter_id=self.adapter_id, adapter_version=self.adapter_version,
-            source_name=source_name, source_type="USER_PROVIDED",
-            acquisition_mode="USER_FILE", status=status,
-            started_at=started_at, retrieved_at=retrieved_at,
+            source_name=source_name, source_type="USER_PROVIDED", acquisition_mode="USER_FILE",
+            status=status, started_at=started_at, retrieved_at=retrieved_at,
             source_reference=source_reference, raw_capture=capture_dict,
             raw_capture_id=(capture_dict or {}).get("raw_capture_id"),
             payload_sha256=(capture_dict or {}).get("payload_sha256"),
-            parser_version=self.config.parser_version,
-            mapping_version=self.config.mapping_version,
+            parser_version=self.config.parser_version, mapping_version=self.config.mapping_version,
             records_received=received, records_accepted=len(observations),
             records_quarantined=len(quarantined), records_rejected=len(quarantined),
             observations=tuple(observations), quarantined_rows=tuple(quarantined),
