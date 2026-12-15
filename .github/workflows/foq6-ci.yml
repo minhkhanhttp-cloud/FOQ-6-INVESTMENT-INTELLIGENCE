@@ -65,6 +65,14 @@ jobs:
               Draft202012Validator(market_schema, format_checker=Draft202012Validator.FORMAT_CHECKER).validate(observation)
           print("VALID FIXTURE: market observations")
 
+          si_item_schema = schemas["si_sentiment_item.schema.json"]
+          si_items = json.loads(Path("tests/fixtures/si_sentiment_items.sample.json").read_text(encoding="utf-8"))
+          for item in si_items:
+              Draft202012Validator(si_item_schema, format_checker=Draft202012Validator.FORMAT_CHECKER).validate(item)
+              expected_q = item["relevance"] * item["annotation_confidence"] * item["content_integrity"]
+              assert abs(item["q_weight"] - expected_q) <= 1e-12, f"q_weight mismatch for {item['item_id']}"
+          print("VALID FIXTURE: SI sentiment annotations and q(j) arithmetic")
+
           output_schemas = {
               "SI": schemas["si_output.schema.json"],
               "MRD": schemas["mrd_output.schema.json"],
