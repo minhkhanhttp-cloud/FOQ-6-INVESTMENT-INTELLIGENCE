@@ -156,8 +156,8 @@ class UserFileAdapterTests(unittest.TestCase):
 
     def test_explicit_freshness_threshold_marks_stale_without_rewriting_value(self):
         payload = (
-            b"id,symbol,exchange,market,timestamp,metric,value,unit,frequency,currency,price_basis\\n"
-            b"OBS-OLD,VIB,HOSE,VN,2026-12-14T15:00:00+07:00,close,12900,VND/share,1D,VND,RAW\\n"
+            b"id,symbol,exchange,market,timestamp,metric,value,unit,frequency,currency,price_basis\n"
+            b"OBS-OLD,VIB,HOSE,VN,2026-12-14T15:00:00+07:00,close,12900,VND/share,1D,VND,RAW\n"
         )
         path = write_temp(".csv", payload)
         try:
@@ -172,9 +172,9 @@ class UserFileAdapterTests(unittest.TestCase):
             path.unlink(missing_ok=True)
 
     def test_conflicting_source_values_are_both_preserved_for_downstream_conflict_engine(self):
-        header = "id,symbol,exchange,market,timestamp,metric,value,unit,frequency,currency,price_basis\\n"
-        row_a = "OBS-A,VIB,HOSE,VN,2026-12-15T15:00:00+07:00,close,12900,VND/share,1D,VND,RAW\\n"
-        row_b = "OBS-B,VIB,HOSE,VN,2026-12-15T15:00:00+07:00,close,13000,VND/share,1D,VND,RAW\\n"
+        header = "id,symbol,exchange,market,timestamp,metric,value,unit,frequency,currency,price_basis\n"
+        row_a = "OBS-A,VIB,HOSE,VN,2026-12-15T15:00:00+07:00,close,12900,VND/share,1D,VND,RAW\n"
+        row_b = "OBS-B,VIB,HOSE,VN,2026-12-15T15:00:00+07:00,close,13000,VND/share,1D,VND,RAW\n"
         path = write_temp(".csv", (header + row_a + row_b).encode())
         try:
             result = UserFileAdapter(self.config(".csv")).acquire(
@@ -188,8 +188,8 @@ class UserFileAdapterTests(unittest.TestCase):
 
     def test_unmapped_columns_are_quarantined_instead_of_silently_discarded(self):
         payload = (
-            b"id,symbol,exchange,market,timestamp,metric,value,unit,frequency,currency,price_basis,extra\\n"
-            b"OBS-1,VIB,HOSE,VN,2026-12-15T15:00:00+07:00,close,12900,VND/share,1D,VND,RAW,unknown\\n"
+            b"id,symbol,exchange,market,timestamp,metric,value,unit,frequency,currency,price_basis,extra\n"
+            b"OBS-1,VIB,HOSE,VN,2026-12-15T15:00:00+07:00,close,12900,VND/share,1D,VND,RAW,unknown\n"
         )
         path = write_temp(".csv", payload)
         try:
