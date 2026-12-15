@@ -16,42 +16,60 @@ Provide a reproducible daily technical and market-structure assessment combining
 - Session, weekly and user-defined fixed-range volume-profile inputs where available.
 - Source, retrieval timestamp, units, missingness and quality flags.
 
-Comparison series must use aligned sessions and consistent price basis. Do not fill missing OHLCV with zero or fabricate candles.
+Comparison series must use aligned sessions and consistent price basis. Do not fill missing OHLCV with zero or fabricate candles. A session is complete only after its official close and final source publication; intraday/incomplete bars must not enter completed-session indicators.
 
 ## 3. Trend and moving-average engine
-Calculate MA9, MA21, MA50 and MA200 on the declared close series. Record close relative to each MA; MA slope/direction over a declared lookback; MA ordering; crossovers/reclaims/losses; percentage distance and volatility-normalized distance where valid.
+For each MA-N where N is 9, 21, 50 or 200:
+- Simple moving average (SMA) is the arithmetic mean of the latest N valid completed daily closes on the declared price basis. If the project later chooses EMA or another variant, it must be separately named/versioned; never silently switch.
+- Require N valid observations. Missing sessions are not zero and must not be silently backfilled. If the declared policy permits skipping a missing observation, disclose actual observation count and calendar span; otherwise return unavailable.
+- Record close-minus-MA, percentage distance (Close / MA - 1) × 100, and direction.
+- Default slope descriptor: (MA_t / MA_(t-k) - 1) × 100, with k=5 completed sessions as a descriptive default. Record k and both endpoint dates; this is not an annualized rate. Alternative regression slope must have a distinct name.
+- Record ordering (e.g. MA9 > MA21 > MA50 > MA200), crossovers, reclaim/loss events and volatility-normalized distance only when the volatility denominator is valid and versioned.
 
-Breadth extension: percentage/count of eligible constituents above MA9/21/50/200. Disclose universe, weighting, exchange and effective date. Do not unintentionally mix HOSE, HNX and UPCoM.
+Breadth extension: percentage/count of eligible constituents above MA9/21/50/200. Disclose universe, weighting method (equal-weight count or declared capitalization weighting), exchange and effective date. Use point-in-time membership and security master. Do not unintentionally mix HOSE, HNX and UPCoM or apply current constituents retrospectively. If constituents lack sufficient history, report eligible count and coverage; do not treat missing constituents as below their MA.
 
 ## 4. Relative strength
-For 5/10/20 completed trading sessions calculate security cumulative return, benchmark cumulative return, excess return in percentage points and optional relative-strength ratio with declared base. Required benchmarks: VN-Index and, when available, relevant sector index or reproducible sector basket. State identity and aligned session count. Relative strength is not a forecast by itself.
+For N = 5/10/20 completed common trading sessions, calculate security and benchmark cumulative returns on aligned endpoints:
+- R_N = (Close_t / Close_(t-N) - 1) × 100.
+- ExcessReturn_N = R_security_N - R_benchmark_N in percentage points.
+- Optional relative-strength ratio: RS_t = 100 × (SecurityIndex_t / BenchmarkIndex_t) after both series are rebased to the same declared base date/value. Do not confuse ratio level with excess return.
+
+Required benchmarks: VN-Index and, when available, relevant sector index or reproducible sector basket. State benchmark identity, price/return basis, endpoint dates and aligned session count. If N common completed intervals are unavailable, return null with reason. Relative strength is descriptive, not a forecast by itself.
 
 ## 5. Volume and accumulation/distribution
 ### 5.1 Volume
-Record daily matched and negotiated volume separately; volume ratio versus declared rolling baseline (candidate default 20 sessions, versioned); up/down-day volume and price response; turnover and liquidity warnings.
+Record daily matched and negotiated volume separately; volume ratio versus declared rolling baseline (candidate default 20 valid sessions, versioned); up/down/unchanged-day volume and price response; turnover and liquidity warnings. State whether indicator calculations use matched volume, total reported volume or another source. Do not interpret large negotiated volume as directional accumulation without verified counterparty/ownership evidence.
 
-### 5.2 A/D
-Money-flow multiplier = ((Close - Low) - (High - Close)) / (High - Low); multiply by volume and cumulatively sum. If High = Low, use zero contribution only with a quality flag. State volume basis; default is matched volume if available.
+### 5.2 A/D line
+Money-flow multiplier (MFM) = ((Close - Low) - (High - Close)) / (High - Low); money-flow volume = MFM × declared volume; A/D line is the cumulative sum of money-flow volume from a declared seed/reset date. If High = Low, set that bar's contribution to zero only with a ZERO_RANGE_BAR quality flag. Invalid OHLC (Low > High, Close outside range beyond declared tolerance) blocks that bar and may block the series. State volume basis and seed date.
 
 ### 5.3 CMF20
-CMF20 = sum(money-flow volume over 20 sessions) / sum(volume over 20 sessions). If denominator is zero or data incomplete, return null with reason, not zero.
+CMF20 = sum(MFM × volume over the latest 20 valid sessions) / sum(volume over the same 20 sessions). Require a complete 20-session window by default. If denominator is zero, any required input is invalid, or window is incomplete, return null with reason/quality flag, not zero. Any alternative partial-window mode must be explicitly named and disclose its observation count.
 
 ### 5.4 OBV
-Add volume when close rises, subtract when close falls, unchanged when close is unchanged. Define seed value and volume basis. Interpret direction/divergence, not absolute level across unrelated securities.
+Seed OBV at zero on a declared start date. For each subsequent session, add volume when close rises, subtract volume when close falls, and add zero when close is unchanged. State volume basis and reset policy. Interpret direction/divergence, not absolute level across unrelated securities.
 
 A/D, CMF20 and OBV are correlated price/volume transforms, not three independent confirmations. Pair them with price structure, liquidity and verified flow evidence.
 
 ## 6. Volume profile and market structure
 Where sufficiently granular price-volume data exists, calculate:
-- POC: price level with maximum traded volume in selected range.
-- VAH/VAL: boundaries containing declared value-area fraction (candidate default 70%, configurable/versioned).
-- Session profile, weekly profile with holiday handling, and user-defined fixed-range profile.
+- POC: price bin with maximum traded volume in selected range.
+- Value area: contiguous price bins around POC selected by the declared algorithm until the configured fraction of total included volume is reached. Candidate default fraction is 70%, configurable/versioned. VAH/VAL are upper/lower boundaries of included bins. Define tie-breaking and overshoot behavior deterministically.
+- Session profile, weekly profile with exchange holiday handling, and user-defined fixed-range profile. Fixed-range start/end timestamps and inclusion convention must be recorded.
 
-Record bin size, rounding, volume source, negotiated-volume treatment, session calendar and value-area algorithm. If intraday/tick data is unavailable, D1 OHLCV cannot produce an exact traded-at-price profile; any approximation must be labeled with limitations.
+Record bin size, price rounding, volume source, negotiated-volume treatment, session calendar/timezone, auction inclusion, missing bars, value-area algorithm and version. Intraday/tick trades with price and volume are required for an exact traded-at-price profile. If only D1 OHLCV is available, any allocation of a daily candle's volume across price bins is an approximation; name the allocation method, label APPROXIMATE, and never describe the result as exact POC/VAH/VAL. If input granularity or coverage is inadequate, return unavailable rather than inventing a profile.
 
-Track POC level/slope, price relative to POC/VAH/VAL, acceptance/rejection, break/retest and gaps/low-volume areas only when data supports them.
+Track POC level/slope, price relative to POC/VAH/VAL, acceptance/rejection, break/retest and gaps/low-volume areas only when data supports them. POC slope must state lookback and endpoint dates; a rising/falling POC is descriptive and not independently bullish/bearish proof.
 
-## 7. Early warning versus confirmation
+## 7. Event definitions and signal separation
+All event rules require completed D1 bars and versioned parameters. Do not hard-code universal percentage/volume thresholds as validated predictive cutoffs; thresholds remain configurable research parameters until PM-04 validation.
+
+- **Breakout:** close beyond a pre-declared resistance/range boundary or VAH by a configured buffer. Record boundary source, buffer, close, volume comparison and date.
+- **Retest:** after a qualifying breakout, price revisits the broken boundary within a configured number of sessions and closes back on the breakout side. Record tolerance, window and outcome. A retest is not valid if the breakout itself was not recorded.
+- **Reclaim/loss:** completed close crosses from below to above, or above to below, a named MA/POC/VAH/VAL boundary. Distinguish intraday touch from close-based reclaim/loss.
+- **Acceptance/rejection:** require a configured number of completed closes or a documented intraday volume/time condition relative to the level. One touch alone is not acceptance.
+- **Divergence:** define the compared price swing points, indicator swing points, tolerance and lookback. If swing points are not objectively identifiable, describe as visual observation, not a deterministic signal.
+
 ### Early-warning observations
 - Price below POC or losing a rising POC.
 - MA9 slope turns down or price loses MA9/MA21.
@@ -67,7 +85,7 @@ Track POC level/slope, price relative to POC/VAH/VAL, acceptance/rejection, brea
 - Improving RS versus VN-Index and sector benchmark.
 - Broadening constituent breadth with matched-volume confirmation.
 
-No single signal is sufficient. Define observation window and invalidation for every technical hypothesis.
+No single signal is sufficient. Early warning and confirmation must be separate fields/states. Define observation window and invalidation for every technical hypothesis. Conflicting signals remain mixed; do not force a bullish/bearish conclusion.
 
 ## 8. Descriptive decision states
 - **BEARISH_STRUCTURE:** trend/market structure deteriorating.
@@ -76,10 +94,10 @@ No single signal is sufficient. Define observation window and invalidation for e
 - **BULLISH_CONFIRMATION:** multiple non-duplicative conditions confirm improvement.
 - **DATA_BLOCKED:** critical price-basis, calendar, liquidity or data-quality defect.
 
-These are descriptive states, not recommendations or calibrated probabilities.
+These are descriptive states, not recommendations or calibrated probabilities. State assignment must cite the rules/observations that triggered it; no opaque weighted score is implied by these labels.
 
 ## 9. Standard CIE report
-Security/exchange/date/source/price basis; data QA and missing sessions; OHLCV and matched/negotiated split; MA9/21/50/200 levels/slopes/order/distances; breadth and universe; RS versus VN-Index/sector over 5/10/20 sessions; A/D, CMF20, OBV and limitations; session/weekly/fixed-range POC/VAH/VAL and method; early warnings; confirmation/invalidation; CIE state; MRD regime and ESI/BFI handoff.
+Security/exchange/date/source/price basis; data QA and missing sessions; OHLCV and matched/negotiated split; MA9/21/50/200 levels/slopes/order/distances and warm-up coverage; breadth and point-in-time universe; RS versus VN-Index/sector over 5/10/20 sessions with aligned dates; A/D, CMF20, OBV and limitations; session/weekly/fixed-range POC/VAH/VAL and granularity/method; breakout/retest/reclaim events and parameters; early warnings; confirmation/invalidation; conflicting evidence; CIE state and triggering rules; MRD regime and ESI/BFI handoff.
 
 ## 10. Acceptance criteria
-Price basis/calendar/units/source are explicit; MA warm-up and missing-session handling are documented; RS uses aligned completed sessions; breadth universe is effective-dated; A/D/CMF20/OBV formulas and volume basis are documented; volume-profile granularity/method is disclosed; approximate profiles are never called exact; warning is not confirmation; correlated indicators are not double-counted; invalid inputs yield DATA_BLOCKED or warnings, never fabricated values.
+Price basis/calendar/units/source are explicit; only completed sessions are used; MA warm-up and missing-session handling are documented; slopes state lookback/endpoints; RS uses aligned completed sessions and consistent basis; breadth universe is effective-dated with coverage; A/D/CMF20/OBV formulas, seed and volume basis are documented; invalid OHLC and zero denominators are handled; volume-profile granularity, binning and value-area algorithm are disclosed; approximate profiles are never called exact; event thresholds and windows are versioned; warning is not confirmation; correlated indicators are not double-counted; conflicting signals are preserved; invalid inputs yield DATA_BLOCKED or warnings, never fabricated values.
