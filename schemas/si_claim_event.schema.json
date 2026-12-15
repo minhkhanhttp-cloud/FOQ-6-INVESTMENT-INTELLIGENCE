@@ -1,18 +1,34 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:foq6:schemas:si-claim-event:0.1",
+  "$id": "urn:foq6:schemas:si-claim-event:0.2",
   "title": "FOQ-6 SI Claim/Event",
-  "description": "Draft SI claim/event contract. claim_verification_status describes the truth/verification state of a claim and is intentionally separate from market-observation verification_status.",
+  "description": "SI claim/event record contract. Claim verification is independent of market-observation data verification_status. Sentiment annotations and derived market-reaction series remain separately versioned outputs.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "claim_id",
     "claim_text",
-    "claim_verification_status",
+    "event_category",
+    "transmission_channel",
     "source_class",
+    "publisher",
+    "source_reference",
     "published_at",
+    "observed_at",
     "retrieved_at",
-    "evidence"
+    "claim_verification_status",
+    "expected_direction",
+    "direction_rationale",
+    "materiality",
+    "materiality_rationale",
+    "qualitative_confidence",
+    "limitations",
+    "next_verification_step",
+    "next_verification_source",
+    "review_at",
+    "reaction_windows",
+    "evidence",
+    "correction_history"
   ],
   "properties": {
     "claim_id": {
@@ -36,17 +52,24 @@
       "type": "string",
       "minLength": 1
     },
+    "issuer_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "ticker": {
       "type": [
         "string",
         "null"
       ]
     },
-    "issuer_name": {
-      "type": [
-        "string",
-        "null"
-      ]
+    "tickers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
     },
     "sector": {
       "type": [
@@ -60,6 +83,14 @@
         "null"
       ]
     },
+    "event_category": {
+      "type": "string",
+      "minLength": 1
+    },
+    "transmission_channel": {
+      "type": "string",
+      "minLength": 1
+    },
     "source_class": {
       "enum": [
         "OFFICIAL",
@@ -71,11 +102,19 @@
         "MODEL_DERIVED"
       ]
     },
-    "source_reference": {
+    "publisher": {
+      "type": "string",
+      "minLength": 1
+    },
+    "publisher_account": {
       "type": [
         "string",
         "null"
       ]
+    },
+    "source_reference": {
+      "type": "string",
+      "minLength": 1
     },
     "published_at": {
       "type": "string",
@@ -91,6 +130,10 @@
     "retrieved_at": {
       "type": "string",
       "format": "date-time"
+    },
+    "timezone": {
+      "type": "string",
+      "minLength": 1
     },
     "claim_verification_status": {
       "enum": [
@@ -128,13 +171,52 @@
         "null"
       ]
     },
-    "correction_history": {
+    "expected_direction": {
+      "enum": [
+        "POSITIVE",
+        "NEGATIVE",
+        "MIXED",
+        "UNKNOWN"
+      ]
+    },
+    "direction_rationale": {
+      "type": "string"
+    },
+    "materiality": {
+      "enum": [
+        "LOW",
+        "MEDIUM",
+        "HIGH",
+        "CRITICAL"
+      ]
+    },
+    "materiality_rationale": {
+      "type": "string"
+    },
+    "qualitative_confidence": {
+      "enum": [
+        "LOW",
+        "MODERATE",
+        "HIGH",
+        "UNKNOWN"
+      ]
+    },
+    "limitations": {
       "type": "array",
       "items": {
         "type": "string"
       }
     },
-    "status_updated_at": {
+    "next_verification_step": {
+      "type": "string"
+    },
+    "next_verification_source": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "review_at": {
       "type": [
         "string",
         "null"
@@ -142,6 +224,95 @@
       "format": "date-time"
     },
     "expiry_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "reaction_windows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "window",
+          "benchmark",
+          "return_basis",
+          "volume_basis",
+          "data_provenance",
+          "confounders"
+        ],
+        "properties": {
+          "window": {
+            "enum": [
+              "EVENT_SESSION_0",
+              "POST_EVENT_1",
+              "POST_EVENT_3",
+              "POST_EVENT_5",
+              "CUSTOM"
+            ]
+          },
+          "benchmark": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "return_basis": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "volume_basis": {
+            "enum": [
+              "MATCHED",
+              "NEGOTIATED",
+              "TOTAL_REPORTED",
+              "NOT_AVAILABLE"
+            ]
+          },
+          "data_provenance": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "confounders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "correction_history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "recorded_at",
+          "change",
+          "reason"
+        ],
+        "properties": {
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "change": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "status_updated_at": {
       "type": [
         "string",
         "null"
