@@ -2,6 +2,11 @@
 
 All notable framework and repository changes are recorded here.
 
+## [0.6.0] - 2026-12-15
+- Added cross-module consistency audit, canonical data dictionary, JSON Schema observation contract, module interface registry, regression test plan/cases, synthetic fixtures and runnable Python smoke tests.
+- Recorded key unresolved issues: HNX transition effective date requires official verification; ESI confidence must not be presented as calibrated probability without PM-04 validation; scenario labels/order standardized as Bear/Base/Bull.
+- All new artifacts remain drafts pending user review; no user approval implied.
+
 ## [0.5.0] - 2026-12-15
 - Added draft v1.0 specifications for ESI (Early Signal Intelligence) and BFI (Bottom Fishing Intelligence).
 - Formalized ESI as an early-warning workflow with signal lifecycle, evidence quality, confirmation and invalidation rules.
