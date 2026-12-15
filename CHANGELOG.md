@@ -2,6 +2,11 @@
 
 All notable framework and repository changes are recorded here.
 
+## [0.7.0] - 2026-12-15
+- Added deterministic FOQ-6 guardrail helpers for scenario probabilities, margin-of-safety arithmetic, BFI mandatory gates, ESI calibration permission, negotiated-flow attribution, temporal feature availability, chronological splits and price-basis consistency.
+- Added focused regression tests and expanded the documented test catalogue from 30 to 38 cases.
+- Updated README, test plan and approval register. All specifications and tests remain drafts pending user review; no approval implied.
+
 ## [0.6.0] - 2026-12-15
 - Added cross-module consistency audit, canonical data dictionary, JSON Schema observation contract, module interface registry, regression test plan/cases, synthetic fixtures and runnable Python smoke tests.
 - Recorded key unresolved issues: HNX transition effective date requires official verification; ESI confidence must not be presented as calibrated probability without PM-04 validation; scenario labels/order standardized as Bear/Base/Bull.
@@ -29,4 +34,3 @@ All notable framework and repository changes are recorded here.
 
 ## [0.1.0] - 2026-12-15
 - Initialized repository structure and project overview.
-- Added initial architecture, governance, and module roadmap.
