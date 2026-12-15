@@ -146,3 +146,13 @@ Before quantitative production use, define and test:
 - Fees, slippage, market impact, and realistic execution.
 
 Thresholds must be tested across market regimes and sectors. Do not optimize them solely to fit historical examples.
+
+
+## 11. Explicit SETUP_DEVELOPING → QUALIFIED_SETUP transition
+
+- `SETUP_DEVELOPING`: Gate A (business integrity) and Gate C (valuation/MoS) are PASS; a documented risk/capital plan exists; evidence for Gate B (weakening selling pressure) is improving but not yet sufficient for confirmation. This is a research/watch state only, not trade authorization.
+- `QUALIFIED_SETUP`: every mandatory Gate A–E is PASS with sufficient traceable evidence and no critical PM-09 defect. Any mandatory gate marked UNKNOWN, FAILED or BLOCKED prevents qualification.
+- CIE `BULLISH_CONFIRMATION` is not a universal mandatory prerequisite. Gate B may pass using sufficient non-duplicative evidence from CIE, ESI and PM-06; however, a CIE early-warning state alone is never enough to pass Gate B.
+- A qualified setup is an eligibility result, not an order. PM-07 applies portfolio sizing and risk controls; user approval remains controlling.
+
+BFI consumes CIE/ESI/MRD outputs and must never be a dependency of those upstream producers.
