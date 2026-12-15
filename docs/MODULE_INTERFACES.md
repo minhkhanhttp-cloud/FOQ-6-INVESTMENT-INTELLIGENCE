@@ -29,7 +29,7 @@ No module may silently:
 | ESI | Validated price/volume/flow/fundamental observations plus SI/MRD/CIE evidence | Signal hypothesis, qualitative confidence, confirmation/invalidation | PM-09, PM-02/03/05/06/08, SI, MRD, CIE | No direct buy authorization; no PM-01 or BFI dependency |
 | PM-08 | Market/sector/company sentiment and valuation evidence | Contrarian thesis, counter-thesis, falsification | No action without counter-evidence |
 | BFI | PM-02/05/06/08/09 plus ESI/CIE/MRD and independently defined capital/risk plan | Gate status, BFI status, conditional plan | Any failed mandatory gate blocks Qualified Setup |
-| PM-07 | User-confirmed positions, risk limits, qualified setup | Position sizing, capital plan, monitor/exit rules | No margin by default; no mechanical averaging |
+| PM-07 | PM-01 integrated assessment, BFI eligibility, user-confirmed positions and risk limits | Position sizing, capital plan, monitor/exit rules | No margin by default; no mechanical averaging |
 | PM-04 | Versioned datasets, feature definitions, labels, execution assumptions | Validation metrics, model card, calibration evidence | Leakage or invalid OOS design blocks model claims |
 
 ## 3. Cross-module handoff rules
