@@ -22,6 +22,6 @@
 | 2026-12-15 | FOQ-6 consistency audit | 0.1-draft | Pending user review | Records cross-module findings and severity; HNX effective date remains subject to official verification. |
 | 2026-12-15 | Canonical data dictionary and JSON Schema | 0.1-draft | Pending user review | Common identity, timestamp, unit, adjustment, provenance, quality and lineage fields. |
 | 2026-12-15 | Module interface registry | 0.1-draft | Pending user review | Module inputs/outputs, dependencies, status propagation and decision-safety invariants. |
-| 2026-12-15 | FOQ-6 regression test suite | 0.2-draft | Pending user review | 38 documented cases, synthetic fixtures, schema checks and deterministic guardrail tests. |
+| 2026-12-15 | FOQ-6 regression test suite | 0.2-draft | Pending user review | 87 documented acceptance cases, synthetic fixtures, schema checks and deterministic guardrail tests. |
 
 **Approval rule:** A draft becomes approved only after the user explicitly confirms that version. Repository commits record implementation, not user approval.
