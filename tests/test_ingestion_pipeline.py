@@ -1,5 +1,6 @@
 """Phase 0.2A offline ingestion, reference-data and output-envelope tests."""
 import json
+from copy import deepcopy
 import pathlib
 import unittest
 
@@ -157,6 +158,13 @@ class ReferenceDataTests(unittest.TestCase):
         self.assertEqual(new["status"], "PASS")
         self.assertEqual(expired["status"], "UNKNOWN")
 
+    def test_invalid_calendar_time_without_offset_is_rejected(self):
+        records = deepcopy(FIXTURE["reference_data"])
+        calendar = next(row for row in records if row["reference_type"] == "EXCHANGE_CALENDAR_SESSION")
+        calendar["attributes"]["session_open"] = "09:00:00"
+        with self.assertRaisesRegex(ValueError, "session boundaries need offsets"):
+            EffectiveDatedReferenceData(records, schema_dir=SCHEMA_DIR)
+
     def test_overlap_stale_and_calendar_gap_are_not_forward_filled(self):
         overlap = self.store.lookup("SECURITY_IDENTITY", "SYN-OVERLAP", "2025-08-01")
         stale = self.store.lookup("SECURITY_IDENTITY", "SYN-STALE", "2026-12-15")
@@ -173,6 +181,7 @@ class SnapshotAndPipelineTests(unittest.TestCase):
         first = build_input_snapshot(["A", "B"])
         second = build_input_snapshot(["A", "B"])
         self.assertEqual(first["input_snapshot_id"], second["input_snapshot_id"])
+        self.assertEqual(build_input_snapshot([])["observation_ids"], [])
         with self.assertRaisesRegex(ValueError, "unique"):
             build_input_snapshot(["A", "A"])
 
