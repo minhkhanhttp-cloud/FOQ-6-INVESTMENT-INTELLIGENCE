@@ -33,3 +33,7 @@ Each scenario should include catalysts, observable triggers, invalidation condit
 ## Data integrity
 
 Store data dictionaries and schemas separately from private datasets. Every observation should carry a source, observation time, retrieval time where available, units, and quality status. Never silently reconcile conflicting data.
+
+## Shared interfaces and testing
+
+All modules use the canonical data contract in `DATA_DICTIONARY.md` and the interface registry in `MODULE_INTERFACES.md`. Regression requirements are defined in `tests/TEST_PLAN.md` and `tests/TEST_CASES.md`; synthetic smoke tests can be run with `python -m unittest discover -s tests -p 'test_*.py'`. Test success is not evidence of investment profitability.
