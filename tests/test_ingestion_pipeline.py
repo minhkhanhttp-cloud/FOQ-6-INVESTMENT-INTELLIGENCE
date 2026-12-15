@@ -178,11 +178,17 @@ class SnapshotAndPipelineTests(unittest.TestCase):
 
     def test_run_manifest_hashes_parameters_and_output(self):
         snapshot = build_input_snapshot(["OBS-1"])
+        sample = OUTPUT_FIXTURES[0]
+        module_output = build_module_output(
+            sample["module"], status=sample["status"], as_of=sample["as_of"],
+            output_version=sample["output_version"], calculation_version=sample["calculation_version"],
+            data_lineage=sample["data_lineage"], quality_flags=sample["quality_flags"],
+            payload=sample["payload"], field_status=sample["field_status"], schema_dir=SCHEMA_DIR)
         manifest = build_run_manifest(
-            module="MRD", output_schema_version="0.1", calculation_version="test-1",
+            module="SI", output_schema_version="0.1", calculation_version="test-1",
             software_build="synthetic-build", as_of=NOW, started_at=NOW, completed_at=NOW,
             parameters={"method": "identity"}, input_snapshot=snapshot,
-            output_reference="synthetic://output/1", output={"value": 1}, schema_dir=SCHEMA_DIR)
+            output_reference="synthetic://output/1", output=module_output, schema_dir=SCHEMA_DIR)
         validate_schema(manifest, "calculation_run.schema.json", SCHEMA_DIR)
         self.assertEqual(len(manifest["parameters_sha256"]), 64)
         self.assertEqual(len(manifest["output_sha256"]), 64)
