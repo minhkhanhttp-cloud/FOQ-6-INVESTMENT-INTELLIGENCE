@@ -55,7 +55,7 @@ This implementation is delivered on a feature branch and must pass PR checks bef
 
 ## Phase 0.2A — deterministic ingestion and output integration
 
-**Status:** Implemented on `feat/phase-0.2a-deterministic-ingestion-envelope`; pending CI and PR review.
+**Status:** Merged to `main` via PR #5; post-merge CI PASS.
 
 - Added offline raw-capture, normalization, conflict-grouping, effective-dated reference-data, input-snapshot, run-manifest, module output-envelope and synthetic pipeline components under `foq6/ingestion/`.
 - Raw payload hashes use SHA-256 over exact bytes; each retrieval has a UUID capture ID. STORED/REFERENCE_ONLY references require a caller-supplied reader to retrieve and byte-compare the referenced payload before acceptance. This verifies retrievability at capture time, not future retention. Normalization performs no unit/currency/timezone conversion or identity inference.
@@ -69,7 +69,7 @@ See [PHASE_0_2A_IMPLEMENTATION.md](PHASE_0_2A_IMPLEMENTATION.md) for details and
 
 ## Phase 0.2B-0 — offline user-supplied file adapter
 
-**Status:** Implemented on `feat/phase-0.2b-0-file-adapter`; pending PR review and CI.
+**Status:** Merged to `main` via PR #7; post-merge CI PASS. See [post-merge audit](PHASE_0_2B_0_POST_MERGE_AUDIT.md).
 
 - Added a common acquisition result contract and explicit CSV/JSON parser configuration.
 - Added `UserFileAdapter` with required canonical mapping, explicit encoding and CSV delimiter; JSON object input requires an explicit records key.
@@ -81,3 +81,9 @@ See [PHASE_0_2A_IMPLEMENTATION.md](PHASE_0_2A_IMPLEMENTATION.md) for details and
 - No network/provider, broker, credentials, schedule, cache, production database or trading path.
 
 See [PHASE_0_2B_0_IMPLEMENTATION.md](PHASE_0_2B_0_IMPLEMENTATION.md).
+
+## Phase 0.2B-1 — external provider onboarding
+
+**Status:** Specification proposal only; no provider selected or approved; no implementation authorized.
+
+See [PHASE_0_2B_1_PROVIDER_ONBOARDING_SPEC.md](PHASE_0_2B_1_PROVIDER_ONBOARDING_SPEC.md).

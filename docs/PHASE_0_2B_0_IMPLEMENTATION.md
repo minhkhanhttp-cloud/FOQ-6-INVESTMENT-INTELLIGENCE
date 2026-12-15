@@ -1,6 +1,6 @@
 # FOQ-6 Phase 0.2B-0 — Offline User File Adapter
 
-**Status:** Implemented on feature branch; pending PR review and CI.  
+**Status:** Merged to `main` via PR #7; post-merge GitHub Actions PASS.  
 **Scope:** User-supplied CSV/JSON files only.  
 **Acquisition:** Manually invoked, local-file read, no network.
 
@@ -34,3 +34,8 @@ python -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
 Passing tests establish only deterministic behavior for covered fixtures; they do not establish source accuracy, provider permission, investment performance or production readiness.
+
+
+## Post-merge acceptance
+
+See [PHASE_0_2B_0_POST_MERGE_AUDIT.md](PHASE_0_2B_0_POST_MERGE_AUDIT.md) for verified merge/CI evidence and limitations AUD-0B0-01 through AUD-0B0-03.
