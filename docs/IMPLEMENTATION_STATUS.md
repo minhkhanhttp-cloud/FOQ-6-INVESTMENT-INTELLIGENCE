@@ -51,3 +51,17 @@ The CI workflow validates all JSON schemas and synthetic fixtures, then runs the
 ## Release discipline
 
 This implementation is delivered on a feature branch and must pass PR checks before review/merge. Any parameter or formula change requires versioning, tests and documented rationale. Do not silently change price basis, volume basis, exchange calendar, missing-data behavior or weighting policy.
+
+
+## Phase 0.2A — deterministic ingestion and output integration
+
+**Status:** Implemented on `feat/phase-0.2a-deterministic-ingestion-envelope`; pending CI and PR review.
+
+- Added offline raw-capture, normalization, conflict-grouping, effective-dated reference-data, input-snapshot, run-manifest, module output-envelope and synthetic pipeline components under `foq6/ingestion/`.
+- Raw payload hashes use SHA-256 over exact bytes; each retrieval has a UUID capture ID. STORED/REFERENCE_ONLY references require a caller-supplied reader to retrieve and byte-compare the referenced payload before acceptance. This verifies retrievability at capture time, not future retention. Normalization performs no unit/currency/timezone conversion or identity inference.
+- Reference-data lookups are point-in-time and return explicit UNKNOWN/STALE/CONFLICTED states for missing, stale or overlapping records. Calendar gaps are not forward-filled.
+- Added synthetic fixtures and regression tests for symbol changes, corporate-action RAW/ADJUSTED price separation, stale/conflicted observations, missing units/market, calendar gaps, immutable capture lineage, snapshots, manifests, output schemas and conservative status aggregation.
+- Added schema-validated SI/MRD/CIE output builders. If an existing module schema cannot express unavailable required values without fabricated zeros or identities, the run is BLOCKED and no module output is emitted.
+- No provider adapters, network access, broker credentials, scheduled refresh, persistent production store or order execution are included.
+
+See [PHASE_0_2A_IMPLEMENTATION.md](PHASE_0_2A_IMPLEMENTATION.md) for details and known schema limitations.
