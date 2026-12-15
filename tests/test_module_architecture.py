@@ -32,6 +32,12 @@ class ModuleArchitectureTests(unittest.TestCase):
         for module in self.graph:
             visit(module)
 
+    def test_portfolio_module_consumes_integration_and_bfi_without_feedback(self):
+        self.assertIn("PM-01", self.graph["PM-07"])
+        self.assertIn("BFI", self.graph["PM-07"])
+        self.assertNotIn("PM-07", self.graph["BFI"])
+        self.assertNotIn("PM-01", self.graph["BFI"])
+
     def test_forbidden_feedback_edges_are_absent(self):
         forbidden = {
             "SI": {"MRD", "CIE", "ESI", "BFI"},
