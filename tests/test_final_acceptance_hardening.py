@@ -57,7 +57,8 @@ class FinalAcceptanceHardeningTests(unittest.TestCase):
         corrupted["closing_outstanding"] += 1
         residual = corrupted["closing_outstanding"] - expected_close
         self.assertNotEqual(residual, 0)
-        self.assertNotEqual("RECONCILED", "CONFLICTED")  # A non-zero residual must not be labeled reconciled.
+        corrupted_status = "RECONCILED" if abs(residual) <= 1e-9 else "CONFLICTED"
+        self.assertEqual(corrupted_status, "CONFLICTED")
 
     def test_mrd_omo_schema_requires_early_repayment(self):
         schema = self.schemas["mrd_output.schema.json"]
