@@ -91,7 +91,7 @@ Corrections create a new version/record and preserve the prior value and reason.
 
 The existing `verification_status` field on a market observation is the **data verification status** only. It answers whether the observation itself is adequately sourced, current and reconciled. It must not be used to represent whether a news claim or rumor is true.
 
-For SI event/claim records, use a separate `claim_verification_status` field with exactly these values:
+For SI event/claim records, use the separate [si_claim_event.schema.json](../schemas/si_claim_event.schema.json) contract and its `claim_verification_status` field with exactly these values:
 - `VERIFIED`
 - `CORROBORATED`
 - `REPORTED`
@@ -103,7 +103,7 @@ For SI event/claim records, use a separate `claim_verification_status` field wit
 
 Rules:
 - `verification_status` remains the backward-compatible name for observation/data quality and retains its existing schema enum.
-- `claim_verification_status` is only populated on claim/event records; it is not a substitute for observation-level `verification_status`.
+- `claim_verification_status` is only populated on SI claim/event records validated against `si_claim_event.schema.json`; it is not a substitute for observation-level `verification_status`. The schema also requires the claim/event metadata defined in SI section 4, including category/channel, publisher/source reference, expected direction and rationale, materiality and rationale, qualitative confidence/limitations, next verification action, review time, reaction windows/provenance/confounders and correction history.
 - `DENIED` records an attributable denial and does not erase the original report.
 - `EXPIRED` means no longer current/actionable, not necessarily false.
 - Reposts, sentiment polarity, virality and price movement never upgrade claim verification.
