@@ -16,6 +16,7 @@
     "published_at",
     "observed_at",
     "retrieved_at",
+    "timezone",
     "claim_verification_status",
     "expected_direction",
     "direction_rationale",
@@ -133,7 +134,8 @@
     },
     "timezone": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "IANA timezone identifier (for example Asia/Ho_Chi_Minh); all date-time fields must be RFC3339 timestamps with explicit UTC offset."
     },
     "claim_verification_status": {
       "enum": [
