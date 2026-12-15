@@ -89,7 +89,7 @@ For session t, let:
 - C(t) be the VN-Index constituent set valid for session t.
 - G(t) be the subset of C(t) classified as Vingroup group for session t.
 - w(i,t-1) be constituent i's official/index-methodology weight applicable at the previous close, before the return for session t is observed.
-- r(i,t) be the total-return-consistent or index-methodology-consistent return for constituent i from the previous close to session t.
+- r(i,t) be the constituent's return from the previous close to session t on the same index-methodology-consistent price-return basis as the official VN-Index series being compared.
 
 The ex-Vingroup daily return is:
 
