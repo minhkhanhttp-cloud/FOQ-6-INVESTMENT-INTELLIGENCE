@@ -49,7 +49,7 @@ The CI workflow executes schema validation plus the unittest suite. Record the G
 
 ## 5. SI/MRD/CIE contract tests
 
-The current documented acceptance catalogue extends through **T-111**. T-106–T-111 cover timezone enforcement, q(j) component arithmetic, OMO settlement/maturity accounting, SMA missing-session behavior and deterministic Volume Profile tie-breaking. These are documented acceptance cases; only checks implemented in the automated suite and CI are counted as executed.
+The current documented acceptance catalogue extends through **T-113**. T-106–T-113 cover timezone enforcement, q(j) component arithmetic, OMO settlement/maturity accounting and output completeness, SMA missing-session behavior and deterministic Volume Profile tie-breaking. These are documented acceptance cases; only checks implemented in the automated suite and CI are counted as executed. The SI q(j) fixture is validated both structurally and by explicit product arithmetic in CI.
 
 The v1 specifications introduce deterministic acceptance checks before live data integration:
 - SI must retain source class, verification state and timezone-aware chronology; repeated copies do not count as independent sources; sentiment polarity is separate from claim verification; aggregate scores disclose formula/target/window/half-life/sample/coverage; ambiguous content abstains; model annotations are versioned and audited; event returns use aligned sessions and explicit benchmarks.
