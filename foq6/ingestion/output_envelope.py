@@ -12,8 +12,13 @@ def build_module_output(module, *, status, as_of, output_version,
                         payload, field_status, schema_dir=None):
     if module not in SCHEMAS:
         raise ValueError("module must be SI, MRD or CIE")
-    if not isinstance(data_lineage, list) or not data_lineage:
-        raise ValueError("data_lineage must contain at least one real source or input-snapshot reference")
+    if (not isinstance(data_lineage, list) or not data_lineage
+            or any(not isinstance(item, str) or not item.strip() for item in data_lineage)):
+        raise ValueError("data_lineage must contain non-empty source or input-snapshot references")
+    if not isinstance(quality_flags, list) or any(not isinstance(item, str) or not item.strip() for item in quality_flags):
+        raise ValueError("quality_flags must be a list of non-empty strings")
+    if not isinstance(field_status, list):
+        raise ValueError("field_status must be a list")
     output = {
         "module": module, "status": status, "as_of": as_of,
         "output_version": output_version, "calculation_version": calculation_version,
@@ -55,7 +60,8 @@ def aggregate_status(statuses):
     """Return the most restrictive material execution status; never promote unknowns."""
     if not isinstance(statuses, list) or not statuses:
         raise ValueError("statuses must be a non-empty list")
-    invalid = [status for status in statuses if status not in _STATUS_PRECEDENCE]
+    invalid = [status for status in statuses
+               if not isinstance(status, str) or status not in _STATUS_PRECEDENCE]
     if invalid:
         raise ValueError(f"unsupported execution status: {invalid[0]}")
     material = [status for status in statuses if status != "NOT_APPLICABLE"]
