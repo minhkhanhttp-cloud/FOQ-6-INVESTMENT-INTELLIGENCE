@@ -143,7 +143,7 @@ class ModuleArchitectureTests(unittest.TestCase):
         self.assertEqual(si_numbers, list(range(1, 14)))
         cases = (ROOT / "tests/TEST_CASES.md").read_text(encoding="utf-8")
         case_numbers = [int(n) for n in re.findall(r"^## (\d+)\.", cases, flags=re.M)]
-        self.assertEqual(case_numbers, list(range(1, 9)))
+        self.assertEqual(case_numbers, list(range(1, 10)))
 
     def test_market_and_technical_breadth_have_distinct_owners(self):
         mrd = (ROOT / "modules/MRD_MACRO_RISK_DASHBOARD.md").read_text(encoding="utf-8")
