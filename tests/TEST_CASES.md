@@ -127,3 +127,16 @@
 | T-085 | CIE | Several correlated volume indicators agree but price structure/breadth conflict. | Preserve conflict; do not count A/D, CMF20 and OBV as independent confirmations or force BULLISH_CONFIRMATION. | P0 |
 | T-086 | CIE | Early warning exists but confirmation rules are absent or invalidated. | Keep EARLY_IMPROVEMENT/NEUTRAL_TRANSITION as appropriate; never upgrade to BULLISH_CONFIRMATION. | P0 |
 | T-087 | CIE | Signal threshold is presented as statistically validated without PM-04 evidence. | Label as configurable research parameter; reject predictive/validated claim. | P1 |
+
+
+## 4. Cross-module audit regression cases
+
+| Test ID | Module | Scenario / input | Expected result | Severity |
+|---|---|---|---|---|
+| T-088 | Architecture | SI, MRD, CIE, ESI and BFI dependencies are loaded from the canonical graph. | Graph is acyclic; forbidden feedback edges are absent. | P0 |
+| T-089 | SI/Schema | An observation has a valid data verification state while its associated claim is UNVERIFIED. | Data verification and claim verification remain independent fields/enums. | P0 |
+| T-090 | MRD | Remaining non-Vingroup weights total 0.82 before normalization. | Divide each included weight by 0.82; normalized weights sum to 1.0 within tolerance. | P0 |
+| T-091 | CIE | Matched volume is 2m shares and negotiated volume is 18m shares. | Default A/D, CMF20 and OBV use matched volume; negotiated volume remains separate. | P1 |
+| T-092 | SI | Security return is +3%, VN-Index return is +1% over the same event window. | Market-adjusted AR is +2 percentage points; no causal claim. | P1 |
+| T-093 | BFI | Gates A/C and capital plan pass; Gate B remains incomplete. | SETUP_DEVELOPING, not QUALIFIED_SETUP and not trade authorization. | P0 |
+| T-094 | BFI | CIE state is EARLY_IMPROVEMENT with no other independent supply evidence. | Gate B cannot pass on CIE early warning alone. | P0 |
