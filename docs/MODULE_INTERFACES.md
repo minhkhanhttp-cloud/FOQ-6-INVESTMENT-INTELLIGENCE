@@ -21,14 +21,16 @@ No module may silently:
 |---|---|---|---|
 | PM-00 | User mandate, approval register, system state | Governance state, workflow, approval status | Explicit approval controls |
 | PM-09 | Raw observations, source metadata, calculations | QA status, defects, lineage, reconciliations | Critical identity/time/unit/source errors |
-| PM-05 / MRD | Validated index, constituent, breadth, sector, macro data | Regime, breadth, liquidity, concentration context | Stale or unverified universe/effective dates |
+| PM-05 | Validated index, constituent, breadth and sector definitions/data | Market/sector universe, benchmark and regime context | Stale or unverified universe/effective dates |
+| MRD | PM-09 validated macro/market observations; PM-06 flow records; SI claim-verification metadata only | Macro/liquidity regime, breadth/concentration context, official VN-Index and Ex-Vingroup analytical reference | Stale inputs, missing effective dates or unreproducible methodology |
 | PM-01 | PM-05 context, PM-02 valuation, PM-03/06 evidence, earnings and macro inputs | Integrated six-layer assessment | Critical missing inputs must be disclosed |
 | PM-02 | Financial statements, forecasts, capital structure, price | Fair-value range, buy zones, MoS, sensitivities | Material accounting/corporate-action gaps |
-| PM-03 / CIE | OHLCV, benchmark series, trading calendar | Trend, momentum, relative strength, volume profile | Insufficient/misaligned observations |
+| PM-03 | Technical definitions and interpretation requirements | Technical requirements and interpretation guidance | Conflicting or undefined indicator semantics |
+| CIE | PM-09 validated completed D1 OHLCV/calendar; PM-03 definitions; PM-05 benchmark/universe definitions; PM-06 separately identified flow records | MA, RS, breadth, A/D, CMF20, OBV, POC/VAH/VAL and descriptive chart states | Insufficient/misaligned observations or invalid OHLCV |
 | PM-06 | Matched/negotiated trades, disclosures, ownership records | Flow classification, ownership changes, confidence | Unknown ownership stays unknown |
-| ESI | Validated price/volume/flow/fundamental observations plus SI/MRD/CIE evidence | Signal hypothesis, qualitative confidence, confirmation/invalidation | PM-09, PM-02/03/05/06/08, SI, MRD, CIE | No direct buy authorization; no PM-01 or BFI dependency |
+| ESI | PM-09 validated observations; PM-02 valuation/fundamental outputs; PM-03/05/06/08 evidence; SI/MRD/CIE outputs | Signal hypothesis, evidence lineage, qualitative confidence, confirmation/invalidation | PM-09, PM-02, PM-03, PM-05, PM-06, PM-08, SI, MRD, CIE | No direct buy authorization; no PM-01 or BFI dependency |
 | PM-08 | Market/sector/company sentiment and valuation evidence | Contrarian thesis, counter-thesis, falsification | No action without counter-evidence |
-| BFI | PM-02/05/06/08/09 plus ESI/CIE/MRD and independently defined capital/risk plan | Gate status, BFI status, conditional plan | Any failed mandatory gate blocks Qualified Setup |
+| BFI | PM-02/05/06/08/09; ESI/CIE/MRD outputs; independently defined capital/risk plan | Gate-by-gate status, setup lifecycle state, conditional eligibility result | Any failed/unknown mandatory gate blocks QUALIFIED_SETUP; no PM-01/PM-07 input dependency |
 | PM-07 | PM-01 integrated assessment, BFI eligibility, user-confirmed positions and risk limits | Position sizing, capital plan, monitor/exit rules | No margin by default; no mechanical averaging |
 | PM-04 | Versioned datasets, feature definitions, labels, execution assumptions | Validation metrics, model card, calibration evidence | Leakage or invalid OOS design blocks model claims |
 
@@ -39,8 +41,8 @@ No module may silently:
 3. PM-02 valuation and PM-01 earnings assumptions must use consistent fiscal periods and share counts.
 4. PM-03/CIE and ESI use the same trading calendar and comparable price basis.
 5. PM-06 flow outputs distinguish matched, negotiated, disclosed, registered and executed events.
-6. ESI creates a hypothesis; PM-01/02/05/06/08 investigate it; BFI applies independent mandatory gates.
-7. BFI cannot mark Qualified Setup if any mandatory gate is UNKNOWN, FAILED or blocked by a critical QA defect.
+6. ESI creates a hypothesis; PM-02/03/05/06/08 and specialist evidence investigate it; BFI applies independent mandatory gates. PM-01 consumes specialist outputs downstream.
+7. BFI cannot mark QUALIFIED_SETUP if any mandatory gate is UNKNOWN, FAILED or blocked by a critical QA defect. PM-07 consumes BFI eligibility for portfolio implementation; it is not a BFI input.
 8. PM-07 is the only module translating a qualified setup into a portfolio implementation plan; user constraints remain controlling.
 9. PM-04 alone governs claims that a quantitative threshold or probability is statistically calibrated.
 10. Final report inherits the most restrictive material data-quality status among its critical inputs.
@@ -73,7 +75,7 @@ No module may silently:
 | MRD | PM-09 validated macro/FX/rates/commodity/index/constituent data; PM-06 flow records; SI verified/qualified event metadata | Metric freshness; macro/liquidity regime; breadth/concentration context; official VN-Index comparison; Ex-Vingroup analytical reference with method/coverage/quality | PM-09, PM-06, SI (claim metadata only) | CIE, PM-05 derived regime, ESI, BFI |
 | CIE | PM-09 validated completed D1 OHLCV and calendar; PM-03 technical definitions; PM-05 benchmark/universe definitions; PM-06 separately identified flow/ownership observations | MA, RS, A/D, CMF20, OBV, breadth, POC/VAH/VAL, event observations, early-warning/confirmation fields and descriptive chart state | PM-09, PM-03, PM-05, PM-06 | MRD, SI, ESI, BFI |
 | ESI | Validated fundamentals/price/flow; SI/MRD/CIE outputs | Signal hypothesis, qualitative evidence confidence, confirmation/invalidation | PM-09, PM-01/02, PM-03/05/06/08, SI, MRD, CIE | BFI decision state |
-| BFI | PM-01/02/05/06/07/08/09, ESI and CIE evidence | Gate-by-gate PASS/FAIL/UNKNOWN, setup lifecycle state, conditional plan | Upstream evidence modules including ESI/CIE/MRD | Any feedback dependency into SI/MRD/CIE/ESI |
+| BFI | PM-02/05/06/08/09; ESI/CIE/MRD evidence; independently defined risk/capital plan | Gate-by-gate PASS/FAIL/UNKNOWN, setup lifecycle state, conditional eligibility result | PM-02, PM-05, PM-06, PM-08, PM-09, ESI, CIE, MRD | PM-01 and PM-07 are downstream consumers/portfolio integrators, not BFI inputs; no feedback into SI/MRD/CIE/ESI |
 
 ### 6.1 Canonical status model
 
