@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:foq6:schemas:mrd-output:0.1",
+  "title": "FOQ-6 MRD Derived Output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "module",
+    "status",
+    "as_of",
+    "output_version",
+    "calculation_version",
+    "data_lineage",
+    "quality_flags",
+    "payload"
+  ],
+  "properties": {
+    "module": {
+      "const": "MRD"
+    },
+    "status": {
+      "enum": [
+        "PASS",
+        "PASS_WITH_WARNING",
+        "BLOCKED",
+        "UNKNOWN",
+        "NOT_APPLICABLE"
+      ]
+    },
+    "as_of": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "output_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "calculation_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "data_lineage": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "quality_flags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "regime",
+        "metrics",
+        "market_breadth",
+        "ex_vingroup"
+      ],
+      "properties": {
+        "regime": {
+          "enum": [
+            "SUPPORTIVE",
+            "MIXED",
+            "DEFENSIVE",
+            "STRESS",
+            "UNKNOWN"
+          ]
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "metric_id",
+              "value",
+              "unit",
+              "observed_at",
+              "retrieved_at",
+              "freshness",
+              "source_reference"
+            ],
+            "properties": {
+              "metric_id": {
+                "type": "string"
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string",
+                  "null"
+                ]
+              },
+              "unit": {
+                "type": "string"
+              },
+              "observed_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "retrieved_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "freshness": {
+                "enum": [
+                  "FRESH",
+                  "STALE",
+                  "UNKNOWN",
+                  "CONFLICTED"
+                ]
+              },
+              "source_reference": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "market_breadth": {
+          "type": "object",
+          "required": [
+            "advancing",
+            "declining",
+            "unchanged",
+            "coverage"
+          ],
+          "properties": {
+            "advancing": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "declining": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unchanged": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "coverage": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "ex_vingroup": {
+          "type": "object",
+          "required": [
+            "daily_return",
+            "excluded_weight",
+            "remaining_weight",
+            "methodology",
+            "coverage"
+          ],
+          "properties": {
+            "daily_return": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "excluded_weight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "remaining_weight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "methodology": {
+              "enum": [
+                "OFFICIAL_WEIGHT_RECONSTRUCTION",
+                "FREE_FLOAT_PROXY",
+                "UNAVAILABLE"
+              ]
+            },
+            "coverage": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}
