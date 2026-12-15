@@ -153,7 +153,7 @@ Every value has unit/source/timestamp/freshness; frequencies are not conflated; 
 
 ## 10. Canonical dependency and calculation ownership
 
-MRD is the calculation owner for macro/FX/rates/commodity change summaries, liquidity aggregates/regime, breadth/concentration dashboard context and the Ex-Vingroup analytical reference. It consumes validated source observations from PM-09, disclosed flow records from PM-06, and SI claim-verification metadata for material events. It does not consume CIE or PM-05 derived regime outputs; PM-05 consumes MRD's published context.
+MRD is the calculation owner for macro/FX/rates/commodity change summaries, liquidity aggregates/regime, **Market Breadth** (advancing/declining/unchanged counts and sector-level breadth/rotation), concentration dashboard context and the Ex-Vingroup analytical reference. MRD may display CIE's **Technical Breadth** outputs but must not recalculate them. It consumes validated source observations from PM-09, disclosed flow records from PM-06, and SI claim-verification metadata for material events. It does not consume CIE or PM-05 derived regime outputs; PM-05 consumes MRD's published context.
 
 ### 10.1 Correct Ex-Vingroup daily return formula
 
