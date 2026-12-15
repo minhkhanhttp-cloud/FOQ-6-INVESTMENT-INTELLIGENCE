@@ -12,16 +12,16 @@
 | PM-07 | Portfolio Intelligence | Position sizing, concentration, risk budgets and implementation | Draft v1.0 — pending user review |
 | PM-08 | Contrarian Intelligence | Crowd positioning, mispricing and thesis falsification | Draft v1.0 — pending user review |
 | PM-09 | Quality Assurance | Data QA, source reconciliation and analytical validation | Draft v1.0 — pending user review |
-| ESI | Early Signal Intelligence | Detect emerging price, supply/demand and flow changes | Agreed concept; specification pending |
-| BFI | Bottom Fishing Intelligence | Conditional bottom-fishing filter combining value and supply exhaustion | Agreed concept; specification pending |
+| ESI | Early Signal Intelligence | Detect emerging price, supply/demand, relative-strength and flow changes | Draft v1.0 — pending user review |
+| BFI | Bottom Fishing Intelligence | Conditional bottom-fishing filter combining business value, ESI and margin of safety | Draft v1.0 — pending user review |
 | SI | Sentiment & Rumor Intelligence | Official vs reported vs unverified information across HOSE | Specification to draft |
 | MRD | Macro Risk Dashboard | Macro, liquidity, flows, breadth and index context | Specification to draft |
 | CIE | Chart Intelligence Engine | D1 technical and volume/flow analytics | Specification to draft |
 | QL | Quantum Lite | Lightweight probabilistic research experiments | Validation pending |
 
 ## Build sequence
-1. Review and approve the PM-00 through PM-09 core module drafts.
-2. Formalize ESI and BFI as signal workflows that complement FOQ-6 rather than replace it.
-3. Specify SI, MRD, and CIE with explicit data definitions, calculation rules, and source requirements.
-4. Keep Quantum Lite and the VN-Index Cycle Prediction Model as separate research tracks unless integration is explicitly approved.
+1. Review and approve the PM-00 through PM-09 core module drafts and ESI/BFI drafts.
+2. Specify SI, MRD, and CIE with explicit data definitions, calculation rules, and source requirements.
+3. Keep Quantum Lite and the VN-Index Cycle Prediction Model as separate research tracks unless integration is explicitly approved.
+4. Run cross-module consistency and QA review before freezing a release.
 5. Do not mark any draft as approved without explicit user confirmation.
