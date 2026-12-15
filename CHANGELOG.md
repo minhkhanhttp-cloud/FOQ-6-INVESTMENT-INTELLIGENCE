@@ -3,6 +3,8 @@
 All notable framework and repository changes are recorded here.
 
 ## [0.9.0] - 2026-12-15
+- Added a dedicated SI per-item annotation schema and synthetic q(j) fixture with deterministic product validation.
+- Extended MRD output contract with explicit OMO settled-flow fields and outstanding-stock reconciliation.
 - Tightened SI chronology and sentiment inclusion weights; added a reproducible q(j) rubric and required timezone field.
 - Formalized settled OMO net-liquidity arithmetic and stock/flow reconciliation; defined CIE missing-session SMA behavior and deterministic volume-profile tie/overshoot rules.
 - Added machine-readable SI/MRD/CIE output schemas with shared execution envelope and field-level missing/blocked reasons.
