@@ -146,6 +146,18 @@ Track first known publication, number of independent source families (not repost
 | Confounders | Concurrent news, regime, liquidity, trading calendar |
 | Action | Verify, monitor, escalate or close; never auto-trade |
 
+## 11. Canonical status and event-reaction contract
+
+SI must keep two separate status axes:
+- Observation/source data quality: use the shared observation `verification_status` (VERIFIED, CROSS_CHECKED, USER_CONFIRMED, UNVERIFIED, CONFLICTED, STALE, REJECTED) only for the quality of the underlying record.
+- Claim truth/verification: use `claim_verification_status` (VERIFIED, CORROBORATED, REPORTED, UNVERIFIED, DISPUTED, DENIED, RETRACTED_CORRECTED, EXPIRED).
+
+Never merge these enums. A source may be validly captured while its claim remains unverified. DENIED preserves the denial and original claim history; EXPIRED is not equivalent to false. Reposts and price reaction never increase verification.
+
+For event reaction, use aligned exchange sessions and a consistent price/return basis. The default descriptive abnormal return is `AR_N = R_security,N - R_benchmark,N`, reported in percentage points for event session 0 and post-event +1/+3/+5 sessions. If an item is published after close, during a holiday or while the security is halted, session 0 is the next eligible session. Report sector-adjusted AR separately when a reliable sector benchmark exists. This is market-adjusted descriptive AR, not a beta-adjusted market model; do not imply causality. Overlapping events and confounders must be flagged.
+
+SI depends on PM-09, PM-05 taxonomy and PM-06 disclosed event records. SI does not depend on MRD or CIE; MRD/ESI/PM-01 may consume SI outputs downstream.
+
 ## 12. Safety and QA
 - Do not publish personal data, private allegations or unsupported accusations.
 - Do not identify anonymous sources or infer identities.
@@ -161,14 +173,3 @@ Track first known publication, number of independent source families (not repost
 Every record has source class, verification state and timezone-aware timeline; sentiment polarity is stored separately from verification; aggregates disclose formula, target, window, half-life, sample count and coverage; duplicate/author clustering prevents repost domination; ambiguous items abstain; model annotations are versioned and audited; no uncalibrated probability is emitted; reaction calculations specify benchmark/window/price and volume basis; confounded events and incomplete coverage are flagged; a rumor or sentiment score alone cannot create a trade instruction or override PM-01/02/07.
 
 
-## 11. Canonical status and event-reaction contract
-
-SI must keep two separate status axes:
-- Observation/source data quality: use the shared observation `verification_status` (VERIFIED, CROSS_CHECKED, USER_CONFIRMED, UNVERIFIED, CONFLICTED, STALE, REJECTED) only for the quality of the underlying record.
-- Claim truth/verification: use `claim_verification_status` (VERIFIED, CORROBORATED, REPORTED, UNVERIFIED, DISPUTED, DENIED, RETRACTED_CORRECTED, EXPIRED).
-
-Never merge these enums. A source may be validly captured while its claim remains unverified. DENIED preserves the denial and original claim history; EXPIRED is not equivalent to false. Reposts and price reaction never increase verification.
-
-For event reaction, use aligned exchange sessions and a consistent price/return basis. The default descriptive abnormal return is `AR_N = R_security,N - R_benchmark,N`, reported in percentage points for event session 0 and post-event +1/+3/+5 sessions. If an item is published after close, during a holiday or while the security is halted, session 0 is the next eligible session. Report sector-adjusted AR separately when a reliable sector benchmark exists. This is market-adjusted descriptive AR, not a beta-adjusted market model; do not imply causality. Overlapping events and confounders must be flagged.
-
-SI depends on PM-09, PM-05 taxonomy and PM-06 disclosed event records. SI does not depend on MRD or CIE; MRD/ESI/PM-01 may consume SI outputs downstream.
