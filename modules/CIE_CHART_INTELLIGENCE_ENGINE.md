@@ -5,7 +5,7 @@
 **Direct dependencies:** PM-03 (technical definitions), PM-05 (benchmark/universe definitions), PM-06 (separately identified flow records), PM-09 (validated completed-session market data).
 
 ## 1. Purpose
-Provide a reproducible daily technical and market-structure assessment combining early warning with confirmation. CIE describes trend, momentum, relative strength, breadth, volume participation and volume-profile structure. It does not determine intrinsic value or independently authorize trades.
+Provide a reproducible daily technical and market-structure assessment combining early warning with confirmation. CIE describes trend, momentum, relative strength, **Technical Breadth**, volume participation and volume-profile structure. It does not determine intrinsic value or independently authorize trades.
 
 ## 2. Required data and alignment
 - D1 OHLCV and trading calendar for the security.
@@ -26,7 +26,7 @@ For each MA-N where N is 9, 21, 50 or 200:
 - Default slope descriptor: (MA_t / MA_(t-k) - 1) × 100, with k=5 completed sessions as a descriptive default. Record k and both endpoint dates; this is not an annualized rate. Alternative regression slope must have a distinct name.
 - Record ordering (e.g. MA9 > MA21 > MA50 > MA200), crossovers, reclaim/loss events and volatility-normalized distance only when the volatility denominator is valid and versioned.
 
-Breadth extension: percentage/count of eligible constituents above MA9/21/50/200. Disclose universe, weighting method (equal-weight count or declared capitalization weighting), exchange and effective date. Use point-in-time membership and security master. Do not unintentionally mix HOSE, HNX and UPCoM or apply current constituents retrospectively. If constituents lack sufficient history, report eligible count and coverage; do not treat missing constituents as below their MA.
+**Technical Breadth (CIE-owned):** percentage/count of eligible constituents above MA9/21/50/200. Disclose universe, weighting method (equal-weight count or declared capitalization weighting), exchange and effective date. Use point-in-time membership and security master. Do not unintentionally mix HOSE, HNX and UPCoM or apply current constituents retrospectively. If constituents lack sufficient history, report eligible count and coverage; do not treat missing constituents as below their MA. This is distinct from **Market Breadth** (advancing/declining/unchanged counts and sector-level breadth/rotation), which MRD owns from validated market observations. MRD may consume/display CIE Technical Breadth but must not recalculate it.
 
 ## 4. Relative strength
 For N = 5/10/20 completed common trading sessions, calculate security and benchmark cumulative returns on aligned endpoints:
@@ -107,7 +107,7 @@ Price basis/calendar/units/source are explicit; only completed sessions are used
 
 ## 11. Canonical calculation ownership and volume basis
 
-CIE is the sole calculation owner for MA9/21/50/200, RS 5/10/20, A/D, CMF20, OBV, breadth and POC/VAH/VAL. PM-03 owns requirements and interpretation; ESI and BFI consume CIE outputs. CIE must not depend on MRD, SI, ESI or BFI, preventing feedback cycles.
+CIE is the sole calculation owner for MA9/21/50/200, RS 5/10/20, A/D, CMF20, OBV, **Technical Breadth** (constituent percentages/counts above MA9/21/50/200) and POC/VAH/VAL. MRD is the sole calculation owner for **Market Breadth** (advancing/declining/unchanged counts and sector-level breadth/rotation). PM-03 owns technical requirements and interpretation; ESI and BFI consume CIE outputs. MRD may consume/display CIE Technical Breadth without recalculating it. CIE must not depend on MRD, SI, ESI or BFI, preventing feedback cycles.
 
 Default volume basis for CIE A/D, CMF20 and OBV is **matched volume**. Negotiated volume is retained as a separate activity/flow field and is not silently included in those default indicators. A total-reported-volume alternative must be separately named/versioned and disclose matched/negotiated components, source coverage and calculation basis. PM-06 owns transaction/beneficial-owner attribution; neither matched nor negotiated volume alone proves accumulation.
 
