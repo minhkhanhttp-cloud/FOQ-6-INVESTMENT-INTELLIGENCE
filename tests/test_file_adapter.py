@@ -41,7 +41,7 @@ class UserFileAdapterTests(unittest.TestCase):
         path = write_temp(".csv", payload)
         try:
             result = UserFileAdapter(self.config(".csv")).acquire(
-                path, source_name="User CSV", retrieved_at=NOW, schema_dir=SCHEMA_DIR)
+                path, source_name="User CSV", started_at=NOW, retrieved_at=NOW, schema_dir=SCHEMA_DIR)
             self.assertEqual(result.status, "SUCCESS")
             self.assertEqual(result.records_received, 1)
             self.assertEqual(result.records_accepted, 1)
@@ -67,7 +67,7 @@ class UserFileAdapterTests(unittest.TestCase):
         try:
             config = self.config(".json", records_key="items")
             result = UserFileAdapter(config).acquire(
-                path, source_name="User JSON", retrieved_at=NOW, schema_dir=SCHEMA_DIR)
+                path, source_name="User JSON", started_at=NOW, retrieved_at=NOW, schema_dir=SCHEMA_DIR)
             self.assertEqual(result.status, "SUCCESS")
             self.assertEqual(result.observations[0]["ticker"], "DPM")
             self.assertEqual(result.observations[0]["value"], 19300)
@@ -83,7 +83,7 @@ class UserFileAdapterTests(unittest.TestCase):
         path = write_temp(".csv", payload)
         try:
             result = UserFileAdapter(self.config(".csv")).acquire(
-                path, source_name="User CSV", retrieved_at=NOW, schema_dir=SCHEMA_DIR)
+                path, source_name="User CSV", started_at=NOW, retrieved_at=NOW, schema_dir=SCHEMA_DIR)
             self.assertEqual(result.status, "PARTIAL")
             self.assertEqual(result.records_accepted, 1)
             self.assertEqual(result.records_quarantined, 1)
@@ -98,7 +98,7 @@ class UserFileAdapterTests(unittest.TestCase):
         path = write_temp(".csv", payload)
         try:
             result = UserFileAdapter(self.config(".csv")).acquire(
-                path, source_name="User CSV", retrieved_at=NOW, schema_dir=SCHEMA_DIR)
+                path, source_name="User CSV", started_at=NOW, retrieved_at=NOW, schema_dir=SCHEMA_DIR)
             self.assertEqual(result.status, "PARTIAL")
             self.assertEqual(result.records_accepted, 1)
             self.assertEqual(result.records_quarantined, 1)
@@ -111,16 +111,16 @@ class UserFileAdapterTests(unittest.TestCase):
         path = Path("does-not-need-to-exist.csv")
         config = FileAdapterConfig(mapping={"value": "close"}, encoding="utf-8", delimiter=None)
         result = UserFileAdapter(config).acquire(
-            path, source_name="User CSV", retrieved_at=NOW, schema_dir=SCHEMA_DIR)
+            path, source_name="User CSV", started_at=NOW, retrieved_at=NOW, schema_dir=SCHEMA_DIR)
         self.assertEqual(result.status, "BLOCKED")
         self.assertTrue(any("required canonical fields" in error for error in result.errors))
 
     def test_missing_file_fails_and_unsupported_format_is_explicit(self):
         missing = UserFileAdapter(self.config(".csv")).acquire(
-            Path("missing-foq6.csv"), source_name="User CSV", retrieved_at=NOW)
+            Path("missing-foq6.csv"), source_name="User CSV", started_at=NOW, retrieved_at=NOW)
         self.assertEqual(missing.status, "FAILED")
         unsupported = UserFileAdapter(self.config(".csv")).acquire(
-            Path("market.xlsx"), source_name="User file", retrieved_at=NOW)
+            Path("market.xlsx"), source_name="User file", started_at=NOW, retrieved_at=NOW)
         self.assertEqual(unsupported.status, "UNSUPPORTED")
 
     def test_duplicate_csv_headers_and_malformed_json_fail_visibly(self):
@@ -128,9 +128,9 @@ class UserFileAdapterTests(unittest.TestCase):
         json_path = write_temp(".json", b'{"items": [}')
         try:
             csv_result = UserFileAdapter(self.config(".csv")).acquire(
-                csv_path, source_name="CSV", retrieved_at=NOW, schema_dir=SCHEMA_DIR)
+                csv_path, source_name="CSV", started_at=NOW, retrieved_at=NOW, schema_dir=SCHEMA_DIR)
             json_result = UserFileAdapter(self.config(".json", records_key="items")).acquire(
-                json_path, source_name="JSON", retrieved_at=NOW, schema_dir=SCHEMA_DIR)
+                json_path, source_name="JSON", started_at=NOW, retrieved_at=NOW, schema_dir=SCHEMA_DIR)
             self.assertEqual(csv_result.status, "FAILED")
             self.assertEqual(json_result.status, "FAILED")
             self.assertIsNotNone(json_result.raw_capture_id)
@@ -146,8 +146,8 @@ class UserFileAdapterTests(unittest.TestCase):
         path = write_temp(".csv", payload)
         try:
             adapter = UserFileAdapter(self.config(".csv"))
-            first = adapter.acquire(path, source_name="User CSV", retrieved_at=NOW, schema_dir=SCHEMA_DIR)
-            second = adapter.acquire(path, source_name="User CSV", retrieved_at=NOW, schema_dir=SCHEMA_DIR)
+            first = adapter.acquire(path, source_name="User CSV", started_at=NOW, retrieved_at=NOW, schema_dir=SCHEMA_DIR)
+            second = adapter.acquire(path, source_name="User CSV", started_at=NOW, retrieved_at=NOW, schema_dir=SCHEMA_DIR)
             self.assertEqual(first.observations, second.observations)
             self.assertEqual(first.payload_sha256, second.payload_sha256)
             self.assertNotEqual(first.raw_capture_id, second.raw_capture_id)
