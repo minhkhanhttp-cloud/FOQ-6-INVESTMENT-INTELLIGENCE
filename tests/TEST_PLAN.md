@@ -33,3 +33,26 @@ For each run record: run_id, date/time, commit SHA, schema version, test IDs, pa
 - These tests do not establish that a signal has predictive power.
 - These tests do not certify a trading strategy or guarantee returns.
 - Statistical thresholds require sector/regime-aware calibration under PM-04.
+
+## 5. GitHub Actions automation
+
+Workflow: `.github/workflows/foq6-ci.yml`
+
+Triggers:
+- Push to `main` when relevant modules, docs, schemas, tests, prompts, test requirements or workflow files change.
+- Pull request targeting `main`.
+- Manual `workflow_dispatch` from the GitHub Actions interface.
+
+Automated job:
+1. Checkout source.
+2. Set up Python 3.12.
+3. Install `requirements-test.txt`.
+4. Parse the canonical schema and synthetic fixture as JSON.
+5. Run JSON Schema Draft 2020-12 validation and unittest regression checks.
+
+Required branch-protection configuration (repository owner action):
+- Require the **Schema and regression tests** check before merging pull requests.
+- Require pull requests for protected-branch changes if desired.
+- Do not enable bypass for routine contributors unless intentionally approved.
+
+The workflow file being committed does not itself prove a run passed. Record the actual GitHub Actions run URL, commit SHA, conclusion and timestamp in the test execution record after GitHub reports a completed run.
