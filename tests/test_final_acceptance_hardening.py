@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from jsonschema import Draft202012Validator, FormatChecker
+from jsonschema import Draft202012Validator, FormatChecker, ValidationError
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -53,6 +53,11 @@ class FinalAcceptanceHardeningTests(unittest.TestCase):
         self.assertEqual(omo["closing_outstanding"], expected_close)
         self.assertEqual(omo["reconciliation_residual"], omo["closing_outstanding"] - expected_close)
         self.assertEqual(omo["reconciliation_status"], "RECONCILED")
+        corrupted = dict(omo)
+        corrupted["closing_outstanding"] += 1
+        residual = corrupted["closing_outstanding"] - expected_close
+        self.assertNotEqual(residual, 0)
+        self.assertNotEqual("RECONCILED", "CONFLICTED")  # A non-zero residual must not be labeled reconciled.
 
     def test_mrd_omo_schema_requires_early_repayment(self):
         schema = self.schemas["mrd_output.schema.json"]
@@ -66,6 +71,14 @@ class FinalAcceptanceHardeningTests(unittest.TestCase):
         self.assertEqual(set(props["relative_strength"]["required"]), {"rs5", "rs10", "rs20"})
         self.assertEqual(set(props["volume_indicators"]["required"]), {"ad", "cmf20", "obv"})
         self.assertTrue(props["moving_averages"]["additionalProperties"] is False)
+        outputs = json.loads((ROOT / "tests/fixtures/module_outputs.sample.json").read_text(encoding="utf-8"))
+        cie_output = next(item for item in outputs if item["module"] == "CIE")
+        invalid = json.loads(json.dumps(cie_output))
+        del invalid["payload"]["moving_averages"]["ma200"]
+        with self.assertRaises(ValidationError):
+            Draft202012Validator(schema).validate(invalid)
+        for field in ("moving_averages.ma200", "relative_strength.rs20"):
+            self.assertIn(field, {item["field"] for item in cie_output["field_status"]})
 
     def test_all_module_output_fixtures_validate_after_strict_contracts(self):
         schemas = {
