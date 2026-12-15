@@ -207,7 +207,8 @@
             "opening_outstanding",
             "closing_outstanding",
             "reconciliation_residual",
-            "reconciliation_status"
+            "reconciliation_status",
+            "early_repayment"
           ],
           "properties": {
             "settlement_date": {
@@ -238,13 +239,15 @@
                 "number",
                 "null"
               ],
-              "minimum": 0
+              "minimum": 0,
+              "description": "Scheduled principal repayments/expiries settled on the settlement date; excludes early_repayment."
             },
             "net_impulse": {
               "type": [
                 "number",
                 "null"
-              ]
+              ],
+              "description": "gross_injection - gross_withdrawal - maturity - early_repayment; null when any required settled flow is unknown."
             },
             "opening_outstanding": {
               "type": [
@@ -264,7 +267,8 @@
               "type": [
                 "number",
                 "null"
-              ]
+              ],
+              "description": "Reported closing outstanding minus calculated closing outstanding; zero within configured currency tolerance means reconciled."
             },
             "reconciliation_status": {
               "enum": [
@@ -273,6 +277,14 @@
                 "CONFLICTED",
                 "UNKNOWN"
               ]
+            },
+            "early_repayment": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "description": "Settled early principal repayments, separate from scheduled maturity."
             }
           }
         }
