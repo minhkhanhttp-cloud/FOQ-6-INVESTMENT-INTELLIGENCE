@@ -2,6 +2,11 @@
 
 All notable framework and repository changes are recorded here.
 
+## [0.11.0] - 2026-12-15
+- Approved and merged the Phase 0.2B read-only source-adapter specification via PR #6.
+- Implemented Phase 0.2B-0 offline user-supplied CSV/JSON ingestion with explicit field mapping, immutable raw capture/hash, source-row lineage, quarantine, acquisition states, deterministic replay and optional explicit staleness threshold.
+- No external provider, broker, credentials, network access, scheduled refresh, production persistence or trading automation is included.
+
 ## [0.10.0] - 2026-12-15
 - Hardened SI claim/event timezone validation with IANA identifier syntax plus runtime zone database and offset-consistency regression checks.
 - Extended MRD OMO accounting with a separately recorded early principal repayment field, net impulse arithmetic and closing-stock reconciliation tests.

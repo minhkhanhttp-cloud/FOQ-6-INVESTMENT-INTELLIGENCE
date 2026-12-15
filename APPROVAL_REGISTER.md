@@ -23,5 +23,7 @@
 | 2026-12-15 | Canonical data dictionary and JSON Schema | 0.1-draft | Pending user review | Common identity, timestamp, unit, adjustment, provenance, quality and lineage fields. |
 | 2026-12-15 | Module interface registry | 0.1-draft | Pending user review | Module inputs/outputs, dependencies, status propagation and decision-safety invariants. |
 | 2026-12-15 | FOQ-6 regression test suite | 0.2-draft | Pending user review | 119 documented acceptance cases; SI/MRD/CIE output schemas and deterministic contract tests, synthetic fixtures, schema checks and deterministic guardrail tests. |
+| 2026-12-15 | Phase 0.2B approved read-only source adapter specification | 0.1 | Approved | User explicitly approved and authorized merge via PR #6; only Phase 0.2B-0 is authorized for implementation. Phase 0.2B-1 requires separate source-specific approval. |
+| 2026-12-15 | Phase 0.2B-0 offline user-supplied CSV/JSON adapter | 0.1.0 | Implemented; pending PR review | Offline only; exact raw capture, explicit mapping, quarantine, row lineage and no external provider or broker connection. |
 
 **Approval rule:** A draft becomes approved only after the user explicitly confirms that version. Repository commits record implementation, not user approval.
