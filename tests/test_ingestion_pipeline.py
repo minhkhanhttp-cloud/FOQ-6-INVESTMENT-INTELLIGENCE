@@ -23,13 +23,13 @@ from foq6.quality import validate_observation
 NOW = "2026-12-15T16:00:00+07:00"
 
 
-def make_capture(payload=b'{"synthetic":true}', status="STORED", reference="synthetic://raw/1"):
+def make_capture(payload=b'{"synthetic":true}', status="REFERENCE_ONLY", reference="synthetic://raw/1"):
     return create_raw_capture(
         payload, source_name="Synthetic test source", source_type="MARKET_DATA",
         retrieved_at=NOW, retrieval_method="fixture", adapter_version="synthetic-0.2A",
         payload_media_type="application/json", payload_encoding="JSON",
         payload_storage_status=status, payload_reference=reference,
-        retention_restriction_reason=("synthetic retention restriction" if status == "REFERENCE_ONLY" else None),
+        retention_restriction_reason=("synthetic fixture reference only; no persistent store" if status == "REFERENCE_ONLY" else None),
         schema_dir=SCHEMA_DIR,
     )
 
@@ -57,6 +57,8 @@ class RawCaptureTests(unittest.TestCase):
         self.assertNotEqual(first.raw_capture_id, second.raw_capture_id)
         self.assertEqual(first.payload_sha256, __import__("hashlib").sha256(payload).hexdigest())
         validate_schema(first.to_dict(), "raw_capture.schema.json", SCHEMA_DIR)
+        with self.assertRaises(TypeError):
+            first.retrieval_metadata["tamper"] = True
 
     def test_non_uuid_capture_id_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "UUID"):
@@ -125,6 +127,7 @@ class NormalizationTests(unittest.TestCase):
         self.assertEqual({row["verification_status"] for row in result["observations"]}, {"CONFLICTED"})
         self.assertEqual({row["conflict_group_id"] for row in result["observations"]},
                          {result["conflict_groups"][0]["conflict_group_id"]})
+        self.assertEqual([row["observation_id"] for row in result["observations"]], ["A", "B"])
 
     def test_raw_and_adjusted_prices_remain_distinct(self):
         capture = make_capture()
@@ -190,6 +193,7 @@ class SnapshotAndPipelineTests(unittest.TestCase):
             source_type="MARKET_DATA", retrieved_at=NOW, retrieval_method="fixture",
             adapter_version="synthetic-0.2A", schema_dir=SCHEMA_DIR)
         self.assertIn(f"raw_capture:{result['raw_capture']['raw_capture_id']}", result["observation"]["lineage"])
+        self.assertEqual(result["raw_capture"]["payload_storage_status"], "REFERENCE_ONLY")
         self.assertEqual(result["run_manifest"]["status"], "PASS")
         self.assertEqual(result["run_manifest"]["input_observation_ids"], ["SYN-OBS-01"])
 
@@ -210,6 +214,11 @@ class OutputEnvelopeTests(unittest.TestCase):
         self.assertEqual(blocked["run_status"], "BLOCKED")
         self.assertEqual(aggregate_status(["PASS", "UNKNOWN"]), "UNKNOWN")
         self.assertEqual(aggregate_status(["PASS", "BLOCKED"]), "BLOCKED")
+        self.assertEqual(aggregate_status(["NOT_APPLICABLE", "PASS"]), "PASS")
+        with self.assertRaisesRegex(ValueError, "lineage"):
+            build_module_output("SI", status="PASS", as_of=OUTPUT_FIXTURES[0]["as_of"],
+                output_version="0.1", calculation_version="test", data_lineage=[],
+                quality_flags=[], payload=OUTPUT_FIXTURES[0]["payload"], field_status=[], schema_dir=SCHEMA_DIR)
 
 
 if __name__ == "__main__":
