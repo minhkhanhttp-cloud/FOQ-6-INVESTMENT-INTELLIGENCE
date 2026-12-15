@@ -5,7 +5,7 @@
 
 ## 1. Shared contract
 
-All modules consume normalized observations conforming to the canonical definitions in [DATA_DICTIONARY.md](DATA_DICTIONARY.md) and, where applicable, [market_observation.schema.json](../schemas/market_observation.schema.json).
+All modules consume normalized observations conforming to the canonical definitions in [DATA_DICTIONARY.md](DATA_DICTIONARY.md). Market observations use [market_observation.schema.json](../schemas/market_observation.schema.json); SI claim/event records use [si_claim_event.schema.json](../schemas/si_claim_event.schema.json). These are separate record contracts: observation `verification_status` describes source/data quality, while SI `claim_verification_status` describes claim verification.
 
 No module may silently:
 - change ticker/security identity or exchange classification;
@@ -22,11 +22,11 @@ No module may silently:
 | PM-00 | User mandate, approval register, system state | Governance state, workflow, approval status | Explicit approval controls |
 | PM-09 | Raw observations, source metadata, calculations | QA status, defects, lineage, reconciliations | Critical identity/time/unit/source errors |
 | PM-05 | Validated index, constituent, breadth and sector definitions/data | Market/sector universe, benchmark and regime context | Stale or unverified universe/effective dates |
-| MRD | PM-09 validated macro/market observations; PM-06 flow records; SI claim-verification metadata only | Macro/liquidity regime, breadth/concentration context, official VN-Index and Ex-Vingroup analytical reference | Stale inputs, missing effective dates or unreproducible methodology |
+| MRD | PM-09 validated macro/market observations; PM-06 flow records; SI claim-verification metadata only | Macro/liquidity regime, **Market Breadth** / concentration context, official VN-Index and Ex-Vingroup analytical reference | Stale inputs, missing effective dates or unreproducible methodology |
 | PM-01 | PM-05 context, PM-02 valuation, PM-03/06 evidence, earnings and macro inputs | Integrated six-layer assessment | Critical missing inputs must be disclosed |
 | PM-02 | Financial statements, forecasts, capital structure, price | Fair-value range, buy zones, MoS, sensitivities | Material accounting/corporate-action gaps |
 | PM-03 | Technical definitions and interpretation requirements | Technical requirements and interpretation guidance | Conflicting or undefined indicator semantics |
-| CIE | PM-09 validated completed D1 OHLCV/calendar; PM-03 definitions; PM-05 benchmark/universe definitions; PM-06 separately identified flow records | MA, RS, breadth, A/D, CMF20, OBV, POC/VAH/VAL and descriptive chart states | Insufficient/misaligned observations or invalid OHLCV |
+| CIE | PM-09 validated completed D1 OHLCV/calendar; PM-03 definitions; PM-05 benchmark/universe definitions; PM-06 separately identified flow records | MA, RS, **Technical Breadth**, A/D, CMF20, OBV, POC/VAH/VAL and descriptive chart states | Insufficient/misaligned observations or invalid OHLCV |
 | PM-06 | Matched/negotiated trades, disclosures, ownership records | Flow classification, ownership changes, confidence | Unknown ownership stays unknown |
 | ESI | PM-09 validated observations; PM-02 valuation/fundamental outputs; PM-03/05/06/08 evidence; SI/MRD/CIE outputs | Signal hypothesis, evidence lineage, qualitative confidence, confirmation/invalidation | PM-09, PM-02, PM-03, PM-05, PM-06, PM-08, SI, MRD, CIE | No direct buy authorization; no PM-01 or BFI dependency |
 | PM-08 | Market/sector/company sentiment and valuation evidence | Contrarian thesis, counter-thesis, falsification | No action without counter-evidence |
@@ -71,9 +71,9 @@ No module may silently:
 
 | Module | Required inputs | Canonical outputs | Direct dependencies | Must not depend on |
 |---|---|---|---|---|
-| SI | PM-09 validated source/time metadata; PM-05 security/sector taxonomy; PM-06 disclosed ownership-event records where relevant; attributable public/user-provided claims | Claim/event records with separate data and claim verification states; target/topic sentiment; sample/coverage metadata; event reaction and confounder flags | PM-09, PM-05, PM-06 | MRD, CIE, ESI, BFI |
-| MRD | PM-09 validated macro/FX/rates/commodity/index/constituent data; PM-06 flow records; SI verified/qualified event metadata | Metric freshness; macro/liquidity regime; breadth/concentration context; official VN-Index comparison; Ex-Vingroup analytical reference with method/coverage/quality | PM-09, PM-06, SI (claim metadata only) | CIE, PM-05 derived regime, ESI, BFI |
-| CIE | PM-09 validated completed D1 OHLCV and calendar; PM-03 technical definitions; PM-05 benchmark/universe definitions; PM-06 separately identified flow/ownership observations | MA, RS, A/D, CMF20, OBV, breadth, POC/VAH/VAL, event observations, early-warning/confirmation fields and descriptive chart state | PM-09, PM-03, PM-05, PM-06 | MRD, SI, ESI, BFI |
+| SI | PM-09 validated source/time metadata; PM-05 security/sector taxonomy; PM-06 disclosed ownership-event records where relevant; attributable public/user-provided claims | Claim/event records validated by `si_claim_event.schema.json`, with separate data and claim verification states; target/topic sentiment; sample/coverage metadata; event reaction and confounder flags | PM-09, PM-05, PM-06 | MRD, CIE, ESI, BFI |
+| MRD | PM-09 validated macro/FX/rates/commodity/index/constituent data; PM-06 flow records; SI verified/qualified event metadata | Metric freshness; macro/liquidity regime; **Market Breadth** and concentration context; official VN-Index comparison; Ex-Vingroup analytical reference with method/coverage/quality | PM-09, PM-06, SI (claim metadata only) | CIE, PM-05 derived regime, ESI, BFI |
+| CIE | PM-09 validated completed D1 OHLCV and calendar; PM-03 technical definitions; PM-05 benchmark/universe definitions; PM-06 separately identified flow/ownership observations | MA, RS, A/D, CMF20, OBV, **Technical Breadth**, POC/VAH/VAL, event observations, early-warning/confirmation fields and descriptive chart state | PM-09, PM-03, PM-05, PM-06 | MRD, SI, ESI, BFI |
 | ESI | PM-09 validated observations; PM-02 valuation/fundamental outputs; PM-03/05/06/08 evidence; SI/MRD/CIE outputs | Signal hypothesis, evidence lineage, qualitative evidence confidence, confirmation/invalidation | PM-09, PM-02, PM-03, PM-05, PM-06, PM-08, SI, MRD, CIE | PM-01 and BFI are downstream consumers; no feedback from BFI decision state |
 | BFI | PM-02/05/06/08/09; ESI/CIE/MRD evidence; independently defined risk/capital plan | Gate-by-gate PASS/FAIL/UNKNOWN, setup lifecycle state, conditional eligibility result | PM-02, PM-05, PM-06, PM-08, PM-09, ESI, CIE, MRD | PM-01 and PM-07 are downstream consumers/portfolio integrators, not BFI inputs; no feedback into SI/MRD/CIE/ESI |
 
