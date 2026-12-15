@@ -8,12 +8,15 @@ def ingest_synthetic_record(source_record, payload_bytes, *, source_name,
                             source_type, retrieved_at, retrieval_method,
                             adapter_version, payload_media_type="application/json",
                             payload_encoding="JSON", payload_reference="synthetic://fixture",
+                            payload_storage_status="REFERENCE_ONLY",
                             module="MRD", as_of=None, schema_dir=None):
     capture = create_raw_capture(
         payload_bytes, source_name=source_name, source_type=source_type,
         retrieved_at=retrieved_at, retrieval_method=retrieval_method,
         adapter_version=adapter_version, payload_media_type=payload_media_type,
         payload_encoding=payload_encoding, payload_reference=payload_reference,
+        payload_storage_status=payload_storage_status,
+        retention_restriction_reason=("Phase 0.2A fixture reference only; no persistent production payload store." if payload_storage_status == "REFERENCE_ONLY" else None),
         schema_dir=schema_dir,
     )
     observation = normalize_observation(source_record, capture, schema_dir=schema_dir)
