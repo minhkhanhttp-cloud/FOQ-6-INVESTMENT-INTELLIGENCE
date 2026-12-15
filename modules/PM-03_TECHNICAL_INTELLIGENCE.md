@@ -84,3 +84,10 @@ A signal record should contain: hypothesis, evidence, timeframe, trigger, confir
 
 ## 11. QA
 Check corporate actions, missing sessions, adjusted price basis, duplicate rows, volume units, indicator lookback, and benchmark alignment. Never mix intraday and end-of-day data without disclosure.
+
+
+## 11. Calculation ownership and CIE handoff
+
+PM-03 owns the technical-analysis requirements, interpretation framework, signal context and decision-use guidance. **CIE is the sole calculation owner** for canonical MA9/21/50/200, RS 5/10/20, A/D, CMF20, OBV, breadth, POC/VAH/VAL and deterministic chart-event outputs.
+
+PM-03 must consume CIE outputs and must not independently recalculate the same canonical metric with different parameters. Any alternative indicator variant must be separately named, versioned and traceable. CIE outputs do not establish intrinsic value and do not independently authorize a trade.
