@@ -16,7 +16,7 @@ from foq6.ingestion.run_manifest import build_input_snapshot, build_run_manifest
 from foq6.ingestion.output_envelope import (
     build_module_output, blocked_run_result, aggregate_status,
 )
-from foq6.ingestion.pipeline import ingest_synthetic_record
+from foq6.ingestion.pipeline import ingest_synthetic_record, run_synthetic_module
 from foq6.quality import validate_observation
 
 
@@ -187,15 +187,44 @@ class SnapshotAndPipelineTests(unittest.TestCase):
         self.assertEqual(len(manifest["parameters_sha256"]), 64)
         self.assertEqual(len(manifest["output_sha256"]), 64)
 
-    def test_end_to_end_synthetic_pipeline(self):
+    def test_end_to_end_synthetic_pipeline_and_module_run(self):
         result = ingest_synthetic_record(
             make_observation(), b'{"close":12500}', source_name="Synthetic",
             source_type="MARKET_DATA", retrieved_at=NOW, retrieval_method="fixture",
             adapter_version="synthetic-0.2A", schema_dir=SCHEMA_DIR)
         self.assertIn(f"raw_capture:{result['raw_capture']['raw_capture_id']}", result["observation"]["lineage"])
         self.assertEqual(result["raw_capture"]["payload_storage_status"], "REFERENCE_ONLY")
-        self.assertEqual(result["run_manifest"]["status"], "PASS")
-        self.assertEqual(result["run_manifest"]["input_observation_ids"], ["SYN-OBS-01"])
+        self.assertEqual(result["input_snapshot"]["observation_ids"], ["SYN-OBS-01"])
+        sample = OUTPUT_FIXTURES[0]
+        module_run = run_synthetic_module(
+            make_observation(), b'{"close":12500}', module="SI", status="PASS",
+            as_of=sample["as_of"], started_at=NOW, completed_at=NOW,
+            output_version=sample["output_version"], calculation_version=sample["calculation_version"],
+            output_payload=sample["payload"], field_status=sample["field_status"],
+            quality_flags=sample["quality_flags"], source_name="Synthetic",
+            source_type="MARKET_DATA", retrieved_at=NOW, retrieval_method="fixture",
+            adapter_version="synthetic-0.2A", schema_dir=SCHEMA_DIR)
+        self.assertEqual(module_run["run_manifest"]["status"], "PASS")
+        self.assertEqual(module_run["run_manifest"]["input_observation_ids"], ["SYN-OBS-01"])
+        self.assertEqual(module_run["module_output"]["data_lineage"],
+                         [f"input_snapshot:{module_run['input_snapshot']['input_snapshot_id']}"])
+        self.assertEqual(module_run["run_manifest"]["output_sha256"],
+                         __import__("hashlib").sha256(
+                             __import__("json").dumps(module_run["module_output"], ensure_ascii=False,
+                                 sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+                         ).hexdigest())
+
+    def test_blocked_cie_run_does_not_invent_target_or_module_output(self):
+        result = run_synthetic_module(
+            make_observation(ticker=None, instrument_id=None), b'{"close":12500}',
+            module="CIE", status="BLOCKED", as_of=NOW, started_at=NOW, completed_at=NOW,
+            output_version="0.1", calculation_version="cie-0.2A",
+            output_payload=None, quality_flags=["TARGET_IDENTITY_UNKNOWN"],
+            source_name="Synthetic", source_type="MARKET_DATA", retrieved_at=NOW,
+            retrieval_method="fixture", adapter_version="synthetic-0.2A", schema_dir=SCHEMA_DIR)
+        self.assertIsNone(result["module_output"])
+        self.assertEqual(result["run_manifest"]["status"], "BLOCKED")
+        self.assertIsNone(result["run_manifest"]["output_sha256"])
 
 
 class OutputEnvelopeTests(unittest.TestCase):
