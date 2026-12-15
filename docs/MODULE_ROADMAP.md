@@ -25,7 +25,7 @@
 
 ## Build sequence
 1. Review and approve the PM-00 through PM-09 core module drafts and ESI/BFI drafts.
-2. Review SI, MRD and CIE v1.0 specifications; then implement deterministic contracts and calculations.
+2. Complete Final Acceptance Review for SI, MRD and CIE v1.0 specifications; after explicit user approval, implement deterministic contracts and calculations.
 3. Keep Quantum Lite and the VN-Index Cycle Prediction Model as separate research tracks unless integration is explicitly approved.
 4. Run cross-module consistency and QA review before freezing a release.
 5. Adopt the canonical data contract and module interface registry after review.
