@@ -2,7 +2,7 @@
 **Version:** 1.0-draft  
 **Status:** Draft — pending user review  
 **Scope:** HOSE-listed equities and market-wide/sector intelligence  
-**Dependencies:** PM-05, PM-06, PM-09, MRD, CIE and PM-08
+**Direct dependencies:** PM-05 (effective-dated taxonomy), PM-06 (relevant disclosed ownership-event records), PM-09 (validated source/time metadata).
 
 ## 1. Purpose
 Detect, classify, verify and monitor information and crowd narratives that may influence market expectations and security prices. SI covers the whole HOSE market—not only Vin group names—including banking, securities, real estate, energy, materials, industrials, consumer, technology and other sectors represented in the effective-dated security universe.
@@ -90,6 +90,8 @@ SentimentIndex = 100\times
 \frac{\sum_j p(j)q(j)d(j)a(j)}
 {2\sum_j q(j)d(j)a(j)}
 ]
+
+Define recency as `d(j) = 2^(-age_days(j) / half_life_days)` using the declared publication timestamp and a positive, versioned half-life. For each author cluster and source-family cluster, let `n_author(j)` and `n_source_family(j)` be eligible item counts in the same target/topic/window cluster. Set `a(j) = 1 / max(1, n_author(j), n_source_family(j))`; this caps the aggregate influence of a prolific author/source family within that cluster. If a stable author token is unavailable, record the limitation and use source-family clustering only; do not infer identity or deanonymize users. Exact cluster keys, deduplication rules and window boundaries are versioned calculation parameters.
 
 The index ranges from -100 to +100. If the denominator is zero, return NOT_AVAILABLE, never 0. Publish the positive/neutral/negative item shares, eligible sample count, unique author/source-family count, coverage window, half-life, target/topic and missingness alongside the index. Show separate issuer, sector and market-wide aggregates; disclose whether items were equally weighted within author clusters.
 
