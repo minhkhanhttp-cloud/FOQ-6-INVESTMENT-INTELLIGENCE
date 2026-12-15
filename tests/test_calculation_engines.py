@@ -20,7 +20,7 @@ class ObservationQualityTests(unittest.TestCase):
     def sample(self):
         return {
             "observation_id": "obs-1", "metric": "close", "value": 12.5,
-            "unit": "VND/share", "frequency": "1D", "source_name": "synthetic",
+            "unit": "VND/share", "frequency": "1D", "market": "VN", "source_name": "synthetic",
             "source_type": "MARKET_DATA", "retrieved_at": "2026-12-15T16:00:00+07:00",
             "observed_at": "2026-12-15T15:00:00+07:00",
             "verification_status": "VERIFIED", "quality_flags": [], "lineage": [],
