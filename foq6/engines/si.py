@@ -38,7 +38,21 @@ def calculate_sentiment(items, published_at_by_id, as_of, half_life_days,
         raise ValueError("duplicate item_id is not allowed")
 
     eligible, author_counts, family_counts = [], {}, {}
+    aggregate_key = None
     for item in items:
+        if not isinstance(item.get("target"), str) or not item.get("target"):
+            raise ValueError("every item requires a target")
+        key = (item["target"], item.get("topic"))
+        if aggregate_key is None:
+            aggregate_key = key
+        elif key != aggregate_key:
+            raise ValueError("one calculation may contain only one target/topic cluster")
+        if not isinstance(item.get("eligible"), bool):
+            raise ValueError("eligible must be boolean")
+        for cluster_key in ("author_cluster_id", "source_family_cluster_id"):
+            cluster_value = item.get(cluster_key)
+            if cluster_value is not None and (not isinstance(cluster_value, str) or not cluster_value):
+                raise ValueError(f"{cluster_key} must be a non-empty string or null")
         polarity = item.get("polarity")
         if polarity != "UNSCORABLE" and (
             isinstance(polarity, bool) or not isinstance(polarity, int) or not -2 <= polarity <= 2
