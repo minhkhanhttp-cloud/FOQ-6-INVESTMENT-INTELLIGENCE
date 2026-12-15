@@ -1,0 +1,87 @@
+# FOQ-6 Canonical Data Dictionary
+
+**Version:** 0.1-draft  
+**Status:** Draft — pending user review  
+**Timezone default:** Asia/Ho_Chi_Minh  
+**Purpose:** Shared field definitions for ingestion, validation, analysis, testing and audit trails.
+
+## 1. Identity and time fields
+
+| Field | Type | Required | Definition |
+|---|---|---:|---|
+| observation_id | string | Yes | Unique immutable ID for one observation/record. |
+| instrument_id | string | Yes for security data | Stable internal/security identifier; do not rely on ticker alone. |
+| ticker | string | Yes for security data | Trading symbol as observed on the relevant date. |
+| issuer_name | string | Conditional | Issuer/legal entity name. |
+| exchange | enum/string | Yes for listed securities | Exchange at observation effective date: HOSE, HNX, UPCOM, OTHER, UNKNOWN. |
+| market | string | Yes | Market/country, e.g. VN. |
+| observed_at | datetime with offset | Yes | Event/market observation time, ISO 8601. |
+| trading_date | date | Conditional | Exchange trading date, YYYY-MM-DD. |
+| retrieved_at | datetime with offset | Yes | When the system retrieved the record. |
+| published_at | datetime with offset | Conditional | When source published the information. |
+| effective_from / effective_to | date | Conditional | Valid-time interval for classifications, corporate actions or membership. |
+
+## 2. Value, unit and adjustment fields
+
+| Field | Type | Required | Definition |
+|---|---|---:|---|
+| metric | string | Yes | Canonical metric name, e.g. close, volume, net_foreign_flow. |
+| value | number/string/null | Yes | Raw value; null is allowed only with an explicit missingness reason. |
+| unit | string | Yes | Explicit unit: VND/share, shares, VND, percent, ratio, index_points, USD/barrel, etc. |
+| currency | ISO 4217 string | Conditional | Currency of value; do not infer from ticker. |
+| price_basis | enum | Conditional | RAW, ADJUSTED, TOTAL_RETURN, NOT_APPLICABLE, UNKNOWN. |
+| adjustment_method | string/null | Conditional | Corporate-action adjustment methodology/version. |
+| frequency | enum/string | Yes | TICK, 1D, 1W, 1M, QUARTERLY, EVENT, etc. |
+| interval_start / interval_end | datetime/date | Conditional | Window represented by an aggregate. |
+
+## 3. Provenance and quality
+
+| Field | Type | Required | Definition |
+|---|---|---:|---|
+| source_name | string | Yes | Publisher/provider or USER_PROVIDED. |
+| source_url | string/null | Recommended | Exact source URL or document reference. |
+| source_type | enum | Yes | OFFICIAL, COMPANY_FILING, MARKET_DATA, BROKER, USER_PROVIDED, MEDIA, UNVERIFIED, MODEL_DERIVED. |
+| source_timestamp | datetime/null | Conditional | Timestamp stated by source. |
+| retrieval_method | string | Recommended | API, webpage, file upload, screenshot transcription, manual entry, etc. |
+| verification_status | enum | Yes | VERIFIED, CROSS_CHECKED, USER_CONFIRMED, UNVERIFIED, CONFLICTED, STALE, REJECTED. |
+| quality_flags | array[string] | Yes | Zero or more warnings, e.g. MISSING, STALE, DUPLICATE, UNIT_MISMATCH. |
+| missing_reason | string/null | Conditional | Required when value is null. |
+| conflict_group_id | string/null | Conditional | Links conflicting observations that must not be silently collapsed. |
+| lineage | array[string] | Yes | IDs of source observations used to derive this record. |
+
+## 4. Canonical units and conventions
+
+- Equity price: VND per share unless explicitly stated otherwise.
+- Equity volume: shares; distinguish matched volume from negotiated volume.
+- Transaction value: VND; retain source currency and original unit if conversion occurs.
+- Ratios: store as decimal ratios or percentages consistently per metric definition; never mix without explicit conversion.
+- Rates/yields: percent per annum unless the metric says otherwise.
+- Dates: ISO 8601; timestamps include UTC offset. Default display timezone is Asia/Ho_Chi_Minh.
+- Missing numeric values: null plus missing_reason; never use 0 as a substitute for missing.
+- Adjusted and unadjusted prices are separate series; never overwrite raw observations.
+- Derived metrics must carry formula/version, input observation IDs, lookback window and calculation timestamp.
+
+## 5. Flow and ownership conventions
+
+- matched_volume and negotiated_volume are separate metrics.
+- foreign_buy_volume, foreign_sell_volume and foreign_net_volume are separate metrics; record sign convention.
+- beneficial_owner is UNKNOWN unless an authoritative source identifies it.
+- transaction_status distinguishes ANNOUNCED, REGISTERED, EXECUTED, SETTLED, CANCELLED, UNKNOWN.
+- A block/negotiated print alone does not establish accumulation, distribution, buyer identity or beneficial ownership.
+
+## 6. Scenario and signal conventions
+
+- Canonical scenario order: BEAR, BASE, BULL.
+- Scenario probabilities are decimal fractions in [0,1] and must sum to 1.0 within a declared rounding tolerance, only when evidence supports quantification.
+- ESI confidence is qualitative by default: LOW, MODERATE, HIGH, with evidence and limitations. Do not relabel it as a probability.
+- BFI statuses: SCREENED, RESEARCH_CANDIDATE, WATCHLIST, SETUP_DEVELOPING, QUALIFIED_SETUP, INVALIDATED, CLOSED.
+- Evidence labels: FACT, USER_PROVIDED, DERIVED, ASSUMPTION, FORECAST, OPINION, UNVERIFIED_REPORT.
+
+## 7. Data lifecycle
+
+Preserve three layers:
+1. **Raw:** immutable provider/user source representation.
+2. **Normalized:** typed, unit-normalized, identity-resolved records with provenance.
+3. **Derived:** indicators, aggregates, forecasts and model outputs with formulas and lineage.
+
+Corrections create a new version/record and preserve the prior value and reason. Never silently rewrite history.
