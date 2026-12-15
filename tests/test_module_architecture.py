@@ -59,11 +59,27 @@ class ModuleArchitectureTests(unittest.TestCase):
         )
         properties = schema["properties"]
         self.assertIn("verification_status", properties)
-        self.assertIn("claim_verification_status", properties)
-        self.assertNotEqual(
-            properties["verification_status"]["enum"],
-            properties["claim_verification_status"]["enum"],
+        self.assertNotIn("claim_verification_status", properties)
+        claim_schema = json.loads(
+            (ROOT / "schemas/si_claim_event.schema.json").read_text(encoding="utf-8")
         )
+        claim_properties = claim_schema["properties"]
+        self.assertIn("claim_verification_status", claim_properties)
+        self.assertNotIn("verification_status", claim_properties)
+        self.assertEqual(
+            claim_properties["claim_verification_status"]["enum"],
+            ["VERIFIED", "CORROBORATED", "REPORTED", "UNVERIFIED", "DISPUTED", "DENIED", "RETRACTED_CORRECTED", "EXPIRED"],
+        )
+
+    def test_market_and_technical_breadth_have_distinct_owners(self):
+        mrd = (ROOT / "modules/MRD_MACRO_RISK_DASHBOARD.md").read_text(encoding="utf-8")
+        cie = (ROOT / "modules/CIE_CHART_INTELLIGENCE_ENGINE.md").read_text(encoding="utf-8")
+        dictionary = (ROOT / "docs/DATA_DICTIONARY.md").read_text(encoding="utf-8")
+        self.assertIn("Market Breadth", mrd)
+        self.assertIn("sole calculation owner for **Market Breadth**", cie)
+        self.assertIn("Technical Breadth", cie)
+        self.assertIn("Market Breadth", dictionary)
+        self.assertIn("Technical Breadth", dictionary)
 
     def test_cie_volume_basis_and_single_owner_are_documented(self):
         cie = (ROOT / "modules/CIE_CHART_INTELLIGENCE_ENGINE.md").read_text(encoding="utf-8")
