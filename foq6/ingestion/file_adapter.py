@@ -163,9 +163,14 @@ class UserFileAdapter:
         errors = self.config.validate(file_format)
         if errors:
             return self._empty(source_name, started_at, retrieved_at, "BLOCKED", errors)
+        if not isinstance(source_name, str) or not source_name.strip():
+            return self._empty(source_name, started_at, retrieved_at, "BLOCKED",
+                               ["source_name must be a non-empty string"])
         try:
-            parse_aware_datetime(started_at, "started_at")
-            parse_aware_datetime(retrieved_at, "retrieved_at")
+            started = parse_aware_datetime(started_at, "started_at")
+            retrieved = parse_aware_datetime(retrieved_at, "retrieved_at")
+            if retrieved < started:
+                raise ValueError("retrieved_at must not precede started_at")
         except ValueError as exc:
             return self._empty(source_name, started_at, retrieved_at, "BLOCKED", [str(exc)])
         try:
@@ -175,15 +180,16 @@ class UserFileAdapter:
                                [f"file missing or unreadable: {exc.__class__.__name__}"])
 
         digest = sha256_hex(payload)
-        capture = create_raw_capture(
-            payload, source_name=source_name, source_type="USER_PROVIDED",
+        try:
+            capture = create_raw_capture(
+                payload, source_name=source_name, source_type="USER_PROVIDED",
             retrieved_at=retrieved_at, retrieval_method="USER_SUPPLIED_FILE",
             adapter_version=self.adapter_version,
             payload_media_type="text/csv" if file_format == "csv" else "application/json",
             payload_encoding="CSV" if file_format == "csv" else "JSON",
             payload_storage_status="STORED",
             payload_reference=f"urn:foq6:raw:sha256:{digest}",
-            payload_reference_reader=lambda reference, exact=payload: exact,
+            payload_reference_reader=lambda reference, source_path=path: source_path.read_bytes(),
             retrieval_metadata={
                 "file_name": path.name, "payload_size_bytes": len(payload),
                 "adapter_id": self.adapter_id, "parser_version": self.config.parser_version,
@@ -194,7 +200,10 @@ class UserFileAdapter:
                 "ignored_columns": list(self.config.ignored_columns),
                 "max_age_seconds": self.config.max_age_seconds,
             }, schema_dir=schema_dir,
-        )
+            )
+        except (OSError, ValueError, TypeError) as exc:
+            return self._empty(source_name, started_at, retrieved_at, "FAILED",
+                               [f"raw capture verification failed: {exc.__class__.__name__}"])
         try:
             decoded = payload.decode(self.config.encoding, errors="strict")
             rows = self._parse_csv(decoded) if file_format == "csv" else self._parse_json(decoded)
