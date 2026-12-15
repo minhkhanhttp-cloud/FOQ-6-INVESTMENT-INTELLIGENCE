@@ -65,3 +65,19 @@ This implementation is delivered on a feature branch and must pass PR checks bef
 - No provider adapters, network access, broker credentials, scheduled refresh, persistent production store or order execution are included.
 
 See [PHASE_0_2A_IMPLEMENTATION.md](PHASE_0_2A_IMPLEMENTATION.md) for details and known schema limitations.
+
+
+## Phase 0.2B-0 — offline user-supplied file adapter
+
+**Status:** Implemented on `feat/phase-0.2b-0-file-adapter`; pending PR review and CI.
+
+- Added a common acquisition result contract and explicit CSV/JSON parser configuration.
+- Added `UserFileAdapter` with required canonical mapping, explicit encoding and CSV delimiter; JSON object input requires an explicit records key.
+- Captures exact user file bytes through the Phase 0.2A raw-capture contract and records SHA-256, capture ID, parser/mapping versions and row lineage.
+- CSV values remain strings; JSON values retain their supplied scalar types. No implicit numeric/date/unit/currency/timezone conversion.
+- Malformed, ambiguous, unmapped and duplicate-ID rows are quarantined; all original bytes remain represented by the raw capture.
+- An optional, explicitly configured age threshold marks observations STALE without changing source values.
+- Acquisition states remain separate from observation verification and module calculation states.
+- No network/provider, broker, credentials, schedule, cache, production database or trading path.
+
+See [PHASE_0_2B_0_IMPLEMENTATION.md](PHASE_0_2B_0_IMPLEMENTATION.md).
