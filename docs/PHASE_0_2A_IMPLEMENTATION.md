@@ -6,7 +6,7 @@
 
 ## Implemented components
 
-- `foq6.ingestion.raw_capture`: frozen raw-capture record model, unique UUID per retrieval, SHA-256 over exact payload bytes, STORED / REFERENCE_ONLY / UNAVAILABLE handling, schema validation.
+- `foq6.ingestion.raw_capture`: frozen raw-capture record model, unique UUID per retrieval, SHA-256 over exact payload bytes, STORED / REFERENCE_ONLY / UNAVAILABLE handling, schema validation. STORED and REFERENCE_ONLY require an explicit caller-supplied reader that retrieves the referenced bytes; capture creation rejects unavailable or mismatched references.
 - `foq6.ingestion.normalization`: deterministic identity-copy normalization, exact raw-capture/source-event lineage, no inferred market/unit/timezone and no unit conversion; alternate event-time basis is explicit.
 - `foq6.ingestion.normalization.identify_conflict_groups`: deterministic conflict grouping that marks all competing records and preserves each original observation rather than averaging or dropping evidence.
 - `foq6.ingestion.reference_data`: effective-dated identity, calendar and constituent lookups with half-open intervals and explicit UNKNOWN / STALE / CONFLICTED outcomes. No forward-fill for gaps.
