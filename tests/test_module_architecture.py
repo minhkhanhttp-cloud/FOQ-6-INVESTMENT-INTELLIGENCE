@@ -103,6 +103,13 @@ class ModuleArchitectureTests(unittest.TestCase):
             required = set(schema["required"])
             self.assertTrue({"module", "status", "as_of", "output_version", "calculation_version", "data_lineage", "quality_flags", "payload", "field_status"}.issubset(required))
 
+    def test_si_sentiment_item_schema_and_omo_output_are_registered(self):
+        item_schema = json.loads((ROOT / "schemas/si_sentiment_item.schema.json").read_text(encoding="utf-8"))
+        self.assertTrue({"relevance", "annotation_confidence", "content_integrity", "q_weight", "rubric_version"}.issubset(set(item_schema["required"])))
+        mrd_schema = json.loads((ROOT / "schemas/mrd_output.schema.json").read_text(encoding="utf-8"))
+        self.assertIn("omo", mrd_schema["properties"]["payload"]["required"])
+        self.assertIn("net_impulse", mrd_schema["properties"]["payload"]["properties"]["omo"]["required"])
+
     def test_si_timezone_and_sentiment_weight_rubric_are_canonical(self):
         schema = json.loads((ROOT / "schemas/si_claim_event.schema.json").read_text(encoding="utf-8"))
         self.assertIn("timezone", schema["required"])
