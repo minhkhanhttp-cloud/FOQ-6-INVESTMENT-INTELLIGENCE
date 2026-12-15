@@ -1,0 +1,19 @@
+[
+  {
+    "item_id": "SYN-SI-ITEM-001",
+    "target": "SYN1",
+    "topic": "earnings",
+    "polarity": 1,
+    "relevance": 1,
+    "annotation_confidence": 0.75,
+    "content_integrity": 0.5,
+    "q_weight": 0.375,
+    "rubric_version": "q-v1",
+    "recency_half_life_days": 3,
+    "independence_weight": 1,
+    "author_cluster_id": "AUTHOR-1",
+    "source_family_cluster_id": "FAMILY-1",
+    "eligible": true,
+    "exclusion_reason": null
+  }
+]
