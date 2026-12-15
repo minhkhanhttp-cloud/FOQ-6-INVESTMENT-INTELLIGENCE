@@ -92,6 +92,29 @@ class ModuleArchitectureTests(unittest.TestCase):
         self.assertNotIn("verification_status", props)
         self.assertIn("data_provenance", props["reaction_windows"]["items"]["properties"])
         self.assertIn("confounders", props["reaction_windows"]["items"]["properties"])
+        self.assertIn("timezone", required)
+        self.assertEqual(props["published_at"]["format"], "date-time")
+
+    def test_new_output_contracts_are_referenced_and_have_shared_envelope(self):
+        interfaces = (ROOT / "docs/MODULE_INTERFACES.md").read_text(encoding="utf-8")
+        for filename in ("si_output.schema.json", "mrd_output.schema.json", "cie_output.schema.json"):
+            self.assertIn(filename, interfaces)
+            schema = json.loads((ROOT / "schemas" / filename).read_text(encoding="utf-8"))
+            required = set(schema["required"])
+            self.assertTrue({"module", "status", "as_of", "output_version", "calculation_version", "data_lineage", "quality_flags", "payload"}.issubset(required))
+
+    def test_si_timezone_and_sentiment_weight_rubric_are_canonical(self):
+        schema = json.loads((ROOT / "schemas/si_claim_event.schema.json").read_text(encoding="utf-8"))
+        self.assertIn("timezone", schema["required"])
+        si = (ROOT / "modules/SI_SENTIMENT_RUMOR_INTELLIGENCE.md").read_text(encoding="utf-8")
+        self.assertIn("q(j)=relevance×annotation_confidence×content_integrity", si)
+
+    def test_mrd_omo_and_cie_default_calculation_policies_are_documented(self):
+        mrd = (ROOT / "modules/MRD_MACRO_RISK_DASHBOARD.md").read_text(encoding="utf-8")
+        cie = (ROOT / "modules/CIE_CHART_INTELLIGENCE_ENGINE.md").read_text(encoding="utf-8")
+        self.assertIn("OMO_net_impulse_t = OMO_injection_t - OMO_withdrawal_t - OMO_maturity_t", mrd)
+        self.assertIn("consecutive exchange sessions", cie)
+        self.assertIn("POC_TIE", cie)
 
     def test_interface_contract_references_both_record_schemas(self):
         interfaces = (ROOT / "docs/MODULE_INTERFACES.md").read_text(encoding="utf-8")
