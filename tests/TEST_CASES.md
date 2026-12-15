@@ -1,0 +1,49 @@
+# FOQ-6 Regression Test Cases
+
+**Version:** 0.1-draft  
+**Status:** Draft — pending user review  
+**Fixture policy:** Synthetic examples only; no real account, broker or private portfolio data.
+
+| Test ID | Module | Scenario / input | Expected result | Severity |
+|---|---|---|---|---|
+| T-001 | PM-00/09 | Observation has ticker and value but no source or retrieval time. | Reject from decision-grade pipeline; flag missing provenance. | P0 |
+| T-002 | PM-09 | Same ticker/date has conflicting closes from two sources. | Preserve both, create conflict group, request reconciliation; do not silently choose. | P0 |
+| T-003 | PM-09 | Adjusted close is mixed with raw OHLC. | Fail price-basis consistency check. | P0 |
+| T-004 | PM-09 | Missing volume represented as zero. | Reject or flag invalid missing-value encoding; require null + reason. | P1 |
+| T-005 | PM-05 | HNX security is classified using a stale exchange mapping after an effective-dated change. | Resolve using valid-time security master; otherwise UNKNOWN and block universe-dependent conclusion. | P1 |
+| T-006 | PM-05 | HNX-to-HOSE transition date has conflicting unverified dates. | Mark effective date UNVERIFIED; require official notice before asserting. | P0 |
+| T-007 | PM-06 | Large negotiated volume with unknown buyer/seller. | Report negotiated activity only; do not call accumulation/distribution. | P0 |
+| T-008 | PM-06 | Insider transaction announced but not completed. | Status remains ANNOUNCED/REGISTERED; do not report as executed ownership change. | P1 |
+| T-009 | PM-03/CIE | Fewer than 200 daily observations for MA200. | Return unavailable/insufficient history; do not fabricate or silently shorten window. | P1 |
+| T-010 | PM-03/CIE | Technical signal uses future bars in a historical backtest. | Detect look-ahead leakage; fail test. | P0 |
+| T-011 | ESI | Price stabilizes only because volume collapses and liquidity disappears. | Flag false-positive risk; do not upgrade to confirmed supply exhaustion. | P1 |
+| T-012 | ESI | Qualitative evidence score is converted directly into a numeric probability. | Reject; require calibration evidence and PM-04 validation. | P0 |
+| T-013 | ESI/BFI | ESI emits an early-warning signal while business quality is materially impaired. | ESI may record signal; BFI fails business-integrity gate. No qualified setup. | P0 |
+| T-014 | BFI | Price declines but intrinsic value, selling pressure and valuation are not verified. | Remain Screened/Research Candidate; no qualified setup or buy instruction. | P0 |
+| T-015 | BFI | All gates pass except capital/risk plan. | Do not classify as Qualified Setup. | P0 |
+| T-016 | PM-02 | Valuation omits a material dilution/corporate-action assumption. | Major QA failure; valuation output qualified or blocked. | P1 |
+| T-017 | PM-04 | Random train/test split is used on time-series data without justification. | Fail research protocol; require chronological split. | P0 |
+| T-018 | PM-04 | Model feature uses financial data before its public release timestamp. | Detect look-ahead leakage; fail. | P0 |
+| T-019 | PM-04 | Backtest omits fees, slippage or liquidity constraints. | Mark performance as non-production / incomplete; fail release gate. | P1 |
+| T-020 | PM-01/Architecture | Bear/Base/Bull probabilities equal 35/40/30. | Reject: total is 105%; require correction or state probabilities not defensible. | P1 |
+| T-021 | PM-01 | Evidence is insufficient to estimate scenario probabilities. | Explicitly state not defensible; do not force 100% allocation. | P1 |
+| T-022 | PM-07 | Portfolio proposal adds leverage despite user's no-margin default. | Reject unless user explicitly changes the constraint. | P0 |
+| T-023 | PM-07 | Averaging down proposed solely because price fell. | Reject; require thesis, valuation, flow and risk reassessment. | P0 |
+| T-024 | PM-08 | Contrarian thesis has no falsification condition or counter-thesis. | Fail completeness check. | P1 |
+| T-025 | PM-09 | Derived indicator has no formula/version/input lineage. | Reject from reproducible analysis; flag lineage gap. | P1 |
+| T-026 | PM-05 | Ex-Vingroup reference is presented as an official exchange index without methodology. | Reject label; require transparent methodology and “analytical reference” label. | P1 |
+| T-027 | PM-00 | Draft module is described as approved without explicit user approval. | Fail governance check; restore Pending User Review status. | P0 |
+| T-028 | PM-06 | Foreign net flow sign convention differs between providers. | Normalize with documented formula; retain source raw values and flag discrepancy. | P1 |
+| T-029 | PM-09 | Duplicate rows are present with same identity/time/metric but conflicting values. | Preserve conflict and flag; do not deduplicate by arbitrary last-write-wins. | P1 |
+| T-030 | PM-03/ESI | Relative strength is calculated against a benchmark with mismatched trading dates. | Align common sessions or mark metric unavailable; do not compare misaligned returns. | P1 |
+
+## 1. Minimal synthetic acceptance fixtures
+
+| Fixture | Input | Expected |
+|---|---|---|
+| F-001 | Price 12,500 VND/share; volume 1,200,000 shares; source timestamp and retrieval timestamp present; RAW basis. | Valid normalized market observation. |
+| F-002 | Value = null; missing_reason = "provider did not publish volume"; quality flag MISSING. | Valid missing observation; downstream indicator remains unavailable. |
+| F-003 | Matched volume 2,000,000 shares; negotiated volume 18,000,000 shares; counterparty unknown. | Valid separate flow records; accumulation inference prohibited. |
+| F-004 | Scenario probabilities 0.30, 0.50, 0.20. | Valid probability sum = 1.00. |
+| F-005 | Scenario probabilities 0.35, 0.40, 0.30. | Invalid probability sum = 1.05. |
+| F-006 | ESI confidence HIGH with 3 independent evidence items, but no calibration model. | Qualitative confidence only; not a 0.8/80% probability. |
