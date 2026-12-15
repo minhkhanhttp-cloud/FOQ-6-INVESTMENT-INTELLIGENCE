@@ -68,7 +68,8 @@ FOQ-6 is a decision-support framework, not an automated trading system or a guar
 - `models/` — model designs, assumptions, validation, and test plans.
 - `dashboards/` — dashboard specifications and metric definitions.
 - `automation/` — automation designs and operational instructions.
-- `tests/` — test cases, validation rules, and regression checks.
+- `schemas/` — canonical machine-readable data contracts.
+- `tests/` — test plan, regression cases, synthetic fixtures and runnable smoke tests.
 
 ## Governance and versioning
 
@@ -78,6 +79,15 @@ FOQ-6 is a decision-support framework, not an automated trading system or a guar
 - Record approvals in `APPROVAL_REGISTER.md`.
 - Do not commit broker credentials, API keys, account identifiers, personal data, or private trading records.
 
+## Quality and data contracts
+
+- Canonical observation definitions: `docs/DATA_DICTIONARY.md`.
+- Module handoffs and blocking rules: `docs/MODULE_INTERFACES.md`.
+- Machine-readable observation schema: `schemas/market_observation.schema.json`.
+- Consistency findings: `docs/CONSISTENCY_AUDIT.md`.
+- Regression plan and cases: `tests/TEST_PLAN.md` and `tests/TEST_CASES.md`.
+- Runnable smoke tests: `python -m unittest discover -s tests -p 'test_*.py'`.
+
 ## Status
 
-Repository bootstrap. Detailed specifications and source artifacts will be added in controlled, versioned increments. A filename in the roadmap does not imply that its source document has already been imported or approved.
+Core module specifications, ESI/BFI, data contracts and test suite are drafts pending user review. A successful smoke-test run does not prove strategy profitability or validate live market data. A filename in the roadmap does not imply approval.
