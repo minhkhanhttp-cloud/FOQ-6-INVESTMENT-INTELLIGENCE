@@ -61,7 +61,7 @@ def identify_conflict_groups(observations):
         identity = (row.get("instrument_id"), row.get("ticker"),
                     row.get("exchange"), row.get("market"))
         key = (identity, row.get("metric"), row.get("observed_at"),
-               row.get("trading_date"), row.get("unit"), row.get("currency"),
+               row.get("trading_date"), row.get("frequency"), row.get("unit"), row.get("currency"),
                row.get("price_basis"))
         groups.setdefault(key, []).append(index)
 
