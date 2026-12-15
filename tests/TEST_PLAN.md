@@ -49,6 +49,8 @@ The CI workflow executes schema validation plus the unittest suite. Record the G
 
 ## 5. SI/MRD/CIE contract tests
 
+The current documented acceptance catalogue extends through **T-111**. T-106–T-111 cover timezone enforcement, q(j) component arithmetic, OMO settlement/maturity accounting, SMA missing-session behavior and deterministic Volume Profile tie-breaking. These are documented acceptance cases; only checks implemented in the automated suite and CI are counted as executed.
+
 The v1 specifications introduce deterministic acceptance checks before live data integration:
 - SI must retain source class, verification state and timezone-aware chronology; repeated copies do not count as independent sources; sentiment polarity is separate from claim verification; aggregate scores disclose formula/target/window/half-life/sample/coverage; ambiguous content abstains; model annotations are versioned and audited; event returns use aligned sessions and explicit benchmarks.
 - MRD must preserve metric units, frequency, freshness, quote/contract basis, gross versus net OMO flows, matched versus negotiated liquidity, and reproducible ex-Vingroup methodology. Ex-Vingroup tests must verify effective-dated membership/weights, prior-close weights, re-normalization to 100%, no look-ahead, corporate-action consistency, missing-weight coverage, chained returns and proxy labeling.
@@ -75,7 +77,7 @@ Automated job:
 1. Checkout source.
 2. Set up Python 3.12.
 3. Install `requirements-test.txt`.
-4. Parse the canonical schema and synthetic fixture as JSON.
+4. Parse every `schemas/*.schema.json`, check each against JSON Schema Draft 2020-12, validate market-observation fixtures, and validate SI/MRD/CIE derived-output fixtures against their respective output schemas.
 5. Run JSON Schema Draft 2020-12 validation and unittest regression checks.
 
 Required branch-protection configuration (repository owner action):
