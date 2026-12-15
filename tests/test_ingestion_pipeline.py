@@ -149,6 +149,19 @@ class NormalizationTests(unittest.TestCase):
                          {result["conflict_groups"][0]["conflict_group_id"]})
         self.assertEqual([row["observation_id"] for row in result["observations"]], ["A", "B"])
 
+    def test_different_frequencies_are_not_grouped_as_conflicts(self):
+        rows = [
+            make_observation(observation_id="DAILY", value=12500, frequency="1D"),
+            make_observation(observation_id="WEEKLY", value=12600, frequency="1W"),
+        ]
+        result = identify_conflict_groups(rows)
+        self.assertEqual(result["conflict_groups"], [])
+        self.assertEqual(
+            [row["verification_status"] for row in result["observations"]],
+            ["VERIFIED", "VERIFIED"],
+        )
+        self.assertTrue(all("conflict_group_id" not in row for row in result["observations"]))
+
     def test_raw_and_adjusted_prices_remain_distinct(self):
         capture = make_capture()
         scenarios = FIXTURE["observation_scenarios"]
