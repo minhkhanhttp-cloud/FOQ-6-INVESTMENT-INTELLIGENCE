@@ -135,7 +135,8 @@
     "timezone": {
       "type": "string",
       "minLength": 1,
-      "description": "IANA timezone identifier (for example Asia/Ho_Chi_Minh); all date-time fields must be RFC3339 timestamps with explicit UTC offset."
+      "description": "IANA timezone identifier validated against the runtime IANA database (for example Asia/Ho_Chi_Minh); all date-time fields must be RFC3339 timestamps with explicit UTC offset matching the timezone at that instant.",
+      "pattern": "^[A-Za-z][A-Za-z0-9._+-]*(?:/[A-Za-z0-9._+-]+)+$"
     },
     "claim_verification_status": {
       "enum": [
