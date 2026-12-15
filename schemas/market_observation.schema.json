@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/foq6/schemas/market_observation.schema.json",
+  "$id": "urn:foq6:schemas:market-observation:0.1",
   "title": "FOQ-6 Market Observation",
-  "description": "Draft canonical observation contract. Replace example.invalid with the repository's canonical schema host if one is established.",
+  "description": "Draft canonical observation contract. Versioned URN identifier for the draft FOQ-6 observation contract.",
   "type": "object",
   "additionalProperties": false,
   "required": ["observation_id", "metric", "value", "unit", "frequency", "source_name", "source_type", "retrieved_at", "verification_status", "quality_flags", "lineage"],
