@@ -190,3 +190,48 @@ The following are intentionally unresolved and must not be guessed:
 ## 10. Non-goals
 
 This proposal does not define predictive thresholds, macro regime scores, trading signals, probability calibration, portfolio sizing, order execution, or a guarantee of production-grade market coverage. Those remain separately specified and validated.
+
+
+## 11. Contract clarifications and normative references (proposal amendment)
+
+### 11.1 Data Dictionary and market-observation schema authority
+
+The machine-readable `schemas/market_observation.schema.json` is the structural validation authority; `docs/DATA_DICTIONARY.md` is the semantic definition authority. They must agree on requiredness. In this contract version, `market` is required for every observation. `observed_at` is optional and nullable because some event/fundamental observations have no single event-time instant; when absent, the record must provide the applicable `trading_date`, `published_at`, or effective interval and a quality flag explaining the time basis. Market-observation records still require `retrieved_at`. Security observations retain conditional identity requirements (instrument_id/ticker/exchange) as semantic validation rules because macro observations are not security-specific.
+
+### 11.2 Immutable raw-capture contract
+
+Every retrieval event receives a new immutable `raw_capture_id` (UUID string). The raw-capture record is validated against `schemas/raw_capture.schema.json` and includes source identity, retrieval timestamp (RFC3339 with offset), retrieval method, adapter/version, media type, payload encoding, SHA-256 digest and a durable payload reference. SHA-256 is calculated over the exact stored payload bytes before parsing or newline/character normalization and encoded as 64 lowercase hexadecimal characters. If retention terms prohibit payload storage, `payload_storage_status=REFERENCE_ONLY` and a durable permitted reference plus the reason are mandatory; the digest is still calculated from the retrieved bytes where legally permitted. If neither bytes nor a permitted digest/reference can be retained, the capture is marked `UNAVAILABLE` and cannot support a decision-grade normalized observation.
+
+Repeated retrievals always create distinct capture IDs, even if their payload digests match. Corrections never mutate a capture. Canonical observation `lineage` must include the namespaced identifier `raw_capture:<raw_capture_id>` and, when relevant, `source_event:<source_event_id>`. The observation's existing `lineage` array is the exact join path; consumers must not infer a capture from ticker, URL or timestamp.
+
+### 11.3 Calculation-run and input-snapshot contracts
+
+Each execution creates an immutable `run_id` and a separate `input_snapshot_id`. Run metadata is validated against `schemas/calculation_run.schema.json`; it is not embedded into SI/MRD/CIE output schemas in this proposal. The run manifest records module, output schema version, calculation/software version, offset-aware as-of/start/completion timestamps, canonical parameter object and its canonical JSON SHA-256, calendar/identity/universe versions (or explicit UNAVAILABLE state), exact input observation IDs, input snapshot ID, output reference/digest, run status, quality flags and structured errors.
+
+The input snapshot is an immutable manifest of the exact observation IDs supplied to the run. An empty snapshot is valid and has its own ID; it is not a fabricated observation. For an output with no usable observations, `data_lineage` must contain the namespaced `input_snapshot:<input_snapshot_id>` reference to that empty or rejected-input snapshot. The run manifest links the output reference to `run_id`; this preserves the existing module output schema without pretending that run metadata is source data. Output `data_lineage` must never be empty and must never contain invented observation IDs.
+
+### 11.4 Effective-dated reference-data minimum contract
+
+Security identity, exchange calendar, index constituent/weight and sector-classification records must use the generic `schemas/reference_data_record.schema.json` contract. Each record requires `reference_record_id`, `reference_type`, `entity_key`, `valid_from`, `valid_to` (nullable for open-ended), `source_reference`, `source_type`, `retrieved_at`, `dataset_version` and `quality_status`. Valid-time intervals are half-open: [valid_from, valid_to). Records for the same reference type/entity key may not overlap. Gaps are not forward-filled unless the reference type's separately versioned policy explicitly permits it. Overlap, unexplained gap, unresolved identity, absent source lineage or missing dataset version makes the affected lookup UNKNOWN; a critical lookup needed by a calculation makes that calculation BLOCKED. Calendar sessions additionally require exchange, session date, open/close boundaries and session status. Constituent records additionally require index ID and effective weight; weights must reconcile to the declared universe policy before use.
+
+Until populated and validated, the identity, calendar, universe and sector interfaces are stubs returning structured UNKNOWN/BLOCKED results. No current ticker list, current constituent set or inferred holiday schedule may be substituted for historical point-in-time reference data.
+
+### 11.5 Output envelope, status and field-status behavior
+
+The existing SI/MRD/CIE JSON Schemas remain authoritative for module outputs in this proposal version. `run_id`, `input_snapshot_id`, build metadata and execution timestamps belong in the separate calculation-run manifest. The module output retains its existing required envelope fields.
+
+For BLOCKED/UNKNOWN outputs with no usable input rows, the builder must still emit the module's required payload shape using only schema-permitted nulls and explicit unavailable states. Every unavailable required payload field must have a matching `field_status` entry with status MISSING, INVALID, STALE or CONFLICTED and a non-empty reason; module-specific state/status fields must use their explicit DATA_BLOCKED/UNKNOWN/UNAVAILABLE enum where available. Do not use zero, empty string, placeholder ticker, invented source reference or synthetic observation ID as a substitute for missing evidence. For CIE, a ticker is supplied only when the requested instrument identity is known; otherwise the current schema's required ticker field makes a schema-valid generic UNKNOWN output impossible. Therefore CIE must return a run-level BLOCKED result with no module output document until a separately versioned CIE output schema permits nullable target identity. This limitation is explicit and must be resolved before generic no-target CIE output is implemented.
+
+An empty input snapshot reference satisfies the output schema's non-empty `data_lineage` requirement without fabricating lineage. `field_status` describes each unavailable field; top-level status reflects the most restrictive critical dependency. UNKNOWN/BLOCKED may not be promoted to PASS by the report assembler.
+
+### 11.6 Source precedence and adapter gate
+
+No source precedence is implied by this amendment. Provider adapters remain disabled until the user approves metric-specific source precedence, allowed access method/terms, freshness windows, conflict reconciliation and retention rules. In particular, a Vietstock website preference is not permission to scrape or use an undocumented endpoint.
+
+### 11.7 Contract files introduced by this amendment
+
+- `schemas/raw_capture.schema.json`
+- `schemas/calculation_run.schema.json`
+- `schemas/reference_data_record.schema.json`
+
+These are specification artifacts only. Their presence does not create runtime ingestion, persistence, network access or scheduled jobs.
