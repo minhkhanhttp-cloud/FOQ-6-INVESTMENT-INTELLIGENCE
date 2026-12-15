@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from ..quality import validate_observation
-from .common import sha256_hex
+from .common import parse_aware_datetime, sha256_hex
 from .normalization import normalize_observation
 from .raw_capture import create_raw_capture
 
@@ -39,6 +39,8 @@ class FileAdapterConfig:
     encoding: str
     delimiter: str | None = None
     records_key: str | None = None
+    ignored_columns: tuple[str, ...] = ()
+    max_age_seconds: int | None = None
     parser_version: str = "file-parser-0.1.0"
     mapping_version: str = "canonical-map-0.1.0"
 
@@ -64,6 +66,12 @@ class FileAdapterConfig:
         if file_format == "csv":
             if not isinstance(self.delimiter, str) or len(self.delimiter) != 1:
                 errors.append("CSV delimiter must be explicitly configured as one character")
+        if not isinstance(self.ignored_columns, (tuple, list)) or any(not isinstance(x, str) or not x.strip() for x in self.ignored_columns):
+            errors.append("ignored_columns must contain only non-empty source column names")
+        if set(self.mapping.values()) & set(self.ignored_columns):
+            errors.append("a mapped source column cannot also be ignored")
+        if self.max_age_seconds is not None and (isinstance(self.max_age_seconds, bool) or not isinstance(self.max_age_seconds, int) or self.max_age_seconds < 0):
+            errors.append("max_age_seconds must be a non-negative integer when supplied")
         if file_format == "json" and self.records_key is not None and (
             not isinstance(self.records_key, str) or not self.records_key.strip()
         ):
@@ -156,16 +164,16 @@ class UserFileAdapter:
         config_errors = self.config.validate(file_format)
         if file_format not in {"csv", "json"}:
             return self._empty_result(
-                source_name, retrieved_at, "UNSUPPORTED",
+                source_name, started_at, retrieved_at, "UNSUPPORTED",
                 [f"unsupported file format: .{file_format or '(none)'}"],
             )
         if config_errors:
-            return self._empty_result(source_name, retrieved_at, "BLOCKED", config_errors)
+            return self._empty_result(source_name, started_at, retrieved_at, "BLOCKED", config_errors)
 
         try:
             payload = path.read_bytes()
         except OSError as exc:
-            return self._empty_result(source_name, retrieved_at, "FAILED",
+            return self._empty_result(source_name, started_at, retrieved_at, "FAILED",
                                       [f"file missing or unreadable: {exc.__class__.__name__}"])
 
         source_reference = f"file://{path.name}"
@@ -196,7 +204,7 @@ class UserFileAdapter:
             rows = self._parse_csv(text) if file_format == "csv" else self._parse_json(text)
         except (UnicodeError, csv.Error, json.JSONDecodeError, ValueError) as exc:
             return self._result(
-                source_name, retrieved_at, source_reference, capture, "FAILED",
+                source_name, started_at, retrieved_at, source_reference, capture, "FAILED",
                 0, [], [], [f"file parse failed: {exc.__class__.__name__}: {exc}"],
             )
 
@@ -258,7 +266,7 @@ class UserFileAdapter:
         warnings = ([f"{quarantined_count} row(s) quarantined; original bytes remain captured."]
                     if quarantined_count else [])
         return self._result(
-            source_name, retrieved_at, source_reference, capture, status,
+            source_name, started_at, retrieved_at, source_reference, capture, status,
             received, observations, quarantined, [], warnings=warnings,
         )
 
@@ -293,7 +301,7 @@ class UserFileAdapter:
             adapter_id=self.adapter_id, adapter_version=self.adapter_version,
             source_name=source_name, source_type="USER_PROVIDED",
             acquisition_mode="USER_FILE", status=status,
-            started_at=retrieved_at, retrieved_at=retrieved_at,
+            started_at=started_at, retrieved_at=retrieved_at,
             source_reference=source_reference, raw_capture=capture_dict,
             raw_capture_id=(capture_dict or {}).get("raw_capture_id"),
             payload_sha256=(capture_dict or {}).get("payload_sha256"),
