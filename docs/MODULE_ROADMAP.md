@@ -18,10 +18,16 @@
 | MRD | Macro Risk Dashboard | Macro, liquidity, flows, breadth and index context | Specification to draft |
 | CIE | Chart Intelligence Engine | D1 technical and volume/flow analytics | Specification to draft |
 | QL | Quantum Lite | Lightweight probabilistic research experiments | Validation pending |
+| GOV-QA | Consistency Audit | Cross-module conflicts, severity and release criteria | Draft v0.1 — pending user review |
+| DATA | Canonical Data Dictionary & Schema | Common observation fields, units, provenance and lineage | Draft v0.1 — pending user review |
+| IFACE | Module Interfaces | Inputs, outputs, dependencies and status propagation | Draft v0.1 — pending user review |
+| TEST | FOQ-6 Regression Suite | Test plan, cases, synthetic fixtures and smoke tests | Draft v0.1 — pending user review |
 
 ## Build sequence
 1. Review and approve the PM-00 through PM-09 core module drafts and ESI/BFI drafts.
 2. Specify SI, MRD, and CIE with explicit data definitions, calculation rules, and source requirements.
 3. Keep Quantum Lite and the VN-Index Cycle Prediction Model as separate research tracks unless integration is explicitly approved.
 4. Run cross-module consistency and QA review before freezing a release.
+5. Adopt the canonical data contract and module interface registry after review.
+6. Execute P0/P1 regression tests before any decision-grade release.
 5. Do not mark any draft as approved without explicit user confirmation.
