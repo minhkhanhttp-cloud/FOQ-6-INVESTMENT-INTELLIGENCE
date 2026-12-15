@@ -126,7 +126,7 @@ class ModuleArchitectureTests(unittest.TestCase):
             "SI": {"PM-09", "PM-05", "PM-06"},
             "MRD": {"PM-09", "PM-06", "SI"},
             "CIE": {"PM-09", "PM-03", "PM-05", "PM-06"},
-            "ESI": {"PM-09", "PM-01", "PM-02", "PM-03", "PM-05", "PM-06", "PM-08", "SI", "MRD", "CIE"},
+            "ESI": {"PM-09", "PM-02", "PM-03", "PM-05", "PM-06", "PM-08", "SI", "MRD", "CIE"},
             "BFI": {"PM-02", "PM-05", "PM-06", "PM-08", "PM-09", "ESI", "CIE", "MRD"},
         }
         import re
@@ -136,8 +136,7 @@ class ModuleArchitectureTests(unittest.TestCase):
             direct_dependencies = rows[0].split("|")[4]
             declared = set(re.findall(r"\b(?:PM-\d{2}|SI|MRD|CIE|ESI|BFI)\b", direct_dependencies))
             self.assertEqual(required, declared, f"{module} interface registry differs from approved contract")
-            if module != "ESI":
-                self.assertEqual(required, set(self.graph[module]), f"{module} graph differs from interface registry")
+            self.assertEqual(required, set(self.graph[module]), f"{module} graph differs from interface registry")
 
 
 
