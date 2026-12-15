@@ -5,7 +5,7 @@ import re
 
 REQUIRED = ("observation_id", "metric", "value", "unit", "frequency",
             "source_name", "source_type", "retrieved_at", "verification_status",
-            "quality_flags", "lineage")
+            "quality_flags", "lineage", "market")
 SOURCE_TYPES = {"OFFICIAL", "COMPANY_FILING", "MARKET_DATA", "BROKER",
                 "USER_PROVIDED", "MEDIA", "UNVERIFIED", "MODEL_DERIVED"}
 VERIFICATION = {"VERIFIED", "CROSS_CHECKED", "USER_CONFIRMED", "UNVERIFIED",
@@ -31,7 +31,7 @@ def validate_observation(record):
     defects = [f"missing required field: {key}" for key in REQUIRED if key not in record]
     if defects:
         return defects
-    for key in ("observation_id", "metric", "unit", "frequency", "source_name"):
+    for key in ("observation_id", "metric", "unit", "frequency", "source_name", "market"):
         if not isinstance(record[key], str) or not record[key].strip():
             defects.append(f"{key} must be a non-empty string")
     if not isinstance(record["source_type"], str) or record["source_type"] not in SOURCE_TYPES:
@@ -52,6 +52,12 @@ def validate_observation(record):
                 _aware_datetime(record[key], key)
             except ValueError as exc:
                 defects.append(str(exc))
+    if record.get("observed_at") is None:
+        alternate_time_fields = ("trading_date", "published_at", "effective_from", "effective_to")
+        if not any(record.get(key) for key in alternate_time_fields):
+            defects.append("observed_at may be null only with an explicit alternate time basis")
+        if isinstance(record.get("quality_flags"), list) and "TIME_BASIS_NON_EVENT" not in record["quality_flags"]:
+            defects.append("null observed_at requires TIME_BASIS_NON_EVENT quality flag")
     value = record["value"]
     if value is None:
         if not isinstance(record.get("missing_reason"), str) or not record["missing_reason"].strip():
