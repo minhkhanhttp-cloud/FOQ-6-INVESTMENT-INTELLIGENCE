@@ -42,6 +42,8 @@ class RawCaptureRecord:
     retrieval_metadata: object = field(default_factory=dict)
 
     def __post_init__(self):
+        if not isinstance(self.retrieval_metadata, Mapping):
+            raise TypeError("retrieval_metadata must be a mapping")
         object.__setattr__(self, "retrieval_metadata", _freeze(deepcopy(dict(self.retrieval_metadata))))
 
     def to_dict(self):
@@ -65,11 +67,15 @@ class RawCaptureRecord:
 
 def create_raw_capture(payload, *, source_name, source_type, retrieved_at,
                        retrieval_method, adapter_version, payload_media_type,
-                       payload_encoding, payload_storage_status="STORED",
+                       payload_encoding, payload_storage_status,
                        payload_reference=None, retention_restriction_reason=None,
                        source_url=None, retrieval_metadata=None, raw_capture_id=None,
                        schema_dir=None):
-    """Create one immutable capture event and hash exact bytes, before parsing."""
+    """Create immutable capture metadata and hash exact bytes before parsing.
+
+    The caller must ensure payload_reference points to durable caller-managed storage
+    for STORED or REFERENCE_ONLY records; this function does not persist payloads.
+    """
     parse_aware_datetime(retrieved_at, "retrieved_at")
     if payload_storage_status not in {"STORED", "REFERENCE_ONLY", "UNAVAILABLE"}:
         raise ValueError("unsupported payload_storage_status")
