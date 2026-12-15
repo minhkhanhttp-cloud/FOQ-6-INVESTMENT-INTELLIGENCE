@@ -101,12 +101,15 @@ class MacroRiskEngineTests(unittest.TestCase):
     def test_omo_impulse_and_stock_reconciliation(self):
         result = calculate_omo_impulse(100, 20, 30, 5, 200, 265)
         self.assertEqual(result["net_impulse"], 45)
+        self.assertEqual(result["calculated_net_impulse"], 45)
         self.assertEqual(result["calculated_closing_outstanding"], 265)
         self.assertEqual(result["reconciliation_status"], "RECONCILED")
 
     def test_omo_residual_is_conflicted_not_reconciled(self):
         result = calculate_omo_impulse(100, 20, 30, 5, 200, 266)
         self.assertEqual(result["reconciliation_status"], "CONFLICTED")
+        self.assertIsNone(result["net_impulse"])
+        self.assertEqual(result["status"], "CONFLICTED")
         self.assertIn("OMO_STOCK_RECONCILIATION_RESIDUAL", result["quality_flags"])
 
     def test_negative_omo_flow_is_rejected(self):
