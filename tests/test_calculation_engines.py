@@ -48,7 +48,8 @@ class ObservationQualityTests(unittest.TestCase):
 class SentimentEngineTests(unittest.TestCase):
     def item(self, item_id, polarity, author="a1", family="f1"):
         return {
-            "item_id": item_id, "polarity": polarity, "relevance": 1.0,
+            "item_id": item_id, "target": "VNINDEX", "topic": "market",
+            "polarity": polarity, "relevance": 1.0,
             "annotation_confidence": 1.0, "content_integrity": 1.0,
             "q_weight": 1.0, "rubric_version": "q-v1", "eligible": True,
             "author_cluster_id": author, "source_family_cluster_id": family,
