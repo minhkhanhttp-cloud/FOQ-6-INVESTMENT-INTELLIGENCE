@@ -69,7 +69,7 @@ FOQ-6 is a decision-support framework, not an automated trading system or a guar
 - `dashboards/` — dashboard specifications and metric definitions.
 - `automation/` — automation designs and operational instructions.
 - `schemas/` — canonical machine-readable data contracts.
-- `foq6/` — deterministic research-output guardrail helpers; not trading signals.
+- `foq6/` — deterministic data-quality checks and SI/MRD/CIE calculation engines; descriptive outputs, not trading signals.
 - `tests/` — test plan, regression cases, synthetic fixtures and runnable tests.
 
 ## Governance and versioning
@@ -91,4 +91,4 @@ FOQ-6 is a decision-support framework, not an automated trading system or a guar
 
 ## Status
 
-Core module specifications, ESI/BFI, data contracts and test suite are drafts pending user review. Passing deterministic tests does not prove strategy profitability, predictive power, or live-market data accuracy. A filename in the roadmap does not imply approval.
+SI, MRD and CIE v1.0 specifications were accepted by the user and merged to `main` in PR #2. The first deterministic SI/MRD/CIE calculation-engine slice is under implementation on a feature branch; see `docs/IMPLEMENTATION_STATUS.md` for implemented scope and limitations. Other modules retain the approval state recorded in `APPROVAL_REGISTER.md`. Passing deterministic tests does not prove strategy profitability, predictive power, or live-market data accuracy.
