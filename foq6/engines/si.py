@@ -110,8 +110,8 @@ def calculate_sentiment(items, published_at_by_id, as_of, half_life_days,
         high, medium = coverage_thresholds.get("high"), coverage_thresholds.get("medium")
         if (isinstance(high, bool) or isinstance(medium, bool)
                 or not isinstance(high, int) or not isinstance(medium, int)
-                or high < medium or medium < 0):
-            raise ValueError("coverage thresholds require integer high >= medium >= 0")
+                or high < medium or medium < 1):
+            raise ValueError("coverage thresholds require integer high >= medium >= 1")
         count = len(eligible)
         coverage = "HIGH" if count >= high else "MEDIUM" if count >= medium else "LOW"
 
