@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:foq6:schemas:market-observation:0.2",
   "title": "FOQ-6 Market Observation",
-  "description": "Canonical market observation contract. verification_status describes observation/source data quality only. SI claim truth is stored in the separate si_claim_event schema.",
+  "description": "Canonical market observation contract. verification_status describes observation/source data quality only. SI claim truth is stored in the separate si_claim_event schema. market is structurally required; observed_at is optional/nullable for event records without a single event-time instant, with alternate time basis explained in quality_flags.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -16,7 +16,8 @@
     "retrieved_at",
     "verification_status",
     "quality_flags",
-    "lineage"
+    "lineage",
+    "market"
   ],
   "properties": {
     "observation_id": {

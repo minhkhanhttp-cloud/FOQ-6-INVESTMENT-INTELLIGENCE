@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:foq6:schemas:reference-data-record:0.1",
+  "title": "FOQ-6 Effective-Dated Reference Data Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reference_record_id",
+    "reference_type",
+    "entity_key",
+    "valid_from",
+    "valid_to",
+    "source_reference",
+    "source_type",
+    "retrieved_at",
+    "dataset_version",
+    "quality_status",
+    "attributes"
+  ],
+  "properties": {
+    "reference_record_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reference_type": {
+      "enum": [
+        "SECURITY_IDENTITY",
+        "EXCHANGE_CALENDAR_SESSION",
+        "INDEX_CONSTITUENT_WEIGHT",
+        "SECTOR_CLASSIFICATION"
+      ]
+    },
+    "entity_key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "valid_from": {
+      "type": "string",
+      "format": "date"
+    },
+    "valid_to": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "source_reference": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_type": {
+      "enum": [
+        "OFFICIAL",
+        "COMPANY_FILING",
+        "MARKET_DATA",
+        "USER_PROVIDED"
+      ]
+    },
+    "retrieved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "dataset_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "quality_status": {
+      "enum": [
+        "VALIDATED",
+        "UNVERIFIED",
+        "CONFLICTED",
+        "STALE",
+        "UNAVAILABLE"
+      ]
+    },
+    "attributes": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "reference_type": {
+            "const": "EXCHANGE_CALENDAR_SESSION"
+          }
+        },
+        "required": [
+          "reference_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "attributes": {
+            "required": [
+              "exchange",
+              "session_date",
+              "session_open",
+              "session_close",
+              "session_status"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "reference_type": {
+            "const": "INDEX_CONSTITUENT_WEIGHT"
+          }
+        },
+        "required": [
+          "reference_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "attributes": {
+            "required": [
+              "index_id",
+              "instrument_id",
+              "weight"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "reference_type": {
+            "const": "SECURITY_IDENTITY"
+          }
+        },
+        "required": [
+          "reference_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "attributes": {
+            "required": [
+              "instrument_id",
+              "ticker",
+              "exchange",
+              "issuer_id"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

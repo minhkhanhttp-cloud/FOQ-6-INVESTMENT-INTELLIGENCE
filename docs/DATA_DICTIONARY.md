@@ -14,8 +14,8 @@
 | ticker | string | Yes for security data | Trading symbol as observed on the relevant date. |
 | issuer_name | string | Conditional | Issuer/legal entity name. |
 | exchange | enum/string | Yes for listed securities | Exchange at observation effective date: HOSE, HNX, UPCOM, OTHER, UNKNOWN. |
-| market | string | Yes | Market/country, e.g. VN. |
-| observed_at | datetime with offset | Yes | Event/market observation time, ISO 8601. |
+| market | string | Yes | Market/country, e.g. VN; structurally required by market_observation.schema.json. |
+| observed_at | datetime with offset/null | Conditional | Event/market observation time, ISO 8601 with offset. May be null/omitted only when the metric has no single event-time instant; provide an applicable trading_date, published_at or effective interval and explain the time basis in quality_flags. |
 | trading_date | date | Conditional | Exchange trading date, YYYY-MM-DD. |
 | retrieved_at | datetime with offset | Yes | When the system retrieved the record. |
 | published_at | datetime with offset | Conditional | When source published the information. |
