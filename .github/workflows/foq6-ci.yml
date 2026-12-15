@@ -1,0 +1,62 @@
+name: FOQ-6 Quality Checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "modules/**"
+      - "docs/**"
+      - "schemas/**"
+      - "tests/**"
+      - "prompts/**"
+      - "requirements-test.txt"
+      - ".github/workflows/**"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foq6-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  schema-and-regression:
+    name: Schema and regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements-test.txt
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-test.txt
+
+      - name: Validate JSON files
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          paths = [
+              Path("schemas/market_observation.schema.json"),
+              Path("tests/fixtures/market_observations.sample.json"),
+          ]
+          for path in paths:
+              json.loads(path.read_text(encoding="utf-8"))
+              print(f"VALID JSON: {path}")
+          PY
+
+      - name: Run FOQ-6 contract tests
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
