@@ -1,6 +1,6 @@
 # FOQ-6 Test Plan
 
-**Version:** 0.1-draft  
+**Version:** 0.2-draft  
 **Status:** Draft — pending user review  
 **Test philosophy:** Test deterministic data rules and decision guardrails before evaluating strategy performance. Passing these tests does not prove profitability.
 
@@ -23,18 +23,35 @@
 
 Release gate: all P0 tests pass; all P1 tests pass or have documented, user-visible limitations; schema validation succeeds; test fixtures and expected results are versioned.
 
-## 3. Test execution record
+## 3. Deterministic guardrail implementation
+
+The standard-library helper module `foq6/decision_guards.py` implements narrow, deterministic checks:
+
+- Bear/Base/Bull probability keys, numeric bounds and sum-to-one validation.
+- Margin-of-safety arithmetic using (fair value − current price) / fair value.
+- BFI qualification only when every mandatory gate explicitly equals PASS.
+- ESI numeric probability permission only when a calibration-validation flag is explicitly true.
+- Negotiated activity remains unattributed unless counterparty and ownership-change evidence are both verified.
+- Feature availability timestamps must be no later than the decision timestamp.
+- Train, validation and test boundaries must be strictly chronological and non-overlapping.
+- Price series must use one explicit, consistent price basis.
+
+These functions validate supplied metadata and report structure; they do not infer business quality, verify source documents, calibrate a model, or authorize a trade.
+
+## 4. Test execution record
 
 For each run record: run_id, date/time, commit SHA, schema version, test IDs, pass/fail/blocked, actual result, expected result, severity, defect link, reviewer and notes.
 
-## 4. Non-goals
+The CI workflow executes schema validation plus the unittest suite. Record the GitHub Actions run URL, commit SHA, conclusion and timestamp only after GitHub reports a completed run.
+
+## 5. Non-goals
 
 - These tests do not validate current market prices.
 - These tests do not establish that a signal has predictive power.
 - These tests do not certify a trading strategy or guarantee returns.
 - Statistical thresholds require sector/regime-aware calibration under PM-04.
 
-## 5. GitHub Actions automation
+## 6. GitHub Actions automation
 
 Workflow: `.github/workflows/foq6-ci.yml`
 
@@ -54,5 +71,3 @@ Required branch-protection configuration (repository owner action):
 - Require the **Schema and regression tests** check before merging pull requests.
 - Require pull requests for protected-branch changes if desired.
 - Do not enable bypass for routine contributors unless intentionally approved.
-
-The workflow file being committed does not itself prove a run passed. Record the actual GitHub Actions run URL, commit SHA, conclusion and timestamp in the test execution record after GitHub reports a completed run.
