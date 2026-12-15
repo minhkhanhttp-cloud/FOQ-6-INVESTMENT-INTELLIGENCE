@@ -77,3 +77,16 @@
 | T-052 | CIE | A/D, CMF20 and OBV all diverge in the same direction. | Treat as correlated price-volume evidence, not three independent confirmations. | P1 |
 | T-053 | CIE | Early warning is present but confirmation criteria are absent. | State EARLY_IMPROVEMENT, not BULLISH_CONFIRMATION. | P1 |
 | T-054 | SI/MRD/CIE | A critical upstream source is stale, conflicted or missing timezone. | Propagate warning/BLOCKED status; do not silently treat as decision-grade. | P0 |
+
+
+## 3. Ex-Vingroup analytical reference acceptance cases
+
+| Test ID | Module | Scenario / input | Expected result | Severity |
+|---|---|---|---|---|
+| T-055 | MRD | Non-Vingroup constituents have prior-close weights totaling 0.82; Vingroup group weight is 0.18. | Ex-Vingroup weights are re-normalized by dividing each included weight by 0.82; included weights sum to 1.0 within tolerance. | P0 |
+| T-056 | MRD | A group classification or constituent change becomes effective after session t. | Session t uses the classification and membership effective for t; no future classification leaks backward. | P0 |
+| T-057 | MRD | Official constituent weights are unavailable and free-float market-cap weights are substituted. | Series is explicitly labeled FREE_FLOAT_PROXY; inputs, timestamp and float factors are retained. | P1 |
+| T-058 | MRD | One material non-Vingroup constituent has missing return or weight. | Apply the documented coverage rule; otherwise daily ex-Vingroup return is unavailable and missing/excluded weight is reported, never silently zero-filled. | P0 |
+| T-059 | MRD | A constituent has a split, dividend or rights issue during the return interval. | Return uses the declared index-consistent corporate-action basis; raw/adjusted basis mixing fails validation. | P0 |
+| T-060 | MRD | Ex-Vingroup daily returns are chained from a declared base date and base value. | Rebased level reproduces the cumulative return within numeric tolerance; base and methodology version are displayed. | P1 |
+| T-061 | MRD | Official VN-Index return minus ex-Vingroup return is reported as exact Vingroup contribution without full index attribution inputs. | Reject exact-contribution wording; label as performance gap unless official divisor/weights/calculation inputs support attribution. | P1 |
