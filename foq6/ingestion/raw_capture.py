@@ -79,6 +79,11 @@ def create_raw_capture(payload, *, source_name, source_type, retrieved_at,
     not provide storage or guarantee future retention.
     """
     parse_aware_datetime(retrieved_at, "retrieved_at")
+    capture_id = raw_capture_id or str(uuid4())
+    try:
+        UUID(capture_id)
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise ValueError("raw_capture_id must be a UUID string") from exc
     if payload_storage_status not in {"STORED", "REFERENCE_ONLY", "UNAVAILABLE"}:
         raise ValueError("unsupported payload_storage_status")
     if payload_storage_status == "UNAVAILABLE":
@@ -104,11 +109,6 @@ def create_raw_capture(payload, *, source_name, source_type, retrieved_at,
         isinstance(retention_restriction_reason, str) and retention_restriction_reason.strip()
     ):
         raise ValueError("REFERENCE_ONLY requires retention_restriction_reason")
-    capture_id = raw_capture_id or str(uuid4())
-    try:
-        UUID(capture_id)
-    except (ValueError, TypeError, AttributeError) as exc:
-        raise ValueError("raw_capture_id must be a UUID string") from exc
     record = RawCaptureRecord(
         raw_capture_id=capture_id,
         source_name=source_name, source_type=source_type, retrieved_at=retrieved_at,
