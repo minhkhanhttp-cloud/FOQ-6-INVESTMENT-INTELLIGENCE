@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "modules/**"
+      - "foq6/**"
       - "docs/**"
       - "schemas/**"
       - "tests/**"

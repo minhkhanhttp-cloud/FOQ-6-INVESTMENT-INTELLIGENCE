@@ -1,1 +1,1 @@
-"""FOQ-6 deterministic decision guardrails."""
+"""FOQ-6 deterministic data-quality and investment-research engines."""
