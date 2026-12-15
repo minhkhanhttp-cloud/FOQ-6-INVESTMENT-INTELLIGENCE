@@ -1,7 +1,7 @@
 """Immutable raw-capture records; this module never performs network retrieval."""
 from dataclasses import dataclass, field
 from copy import deepcopy
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from .common import parse_aware_datetime, sha256_hex, validate_schema
 
@@ -65,8 +65,13 @@ def create_raw_capture(payload, *, source_name, source_type, retrieved_at,
         isinstance(retention_restriction_reason, str) and retention_restriction_reason.strip()
     ):
         raise ValueError("REFERENCE_ONLY requires retention_restriction_reason")
+    capture_id = raw_capture_id or str(uuid4())
+    try:
+        UUID(capture_id)
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise ValueError("raw_capture_id must be a UUID string") from exc
     record = RawCaptureRecord(
-        raw_capture_id=raw_capture_id or str(uuid4()),
+        raw_capture_id=capture_id,
         source_name=source_name, source_type=source_type, retrieved_at=retrieved_at,
         retrieval_method=retrieval_method, adapter_version=adapter_version,
         payload_media_type=payload_media_type, payload_encoding=payload_encoding,
