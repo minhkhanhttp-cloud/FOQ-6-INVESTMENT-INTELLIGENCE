@@ -46,3 +46,19 @@ def blocked_run_result(module, *, reason, quality_flag="CRITICAL_INPUT_UNAVAILAB
         raise ValueError("reason is required")
     return {"module": module, "run_status": "BLOCKED", "module_output": None,
             "quality_flags": [quality_flag], "reason": reason}
+
+
+_STATUS_PRECEDENCE = {"BLOCKED": 0, "UNKNOWN": 1, "PASS_WITH_WARNING": 2, "PASS": 3, "NOT_APPLICABLE": 4}
+
+
+def aggregate_status(statuses):
+    """Return the most restrictive material execution status; never promote unknowns."""
+    if not isinstance(statuses, list) or not statuses:
+        raise ValueError("statuses must be a non-empty list")
+    invalid = [status for status in statuses if status not in _STATUS_PRECEDENCE]
+    if invalid:
+        raise ValueError(f"unsupported execution status: {invalid[0]}")
+    material = [status for status in statuses if status != "NOT_APPLICABLE"]
+    if not material:
+        return "NOT_APPLICABLE"
+    return min(material, key=lambda status: _STATUS_PRECEDENCE[status])
