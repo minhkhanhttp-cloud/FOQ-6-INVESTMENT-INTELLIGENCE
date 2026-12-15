@@ -1,7 +1,7 @@
 """Deterministic canonical-observation normalization without unit inference."""
 from copy import deepcopy
 
-from ..quality import validate_observation
+from ..quality import validate_observation, require_valid_observations
 from .common import validate_schema
 
 
@@ -53,8 +53,7 @@ def identify_conflict_groups(observations):
     from copy import deepcopy
     from .common import canonical_json_bytes, sha256_hex
 
-    if not isinstance(observations, list):
-        raise ValueError("observations must be a list")
+    require_valid_observations(observations)
     groups = {}
     for index, row in enumerate(observations):
         if not isinstance(row, dict):
