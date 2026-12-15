@@ -103,6 +103,8 @@ def calculate_volume_profile(trades, bin_width, value_area_fraction=0.70):
         raise ValueError("value_area_fraction must be in (0,1]")
     normalized = []
     for trade in trades:
+        if not isinstance(trade, dict):
+            raise ValueError("each trade must be a mapping")
         price, volume = trade.get("price"), trade.get("matched_volume")
         if not _finite(price) or price < 0 or not _finite(volume) or volume <= 0:
             raise ValueError("each trade requires finite non-negative price and positive matched_volume")
