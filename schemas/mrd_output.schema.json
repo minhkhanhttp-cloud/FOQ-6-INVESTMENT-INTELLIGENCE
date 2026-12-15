@@ -12,7 +12,8 @@
     "calculation_version",
     "data_lineage",
     "quality_flags",
-    "payload"
+    "payload",
+    "field_status"
   ],
   "properties": {
     "module": {
@@ -189,6 +190,46 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1
+            }
+          }
+        }
+      }
+    },
+    "field_status": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field",
+          "status",
+          "reason"
+        ],
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "AVAILABLE",
+              "MISSING",
+              "STALE",
+              "CONFLICTED",
+              "INVALID",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quality_flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
