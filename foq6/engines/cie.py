@@ -1,0 +1,151 @@
+"""Chart Intelligence Engine deterministic indicators.
+
+Canonical A/D, CMF20 and OBV use matched on-exchange volume. Exact Volume
+Profile requires trade-level price/volume records; D1 candle allocation is
+not represented as exact traded-at-price data.
+"""
+import math
+
+
+def _finite(value):
+    return not isinstance(value, bool) and isinstance(value, (int, float)) and math.isfinite(value)
+
+
+def _valid_bar(bar):
+    if not isinstance(bar, dict):
+        return False
+    values = [bar.get(key) for key in ("open", "high", "low", "close", "matched_volume")]
+    if not all(_finite(value) for value in values):
+        return False
+    opening, high, low, close, volume = values
+    return low >= 0 and high >= low and low <= close <= high and low <= opening <= high and volume >= 0
+
+
+def calculate_sma(bars, period):
+    """SMA over the last N consecutive supplied exchange sessions."""
+    if isinstance(period, bool) or not isinstance(period, int) or period <= 0:
+        raise ValueError("period must be a positive integer")
+    if not isinstance(bars, list):
+        raise ValueError("bars must be a list")
+    if len(bars) < period:
+        return {"value": None, "status": "UNAVAILABLE", "reason": "INSUFFICIENT_HISTORY"}
+    window = bars[-period:]
+    if not all(_valid_bar(bar) for bar in window):
+        return {"value": None, "status": "UNAVAILABLE", "reason": "MISSING_OR_INVALID_SESSION"}
+    return {"value": sum(bar["close"] for bar in window) / period,
+            "status": "AVAILABLE", "reason": None}
+
+
+def calculate_relative_strength(security_closes, benchmark_closes):
+    """RS = 100 * rebased security index / rebased benchmark index."""
+    if not isinstance(security_closes, list) or not isinstance(benchmark_closes, list):
+        raise ValueError("close series must be lists")
+    if len(security_closes) != len(benchmark_closes) or len(security_closes) < 2:
+        return {"value": None, "status": "UNAVAILABLE", "reason": "MISALIGNED_OR_INSUFFICIENT_HISTORY"}
+    if not all(_finite(x) and x > 0 for x in security_closes + benchmark_closes):
+        return {"value": None, "status": "UNAVAILABLE", "reason": "INVALID_OR_MISSING_CLOSE"}
+    relative = (security_closes[-1] / security_closes[0]) / (
+        benchmark_closes[-1] / benchmark_closes[0])
+    return {"value": 100.0 * relative, "status": "AVAILABLE", "reason": None}
+
+
+def calculate_volume_indicators(bars, cmf_period=20):
+    """Calculate cumulative A/D, CMF and OBV with matched volume only."""
+    if not isinstance(bars, list) or not bars:
+        return {"ad": None, "cmf20": None, "obv": None, "status": "UNAVAILABLE",
+                "quality_flags": ["NO_BARS"]}
+    if isinstance(cmf_period, bool) or not isinstance(cmf_period, int) or cmf_period <= 0:
+        raise ValueError("cmf_period must be a positive integer")
+    if not all(_valid_bar(bar) for bar in bars):
+        return {"ad": None, "cmf20": None, "obv": None, "status": "UNAVAILABLE",
+                "quality_flags": ["INVALID_OHLC_OR_MATCHED_VOLUME"]}
+    ad, obv, money_flow = 0.0, 0.0, []
+    for index, bar in enumerate(bars):
+        high, low, close, volume = bar["high"], bar["low"], bar["close"], bar["matched_volume"]
+        mfm = 0.0 if high == low else ((close - low) - (high - close)) / (high - low)
+        ad += mfm * volume
+        money_flow.append((mfm, volume))
+        if index:
+            previous_close = bars[index - 1]["close"]
+            if close > previous_close:
+                obv += volume
+            elif close < previous_close:
+                obv -= volume
+    flags = []
+    if len(bars) < cmf_period:
+        cmf = None
+        flags.append("CMF_INSUFFICIENT_HISTORY")
+    else:
+        window = money_flow[-cmf_period:]
+        denominator = sum(volume for _, volume in window)
+        if denominator == 0:
+            cmf = None
+            flags.append("CMF_ZERO_VOLUME_DENOMINATOR")
+        else:
+            cmf = sum(mfm * volume for mfm, volume in window) / denominator
+    if any(bar["high"] == bar["low"] for bar in bars):
+        flags.append("ZERO_RANGE_BAR")
+    return {"ad": ad, "cmf20": cmf, "obv": obv,
+            "status": "PASS" if cmf is not None else "PASS_WITH_WARNING",
+            "quality_flags": flags, "volume_basis": "MATCHED_ON_EXCHANGE",
+            "obv_seed": 0, "ad_seed": 0}
+
+
+def calculate_volume_profile(trades, bin_width, value_area_fraction=0.70):
+    """Exact fixed-width profile from trade-level matched executions."""
+    if not isinstance(trades, list) or not trades:
+        return {"status": "UNAVAILABLE", "method": "TRADE_LEVEL_MATCHED_EXECUTIONS",
+                "poc": None, "vah": None, "val": None, "bin_width": None,
+                "reason": "NO_TRADE_LEVEL_DATA"}
+    if not _finite(bin_width) or bin_width <= 0:
+        raise ValueError("bin_width must be finite and positive")
+    if not _finite(value_area_fraction) or not 0 < value_area_fraction <= 1:
+        raise ValueError("value_area_fraction must be in (0,1]")
+    normalized = []
+    for trade in trades:
+        price, volume = trade.get("price"), trade.get("matched_volume")
+        if not _finite(price) or price < 0 or not _finite(volume) or volume <= 0:
+            raise ValueError("each trade requires finite non-negative price and positive matched_volume")
+        normalized.append((float(price), float(volume)))
+    anchor = math.floor(min(price for price, _ in normalized) / bin_width) * bin_width
+    bins = {}
+    for price, volume in normalized:
+        idx = math.floor((price - anchor) / bin_width)
+        bins[idx] = bins.get(idx, 0.0) + volume
+    low_idx, high_idx = min(bins), max(bins)
+    poc_idx = min(bins, key=lambda idx: (-bins[idx], idx))
+    total, included_volume = sum(bins.values()), bins[poc_idx]
+    included, lower, upper = {poc_idx}, poc_idx, poc_idx
+    tie = False
+    while included_volume / total < value_area_fraction and (lower > low_idx or upper < high_idx):
+        lower_volume = bins.get(lower - 1, 0.0) if lower > low_idx else -1.0
+        upper_volume = bins.get(upper + 1, 0.0) if upper < high_idx else -1.0
+        if lower_volume == upper_volume:
+            tie = True
+            if lower > low_idx:
+                lower -= 1
+                included.add(lower)
+                included_volume += max(0.0, lower_volume)
+            else:
+                upper += 1
+                included.add(upper)
+                included_volume += max(0.0, upper_volume)
+        elif lower_volume > upper_volume:
+            lower -= 1
+            included.add(lower)
+            included_volume += max(0.0, lower_volume)
+        else:
+            upper += 1
+            included.add(upper)
+            included_volume += max(0.0, upper_volume)
+    return {
+        "status": "AVAILABLE",
+        "method": "TRADE_LEVEL_MATCHED_EXECUTIONS_FIXED_WIDTH_VALUE_AREA_V1",
+        "poc": anchor + (poc_idx + 0.5) * bin_width,
+        "vah": anchor + (max(included) + 1) * bin_width,
+        "val": anchor + min(included) * bin_width,
+        "bin_width": float(bin_width),
+        "anchor": anchor,
+        "included_volume_fraction": included_volume / total,
+        "quality_flags": ["POC_TIE"] if tie else [],
+    }
