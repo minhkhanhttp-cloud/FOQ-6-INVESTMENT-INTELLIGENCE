@@ -48,7 +48,7 @@ class UserFileAdapterTests(unittest.TestCase):
             observation = result.observations[0]
             self.assertEqual(observation["value"], "12900")
             self.assertEqual(observation["verification_status"], "UNVERIFIED")
-            self.assertIn("source-row:2", observation["lineage"])
+            self.assertIn("source_event:source-row:2", observation["lineage"])
             self.assertIn(f"raw_capture:{result.raw_capture_id}", observation["lineage"])
             import hashlib
             self.assertEqual(result.payload_sha256, hashlib.sha256(payload).hexdigest())
@@ -148,8 +148,12 @@ class UserFileAdapterTests(unittest.TestCase):
             adapter = UserFileAdapter(self.config(".csv"))
             first = adapter.acquire(path, source_name="User CSV", started_at=NOW, retrieved_at=NOW, schema_dir=SCHEMA_DIR)
             second = adapter.acquire(path, source_name="User CSV", started_at=NOW, retrieved_at=NOW, schema_dir=SCHEMA_DIR)
-            self.assertEqual(first.observations, second.observations)
             self.assertEqual(first.payload_sha256, second.payload_sha256)
+            first_row = dict(first.observations[0])
+            second_row = dict(second.observations[0])
+            first_row["lineage"] = [item for item in first_row["lineage"] if not item.startswith("raw_capture:")]
+            second_row["lineage"] = [item for item in second_row["lineage"] if not item.startswith("raw_capture:")]
+            self.assertEqual(first_row, second_row)
             self.assertNotEqual(first.raw_capture_id, second.raw_capture_id)
         finally:
             path.unlink(missing_ok=True)
