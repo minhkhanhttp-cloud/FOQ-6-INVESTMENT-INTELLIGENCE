@@ -1,6 +1,6 @@
 # FOQ-6 Regression Test Cases
 
-**Version:** 0.1-draft  
+**Version:** 0.2-draft  
 **Status:** Draft — pending user review  
 **Fixture policy:** Synthetic examples only; no real account, broker or private portfolio data.
 
@@ -36,6 +36,14 @@
 | T-028 | PM-06 | Foreign net flow sign convention differs between providers. | Normalize with documented formula; retain source raw values and flag discrepancy. | P1 |
 | T-029 | PM-09 | Duplicate rows are present with same identity/time/metric but conflicting values. | Preserve conflict and flag; do not deduplicate by arbitrary last-write-wins. | P1 |
 | T-030 | PM-03/ESI | Relative strength is calculated against a benchmark with mismatched trading dates. | Align common sessions or mark metric unavailable; do not compare misaligned returns. | P1 |
+| T-031 | PM-01 | Bear/Base/Bull probabilities contain missing keys, booleans, out-of-range values or a sum other than 1.0. | Reject invalid probability object; accept only the exact three keys and valid sum. | P1 |
+| T-032 | PM-02 | Margin of safety is calculated with zero/negative fair value or wrong denominator. | Reject invalid fair value; calculate (fair value − current price) / fair value. | P1 |
+| T-033 | BFI | One mandatory gate is UNKNOWN or FAILED. | Keep BFI BLOCKED; never label Qualified Setup. | P0 |
+| T-034 | ESI/PM-04 | ESI qualitative confidence is presented as numeric probability without validated calibration. | Reject numeric probability permission. | P0 |
+| T-035 | PM-06 | Negotiated volume is large but counterparty/ownership change is not verified. | Keep activity unattributed; do not infer accumulation. | P0 |
+| T-036 | PM-04 | A feature becomes available after the historical decision timestamp. | Detect temporal leakage and reject the feature for that decision. | P0 |
+| T-037 | PM-04 | Train, validation and test date ranges overlap or are out of order. | Reject the split; require strictly chronological non-overlapping periods. | P0 |
+| T-038 | PM-03/PM-09 | Price series mix RAW and ADJUSTED bases. | Reject inconsistent price basis. | P0 |
 
 ## 1. Minimal synthetic acceptance fixtures
 
