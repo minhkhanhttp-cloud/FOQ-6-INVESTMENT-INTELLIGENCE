@@ -119,5 +119,27 @@ class ModuleArchitectureTests(unittest.TestCase):
             self.assertNotIn("PM-07", required_inputs)
 
 
+    def test_canonical_interface_registry_matches_dependency_graph(self):
+        interfaces = (ROOT / "docs/MODULE_INTERFACES.md").read_text(encoding="utf-8")
+        canonical = interfaces.split("## 6. Canonical interface contracts", 1)[1]
+        expected = {
+            "SI": {"PM-09", "PM-05", "PM-06"},
+            "MRD": {"PM-09", "PM-06", "SI"},
+            "CIE": {"PM-09", "PM-03", "PM-05", "PM-06"},
+            "ESI": {"PM-09", "PM-01", "PM-02", "PM-03", "PM-05", "PM-06", "PM-08", "SI", "MRD", "CIE"},
+            "BFI": {"PM-02", "PM-05", "PM-06", "PM-08", "PM-09", "ESI", "CIE", "MRD"},
+        }
+        import re
+        for module, required in expected.items():
+            rows = [line for line in canonical.splitlines() if line.startswith(f"| {module} |")]
+            self.assertEqual(1, len(rows), f"Expected one canonical interface row for {module}")
+            direct_dependencies = rows[0].split("|")[4]
+            declared = set(re.findall(r"\b(?:PM-\d{2}|SI|MRD|CIE|ESI|BFI)\b", direct_dependencies))
+            self.assertEqual(required, declared, f"{module} interface registry differs from approved contract")
+            if module != "ESI":
+                self.assertEqual(required, set(self.graph[module]), f"{module} graph differs from interface registry")
+
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
