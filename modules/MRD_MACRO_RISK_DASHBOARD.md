@@ -2,7 +2,7 @@
 **Version:** 1.0-draft  
 **Status:** Draft — pending user review  
 **Primary market:** Vietnam equities / HOSE  
-**Dependencies:** PM-05, PM-06, PM-09, SI, CIE and PM-01
+**Direct dependencies:** PM-09 (validated macro/market observations), PM-06 (separately identified flow records), SI (claim-verification metadata only).
 
 ## 1. Purpose and principles
 Provide a time-aligned view of global/domestic macro, monetary, currency, commodity, liquidity and equity-market conditions that may change risk for Vietnamese equities. MRD is a context and risk-transmission dashboard, not a directional trading system.
@@ -95,11 +95,13 @@ The ex-Vingroup daily return is:
 
 [
 r_{exV,t} =
-rac{sum_{i in C(t) setminus G(t)} w(i,t-1),r(i,t)}
-{sum_{i in C(t) setminus G(t)} w(i,t-1)}
+\frac{\sum_{i \in C(t) \setminus G(t)} w(i,t-1)\,r(i,t)}
+{\sum_{i \in C(t) \setminus G(t)} w(i,t-1)}
 ]
 
 The denominator is the remaining non-Vingroup weight. This is the explicit re-normalization step. The official VN-Index return is retained as published and is not reconstructed by this formula.
+
+**Return-basis rule:** the primary Ex-Vingroup series uses the same price-return convention, session boundaries and corporate-action/index-adjustment treatment as the official VN-Index return being compared. Do not silently substitute a dividend-reinvested total-return series. If a total-return variant is required, publish it as a separately named/versioned series and compare it only with a benchmark on the same total-return basis. Include the return basis in every output.
 
 Use only weights and classifications known/effective at the relevant prior close; never use future constituent or weight information. Weights must be sourced from the official index methodology/provider where available. If official weights are unavailable, a free-float-adjusted market-cap weighting proxy may be used only as a separately labeled **PROXY** series, with float factors, shares, prices, corporate-action treatment and timestamped inputs disclosed. Do not silently mix official weights and proxy weights.
 
