@@ -113,13 +113,15 @@ Rules:
 
 | Metric / output | Sole calculation owner | Consumers / interpretation |
 |---|---|---|
-| MA9/21/50/200, RS 5/10/20, A/D, CMF20, OBV, POC/VAH/VAL, technical event states | CIE | PM-03 defines analytical use; ESI/BFI consume outputs |
-| Macro changes, liquidity aggregates, regime, Ex-Vingroup analytical reference | MRD | PM-05/PM-01/ESI/BFI consume outputs |
+| MA9/21/50/200, RS 5/10/20, A/D, CMF20, OBV, **Technical Breadth** (constituent percentages/counts above MA9/21/50/200), POC/VAH/VAL, technical event states | CIE | PM-03 defines analytical use; MRD may display without recalculation; ESI/BFI consume outputs |
+| **Market Breadth** (advancing/declining/unchanged counts and sector-level breadth/rotation), macro changes, liquidity aggregates, regime, Ex-Vingroup analytical reference | MRD | PM-05/PM-01/ESI/BFI consume outputs; MRD may display CIE Technical Breadth without recalculating it |
 | Claim verification, sentiment index, event-reaction observations | SI | MRD/ESI/PM-01 consume eligible outputs |
 | Ownership/transaction attribution | PM-06 | CIE may show separately sourced volume context; ESI/BFI consume PM-06 attribution |
 | Quantitative calibration and predictive threshold validation | PM-04 | All modules may cite validated model artifacts |
 
 No consumer may silently recalculate a canonical metric with different parameters. Any alternative is a separately named/versioned metric with explicit methodology and lineage.
+
+**Breadth ownership rule:** Market Breadth and Technical Breadth are distinct metrics with distinct owners. Market Breadth is calculated by MRD from validated market observations; Technical Breadth is calculated by CIE from effective-dated constituent prices/universe and moving-average outputs. Any combined dashboard must preserve both metric identities, lineage and owner; consumers must not silently recalculate either metric.
 
 ## 10. Canonical CIE volume basis
 
