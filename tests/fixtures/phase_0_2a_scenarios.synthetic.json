@@ -1,0 +1,218 @@
+{
+  "reference_data": [
+    {
+      "reference_record_id": "ID-OLD",
+      "reference_type": "SECURITY_IDENTITY",
+      "entity_key": "SYN-INST-1",
+      "valid_from": "2020-01-01",
+      "valid_to": "2025-01-01",
+      "source_reference": "synthetic://identity/old",
+      "source_type": "USER_PROVIDED",
+      "retrieved_at": "2026-12-15T09:00:00+07:00",
+      "dataset_version": "synthetic-id-v1",
+      "quality_status": "VALIDATED",
+      "attributes": {
+        "instrument_id": "SYN-INST-1",
+        "ticker": "OLD",
+        "exchange": "HOSE",
+        "issuer_id": "SYN-ISSUER-1"
+      }
+    },
+    {
+      "reference_record_id": "ID-NEW",
+      "reference_type": "SECURITY_IDENTITY",
+      "entity_key": "SYN-INST-1",
+      "valid_from": "2025-01-01",
+      "valid_to": null,
+      "source_reference": "synthetic://identity/new",
+      "source_type": "USER_PROVIDED",
+      "retrieved_at": "2026-12-15T09:00:00+07:00",
+      "dataset_version": "synthetic-id-v2",
+      "quality_status": "VALIDATED",
+      "attributes": {
+        "instrument_id": "SYN-INST-1",
+        "ticker": "NEW",
+        "exchange": "HOSE",
+        "issuer_id": "SYN-ISSUER-1"
+      }
+    },
+    {
+      "reference_record_id": "ID-OVERLAP-A",
+      "reference_type": "SECURITY_IDENTITY",
+      "entity_key": "SYN-OVERLAP",
+      "valid_from": "2020-01-01",
+      "valid_to": "2026-01-01",
+      "source_reference": "synthetic://identity/overlap-a",
+      "source_type": "USER_PROVIDED",
+      "retrieved_at": "2026-12-15T09:00:00+07:00",
+      "dataset_version": "synthetic-overlap-v1",
+      "quality_status": "VALIDATED",
+      "attributes": {
+        "instrument_id": "SYN-OVERLAP",
+        "ticker": "OVL",
+        "exchange": "HOSE",
+        "issuer_id": "SYN-ISSUER-2"
+      }
+    },
+    {
+      "reference_record_id": "ID-OVERLAP-B",
+      "reference_type": "SECURITY_IDENTITY",
+      "entity_key": "SYN-OVERLAP",
+      "valid_from": "2025-06-01",
+      "valid_to": null,
+      "source_reference": "synthetic://identity/overlap-b",
+      "source_type": "USER_PROVIDED",
+      "retrieved_at": "2026-12-15T09:00:00+07:00",
+      "dataset_version": "synthetic-overlap-v2",
+      "quality_status": "VALIDATED",
+      "attributes": {
+        "instrument_id": "SYN-OVERLAP",
+        "ticker": "OVL",
+        "exchange": "HOSE",
+        "issuer_id": "SYN-ISSUER-2"
+      }
+    },
+    {
+      "reference_record_id": "ID-STALE",
+      "reference_type": "SECURITY_IDENTITY",
+      "entity_key": "SYN-STALE",
+      "valid_from": "2020-01-01",
+      "valid_to": null,
+      "source_reference": "synthetic://identity/stale",
+      "source_type": "USER_PROVIDED",
+      "retrieved_at": "2026-12-15T09:00:00+07:00",
+      "dataset_version": "synthetic-stale-v1",
+      "quality_status": "STALE",
+      "attributes": {
+        "instrument_id": "SYN-STALE",
+        "ticker": "STL",
+        "exchange": "HOSE",
+        "issuer_id": "SYN-ISSUER-3"
+      }
+    },
+    {
+      "reference_record_id": "CAL-20261215",
+      "reference_type": "EXCHANGE_CALENDAR_SESSION",
+      "entity_key": "HOSE:2026-12-15",
+      "valid_from": "2026-12-15",
+      "valid_to": "2026-12-16",
+      "source_reference": "synthetic://calendar/hose/20261215",
+      "source_type": "USER_PROVIDED",
+      "retrieved_at": "2026-12-15T09:00:00+07:00",
+      "dataset_version": "synthetic-calendar-v1",
+      "quality_status": "VALIDATED",
+      "attributes": {
+        "exchange": "HOSE",
+        "session_date": "2026-12-15",
+        "session_open": "09:00:00+07:00",
+        "session_close": "15:00:00+07:00",
+        "session_status": "OPEN"
+      }
+    }
+  ],
+  "observation_scenarios": {
+    "conflict_group": [
+      {
+        "observation_id": "SYN-CONFLICT-A",
+        "instrument_id": "SYN-INST-1",
+        "ticker": "NEW",
+        "exchange": "HOSE",
+        "market": "VN",
+        "observed_at": "2026-12-15T15:00:00+07:00",
+        "trading_date": "2026-12-15",
+        "metric": "close",
+        "value": 12500,
+        "unit": "VND/share",
+        "frequency": "1D",
+        "source_name": "Synthetic A",
+        "source_type": "MARKET_DATA",
+        "verification_status": "CONFLICTED",
+        "quality_flags": [
+          "CONFLICTED"
+        ],
+        "conflict_group_id": "CG-SYN-01",
+        "lineage": []
+      },
+      {
+        "observation_id": "SYN-CONFLICT-B",
+        "instrument_id": "SYN-INST-1",
+        "ticker": "NEW",
+        "exchange": "HOSE",
+        "market": "VN",
+        "observed_at": "2026-12-15T15:00:00+07:00",
+        "trading_date": "2026-12-15",
+        "metric": "close",
+        "value": 12600,
+        "unit": "VND/share",
+        "frequency": "1D",
+        "source_name": "Synthetic B",
+        "source_type": "MARKET_DATA",
+        "verification_status": "CONFLICTED",
+        "quality_flags": [
+          "CONFLICTED"
+        ],
+        "conflict_group_id": "CG-SYN-01",
+        "lineage": []
+      }
+    ],
+    "stale_observation": {
+      "observation_id": "SYN-STALE-01",
+      "instrument_id": "SYN-INST-1",
+      "ticker": "NEW",
+      "exchange": "HOSE",
+      "market": "VN",
+      "observed_at": "2026-12-14T15:00:00+07:00",
+      "trading_date": "2026-12-14",
+      "metric": "close",
+      "value": 12400,
+      "unit": "VND/share",
+      "frequency": "1D",
+      "source_name": "Synthetic stale",
+      "source_type": "MARKET_DATA",
+      "verification_status": "STALE",
+      "quality_flags": [
+        "STALE"
+      ],
+      "lineage": []
+    },
+    "raw_close": {
+      "observation_id": "SYN-RAW-01",
+      "instrument_id": "SYN-INST-1",
+      "ticker": "NEW",
+      "exchange": "HOSE",
+      "market": "VN",
+      "observed_at": "2026-12-15T15:00:00+07:00",
+      "trading_date": "2026-12-15",
+      "metric": "close",
+      "value": 12500,
+      "unit": "VND/share",
+      "price_basis": "RAW",
+      "frequency": "1D",
+      "source_name": "Synthetic corp action",
+      "source_type": "MARKET_DATA",
+      "verification_status": "VERIFIED",
+      "quality_flags": [],
+      "lineage": []
+    },
+    "adjusted_close": {
+      "observation_id": "SYN-ADJ-01",
+      "instrument_id": "SYN-INST-1",
+      "ticker": "NEW",
+      "exchange": "HOSE",
+      "market": "VN",
+      "observed_at": "2026-12-15T15:00:00+07:00",
+      "trading_date": "2026-12-15",
+      "metric": "close",
+      "value": 12100,
+      "unit": "VND/share",
+      "price_basis": "ADJUSTED",
+      "adjustment_method": "synthetic-corporate-action-v1",
+      "frequency": "1D",
+      "source_name": "Synthetic corp action",
+      "source_type": "MARKET_DATA",
+      "verification_status": "VERIFIED",
+      "quality_flags": [],
+      "lineage": []
+    }
+  }
+}
