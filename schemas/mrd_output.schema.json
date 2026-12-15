@@ -13,7 +13,8 @@
     "data_lineage",
     "quality_flags",
     "payload",
-    "field_status"
+    "field_status",
+    "omo"
   ],
   "properties": {
     "module": {
@@ -60,7 +61,8 @@
         "regime",
         "metrics",
         "market_breadth",
-        "ex_vingroup"
+        "ex_vingroup",
+        "omo"
       ],
       "properties": {
         "regime": {
@@ -190,6 +192,88 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1
+            }
+          }
+        },
+        "omo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "settlement_date",
+            "currency",
+            "gross_injection",
+            "gross_withdrawal",
+            "maturity",
+            "net_impulse",
+            "opening_outstanding",
+            "closing_outstanding",
+            "reconciliation_residual",
+            "reconciliation_status"
+          ],
+          "properties": {
+            "settlement_date": {
+              "type": "string",
+              "format": "date"
+            },
+            "currency": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 3
+            },
+            "gross_injection": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "gross_withdrawal": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "maturity": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "net_impulse": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "opening_outstanding": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "closing_outstanding": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "reconciliation_residual": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "reconciliation_status": {
+              "enum": [
+                "RECONCILED",
+                "PENDING",
+                "CONFLICTED",
+                "UNKNOWN"
+              ]
             }
           }
         }
