@@ -84,6 +84,9 @@ See [PHASE_0_2B_0_IMPLEMENTATION.md](PHASE_0_2B_0_IMPLEMENTATION.md).
 
 ## Phase 0.2B-1 — external provider onboarding
 
-**Status:** Specification proposal only; no provider selected or approved; no implementation authorized.
+**Status:** Qualification in progress; Vietstock is a candidate only. Provider terms, permitted access, retention rights and account-specific authorization are not verified. No implementation authorized.
 
-See [PHASE_0_2B_1_PROVIDER_ONBOARDING_SPEC.md](PHASE_0_2B_1_PROVIDER_ONBOARDING_SPEC.md).
+- [Provider onboarding specification](PHASE_0_2B_1_PROVIDER_ONBOARDING_SPEC.md)
+- [Vietstock provider qualification dossier](PHASE_0_2B_1A_VIETSTOCK_PROVIDER_QUALIFICATION.md)
+
+The dossier records public product documentation and the unresolved provider questions. No request has been submitted to Vietstock, and no adapter/network access is authorized.

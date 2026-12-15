@@ -27,5 +27,6 @@
 | 2026-12-15 | Phase 0.2B-0 offline user-supplied CSV/JSON adapter | 0.1.0 | Merged to main; post-merge CI PASS | PR #7 merged at `fd64ca8`; offline only; exact-byte hash, explicit mapping, quarantine and row lineage. Durability limitations recorded in the post-merge audit. |
 | 2026-12-15 | Phase 0.2B-0 post-merge acceptance audit | 0.1-draft | Draft — pending user review | Confirms PR #7 and CI; records raw-capture durability, future-dated observation and documentation-drift findings. |
 | 2026-12-15 | Phase 0.2B-1 external provider onboarding specification | 0.1-proposal | Draft — pending user review and source-specific approval | No provider, access method, retention policy or live adapter approved. Vietstock Finance is a candidate only; provider-specific approval required. |
+| 2026-12-15 | Phase 0.2B-1A Vietstock provider qualification dossier | 0.1-draft | Qualification in progress — NOT APPROVED | Public DataFeed documentation reviewed; exact product entitlement, permitted FOQ-6 use, API access authorization, retention rights and reconciliation source remain open. No provider request submitted and no adapter authorized. |
 
 **Approval rule:** A draft becomes approved only after the user explicitly confirms that version. Repository commits record implementation, not user approval.
