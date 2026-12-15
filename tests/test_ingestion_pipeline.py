@@ -67,8 +67,8 @@ class RawCaptureTests(unittest.TestCase):
             create_raw_capture(b"x", source_name="Synthetic", source_type="MARKET_DATA",
                 retrieved_at=NOW, retrieval_method="fixture", adapter_version="v1",
                 payload_media_type="application/octet-stream", payload_encoding="BINARY",
-                payload_reference="synthetic://x", payload_storage_status="STORED",
-                raw_capture_id="not-a-uuid", schema_dir=SCHEMA_DIR)
+                payload_reference="synthetic://x", payload_reference_reader=lambda ref: b"x",
+                payload_storage_status="STORED", raw_capture_id="not-a-uuid", schema_dir=SCHEMA_DIR)
 
     def test_reference_only_requires_reason_and_hashes_bytes(self):
         record = make_capture(b"payload", "REFERENCE_ONLY", "synthetic://permitted/ref")
