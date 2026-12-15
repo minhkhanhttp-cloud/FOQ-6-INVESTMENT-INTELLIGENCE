@@ -85,5 +85,39 @@ class ModuleArchitectureTests(unittest.TestCase):
         self.assertIn("w_{i,t-1}r_{i,t}", audit)
 
 
+    def test_module_headers_match_canonical_dependency_graph(self):
+        expected = {
+            "SI": {"PM-05", "PM-06", "PM-09"},
+            "MRD": {"PM-06", "PM-09", "SI"},
+            "CIE": {"PM-03", "PM-05", "PM-06", "PM-09"},
+            "ESI": {"PM-02", "PM-03", "PM-05", "PM-06", "PM-08", "PM-09", "SI", "MRD", "CIE"},
+            "BFI": {"PM-02", "PM-05", "PM-06", "PM-08", "PM-09", "ESI", "CIE", "MRD"},
+        }
+        paths = {
+            "SI": "modules/SI_SENTIMENT_RUMOR_INTELLIGENCE.md",
+            "MRD": "modules/MRD_MACRO_RISK_DASHBOARD.md",
+            "CIE": "modules/CIE_CHART_INTELLIGENCE_ENGINE.md",
+            "ESI": "modules/ESI_EARLY_SIGNAL_INTELLIGENCE.md",
+            "BFI": "modules/BFI_BOTTOM_FISHING_INTELLIGENCE.md",
+        }
+        import re
+        for module, path in paths.items():
+            content = (ROOT / path).read_text(encoding="utf-8")
+            match = re.search(r"Direct dependencies:\\*\\*([^\\n]+)", content)
+            self.assertIsNotNone(match, f"{module} must declare Direct dependencies")
+            declared = set(re.findall(r"\\b(?:PM-\\d{2}|SI|MRD|CIE|ESI|BFI)\\b", match.group(1)))
+            self.assertEqual(expected[module], declared, f"{module} header differs from canonical contract")
+            self.assertEqual(expected[module], set(self.graph[module]), f"{module} graph contract differs")
+
+    def test_interface_registry_does_not_list_bfi_downstream_modules_as_inputs(self):
+        interfaces = (ROOT / "docs/MODULE_INTERFACES.md").read_text(encoding="utf-8")
+        bfi_rows = [line for line in interfaces.splitlines() if line.startswith("| BFI |")]
+        self.assertTrue(bfi_rows)
+        for row in bfi_rows:
+            required_inputs = row.split("|")[2]
+            self.assertNotIn("PM-01", required_inputs)
+            self.assertNotIn("PM-07", required_inputs)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
