@@ -171,3 +171,15 @@
 | T-111 | CIE/Profile | POC bins tie or adjacent value-area bins tie at the expansion boundary. | Lowest-price POC wins; lower-price adjacent bin added first; tie flags and overshoot are recorded deterministically. | P1 |
 | T-112 | SI/Schema | Sentiment annotation omits q(j) components or q_weight differs from their product. | Reject item annotation; require component fields/rubric version and deterministic arithmetic check. | P0 |
 | T-113 | MRD/Schema | OMO output omits gross flows, maturity, net impulse or stock reconciliation. | Fail output contract; require separate settled-flow fields and outstanding-balance reconciliation. | P0 |
+
+
+## 9. SI/MRD/CIE final acceptance hardening (T-114–T-119)
+
+| ID | Module | Scenario | Expected result | Severity |
+|---|---|---|---|---|
+| T-114 | SI | `timezone` is a syntactically plausible but nonexistent IANA zone. | Reject via IANA database validation; schema pattern alone is not treated as proof of existence. | P1 |
+| T-115 | SI | RFC3339 timestamp offset disagrees with the declared IANA zone at that instant. | Reject or flag INVALID; preserve original timestamp and zone for audit. | P1 |
+| T-116 | MRD | OMO injection, withdrawal, maturity and early repayment are provided. | Net impulse equals injection − withdrawal − maturity − early repayment. | P1 |
+| T-117 | MRD | Closing OMO outstanding does not reconcile to opening balance and settled principal flows. | Mark CONFLICTED; non-zero residual must not be called RECONCILED. | P0 |
+| T-118 | CIE | A canonical indicator key is omitted from MA, RS or volume-indicator object. | Schema rejects the output; unavailable indicator is represented by explicit null plus field status. | P1 |
+| T-119 | CIE | Volume Profile omits POC/VAH/VAL/bin_width while status is UNAVAILABLE. | Schema rejects omission; explicit null values and status/reason are required. | P1 |
