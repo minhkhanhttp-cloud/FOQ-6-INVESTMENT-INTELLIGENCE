@@ -21,7 +21,7 @@ Comparison series must use aligned sessions and consistent price basis. Do not f
 ## 3. Trend and moving-average engine
 For each MA-N where N is 9, 21, 50 or 200:
 - Simple moving average (SMA) is the arithmetic mean of the latest N valid completed daily closes on the declared price basis. If the project later chooses EMA or another variant, it must be separately named/versioned; never silently switch.
-- Require N valid observations. Missing sessions are not zero and must not be silently backfilled. If the declared policy permits skipping a missing observation, disclose actual observation count and calendar span; otherwise return unavailable.
+- Require N valid observations. Missing sessions are not zero and must not be silently backfilled. **Canonical default:** calculate the N-period SMA over the N most recent consecutive exchange sessions; if any expected session has a missing/invalid close, return unavailable with `MISSING_SESSION`/`INVALID_CLOSE` and the missing session list. Do not skip missing sessions or shorten the window in the default series. A separately named `SMA_N_VALID_OBSERVATIONS` sensitivity may skip missing sessions only when explicitly requested and must disclose observation count and calendar span.
 - Record close-minus-MA, percentage distance (Close / MA - 1) × 100, and direction.
 - Default slope descriptor: (MA_t / MA_(t-k) - 1) × 100, with k=5 completed sessions as a descriptive default. Record k and both endpoint dates; this is not an annualized rate. Alternative regression slope must have a distinct name.
 - Record ordering (e.g. MA9 > MA21 > MA50 > MA200), crossovers, reclaim/loss events and volatility-normalized distance only when the volatility denominator is valid and versioned.
@@ -58,6 +58,8 @@ Where sufficiently granular price-volume data exists, calculate:
 - POC: price bin with maximum traded volume in selected range.
 - Value area: contiguous price bins around POC selected by the declared algorithm until the configured fraction of total included volume is reached. Candidate default fraction is 70%, configurable/versioned. VAH/VAL are upper/lower boundaries of included bins. Define tie-breaking and overshoot behavior deterministically.
 - Session profile, weekly profile with exchange holiday handling, and user-defined fixed-range profile. Fixed-range start/end timestamps and inclusion convention must be recorded.
+
+**Canonical deterministic profile algorithm (v1.0-draft):** price bins are fixed-width, anchored at the lowest included eligible trade price rounded down to the bin grid; each trade is assigned to exactly one bin using half-open intervals `[lower, upper)`, except the final bin which includes its upper endpoint. POC is the bin with greatest matched volume; ties resolve to the lowest-price bin and set `POC_TIE`. For a 70% value area, start at POC and iteratively add the larger-volume adjacent bin (immediate upper vs immediate lower); on equal adjacent volume add the lower-price bin first. Stop when cumulative included volume is at least 70% of total profile volume; overshoot is permitted and reported. VAH/VAL are the upper boundary of the highest included bin and lower boundary of the lowest included bin. Empty bins may be traversed but do not add volume. Record bin width, anchor, interval convention, tie-break, overshoot, auction inclusion, timezone, session calendar and algorithm version. If trade-level granularity is absent, do not claim exact profile.
 
 Record bin size, price rounding, volume source, negotiated-volume treatment, session calendar/timezone, auction inclusion, missing bars, value-area algorithm and version. Intraday/tick trades with price and volume are required for an exact traded-at-price profile. If only D1 OHLCV is available, any allocation of a daily candle's volume across price bins is an approximation; name the allocation method, label APPROXIMATE, and never describe the result as exact POC/VAH/VAL. If input granularity or coverage is inadequate, return unavailable rather than inventing a profile.
 
@@ -101,11 +103,25 @@ These are descriptive states, not recommendations or calibrated probabilities. S
 ## 9. Standard CIE report
 Security/exchange/date/source/price basis; data QA and missing sessions; OHLCV and matched/negotiated split; MA9/21/50/200 levels/slopes/order/distances and warm-up coverage; breadth and point-in-time universe; RS versus VN-Index/sector over 5/10/20 sessions with aligned dates; A/D, CMF20, OBV and limitations; session/weekly/fixed-range POC/VAH/VAL and granularity/method; breakout/retest/reclaim events and parameters; early warnings; confirmation/invalidation; conflicting evidence; CIE state and triggering rules; MRD regime and ESI/BFI handoff.
 
-## 10. Acceptance criteria
+## 10. Default calculation parameters and missing-data policy
+
+| Parameter | Canonical default | Missing/invalid behavior |
+|---|---|---|
+| SMA9/21/50/200 | Simple arithmetic mean over N consecutive completed exchange sessions | Any missing/invalid expected close blocks that MA observation; no zero-fill or silent skip |
+| MA slope | 5 completed-session endpoints; `(MA_t / MA_(t-5) - 1) × 100` | Null unless both endpoint MAs valid; report dates |
+| RS | 5/10/20 common completed sessions; same return basis | Null for insufficient/misaligned endpoints |
+| A/D, CMF20, OBV | Matched on-exchange volume | Null/block on invalid OHLC/volume; CMF20 requires 20 valid sessions |
+| Volume profile | Trade-level matched executions; fixed-width bins; 70% value area | Unavailable if trade-level price/volume or coverage insufficient; D1 allocation only as labeled approximation |
+| Breakout buffer | Required explicit configured value; no universal default | No breakout event if parameter absent |
+| Retest tolerance/window | Required explicit configured values linked to breakout ID | No retest event if parameter absent or breakout absent |
+
+Parameters are stored in a versioned `calculation_config` with effective timestamp, author/reviewer, units and rationale. A configuration change creates a new version and does not rewrite historical outputs. Missing-session policy is identical across the canonical MA series; any alternate sensitivity is separately named and cannot overwrite it.
+
+## 11. Acceptance criteria
 Price basis/calendar/units/source are explicit; only completed sessions are used; MA warm-up and missing-session handling are documented; slopes state lookback/endpoints; RS uses aligned completed sessions and consistent basis; breadth universe is effective-dated with coverage; A/D/CMF20/OBV formulas, seed and volume basis are documented; invalid OHLC and zero denominators are handled; volume-profile granularity, binning and value-area algorithm are disclosed; approximate profiles are never called exact; event thresholds and windows are versioned; warning is not confirmation; correlated indicators are not double-counted; conflicting signals are preserved; invalid inputs yield DATA_BLOCKED or warnings, never fabricated values.
 
 
-## 11. Canonical calculation ownership and volume basis
+## 12. Canonical calculation ownership and volume basis
 
 CIE is the sole calculation owner for MA9/21/50/200, RS 5/10/20, A/D, CMF20, OBV, **Technical Breadth** (constituent percentages/counts above MA9/21/50/200) and POC/VAH/VAL. MRD is the sole calculation owner for **Market Breadth** (advancing/declining/unchanged counts and sector-level breadth/rotation). PM-03 owns technical requirements and interpretation; ESI and BFI consume CIE outputs. MRD may consume/display CIE Technical Breadth without recalculating it. CIE must not depend on MRD, SI, ESI or BFI, preventing feedback cycles.
 
