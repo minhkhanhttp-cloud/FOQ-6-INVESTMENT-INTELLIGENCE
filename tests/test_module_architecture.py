@@ -110,6 +110,12 @@ class ModuleArchitectureTests(unittest.TestCase):
         self.assertIn("omo", mrd_schema["properties"]["payload"]["required"])
         self.assertIn("net_impulse", mrd_schema["properties"]["payload"]["properties"]["omo"]["required"])
 
+    def test_si_q_weight_fixture_matches_component_product(self):
+        items = json.loads((ROOT / "tests/fixtures/si_sentiment_items.sample.json").read_text(encoding="utf-8"))
+        for item in items:
+            expected = item["relevance"] * item["annotation_confidence"] * item["content_integrity"]
+            self.assertAlmostEqual(item["q_weight"], expected, places=12)
+
     def test_si_timezone_and_sentiment_weight_rubric_are_canonical(self):
         schema = json.loads((ROOT / "schemas/si_claim_event.schema.json").read_text(encoding="utf-8"))
         self.assertIn("timezone", schema["required"])
