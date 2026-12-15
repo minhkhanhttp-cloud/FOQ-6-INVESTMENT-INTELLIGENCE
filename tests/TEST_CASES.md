@@ -140,3 +140,17 @@
 | T-092 | SI | Security return is +3%, VN-Index return is +1% over the same event window. | Market-adjusted AR is +2 percentage points; no causal claim. | P1 |
 | T-093 | BFI | Gates A/C and capital plan pass; Gate B remains incomplete. | SETUP_DEVELOPING, not QUALIFIED_SETUP and not trade authorization. | P0 |
 | T-094 | BFI | CIE state is EARLY_IMPROVEMENT with no other independent supply evidence. | Gate B cannot pass on CIE early warning alone. | P0 |
+
+
+## 6. Specification consistency and calculation-basis acceptance cases
+
+| Test ID | Module | Scenario / input | Expected result | Severity |
+|---|---|---|---|---|
+| T-095 | Architecture | A module header declares a direct dependency not present in the canonical graph, or omits a graph dependency. | Fail specification consistency check; headers and graph must agree exactly for SI/MRD/CIE/ESI/BFI. | P0 |
+| T-096 | Architecture | Interface Registry declares a forbidden feedback edge or conflicts with the canonical graph. | Fail consistency check; canonical graph and interface contracts govern. | P0 |
+| T-097 | SI | One author/source-family cluster contributes multiple eligible posts in one target/topic/window. | Cluster influence is capped by documented `a(j)`; repeat volume cannot create independent corroboration. | P1 |
+| T-098 | MRD | Ex-Vingroup return is compared with official VN-Index using total-return series or mismatched corporate-action convention. | Reject mixed-basis comparison; primary series uses same index-consistent price-return convention; total-return is a separate version. | P0 |
+| T-099 | CIE | Matched volume is 2m shares and negotiated volume is 18m shares. | Default A/D, CMF20, OBV and traded-at-price profile use matched volume; negotiated activity remains separate. | P0 |
+| T-100 | BFI | ESI summary and CIE indicators originate from the same underlying OHLCV observations. | Count as one evidence family; preserve source lineage and do not double-count correlated evidence. | P0 |
+| T-101 | BFI | Gate B has CIE/ESI technical evidence but no independent corroborating source family. | Gate B remains incomplete; no `QUALIFIED_SETUP`. | P0 |
+| T-102 | Architecture | PM-01 or PM-07 is listed as a direct BFI input. | Fail contract check; PM-01/PM-07 are downstream consumers, not BFI dependencies. | P0 |
