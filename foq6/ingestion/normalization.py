@@ -41,3 +41,36 @@ def normalize_observation(source_record, raw_capture, *, source_event_id=None, s
         raise ValueError("invalid canonical observation: " + "; ".join(defects))
     validate_schema(observation, "market_observation.schema.json", schema_dir)
     return observation
+
+
+def identify_conflict_groups(observations):
+    """Return non-mutating conflict annotations; retain every competing observation."""
+    from copy import deepcopy
+    from .common import canonical_json_bytes, sha256_hex
+
+    if not isinstance(observations, list):
+        raise ValueError("observations must be a list")
+    groups = {}
+    for row in observations:
+        if not isinstance(row, dict):
+            raise ValueError("every observation must be a mapping")
+        key = (row.get("instrument_id"), row.get("metric"), row.get("observed_at"),
+               row.get("trading_date"), row.get("unit"), row.get("price_basis"))
+        groups.setdefault(key, []).append(row)
+    annotated, conflicts = [], []
+    for key, rows in groups.items():
+        distinct = {canonical_json_bytes({"value": row.get("value"), "currency": row.get("currency")})
+                    for row in rows}
+        if len(rows) > 1 and len(distinct) > 1:
+            group_id = "conflict:sha256:" + sha256_hex(canonical_json_bytes(key))
+            conflicts.append({"conflict_group_id": group_id,
+                              "observation_ids": [row.get("observation_id") for row in rows]})
+            for row in rows:
+                item = deepcopy(row)
+                item["conflict_group_id"] = group_id
+                item["verification_status"] = "CONFLICTED"
+                item["quality_flags"] = list(dict.fromkeys(list(item.get("quality_flags") or []) + ["CONFLICTED"]))
+                annotated.append(item)
+        else:
+            annotated.extend(deepcopy(rows))
+    return {"observations": annotated, "conflict_groups": conflicts}
