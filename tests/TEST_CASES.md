@@ -129,7 +129,7 @@
 | T-087 | CIE | Signal threshold is presented as statistically validated without PM-04 evidence. | Label as configurable research parameter; reject predictive/validated claim. | P1 |
 
 
-## 4. Cross-module audit regression cases
+## 6. Cross-module audit regression cases
 
 | Test ID | Module | Scenario / input | Expected result | Severity |
 |---|---|---|---|---|
@@ -142,7 +142,7 @@
 | T-094 | BFI | CIE state is EARLY_IMPROVEMENT with no other independent supply evidence. | Gate B cannot pass on CIE early warning alone. | P0 |
 
 
-## 6. Specification consistency and calculation-basis acceptance cases
+## 7. Specification consistency and calculation-basis acceptance cases
 
 | Test ID | Module | Scenario / input | Expected result | Severity |
 |---|---|---|---|---|
@@ -154,3 +154,12 @@
 | T-100 | BFI | ESI summary and CIE indicators originate from the same underlying OHLCV observations. | Count as one evidence family; preserve source lineage and do not double-count correlated evidence. | P0 |
 | T-101 | BFI | Gate B has CIE/ESI technical evidence but no independent corroborating source family. | Gate B remains incomplete; no `QUALIFIED_SETUP`. | P0 |
 | T-102 | Architecture | PM-01 or PM-07 is listed as a direct BFI input. | Fail contract check; PM-01/PM-07 are downstream consumers, not BFI dependencies. | P0 |
+
+
+## 8. SI schema and terminology contract acceptance cases
+
+| Test ID | Module | Scenario / input | Expected result | Severity |
+|---|---|---|---|---|
+| T-103 | SI/Schema | An SI claim/event record omits event category/channel, publisher/source reference, direction/materiality rationale, confidence/limitations or next verification action. | Schema validation fails; required claim/event metadata must be present or explicitly represented as null where the contract permits. | P0 |
+| T-104 | SI/Interfaces | SI claim/event data is validated only against market_observation.schema.json, or the claim schema is not referenced by the interface contract. | Fail interface contract; SI claim/event records use si_claim_event.schema.json and market observations use market_observation.schema.json. | P0 |
+| T-105 | MRD/CIE | Interface documentation uses generic breadth without identifying the owner/type. | Fail terminology audit; MRD owns Market Breadth and CIE owns Technical Breadth. | P1 |
