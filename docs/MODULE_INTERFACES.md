@@ -7,6 +7,8 @@
 
 All modules consume normalized observations conforming to the canonical definitions in [DATA_DICTIONARY.md](DATA_DICTIONARY.md). Market observations use [market_observation.schema.json](../schemas/market_observation.schema.json); SI claim/event records use [si_claim_event.schema.json](../schemas/si_claim_event.schema.json). These are separate record contracts: observation `verification_status` describes source/data quality, while SI `claim_verification_status` describes claim verification.
 
+Machine-readable derived-output contracts: SI uses [si_output.schema.json](../schemas/si_output.schema.json), MRD uses [mrd_output.schema.json](../schemas/mrd_output.schema.json), and CIE uses [cie_output.schema.json](../schemas/cie_output.schema.json). All three share the execution envelope fields `module`, `status`, `as_of`, `output_version`, `calculation_version`, `data_lineage` and `quality_flags`; each payload schema is module-specific. `PASS`, `PASS_WITH_WARNING`, `BLOCKED`, `UNKNOWN` and `NOT_APPLICABLE` are execution statuses, not signal or claim-verification states.
+
 No module may silently:
 - change ticker/security identity or exchange classification;
 - convert units without recording the conversion;
