@@ -101,3 +101,11 @@ Security/exchange/date/source/price basis; data QA and missing sessions; OHLCV a
 
 ## 10. Acceptance criteria
 Price basis/calendar/units/source are explicit; only completed sessions are used; MA warm-up and missing-session handling are documented; slopes state lookback/endpoints; RS uses aligned completed sessions and consistent basis; breadth universe is effective-dated with coverage; A/D/CMF20/OBV formulas, seed and volume basis are documented; invalid OHLC and zero denominators are handled; volume-profile granularity, binning and value-area algorithm are disclosed; approximate profiles are never called exact; event thresholds and windows are versioned; warning is not confirmation; correlated indicators are not double-counted; conflicting signals are preserved; invalid inputs yield DATA_BLOCKED or warnings, never fabricated values.
+
+
+## 11. Canonical calculation ownership and volume basis
+
+CIE is the sole calculation owner for MA9/21/50/200, RS 5/10/20, A/D, CMF20, OBV, breadth and POC/VAH/VAL. PM-03 owns requirements and interpretation; ESI and BFI consume CIE outputs. CIE must not depend on MRD, SI, ESI or BFI, preventing feedback cycles.
+
+Default volume basis for CIE A/D, CMF20 and OBV is **matched volume**. Negotiated volume is retained as a separate activity/flow field and is not silently included in those default indicators. A total-reported-volume alternative must be separately named/versioned and disclose matched/negotiated components, source coverage and calculation basis. PM-06 owns transaction/beneficial-owner attribution; neither matched nor negotiated volume alone proves accumulation.
+
