@@ -69,7 +69,7 @@ FOQ-6 is a decision-support framework, not an automated trading system or a guar
 - `dashboards/` — dashboard specifications and metric definitions.
 - `automation/` — automation designs and operational instructions.
 - `schemas/` — canonical machine-readable data contracts.
-- `foq6/` — deterministic data-quality checks and SI/MRD/CIE calculation engines; descriptive outputs, not trading signals.
+- `foq6/` — deterministic data-quality checks, SI/MRD/CIE calculation engines, and the offline Phase 0.2B-0 user-file adapter; descriptive outputs, not trading signals.
 - `tests/` — test plan, regression cases, synthetic fixtures and runnable tests.
 
 ## Governance and versioning
