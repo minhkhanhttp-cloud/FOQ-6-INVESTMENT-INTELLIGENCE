@@ -85,3 +85,53 @@ Preserve three layers:
 3. **Derived:** indicators, aggregates, forecasts and model outputs with formulas and lineage.
 
 Corrections create a new version/record and preserve the prior value and reason. Never silently rewrite history.
+
+
+## 8. Separate data quality from claim verification (canonical)
+
+The existing `verification_status` field on a market observation is the **data verification status** only. It answers whether the observation itself is adequately sourced, current and reconciled. It must not be used to represent whether a news claim or rumor is true.
+
+For SI event/claim records, use the separate [si_claim_event.schema.json](../schemas/si_claim_event.schema.json) contract and its `claim_verification_status` field with exactly these values:
+- `VERIFIED`
+- `CORROBORATED`
+- `REPORTED`
+- `UNVERIFIED`
+- `DISPUTED`
+- `DENIED`
+- `RETRACTED_CORRECTED`
+- `EXPIRED`
+
+Rules:
+- `verification_status` remains the backward-compatible name for observation/data quality and retains its existing schema enum.
+- `claim_verification_status` is only populated on SI claim/event records validated against `si_claim_event.schema.json`; it is not a substitute for observation-level `verification_status`. The schema also requires the claim/event metadata defined in SI section 4, including category/channel, publisher/source reference, expected direction and rationale, materiality and rationale, qualitative confidence/limitations, next verification action, review time, reaction windows/provenance/confounders and correction history.
+- `DENIED` records an attributable denial and does not erase the original report.
+- `EXPIRED` means no longer current/actionable, not necessarily false.
+- Reposts, sentiment polarity, virality and price movement never upgrade claim verification.
+- Missing/unknown values remain explicit; do not coerce UNKNOWN to neutral, false or verified.
+
+## 9. Canonical shared calculation ownership
+
+| Metric / output | Sole calculation owner | Consumers / interpretation |
+|---|---|---|
+| MA9/21/50/200, RS 5/10/20, A/D, CMF20, OBV, **Technical Breadth** (constituent percentages/counts above MA9/21/50/200), POC/VAH/VAL, technical event states | CIE | PM-03 defines analytical use; MRD may display without recalculation; ESI/BFI consume outputs |
+| **Market Breadth** (advancing/declining/unchanged counts and sector-level breadth/rotation), macro changes, liquidity aggregates, regime, Ex-Vingroup analytical reference | MRD | PM-05/PM-01/ESI/BFI consume outputs; MRD may display CIE Technical Breadth without recalculating it |
+| Claim verification, sentiment index, event-reaction observations | SI | MRD/ESI/PM-01 consume eligible outputs |
+| Ownership/transaction attribution | PM-06 | CIE may show separately sourced volume context; ESI/BFI consume PM-06 attribution |
+| Quantitative calibration and predictive threshold validation | PM-04 | All modules may cite validated model artifacts |
+
+No consumer may silently recalculate a canonical metric with different parameters. Any alternative is a separately named/versioned metric with explicit methodology and lineage.
+
+**Breadth ownership rule:** Market Breadth and Technical Breadth are distinct metrics with distinct owners. Market Breadth is calculated by MRD from validated market observations; Technical Breadth is calculated by CIE from effective-dated constituent prices/universe and moving-average outputs. Any combined dashboard must preserve both metric identities, lineage and owner; consumers must not silently recalculate either metric.
+
+## 10. Canonical CIE volume basis
+
+For CIE's default A/D, CMF20 and OBV outputs, use **matched volume**. Keep negotiated volume as a separate flow/activity field and do not combine it into the default indicator volume. A total-reported-volume variant is permitted only as a separately named/versioned sensitivity series, with component definitions and coverage disclosed. PM-06 remains the owner of transaction/ownership attribution; volume alone is not accumulation evidence.
+
+
+## 11. SI, MRD and CIE calculation/output conventions
+
+- SI per-item annotations use `si_sentiment_item.schema.json`; `q_weight` must equal the product of relevance, annotation confidence and content integrity and is checked numerically by unit tests. SI `timezone` is a required IANA timezone identifier; all SI date-time values use RFC3339 with an explicit UTC offset. `q(j)` is `relevance × annotation_confidence × content_integrity`, each component in [0,1], with its rubric version and component values retained.
+- MRD OMO `net_impulse` is a settled-flow measure: settled gross injection minus settled gross withdrawal minus scheduled settled maturity and separately recorded settled early principal repayment. Announced/awarded-but-unsettled amounts are not realized flows. Outstanding balance is a stock and is reconciled separately; never add stock to flow.
+- CIE canonical SMA windows use consecutive completed exchange sessions; a missing/invalid expected close blocks the canonical MA output. Alternate valid-observation windows must be separately named/versioned.
+- CIE exact volume profile requires trade-level matched price/volume observations. Fixed-width binning, lower-price tie-breaks, adjacent-bin expansion and value-area overshoot are deterministic and versioned. D1 OHLCV allocations are APPROXIMATE only.
+- Derived SI/MRD/CIE outputs use the corresponding `*_output.schema.json` contract. Every output records module, execution status, as-of timestamp, output/calculation versions, source lineage, quality flags and field-level status/reason for unavailable or blocked values.

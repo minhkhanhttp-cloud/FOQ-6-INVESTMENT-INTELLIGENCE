@@ -59,3 +59,42 @@ No module is promoted to approved by this audit.
 ## 6. Limitations
 
 This audit checks documented specifications, not the truth of market events, the quality of external data feeds, or the profitability of strategies. The HNX transition date, current exchange universe, and any quantitative thresholds require authoritative verification and/or empirical validation.
+
+
+## 7. Cross-module consistency audit — PR #2 revision
+
+**Audit scope:** SI, MRD and CIE against PM-03, PM-05, PM-06, PM-09, ESI and BFI.  
+**Disposition:** findings normalized in the PR branch; still Draft — pending user review.
+
+| ID | Severity | Finding | Normalized rule / evidence |
+|---|---|---|---|
+| AUD-09 | P0 | Cyclic dependencies among SI/MRD/CIE/ESI/BFI | Introduce DAG in `docs/module_dependency_graph.json`; SI, MRD and CIE are independent producers; ESI then BFI consume their outputs. |
+| AUD-10 | P0 | One verification enum was being used for both data quality and rumor truth | Keep observation `verification_status`; add separate SI `claim_verification_status`. |
+| AUD-11 | P0 | SI/MRD/CIE interface contracts were incomplete | Add canonical inputs, outputs, direct dependencies and forbidden dependencies to Interface Registry. |
+| AUD-12 | P0 | Ex-Vingroup formula notation was ambiguous/malformed | Correct normalized weighted-return formula; specify effective-dated weights, renormalization, return basis and missing-data behavior. |
+| AUD-13 | P0 | Acceptance cases were documented but not all executable | Add architecture/schema contract tests now; indicator numerical engine tests remain a pre-production implementation gate. |
+| AUD-14 | P1 | PM-03 and CIE both appeared to own technical calculations | CIE is sole calculation owner; PM-03 owns analytical requirements/interpretation. |
+| AUD-15 | P1 | MRD/PM-05 overlapped in regime and market context | MRD owns macro/liquidity/concentration calculations; PM-05 consumes MRD context for market interpretation. |
+| AUD-16 | P1 | PM-06/CIE could double-count negotiated volume | PM-06 owns ownership/transaction attribution; CIE default A/D, CMF20 and OBV use matched volume only. Negotiated volume remains separate. |
+| AUD-17 | P1 | SI event reactions lacked a consistent abnormal-return contract | SI uses same-session aligned security and benchmark returns; `AR = R_security - R_benchmark` in percentage points. Sector-adjusted AR is separately reported when a valid sector benchmark exists. This is market-adjusted descriptive AR, not a beta-adjusted market model. |
+| AUD-18 | P1 | BFI developing/qualified transition was ambiguous | SETUP_DEVELOPING is non-actionable while confirmation is incomplete; QUALIFIED_SETUP requires all mandatory gates PASS. CIE BULLISH_CONFIRMATION is not mandatory by itself, but CIE early warning alone cannot pass Gate B. |
+
+### 7.1 Ex-Vingroup canonical formula
+
+For session (t), with point-in-time constituent set (C_t), Vingroup subset (G_t), previous-close effective weights (w_{i,t-1}), and consistent constituent returns (r_{i,t}):
+
+[
+r_{exV,t} =
+\frac{\sum_{i\in C_t\setminus G_t} w_{i,t-1}r_{i,t}}
+{\sum_{i\in C_t\setminus G_t} w_{i,t-1}}
+]
+
+The denominator is the remaining non-Vingroup weight; the included weights are thereby re-normalized to 1.0. If the denominator is zero, or required material weights/returns/classifications are unavailable beyond the approved coverage policy, return unavailable and report the missing/excluded weight. Never substitute zero. Keep the official VN-Index return as published. Call the difference a performance gap unless exact index contribution can be reproduced.
+
+### 7.2 SI event-reaction contract
+
+For each event, align the security return and benchmark return to the same exchange sessions and price/return basis. `AR_N = R_security,N - R_benchmark,N` for event session and post-event windows +1/+3/+5 sessions. If publication is after close, on a holiday or during a halt, event session 0 is the next eligible session. Flag overlapping events and confounders. Do not claim causality; do not use beta-adjusted abnormal return unless separately validated by PM-04.
+
+### 7.3 Release boundary
+
+This revision does not claim that production calculations or predictive performance have been validated. Numerical unit/integration tests for actual SI sentiment aggregation, MRD weighted-return reconstruction, CIE indicators/profile, and SI event study remain mandatory when those calculation services are implemented. Current tests verify architecture, schema semantics and documented contracts only.

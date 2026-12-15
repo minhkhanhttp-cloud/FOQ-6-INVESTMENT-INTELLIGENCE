@@ -1,0 +1,272 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:foq6:schemas:cie-output:0.1",
+  "title": "FOQ-6 CIE Derived Output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "module",
+    "status",
+    "as_of",
+    "output_version",
+    "calculation_version",
+    "data_lineage",
+    "quality_flags",
+    "payload",
+    "field_status"
+  ],
+  "properties": {
+    "module": {
+      "const": "CIE"
+    },
+    "status": {
+      "enum": [
+        "PASS",
+        "PASS_WITH_WARNING",
+        "BLOCKED",
+        "UNKNOWN",
+        "NOT_APPLICABLE"
+      ]
+    },
+    "as_of": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "output_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "calculation_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "data_lineage": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "quality_flags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ticker",
+        "trading_date",
+        "state",
+        "moving_averages",
+        "relative_strength",
+        "volume_indicators",
+        "volume_profile"
+      ],
+      "properties": {
+        "ticker": {
+          "type": "string",
+          "minLength": 1
+        },
+        "trading_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "state": {
+          "enum": [
+            "BEARISH_STRUCTURE",
+            "NEUTRAL_TRANSITION",
+            "EARLY_IMPROVEMENT",
+            "BULLISH_CONFIRMATION",
+            "DATA_BLOCKED"
+          ]
+        },
+        "moving_averages": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ma9",
+            "ma21",
+            "ma50",
+            "ma200"
+          ],
+          "properties": {
+            "ma9": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "ma21": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "ma50": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "ma200": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        },
+        "relative_strength": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rs5",
+            "rs10",
+            "rs20"
+          ],
+          "properties": {
+            "rs5": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "rs10": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "rs20": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        },
+        "volume_indicators": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ad",
+            "cmf20",
+            "obv"
+          ],
+          "properties": {
+            "ad": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "cmf20": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "obv": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        },
+        "volume_profile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "method",
+            "poc",
+            "vah",
+            "val",
+            "bin_width"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "AVAILABLE",
+                "APPROXIMATE",
+                "UNAVAILABLE"
+              ]
+            },
+            "method": {
+              "type": "string",
+              "minLength": 1
+            },
+            "poc": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "vah": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "val": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "bin_width": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "field_status": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field",
+          "status",
+          "reason"
+        ],
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "AVAILABLE",
+              "MISSING",
+              "STALE",
+              "CONFLICTED",
+              "INVALID",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quality_flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

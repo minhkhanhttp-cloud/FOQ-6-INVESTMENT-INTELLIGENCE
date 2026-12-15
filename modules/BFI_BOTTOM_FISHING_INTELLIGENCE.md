@@ -1,8 +1,9 @@
 # BFI — BOTTOM FISHING INTELLIGENCE
 **Version:** 1.0-draft  
 **Status:** Draft — pending user review  
-**Parent:** PROMPT MASTER V1.0 / PM-00 / PM-01  
-**Required companion:** ESI — Early Signal Intelligence
+**Governance:** PM-00.  
+**Direct dependencies:** PM-02, PM-05, PM-06, PM-08, PM-09, ESI, CIE and MRD.  
+**Downstream consumers:** PM-01 (integration) and PM-07 (portfolio implementation); neither is a BFI input.
 
 ## 1. Purpose
 Identify selective bottom-fishing candidates after a substantial price decline when business value may remain intact, selling pressure may be weakening, valuation offers a margin of safety, and expected reward can justify the risk.
@@ -32,7 +33,7 @@ Use ESI and PM-03/PM-06 evidence:
 - Improving relative strength versus market/sector.
 - Credible ownership/flow evidence where available.
 
-Distinguish supply exhaustion from the disappearance of buyers. One session or one indicator is insufficient.
+Distinguish supply exhaustion from the disappearance of buyers. One session or one indicator is insufficient. Count evidence by underlying source lineage and evidence family—not by the number of modules reporting it. If ESI's hypothesis is derived from CIE price/volume observations, those observations remain one evidence family when BFI evaluates Gate B; do not count the ESI summary and its CIE inputs as two confirmations. Record source IDs, windows, overlap/correlation group and independent corroboration. A PM-06 ownership/transaction record or independently verified disclosure may be another evidence family only when it is not derived from the same observations.
 
 ### Gate C — Valuation and margin of safety
 Use PM-02:
@@ -121,13 +122,13 @@ Exit or reduce according to the pre-agreed plan; do not move invalidation levels
 | Data gaps | Missing inputs and confidence |
 
 ## 9. Integration rules
-- PM-01: six-layer fundamental and forward-looking assessment.
+- PM-01: downstream integration consumer of specialist outputs; not a BFI input.
 - PM-02: fair value and margin of safety.
 - PM-03: price structure, volume, relative strength, and technical confirmation.
 - PM-04: validation of quantitative screening thresholds.
 - PM-05: market regime, breadth, sector rotation, concentration.
 - PM-06: ownership and institutional-flow evidence.
-- PM-07: portfolio sizing and risk budget.
+- PM-07: downstream portfolio implementation consumer of BFI eligibility; not a BFI input.
 - PM-08: contrarian thesis and counter-thesis.
 - PM-09: data and calculation quality.
 - ESI: early detection of supply/demand or behavior change.
@@ -146,3 +147,13 @@ Before quantitative production use, define and test:
 - Fees, slippage, market impact, and realistic execution.
 
 Thresholds must be tested across market regimes and sectors. Do not optimize them solely to fit historical examples.
+
+
+## 11. Explicit SETUP_DEVELOPING → QUALIFIED_SETUP transition
+
+- `SETUP_DEVELOPING`: Gate A (business integrity) and Gate C (valuation/MoS) are PASS; a documented risk/capital plan exists; evidence for Gate B (weakening selling pressure) is improving but not yet sufficient for confirmation. This is a research/watch state only, not trade authorization.
+- `QUALIFIED_SETUP`: every mandatory Gate A–E is PASS with sufficient traceable evidence and no critical PM-09 defect. Any mandatory gate marked UNKNOWN, FAILED or BLOCKED prevents qualification.
+- CIE `BULLISH_CONFIRMATION` is not a universal mandatory prerequisite. Gate B may pass using sufficient non-duplicative evidence from CIE, ESI and PM-06; however, a CIE early-warning state alone is never enough to pass Gate B.
+- A qualified setup is an eligibility result, not an order. PM-07 applies portfolio sizing and risk controls; user approval remains controlling.
+
+BFI consumes PM-02/05/06/08/09 and ESI/CIE/MRD outputs. PM-01 integrates the specialist assessment downstream; PM-07 applies portfolio implementation downstream. Neither PM-01 nor PM-07 is a BFI dependency. BFI must never be a dependency of SI/MRD/CIE/ESI.
