@@ -85,6 +85,13 @@ class SentimentEngineTests(unittest.TestCase):
             calculate_sentiment([item], {"i1": "2026-12-15T10:00:00+07:00"},
                                 "2026-12-15T10:00:00+07:00", 7, "q-v1")
 
+    def test_mixed_target_topic_aggregate_is_rejected(self):
+        items = [self.item("i1", 1), self.item("i2", -1)]
+        items[1]["target"] = "OTHER"
+        dates = {key: "2026-12-15T10:00:00+07:00" for key in ("i1", "i2")}
+        with self.assertRaisesRegex(ValueError, "one target/topic"):
+            calculate_sentiment(items, dates, "2026-12-15T10:00:00+07:00", 7, "q-v1")
+
     def test_future_publication_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "future publication"):
             calculate_sentiment([self.item("i1", 1)],
@@ -163,6 +170,15 @@ class ChartEngineTests(unittest.TestCase):
         self.assertAlmostEqual(result["cmf20"], 2 / 3)
         self.assertAlmostEqual(result["obv"], 200)
         self.assertEqual(result["volume_basis"], "MATCHED_ON_EXCHANGE")
+
+    def test_volume_profile_poc_tie_chooses_lower_price_bin(self):
+        trades = [
+            {"price": 10.1, "matched_volume": 20},
+            {"price": 11.1, "matched_volume": 20},
+        ]
+        result = calculate_volume_profile(trades, 1, 0.70)
+        self.assertAlmostEqual(result["poc"], 10.5)
+        self.assertIn("POC_TIE", result["quality_flags"])
 
     def test_exact_volume_profile_requires_trade_level_records(self):
         result = calculate_volume_profile([], 1)
