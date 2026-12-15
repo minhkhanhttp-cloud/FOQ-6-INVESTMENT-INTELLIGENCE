@@ -103,7 +103,7 @@ class ModuleArchitectureTests(unittest.TestCase):
     def test_si_and_test_case_headings_are_sequential(self):
         import re
         si = (ROOT / "modules/SI_SENTIMENT_RUMOR_INTELLIGENCE.md").read_text(encoding="utf-8")
-        si_numbers = [int(n) for n in re.findall(r"^## (\\d+)\\.", si, flags=re.M)]
+        si_numbers = [int(n) for n in re.findall(r"^## (\d+)\.", si, flags=re.M)]
         self.assertEqual(si_numbers, list(range(1, 14)))
         cases = (ROOT / "tests/TEST_CASES.md").read_text(encoding="utf-8")
         case_numbers = [int(n) for n in re.findall(r"^## (\\d+)\\.", cases, flags=re.M)]
