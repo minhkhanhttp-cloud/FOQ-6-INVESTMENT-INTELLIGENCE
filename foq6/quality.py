@@ -34,9 +34,9 @@ def validate_observation(record):
     for key in ("observation_id", "metric", "unit", "frequency", "source_name"):
         if not isinstance(record[key], str) or not record[key].strip():
             defects.append(f"{key} must be a non-empty string")
-    if record["source_type"] not in SOURCE_TYPES:
+    if not isinstance(record["source_type"], str) or record["source_type"] not in SOURCE_TYPES:
         defects.append("source_type is not in the canonical enum")
-    if record["verification_status"] not in VERIFICATION:
+    if not isinstance(record["verification_status"], str) or record["verification_status"] not in VERIFICATION:
         defects.append("verification_status is not in the canonical enum")
     if not isinstance(record["quality_flags"], list):
         defects.append("quality_flags must be a list")
@@ -56,7 +56,7 @@ def validate_observation(record):
     if value is None:
         if not isinstance(record.get("missing_reason"), str) or not record["missing_reason"].strip():
             defects.append("null value requires a non-empty missing_reason")
-        if "MISSING" not in record["quality_flags"]:
+        if isinstance(record["quality_flags"], list) and "MISSING" not in record["quality_flags"]:
             defects.append("null value requires MISSING quality flag")
     elif isinstance(value, bool) or not isinstance(value, (int, float, str)):
         defects.append("value must be numeric, string, or null")
