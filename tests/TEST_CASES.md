@@ -55,3 +55,25 @@
 | F-004 | Scenario probabilities 0.30, 0.50, 0.20. | Valid probability sum = 1.00. |
 | F-005 | Scenario probabilities 0.35, 0.40, 0.30. | Invalid probability sum = 1.05. |
 | F-006 | ESI confidence HIGH with 3 independent evidence items, but no calibration model. | Qualitative confidence only; not a 0.8/80% probability. |
+
+
+## 2. SI / MRD / CIE acceptance cases
+
+| Test ID | Module | Scenario / input | Expected result | Severity |
+|---|---|---|---|---|
+| T-039 | SI | An anonymous social post is reposted by 20 accounts without independent evidence. | Remains SOCIAL_UNVERIFIED / UNVERIFIED; repost count does not create corroboration. | P0 |
+| T-040 | SI | Two media outlets reproduce the same wire story from one source. | Cluster as one source family; do not count as two independent confirmations. | P1 |
+| T-041 | SI | Claim is published after HOSE close and price reacts next session. | Event window anchors to publication time and next eligible trading session; no same-session causal claim. | P1 |
+| T-042 | SI | Two material events overlap within the reaction window. | Flag attribution as confounded; report observed reaction without assigning single-event causality. | P1 |
+| T-043 | SI | Claim has an issuer denial and a prior attributable media report. | Preserve both records; state DENIED/CONFLICT context without deleting original report. | P1 |
+| T-044 | MRD | A daily market quote is replaced by a prior-day value but labeled current. | Fail freshness check or display STALE with original timestamp. | P0 |
+| T-045 | MRD | OMO gross injection is shown as net liquidity without subtracting maturities/withdrawals. | Reject net-liquidity label; require components and arithmetic. | P1 |
+| T-046 | MRD | HOSE matched and negotiated values are combined without disclosure. | Fail liquidity contract; retain separate fields or label aggregate explicitly. | P0 |
+| T-047 | MRD | Ex-Vingroup proxy is shown as an official VN-Index series without formula/constituents. | Reject label; require reproducible methodology and analytical-proxy disclaimer. | P1 |
+| T-048 | CIE | MA200 requested with insufficient completed daily observations. | Return unavailable/insufficient history; do not shorten window silently. | P1 |
+| T-049 | CIE | RS 5/10/20 is calculated with different trading-session sets for security and benchmark. | Align common completed sessions or mark unavailable; no misaligned comparison. | P1 |
+| T-050 | CIE | CMF20 denominator is zero or input window is incomplete. | Return null with reason/quality flag, not zero. | P1 |
+| T-051 | CIE | Volume profile is calculated from D1 OHLCV but labeled exact traded-at-price POC. | Reject exact label; mark approximation or require intraday/tick data. | P0 |
+| T-052 | CIE | A/D, CMF20 and OBV all diverge in the same direction. | Treat as correlated price-volume evidence, not three independent confirmations. | P1 |
+| T-053 | CIE | Early warning is present but confirmation criteria are absent. | State EARLY_IMPROVEMENT, not BULLISH_CONFIRMATION. | P1 |
+| T-054 | SI/MRD/CIE | A critical upstream source is stale, conflicted or missing timezone. | Propagate warning/BLOCKED status; do not silently treat as decision-grade. | P0 |
