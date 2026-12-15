@@ -29,7 +29,7 @@ FOQ-6 is a decision-support framework, not an automated trading system or a guar
 | Management & Ownership | Track leadership changes, insider activity, major shareholders, and funds. |
 | Beta & Risk | Measure sensitivity to VN-Index and relevant sectors; connect risk to position sizing. |
 | Early Signal Intelligence (ESI) | Detect emerging changes before full confirmation. |
-| Bottom Fishing Intelligence (BFI) | Evaluate high-probability bottom-fishing setups using business value, selling pressure, valuation, and risk controls. |
+| Bottom Fishing Intelligence (BFI) | Evaluate bottom-fishing setups using business value, selling pressure, valuation, and risk controls. |
 | Chart Intelligence Engine | Analyze trend, moving averages, relative strength, volume, A/D, CMF, OBV, and POC/VAH/VAL. |
 | Contrarian Intelligence | Test crowd sentiment, potential mispricing, and evidence against the contrarian thesis. |
 | Sentiment & Rumor Intelligence | Classify official, market-reported, and unverified information; monitor reaction across HOSE sectors. |
@@ -49,7 +49,7 @@ FOQ-6 is a decision-support framework, not an automated trading system or a guar
 3. Record source and timestamp; flag missing, stale, or conflicting observations.
 4. Present the input data for confirmation when material discrepancies may affect the result.
 5. Run the relevant FOQ-6 modules and document assumptions.
-6. Produce three probability-weighted scenarios totaling 100%: base, upside, and downside.
+6. Produce three probability-weighted scenarios totaling 100% when evidence supports defensible estimates; otherwise state that probabilities are not defensible.
 7. State triggers, invalidation conditions, and action implications.
 
 ## Data-source policy
@@ -69,7 +69,8 @@ FOQ-6 is a decision-support framework, not an automated trading system or a guar
 - `dashboards/` — dashboard specifications and metric definitions.
 - `automation/` — automation designs and operational instructions.
 - `schemas/` — canonical machine-readable data contracts.
-- `tests/` — test plan, regression cases, synthetic fixtures and runnable smoke tests.
+- `foq6/` — deterministic research-output guardrail helpers; not trading signals.
+- `tests/` — test plan, regression cases, synthetic fixtures and runnable tests.
 
 ## Governance and versioning
 
@@ -86,8 +87,8 @@ FOQ-6 is a decision-support framework, not an automated trading system or a guar
 - Machine-readable observation schema: `schemas/market_observation.schema.json`.
 - Consistency findings: `docs/CONSISTENCY_AUDIT.md`.
 - Regression plan and cases: `tests/TEST_PLAN.md` and `tests/TEST_CASES.md`.
-- Runnable smoke tests: `python -m unittest discover -s tests -p 'test_*.py'`.
+- Runnable tests: `python -m unittest discover -s tests -p 'test_*.py' -v`.
 
 ## Status
 
-Core module specifications, ESI/BFI, data contracts and test suite are drafts pending user review. A successful smoke-test run does not prove strategy profitability or validate live market data. A filename in the roadmap does not imply approval.
+Core module specifications, ESI/BFI, data contracts and test suite are drafts pending user review. Passing deterministic tests does not prove strategy profitability, predictive power, or live-market data accuracy. A filename in the roadmap does not imply approval.
