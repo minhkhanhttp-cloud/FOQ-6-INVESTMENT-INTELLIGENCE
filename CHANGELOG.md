@@ -2,6 +2,12 @@
 
 All notable framework and repository changes are recorded here.
 
+## [0.9.0] - 2026-12-15
+- Tightened SI chronology and sentiment inclusion weights; added a reproducible q(j) rubric and required timezone field.
+- Formalized settled OMO net-liquidity arithmetic and stock/flow reconciliation; defined CIE missing-session SMA behavior and deterministic volume-profile tie/overshoot rules.
+- Added machine-readable SI/MRD/CIE output schemas with shared execution envelope and field-level missing/blocked reasons.
+- Expanded documented acceptance cases to T-111 and updated CI to validate every JSON Schema plus synthetic module-output fixtures. Changes remain draft pending user review; no approval or production calculation claim implied.
+
 ## [0.8.0] - 2026-12-15
 - Added draft v1.0 specifications for SI (Sentiment & Rumor Intelligence), MRD (Macro Risk Dashboard) and CIE (Chart Intelligence Engine).
 - SI defines HOSE-wide source classes, verification states, rumor lifecycle, materiality, narrative velocity and event-relative market-reaction measurement.
