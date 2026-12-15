@@ -101,7 +101,7 @@ class ModuleArchitectureTests(unittest.TestCase):
             self.assertIn(filename, interfaces)
             schema = json.loads((ROOT / "schemas" / filename).read_text(encoding="utf-8"))
             required = set(schema["required"])
-            self.assertTrue({"module", "status", "as_of", "output_version", "calculation_version", "data_lineage", "quality_flags", "payload"}.issubset(required))
+            self.assertTrue({"module", "status", "as_of", "output_version", "calculation_version", "data_lineage", "quality_flags", "payload", "field_status"}.issubset(required))
 
     def test_si_timezone_and_sentiment_weight_rubric_are_canonical(self):
         schema = json.loads((ROOT / "schemas/si_claim_event.schema.json").read_text(encoding="utf-8"))
