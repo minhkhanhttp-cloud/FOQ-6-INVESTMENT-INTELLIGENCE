@@ -36,6 +36,8 @@ def build_run_manifest(*, module, output_schema_version, calculation_version,
         raise ValueError("successful runs require a schema-validated output and output_reference")
     if output is not None and (not isinstance(output_reference, str) or not output_reference.strip()):
         raise ValueError("output_reference is required when an output is supplied")
+    if output is not None:
+        validate_schema(output, f"{module.lower()}_output.schema.json", schema_dir)
     if output is None and output_reference is not None:
         raise ValueError("output_reference must be null when no output document exists")
     params_hash = sha256_hex(canonical_json_bytes(parameters))
