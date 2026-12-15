@@ -40,6 +40,12 @@ def run_synthetic_module(source_record, payload_bytes, *, module, status,
     output_payload with BLOCKED/UNKNOWN status; the run manifest remains valid
     and no fabricated module-output document is emitted.
     """
+    if quality_flags is not None and not isinstance(quality_flags, list):
+        raise ValueError("quality_flags must be a list")
+    if field_status is not None and not isinstance(field_status, list):
+        raise ValueError("field_status must be a list")
+    if parameters is not None and not isinstance(parameters, dict):
+        raise ValueError("parameters must be a mapping")
     ingested = ingest_synthetic_record(
         source_record, payload_bytes, source_name=source_name, source_type=source_type,
         retrieved_at=retrieved_at, retrieval_method=retrieval_method,
@@ -53,8 +59,8 @@ def run_synthetic_module(source_record, payload_bytes, *, module, status,
         module_output = build_module_output(
             module, status=status, as_of=as_of, output_version=output_version,
             calculation_version=calculation_version, data_lineage=lineage,
-            quality_flags=list(quality_flags or []), payload=output_payload,
-            field_status=list(field_status or []), schema_dir=schema_dir,
+            quality_flags=quality_flags if quality_flags is not None else [], payload=output_payload,
+            field_status=field_status if field_status is not None else [], schema_dir=schema_dir,
         )
         output_digest = sha256_hex(canonical_json_bytes(module_output))
         output_reference = f"urn:foq6:module-output:sha256:{output_digest}"
@@ -65,8 +71,8 @@ def run_synthetic_module(source_record, payload_bytes, *, module, status,
         module=module, output_schema_version=output_version,
         calculation_version=calculation_version, software_build="synthetic-0.2A",
         as_of=as_of, started_at=started_at, completed_at=completed_at,
-        parameters=parameters or {}, input_snapshot=snapshot,
+        parameters=parameters if parameters is not None else {}, input_snapshot=snapshot,
         output_reference=output_reference, output=module_output, status=status,
-        quality_flags=list(quality_flags or []), schema_dir=schema_dir,
+        quality_flags=quality_flags if quality_flags is not None else [], schema_dir=schema_dir,
     )
     return {**ingested, "module_output": module_output, "run_manifest": manifest}
