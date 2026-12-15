@@ -1,7 +1,7 @@
 # FOQ-6 Phase 0.2B — Approved Read-Only Source Adapters
 
 **Version:** 0.1-proposal  
-**Status:** Draft — pending explicit user review and approval  
+**Status:** Approved specification — Phase 0.2B-0 implementation authorized; Phase 0.2B-1 remains separately gated  
 **Base:** Phase 0.2A merged to `main`  
 **Target:** A separately reviewed, manually triggered, read-only source acquisition layer  
 **Safety boundary:** No unattended collection, broker trading, private account data, credential storage, scraping, or access-control bypass.
@@ -155,4 +155,4 @@ This proposal does not implement provider access, credentials, secret management
 
 ## 12. Approval and change control
 
-This document is a proposal only. It does not authorize implementation or mark any provider as approved. Changes to the adapter contract, data semantics, source permissions or safety boundaries require versioned review. A repository commit or passing CI is not user approval.
+This specification was explicitly approved by the user and merged to main in PR #6. It authorizes only the Phase 0.2B-0 offline user-supplied CSV/JSON adapter. It does not approve any external provider, network access, broker connector or Phase 0.2B-1 work. Changes to the adapter contract, data semantics, source permissions or safety boundaries require versioned review.
