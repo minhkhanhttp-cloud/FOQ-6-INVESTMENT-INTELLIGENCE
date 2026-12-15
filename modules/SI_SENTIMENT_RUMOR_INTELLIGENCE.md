@@ -56,10 +56,55 @@ Each record contains:
 - price/volume/sector reaction window and data provenance;
 - correction history and timestamped status-change audit trail.
 
-## 5. Materiality and transmission
+## 5. Sentiment measurement (separate from rumor verification)
+
+### 5.1 Two independent axes
+SI maintains two outputs that must never be collapsed:
+- **Claim verification:** whether a factual claim is VERIFIED, CORROBORATED, REPORTED, UNVERIFIED, DISPUTED, DENIED, RETRACTED/CORRECTED or EXPIRED.
+- **Expressed sentiment:** the direction and strength of an identifiable text/message author's expressed stance toward a named target (market, sector, issuer or security).
+
+A verified fact can be discussed negatively; an unverified rumor can be discussed positively. Neither verification state nor price reaction changes the sentiment label. Sentiment is not a truth score, probability, recommendation or forecast.
+
+### 5.2 Per-item annotation
+For each eligible item, retain raw text/reference under applicable access and privacy rules, language, publication time, author/source identity token (pseudonymized where appropriate), target entity, topic, annotator/model version and quality flags. Assign polarity:
+- **-2:** strongly negative;
+- **-1:** moderately negative;
+- **0:** neutral, factual-only, balanced or no discernible stance;
+- **+1:** moderately positive;
+- **+2:** strongly positive;
+- **UNSCORABLE:** sarcasm/ambiguity, insufficient context, spam, duplicate, unrelated content or low language confidence.
+
+Also record stance target and topic (e.g. earnings, governance, policy, valuation, liquidity, project, macro). A message may have different sentiment toward different targets; do not transfer sentiment from a sector to every constituent automatically. Mixed opinions should be marked MIXED or split into separately supported target/topic annotations, not forced into one polarity.
+
+### 5.3 Aggregate sentiment index
+For a defined target and time window, calculate a descriptive sentiment index only from eligible, deduplicated items. For item j:
+- p(j) is the polarity score in [-2,+2];
+- q(j) is a documented inclusion/quality weight in [0,1], based on relevance, language/annotation confidence and spam/duplicate screening—not whether the claim is true;
+- d(j) is a recency weight in (0,1], using a declared half-life and the item publication timestamp;
+- a(j) is an independence/author-cluster weight that prevents prolific reposting or coordinated duplicates from dominating.
+
+Then:
+
+[
+SentimentIndex = 100\times
+\frac{\sum_j p(j)q(j)d(j)a(j)}
+{2\sum_j q(j)d(j)a(j)}
+]
+
+The index ranges from -100 to +100. If the denominator is zero, return NOT_AVAILABLE, never 0. Publish the positive/neutral/negative item shares, eligible sample count, unique author/source-family count, coverage window, half-life, target/topic and missingness alongside the index. Show separate issuer, sector and market-wide aggregates; disclose whether items were equally weighted within author clusters.
+
+Verification class is displayed alongside sentiment but is not a hidden polarity multiplier. Do not weight a negative rumor as more negative because it is viral or unverified. Report verified/official, attributable reporting and unverified chatter sentiment strata separately where sample size permits.
+
+### 5.4 Coverage, confidence and limitations
+Label sample coverage HIGH/MEDIUM/LOW/UNKNOWN using declared source coverage and sample sufficiency rules; do not claim the score represents all investors or the whole market. Minimum sample thresholds and recency half-lives must be configured and versioned before production; until empirically reviewed, show the raw sample and descriptive score as **experimental**, not calibrated. Platform/API access gaps, moderation, bot activity, coordinated campaigns, language, sarcasm and selection bias must be surfaced. No numeric confidence/probability is permitted without PM-04 calibration and validation.
+
+### 5.5 Human review and model governance
+Model-generated polarity is a draft annotation. Retain model/version, prompt/rule version and confidence/uncertainty; sample-audit against human labels by language, sector and polarity. Track precision/recall or agreement on a labeled validation set before production use. Provide abstention for ambiguous cases and a correction workflow. Do not infer a person's political views, identity or sensitive attributes. Never attempt to deanonymize anonymous posters.
+
+## 6. Materiality and transmission
 Assess scope, financial channel (revenue, margin, funding, asset quality, debt, cash flow, dilution, terminal value), policy/legal channel, timing, surprise versus expectations, source credibility and reversibility. Explain the transmission path and affected period. Do not assign direction without rationale.
 
-## 6. Market-reaction measurement
+## 7. Market-reaction measurement
 For material claims, compare affected security/sector with relevant benchmarks:
 - returns over event session, next session, 3 sessions and 5 sessions;
 - abnormal return versus VN-Index and sector benchmark using aligned sessions;
@@ -69,10 +114,10 @@ For material claims, compare affected security/sector with relevant benchmarks:
 
 Record whether publication occurred during trading, after close, on a holiday or during a halt. Flag overlapping events and confounders. Temporal coincidence is not proof of causality.
 
-## 7. Narrative velocity
+## 8. Narrative velocity
 Track first known publication, number of independent source families (not repost count), time to corroboration/denial, spread across market/sector/issuer channels, acceleration of independent references and narrative mutations. Any velocity measure is descriptive and must disclose collection coverage. Social volume is not truth or proof of institutional positioning.
 
-## 8. Workflow
+## 9. Workflow
 1. Ingest and preserve original text/reference.
 2. Normalize entities, ticker, sector, event type and timestamps.
 3. De-duplicate syndications/reposts; cluster variants without erasing distinct claims.
@@ -84,7 +129,7 @@ Track first known publication, number of independent source families (not repost
 9. Route material items to PM-01/02/05/06/08, MRD or CIE.
 10. Preserve a timestamped audit trail for every status change.
 
-## 9. Standard output
+## 10. Standard output
 | Field | Required output |
 |---|---|
 | Market/sector/ticker | Affected universe on event date |
@@ -99,7 +144,7 @@ Track first known publication, number of independent source families (not repost
 | Confounders | Concurrent news, regime, liquidity, trading calendar |
 | Action | Verify, monitor, escalate or close; never auto-trade |
 
-## 10. Safety and QA
+## 11. Safety and QA
 - Do not publish personal data, private allegations or unsupported accusations.
 - Do not identify anonymous sources or infer identities.
 - Do not present rumor as fact in headlines or downstream modules.
@@ -110,5 +155,5 @@ Track first known publication, number of independent source families (not repost
 - Label sentiment samples incomplete when platform coverage is partial.
 - Qualitative confidence is not a calibrated probability.
 
-## 11. Acceptance criteria
-Every record has source class, verification state and timezone-aware timeline; reposts do not inflate corroboration; reaction calculations specify benchmark/window/price and volume basis; confounded events and incomplete coverage are flagged; a rumor alone cannot create a trade instruction or override PM-01/02/07.
+## 12. Acceptance criteria
+Every record has source class, verification state and timezone-aware timeline; sentiment polarity is stored separately from verification; aggregates disclose formula, target, window, half-life, sample count and coverage; duplicate/author clustering prevents repost domination; ambiguous items abstain; model annotations are versioned and audited; no uncalibrated probability is emitted; reaction calculations specify benchmark/window/price and volume basis; confounded events and incomplete coverage are flagged; a rumor or sentiment score alone cannot create a trade instruction or override PM-01/02/07.
