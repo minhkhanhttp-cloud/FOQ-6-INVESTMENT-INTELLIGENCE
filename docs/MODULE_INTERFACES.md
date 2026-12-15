@@ -26,9 +26,9 @@ No module may silently:
 | PM-02 | Financial statements, forecasts, capital structure, price | Fair-value range, buy zones, MoS, sensitivities | Material accounting/corporate-action gaps |
 | PM-03 / CIE | OHLCV, benchmark series, trading calendar | Trend, momentum, relative strength, volume profile | Insufficient/misaligned observations |
 | PM-06 | Matched/negotiated trades, disclosures, ownership records | Flow classification, ownership changes, confidence | Unknown ownership stays unknown |
-| ESI | Validated price/volume/flow/fundamental observations | Signal hypothesis, qualitative confidence, confirmation/invalidation | No direct buy authorization |
+| ESI | Validated price/volume/flow/fundamental observations plus SI/MRD/CIE evidence | Signal hypothesis, qualitative confidence, confirmation/invalidation | PM-09, PM-02/03/05/06/08, SI, MRD, CIE | No direct buy authorization; no PM-01 or BFI dependency |
 | PM-08 | Market/sector/company sentiment and valuation evidence | Contrarian thesis, counter-thesis, falsification | No action without counter-evidence |
-| BFI | PM-01/02/05/06/07/08/09 plus ESI | Gate status, BFI status, conditional plan | Any failed mandatory gate blocks Qualified Setup |
+| BFI | PM-02/05/06/08/09 plus ESI/CIE/MRD and independently defined capital/risk plan | Gate status, BFI status, conditional plan | Any failed mandatory gate blocks Qualified Setup |
 | PM-07 | User-confirmed positions, risk limits, qualified setup | Position sizing, capital plan, monitor/exit rules | No margin by default; no mechanical averaging |
 | PM-04 | Versioned datasets, feature definitions, labels, execution assumptions | Validation metrics, model card, calibration evidence | Leakage or invalid OOS design blocks model claims |
 
@@ -92,3 +92,11 @@ These execution statuses are distinct from SI's `claim_verification_status`, obs
 - `QUALIFIED_SETUP`: every mandatory BFI gate A–E is PASS with sufficient, traceable evidence and no critical PM-09 defect. Any mandatory gate `UNKNOWN`, `FAIL` or `BLOCKED` prevents qualification.
 - CIE `BULLISH_CONFIRMATION` is not a universal hard prerequisite. BFI may qualify only when its Gate B is independently supported by sufficient non-duplicative evidence and a documented risk/invalidation plan; a CIE early-warning state alone is insufficient.
 - Neither `SETUP_DEVELOPING` nor `QUALIFIED_SETUP` is a buy order. PM-07 applies portfolio sizing/risk controls; user approval remains controlling.
+
+
+### 6.3 Dependency graph is authoritative
+
+`docs/module_dependency_graph.json` is the machine-readable source of truth for direct module dependencies. Where the initial registry table above conflicts with the canonical contracts in section 6 or the graph, sections 6 and the graph prevail. In particular:
+- ESI does not depend on PM-01; PM-01 is a downstream integrator.
+- BFI does not depend on PM-01 or PM-07. BFI evaluates its own capital/risk-plan gate; PM-07 consumes the BFI eligibility result to implement portfolio sizing.
+- PM-01 consumes specialist outputs after they are produced and does not feed its integrated decision back into ESI/BFI.
