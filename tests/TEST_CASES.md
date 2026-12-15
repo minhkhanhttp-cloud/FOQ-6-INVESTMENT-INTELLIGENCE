@@ -106,3 +106,24 @@
 | T-069 | SI | Negative unverified rumor receives higher polarity weight solely because it is viral. | Reject; verification/virality do not alter polarity; use documented quality, recency and independence weights only. | P1 |
 | T-070 | SI | Aggregate score is presented without target, time window, half-life or sample count. | Fail output contract; require all aggregation metadata. | P1 |
 | T-071 | SI | Model annotation is used without version or human-audit metadata. | Mark experimental/unvalidated; block production-grade sentiment claim. | P1 |
+
+## 5. CIE calculation and event-definition acceptance cases
+
+| Test ID | Module | Scenario / input | Expected result | Severity |
+|---|---|---|---|---|
+| T-072 | CIE | MA9/21/50/200 requested with incomplete valid completed-close history. | Return unavailable for each insufficient window; never silently shorten the period or include incomplete current bar. | P0 |
+| T-073 | CIE | MA slope reported without lookback or endpoint dates. | Fail output contract; slope lookback and both endpoint dates must be disclosed. | P1 |
+| T-074 | CIE | Breadth calculation uses current constituents for historical dates after constituent changes. | Detect survivorship/look-ahead bias; require point-in-time effective-dated membership and coverage. | P0 |
+| T-075 | CIE | RS security and benchmark use different price bases or non-common sessions. | Reject comparison or return unavailable; preserve aligned endpoints and session count. | P0 |
+| T-076 | CIE | A/D input has High = Low. | Zero contribution only with ZERO_RANGE_BAR quality flag; invalid OHLC is rejected/flagged. | P1 |
+| T-077 | CIE | OBV values are compared across securities with different seed dates/volume scales. | Reject absolute-level comparison; compare only declared within-series direction/change. | P1 |
+| T-078 | CIE | CMF20 window has fewer than 20 valid sessions or zero total volume. | Return null with reason; no partial window unless explicitly configured and labeled. | P1 |
+| T-079 | CIE | Weekly profile crosses a market holiday or shortened trading week. | Use exchange trading calendar and declared week boundary; do not assume five sessions. | P1 |
+| T-080 | CIE | Value-area bins tie or final bin overshoots configured fraction. | Apply documented deterministic tie-break/overshoot rule; results reproducible. | P1 |
+| T-081 | CIE | D1 OHLCV is allocated across price bins and profile is labeled exact. | Reject; mark APPROXIMATE with allocation method or return unavailable. | P0 |
+| T-082 | CIE | One intraday touch above resistance is treated as confirmed breakout. | No close-based breakout unless configured completed-bar boundary/buffer rule is met. | P1 |
+| T-083 | CIE | Retest is emitted without a preceding qualifying breakout event. | Reject orphan retest; require linked breakout ID/date and configured retest window. | P1 |
+| T-084 | CIE | A single touch of POC/VAH is called acceptance. | Reject; require configured multi-close or documented intraday acceptance rule. | P1 |
+| T-085 | CIE | Several correlated volume indicators agree but price structure/breadth conflict. | Preserve conflict; do not count A/D, CMF20 and OBV as independent confirmations or force BULLISH_CONFIRMATION. | P0 |
+| T-086 | CIE | Early warning exists but confirmation rules are absent or invalidated. | Keep EARLY_IMPROVEMENT/NEUTRAL_TRANSITION as appropriate; never upgrade to BULLISH_CONFIRMATION. | P0 |
+| T-087 | CIE | Signal threshold is presented as statistically validated without PM-04 evidence. | Label as configurable research parameter; reject predictive/validated claim. | P1 |
