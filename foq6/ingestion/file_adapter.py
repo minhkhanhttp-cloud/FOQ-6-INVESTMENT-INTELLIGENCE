@@ -47,10 +47,13 @@ class FileAdapterConfig:
             unknown = sorted(keys - ALLOWED_MAPPED_FIELDS)
             if unknown:
                 errors.append("mapping contains unsupported or controlled fields: " + ", ".join(unknown))
-            if any(not isinstance(k, str) or not isinstance(v, str) or not v.strip()
-                   for k, v in self.mapping.items()):
+            valid_mapping_strings = all(
+                isinstance(k, str) and isinstance(v, str) and bool(v.strip())
+                for k, v in self.mapping.items()
+            )
+            if not valid_mapping_strings:
                 errors.append("mapping keys and source column names must be non-empty strings")
-            if len(set(self.mapping.values())) != len(self.mapping):
+            elif len(set(self.mapping.values())) != len(self.mapping):
                 errors.append("one source column cannot map to multiple canonical fields")
         if not isinstance(self.encoding, str) or not self.encoding.strip():
             errors.append("encoding must be explicit")
@@ -60,8 +63,9 @@ class FileAdapterConfig:
             not isinstance(x, str) or not x.strip() for x in self.ignored_columns
         ):
             errors.append("ignored_columns must contain only non-empty source column names")
-        elif set(self.mapping.values()) & set(self.ignored_columns):
-            errors.append("a mapped source column cannot also be ignored")
+        elif isinstance(self.mapping, dict) and all(isinstance(v, str) for v in self.mapping.values()):
+            if set(self.mapping.values()) & set(self.ignored_columns):
+                errors.append("a mapped source column cannot also be ignored")
         if self.max_age_seconds is not None and (
             isinstance(self.max_age_seconds, bool)
             or not isinstance(self.max_age_seconds, int)
