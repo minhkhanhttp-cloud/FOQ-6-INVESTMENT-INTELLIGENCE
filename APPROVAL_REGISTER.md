@@ -14,5 +14,7 @@
 | 2026-12-15 | PM-07 — Portfolio Intelligence | 1.0-draft | Pending user review | Portfolio snapshot, risk budget, core/tactical separation, deployment and exit discipline. |
 | 2026-12-15 | PM-08 — Contrarian Intelligence | 1.0-draft | Pending user review | Sentiment diagnosis, mispricing hypothesis, counter-thesis, falsification and action threshold. |
 | 2026-12-15 | PM-09 — Quality Assurance | 1.0-draft | Pending user review | Market/financial/file data checks, source reconciliation, calculation QA and severity controls. |
+| 2026-12-15 | ESI — Early Signal Intelligence | 1.0-draft | Pending user review | Signal families, evidence quality, signal lifecycle, confirmation/invalidation and integration with BFI. |
+| 2026-12-15 | BFI — Bottom Fishing Intelligence | 1.0-draft | Pending user review | Mandatory business, selling-pressure, valuation/MoS, risk/reward and capital-plan gates; seven-step workflow. |
 
 **Approval rule:** A draft becomes approved only after the user explicitly confirms that version. Repository commits record implementation, not user approval.
