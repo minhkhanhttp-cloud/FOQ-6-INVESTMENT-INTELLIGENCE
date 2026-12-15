@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "0.1-draft",
+  "status": "Draft — pending user review",
+  "description": "Directed dependency graph. Edges point from consumer module to its direct upstream dependencies.",
+  "dependencies": {
+    "PM-09": [],
+    "PM-05": [
+      "PM-09"
+    ],
+    "PM-06": [
+      "PM-09"
+    ],
+    "SI": [
+      "PM-09",
+      "PM-05",
+      "PM-06"
+    ],
+    "MRD": [
+      "PM-09",
+      "PM-06",
+      "SI"
+    ],
+    "PM-03": [
+      "PM-09",
+      "PM-05"
+    ],
+    "CIE": [
+      "PM-09",
+      "PM-03",
+      "PM-05",
+      "PM-06"
+    ],
+    "ESI": [
+      "PM-09",
+      "PM-01",
+      "PM-02",
+      "PM-03",
+      "PM-05",
+      "PM-06",
+      "PM-08",
+      "SI",
+      "MRD",
+      "CIE"
+    ],
+    "BFI": [
+      "PM-01",
+      "PM-02",
+      "PM-05",
+      "PM-06",
+      "PM-07",
+      "PM-08",
+      "PM-09",
+      "ESI",
+      "CIE",
+      "MRD"
+    ],
+    "PM-07": [
+      "BFI",
+      "PM-09"
+    ],
+    "PM-01": [
+      "PM-02",
+      "PM-03",
+      "PM-05",
+      "PM-06",
+      "PM-08",
+      "PM-09",
+      "ESI",
+      "BFI",
+      "MRD",
+      "SI",
+      "CIE"
+    ],
+    "PM-04": [
+      "PM-09"
+    ]
+  }
+}
