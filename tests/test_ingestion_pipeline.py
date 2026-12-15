@@ -30,6 +30,7 @@ def make_capture(payload=b'{"synthetic":true}', status="REFERENCE_ONLY", referen
         retrieved_at=NOW, retrieval_method="fixture", adapter_version="synthetic-0.2A",
         payload_media_type="application/json", payload_encoding="JSON",
         payload_storage_status=status, payload_reference=reference,
+        payload_reference_reader=lambda ref: payload,
         retention_restriction_reason=("synthetic fixture reference only; no persistent store" if status == "REFERENCE_ONLY" else None),
         schema_dir=SCHEMA_DIR,
     )
@@ -73,6 +74,23 @@ class RawCaptureTests(unittest.TestCase):
         record = make_capture(b"payload", "REFERENCE_ONLY", "synthetic://permitted/ref")
         self.assertEqual(record.payload_storage_status, "REFERENCE_ONLY")
         self.assertIsNotNone(record.payload_sha256)
+
+    def test_reference_only_requires_retrievable_exact_payload(self):
+        with self.assertRaisesRegex(ValueError, "payload_reference_reader is required"):
+            create_raw_capture(
+                b"payload", source_name="Synthetic", source_type="MARKET_DATA",
+                retrieved_at=NOW, retrieval_method="fixture", adapter_version="v1",
+                payload_media_type="application/octet-stream", payload_encoding="BINARY",
+                payload_storage_status="REFERENCE_ONLY", payload_reference="fixture://raw/1",
+                retention_restriction_reason="test fixture", schema_dir=SCHEMA_DIR)
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            create_raw_capture(
+                b"payload", source_name="Synthetic", source_type="MARKET_DATA",
+                retrieved_at=NOW, retrieval_method="fixture", adapter_version="v1",
+                payload_media_type="application/octet-stream", payload_encoding="BINARY",
+                payload_storage_status="REFERENCE_ONLY", payload_reference="fixture://raw/1",
+                payload_reference_reader=lambda ref: b"different",
+                retention_restriction_reason="test fixture", schema_dir=SCHEMA_DIR)
 
     def test_unavailable_capture_cannot_normalize(self):
         capture = create_raw_capture(
@@ -207,7 +225,8 @@ class SnapshotAndPipelineTests(unittest.TestCase):
         result = ingest_synthetic_record(
             make_observation(), b'{"close":12500}', source_name="Synthetic",
             source_type="MARKET_DATA", retrieved_at=NOW, retrieval_method="fixture",
-            adapter_version="synthetic-0.2A", schema_dir=SCHEMA_DIR)
+            adapter_version="synthetic-0.2A", payload_reference="fixture://raw/ingest-1",
+            payload_reference_reader=lambda ref: b'{"close":12500}', schema_dir=SCHEMA_DIR)
         self.assertIn(f"raw_capture:{result['raw_capture']['raw_capture_id']}", result["observation"]["lineage"])
         self.assertEqual(result["raw_capture"]["payload_storage_status"], "REFERENCE_ONLY")
         self.assertEqual(result["input_snapshot"]["observation_ids"], ["SYN-OBS-01"])
@@ -219,7 +238,8 @@ class SnapshotAndPipelineTests(unittest.TestCase):
             output_payload=sample["payload"], field_status=sample["field_status"],
             quality_flags=sample["quality_flags"], source_name="Synthetic",
             source_type="MARKET_DATA", retrieved_at=NOW, retrieval_method="fixture",
-            adapter_version="synthetic-0.2A", schema_dir=SCHEMA_DIR)
+            adapter_version="synthetic-0.2A", payload_reference="fixture://raw/module-1",
+            payload_reference_reader=lambda ref: b'{"close":12500}', schema_dir=SCHEMA_DIR)
         self.assertEqual(module_run["run_manifest"]["status"], "PASS")
         self.assertEqual(module_run["run_manifest"]["input_observation_ids"], ["SYN-OBS-01"])
         self.assertEqual(module_run["module_output"]["data_lineage"],
@@ -237,7 +257,9 @@ class SnapshotAndPipelineTests(unittest.TestCase):
             output_version="0.1", calculation_version="cie-0.2A",
             output_payload=None, quality_flags=["TARGET_IDENTITY_UNKNOWN"],
             source_name="Synthetic", source_type="MARKET_DATA", retrieved_at=NOW,
-            retrieval_method="fixture", adapter_version="synthetic-0.2A", schema_dir=SCHEMA_DIR)
+            retrieval_method="fixture", adapter_version="synthetic-0.2A",
+            payload_reference="fixture://raw/blocked-cie",
+            payload_reference_reader=lambda ref: b'{"close":12500}', schema_dir=SCHEMA_DIR)
         self.assertIsNone(result["module_output"])
         self.assertEqual(result["run_manifest"]["status"], "BLOCKED")
         self.assertIsNone(result["run_manifest"]["output_sha256"])
