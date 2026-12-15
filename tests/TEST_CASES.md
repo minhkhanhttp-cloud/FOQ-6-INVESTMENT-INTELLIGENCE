@@ -169,3 +169,5 @@
 | T-109 | MRD/OMO | Announced/awarded injection has not settled. | Excluded from realized net impulse; shown in pipeline lifecycle fields only. | P0 |
 | T-110 | CIE/MA | One expected exchange-session close is missing inside the N-session SMA window. | Canonical SMA returns unavailable with missing-session details; no skip, zero-fill or shortened window. | P0 |
 | T-111 | CIE/Profile | POC bins tie or adjacent value-area bins tie at the expansion boundary. | Lowest-price POC wins; lower-price adjacent bin added first; tie flags and overshoot are recorded deterministically. | P1 |
+| T-112 | SI/Schema | Sentiment annotation omits q(j) components or q_weight differs from their product. | Reject item annotation; require component fields/rubric version and deterministic arithmetic check. | P0 |
+| T-113 | MRD/Schema | OMO output omits gross flows, maturity, net impulse or stock reconciliation. | Fail output contract; require separate settled-flow fields and outstanding-balance reconciliation. | P0 |
