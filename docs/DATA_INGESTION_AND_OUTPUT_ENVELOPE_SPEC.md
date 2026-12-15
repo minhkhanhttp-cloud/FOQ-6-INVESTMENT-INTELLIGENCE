@@ -1,7 +1,7 @@
 # FOQ-6 Data Ingestion, Normalization and Output Envelope Specification
 
 **Version:** 0.1-proposal  
-**Status:** Proposed — pending user acceptance  
+**Status:** Accepted — Phase 0.2A implementation authorized  
 **Target implementation:** Phase 0.2  
 **Branch:** `feat/data-ingestion-envelope-spec-v0.1`
 
@@ -9,7 +9,7 @@
 
 Define the boundary between external/user data sources, immutable raw capture, canonical normalized observations, data-quality decisions, and the SI/MRD/CIE output contracts.
 
-This proposal is a design/contract change only. It does not add live provider access, credentials, scheduled jobs, scraping, or production data storage. Implementation must not begin until this specification and any required amendments are explicitly accepted.
+This proposal is a design/contract change only. It does not add live provider access, credentials, scheduled jobs, scraping, or production data storage. Implementation is authorized only within the accepted phase scope. Live source adapters remain separately gated by the explicit decisions in section 9.
 
 ## 2. Design principles
 
