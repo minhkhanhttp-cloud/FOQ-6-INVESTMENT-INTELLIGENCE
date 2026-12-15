@@ -126,3 +126,12 @@ No consumer may silently recalculate a canonical metric with different parameter
 ## 10. Canonical CIE volume basis
 
 For CIE's default A/D, CMF20 and OBV outputs, use **matched volume**. Keep negotiated volume as a separate flow/activity field and do not combine it into the default indicator volume. A total-reported-volume variant is permitted only as a separately named/versioned sensitivity series, with component definitions and coverage disclosed. PM-06 remains the owner of transaction/ownership attribution; volume alone is not accumulation evidence.
+
+
+## 11. SI, MRD and CIE calculation/output conventions
+
+- SI `timezone` is a required IANA timezone identifier; all SI date-time values use RFC3339 with an explicit UTC offset. `q(j)` is `relevance × annotation_confidence × content_integrity`, each component in [0,1], with its rubric version and component values retained.
+- MRD OMO `net_impulse` is a settled-flow measure: settled gross injection minus settled gross withdrawal minus settled maturity/repayment. Announced/awarded-but-unsettled amounts are not realized flows. Outstanding balance is a stock and is reconciled separately; never add stock to flow.
+- CIE canonical SMA windows use consecutive completed exchange sessions; a missing/invalid expected close blocks the canonical MA output. Alternate valid-observation windows must be separately named/versioned.
+- CIE exact volume profile requires trade-level matched price/volume observations. Fixed-width binning, lower-price tie-breaks, adjacent-bin expansion and value-area overshoot are deterministic and versioned. D1 OHLCV allocations are APPROXIMATE only.
+- Derived SI/MRD/CIE outputs use the corresponding `*_output.schema.json` contract. Every output records module, execution status, as-of timestamp, output/calculation versions, source lineage, quality flags and field-level status/reason for unavailable or blocked values.
