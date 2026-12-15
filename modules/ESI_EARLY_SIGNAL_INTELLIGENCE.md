@@ -1,8 +1,9 @@
 # ESI — EARLY SIGNAL INTELLIGENCE
 **Version:** 1.0-draft  
 **Status:** Draft — pending user review  
-**Parent:** PROMPT MASTER V1.0 / PM-00 / PM-01  
-**Relationship:** Complements PM-03 Technical Intelligence, PM-06 Institutional Flow, PM-08 Contrarian Intelligence and BFI.
+**Governance:** PM-00.  
+**Direct dependencies:** PM-02, PM-03, PM-05, PM-06, PM-08, PM-09, SI, MRD and CIE.  
+**Downstream consumers:** BFI and PM-01 (integration); ESI does not depend on either.
 
 ## 1. Purpose
 Detect early changes in price behavior, supply/demand, liquidity, relative strength, and observable ownership/flow before conventional confirmation becomes obvious. ESI is an early-warning and hypothesis-generation process. It does not promise to identify the exact bottom or top and must not independently authorize a trade.
@@ -80,7 +81,7 @@ Do not sum ordinal labels into a pseudo-precise probability. A numerical score m
 4. **Seek independent evidence:** test price behavior, flow, relative strength, disclosures, and sector/market context.
 5. **Define confirmation:** specify what observable event would strengthen the hypothesis.
 6. **Define invalidation:** specify what would show the signal has failed.
-7. **Route to decision modules:** use PM-01/PM-02 for business quality and valuation; PM-03/PM-06 for technical/flow; PM-07 for capital/risk; PM-08 for counter-thesis; BFI if a bottom-fishing setup is being evaluated.
+7. **Route outputs downstream:** PM-02/03/05/06/08 provide upstream evidence; BFI may evaluate bottom-fishing eligibility; PM-01 consumes ESI as a downstream integration input; PM-07 applies portfolio controls only after the integrated assessment and BFI eligibility are available.
 8. **Monitor:** update the signal as evidence changes; close or invalidate stale signals.
 
 ## 6. ESI signal record
