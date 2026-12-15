@@ -1,6 +1,6 @@
 """Point-in-time reference-data lookups with explicit UNKNOWN states."""
 from copy import deepcopy
-from datetime import date
+from datetime import date, datetime
 
 from .common import validate_schema
 
@@ -37,8 +37,8 @@ class EffectiveDatedReferenceData:
 
     def lookup(self, reference_type, entity_key, on_date):
         target = date.fromisoformat(on_date) if isinstance(on_date, str) else on_date
-        if not isinstance(target, date):
-            raise ValueError("on_date must be an ISO date or date object")
+        if type(target) is not date:
+            raise ValueError("on_date must be an ISO date or date object, not a timestamp")
         rows = [r for r in self._records if r["reference_type"] == reference_type
                 and r["entity_key"] == entity_key and self._valid_on(r, target)]
         if not rows:
@@ -54,6 +54,8 @@ class EffectiveDatedReferenceData:
 
     def lookup_by_attributes(self, reference_type, attributes, on_date):
         target = date.fromisoformat(on_date) if isinstance(on_date, str) else on_date
+        if type(target) is not date:
+            raise ValueError("on_date must be an ISO date or date object, not a timestamp")
         matches = [r for r in self._records if r["reference_type"] == reference_type
                    and self._valid_on(r, target)
                    and all(r["attributes"].get(k) == v for k, v in attributes.items())]
