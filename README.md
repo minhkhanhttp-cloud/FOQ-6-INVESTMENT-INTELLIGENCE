@@ -91,4 +91,4 @@ FOQ-6 is a decision-support framework, not an automated trading system or a guar
 
 ## Status
 
-SI, MRD and CIE v1.0 specifications were accepted by the user and merged to `main` in PR #2. The first deterministic SI/MRD/CIE calculation-engine slice is under implementation on a feature branch; see `docs/IMPLEMENTATION_STATUS.md` for implemented scope and limitations. Other modules retain the approval state recorded in `APPROVAL_REGISTER.md`. Passing deterministic tests does not prove strategy profitability, predictive power, or live-market data accuracy.
+SI, MRD and CIE v1.0 specifications were accepted by the user and merged to `main` in PR #2. The deterministic SI/MRD/CIE calculation-engine slice and Phase 0.2A/0.2B-0 ingestion components are merged to `main`; see `docs/IMPLEMENTATION_STATUS.md` for implemented scope and limitations. External provider onboarding remains a separate proposal and is not yet approved. Other modules retain the approval state recorded in `APPROVAL_REGISTER.md`. Passing deterministic tests does not prove strategy profitability, predictive power, or live-market data accuracy.
