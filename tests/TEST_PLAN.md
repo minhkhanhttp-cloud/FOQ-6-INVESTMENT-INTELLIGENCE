@@ -13,7 +13,10 @@
 5. **Module contract tests:** inputs/outputs and mandatory dependencies across PM-00 to PM-09, ESI and BFI.
 6. **Decision-safety tests:** no buy signal from ESI alone; BFI mandatory gates; no unsupported accumulation inference; no margin default.
 7. **Quant research tests:** chronological split, no look-ahead leakage, no survivorship leakage, walk-forward/OOS separation and realistic costs.
-8. **Regression tests:** previously fixed issues remain fixed after prompt/schema/module updates.
+8. **SI tests:** source-tier classification, verification lifecycle, duplicate syndication handling, chronology, evidence independence and event-reaction alignment.
+9. **MRD tests:** metric freshness, frequency alignment, FX/commodity basis, OMO net-flow arithmetic, matched/negotiated separation and ex-Vingroup proxy labeling.
+10. **CIE tests:** MA warm-up, aligned RS windows, indicator null handling, volume-profile granularity, price-basis consistency and warning/confirmation separation.
+11. **Regression tests:** previously fixed issues remain fixed after prompt/schema/module updates.
 
 ## 2. Severity and release gates
 
@@ -44,14 +47,22 @@ For each run record: run_id, date/time, commit SHA, schema version, test IDs, pa
 
 The CI workflow executes schema validation plus the unittest suite. Record the GitHub Actions run URL, commit SHA, conclusion and timestamp only after GitHub reports a completed run.
 
-## 5. Non-goals
+## 5. SI/MRD/CIE contract tests
+
+The v1 specifications introduce deterministic acceptance checks before live data integration:
+- SI must retain source class, verification state and timezone-aware chronology; repeated copies do not count as independent sources; event returns use aligned sessions and explicit benchmarks.
+- MRD must preserve metric units, frequency, freshness, quote/contract basis, gross versus net OMO flows, matched versus negotiated liquidity, and reproducible ex-Vingroup methodology.
+- CIE must disclose indicator formulas, warm-up/missing-data behavior, aligned benchmark sessions, volume basis and profile granularity; approximate volume profiles must not be represented as exact.
+- Any unverified or materially stale input must propagate a warning or block decision-grade output.
+
+## 6. Non-goals
 
 - These tests do not validate current market prices.
 - These tests do not establish that a signal has predictive power.
 - These tests do not certify a trading strategy or guarantee returns.
 - Statistical thresholds require sector/regime-aware calibration under PM-04.
 
-## 6. GitHub Actions automation
+## 7. GitHub Actions automation
 
 Workflow: `.github/workflows/foq6-ci.yml`
 
