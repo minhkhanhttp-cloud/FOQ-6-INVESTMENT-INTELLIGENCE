@@ -90,3 +90,19 @@
 | T-059 | MRD | A constituent has a split, dividend or rights issue during the return interval. | Return uses the declared index-consistent corporate-action basis; raw/adjusted basis mixing fails validation. | P0 |
 | T-060 | MRD | Ex-Vingroup daily returns are chained from a declared base date and base value. | Rebased level reproduces the cumulative return within numeric tolerance; base and methodology version are displayed. | P1 |
 | T-061 | MRD | Official VN-Index return minus ex-Vingroup return is reported as exact Vingroup contribution without full index attribution inputs. | Reject exact-contribution wording; label as performance gap unless official divisor/weights/calculation inputs support attribution. | P1 |
+
+
+## 4. SI sentiment measurement acceptance cases
+
+| Test ID | Module | Scenario / input | Expected result | Severity |
+|---|---|---|---|---|
+| T-062 | SI | A verified issuer filing is discussed negatively by investors. | Claim remains VERIFIED; expressed sentiment is independently labeled NEGATIVE. | P0 |
+| T-063 | SI | An unverified rumor is repeated with strongly positive wording. | Claim remains UNVERIFIED; sentiment may be POSITIVE but cannot upgrade verification. | P0 |
+| T-064 | SI | Same post is copied by 100 accounts or syndicated without independent expression. | Deduplication/author clustering prevents 100-fold influence and false corroboration. | P0 |
+| T-065 | SI | All eligible items are neutral or the eligible weighted denominator is zero. | Neutral index is 0 only when valid neutral observations exist; zero denominator returns NOT_AVAILABLE. | P1 |
+| T-066 | SI | Sarcasm, mixed target, ambiguous Vietnamese slang or insufficient context. | Mark UNSCORABLE/MIXED or split by target when supported; do not force polarity. | P1 |
+| T-067 | SI | A high-volume social platform is unavailable or sample coverage is partial. | Display coverage limitation and sample counts; do not claim market-wide investor sentiment. | P0 |
+| T-068 | SI | Model output assigns numeric probability that sentiment predicts a price rise. | Reject absent PM-04 calibration and validation; sentiment index remains descriptive. | P0 |
+| T-069 | SI | Negative unverified rumor receives higher polarity weight solely because it is viral. | Reject; verification/virality do not alter polarity; use documented quality, recency and independence weights only. | P1 |
+| T-070 | SI | Aggregate score is presented without target, time window, half-life or sample count. | Fail output contract; require all aggregation metadata. | P1 |
+| T-071 | SI | Model annotation is used without version or human-audit metadata. | Mark experimental/unvalidated; block production-grade sentiment claim. | P1 |
