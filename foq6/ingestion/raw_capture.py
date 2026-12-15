@@ -2,8 +2,26 @@
 from dataclasses import dataclass, field
 from copy import deepcopy
 from uuid import UUID, uuid4
+from collections.abc import Mapping
+from types import MappingProxyType
 
 from .common import parse_aware_datetime, sha256_hex, validate_schema
+
+
+def _freeze(value):
+    if isinstance(value, dict):
+        return MappingProxyType({key: _freeze(item) for key, item in value.items()})
+    if isinstance(value, list):
+        return tuple(_freeze(item) for item in value)
+    return value
+
+
+def _thaw(value):
+    if isinstance(value, Mapping):
+        return {key: _thaw(item) for key, item in value.items()}
+    if isinstance(value, tuple):
+        return [_thaw(item) for item in value]
+    return value
 
 
 @dataclass(frozen=True)
@@ -21,7 +39,10 @@ class RawCaptureRecord:
     payload_reference: str | None
     source_url: str | None = None
     retention_restriction_reason: str | None = None
-    retrieval_metadata: dict = field(default_factory=dict)
+    retrieval_metadata: object = field(default_factory=dict)
+
+    def __post_init__(self):
+        object.__setattr__(self, "retrieval_metadata", _freeze(deepcopy(dict(self.retrieval_metadata))))
 
     def to_dict(self):
         return {
@@ -38,7 +59,7 @@ class RawCaptureRecord:
             "payload_reference": self.payload_reference,
             "source_url": self.source_url,
             "retention_restriction_reason": self.retention_restriction_reason,
-            "retrieval_metadata": deepcopy(self.retrieval_metadata),
+            "retrieval_metadata": _thaw(self.retrieval_metadata),
         }
 
 
