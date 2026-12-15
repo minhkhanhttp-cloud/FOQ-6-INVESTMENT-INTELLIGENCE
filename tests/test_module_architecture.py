@@ -103,9 +103,9 @@ class ModuleArchitectureTests(unittest.TestCase):
         import re
         for module, path in paths.items():
             content = (ROOT / path).read_text(encoding="utf-8")
-            match = re.search(r"Direct dependencies:\\*\\*([^\\n]+)", content)
+            match = re.search(r"Direct dependencies:\*\*([^\n]+)", content)
             self.assertIsNotNone(match, f"{module} must declare Direct dependencies")
-            declared = set(re.findall(r"\\b(?:PM-\\d{2}|SI|MRD|CIE|ESI|BFI)\\b", match.group(1)))
+            declared = set(re.findall(r"\b(?:PM-\d{2}|SI|MRD|CIE|ESI|BFI)\b", match.group(1)))
             self.assertEqual(expected[module], declared, f"{module} header differs from canonical contract")
             self.assertEqual(expected[module], set(self.graph[module]), f"{module} graph contract differs")
 
