@@ -69,6 +69,18 @@
         "remaining_weight": 0.82,
         "methodology": "OFFICIAL_WEIGHT_RECONSTRUCTION",
         "coverage": 0.99
+      },
+      "omo": {
+        "settlement_date": "2026-12-15",
+        "currency": "VND",
+        "gross_injection": 100,
+        "gross_withdrawal": 20,
+        "maturity": 30,
+        "net_impulse": 50,
+        "opening_outstanding": 500,
+        "closing_outstanding": 570,
+        "reconciliation_residual": 0,
+        "reconciliation_status": "RECONCILED"
       }
     }
   },
