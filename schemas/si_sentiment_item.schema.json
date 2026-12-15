@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:foq6:schemas:si-sentiment-item:0.1",
+  "title": "FOQ-6 SI Sentiment Item Annotation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "item_id",
+    "target",
+    "topic",
+    "polarity",
+    "relevance",
+    "annotation_confidence",
+    "content_integrity",
+    "q_weight",
+    "rubric_version",
+    "recency_half_life_days",
+    "independence_weight",
+    "eligible",
+    "exclusion_reason"
+  ],
+  "properties": {
+    "item_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1
+    },
+    "topic": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "polarity": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": -2,
+          "maximum": 2
+        },
+        {
+          "const": "UNSCORABLE"
+        }
+      ]
+    },
+    "relevance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "annotation_confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "content_integrity": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "q_weight": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Must equal relevance * annotation_confidence * content_integrity; arithmetic is checked by the calculation unit test."
+    },
+    "rubric_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "recency_half_life_days": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "independence_weight": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1
+    },
+    "author_cluster_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_family_cluster_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "eligible": {
+      "type": "boolean"
+    },
+    "exclusion_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
