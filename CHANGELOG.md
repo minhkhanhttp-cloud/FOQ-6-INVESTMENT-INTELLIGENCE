@@ -2,6 +2,13 @@
 
 All notable framework and repository changes are recorded here.
 
+## [0.8.0] - 2026-12-15
+- Added draft v1.0 specifications for SI (Sentiment & Rumor Intelligence), MRD (Macro Risk Dashboard) and CIE (Chart Intelligence Engine).
+- SI defines HOSE-wide source classes, verification states, rumor lifecycle, materiality, narrative velocity and event-relative market-reaction measurement.
+- MRD defines global/domestic macro, FX, commodities, SBV/OMO, interbank liquidity, HOSE internals and actual versus ex-Vingroup analytical benchmark requirements.
+- CIE defines D1 MA9/21/50/200, breadth, RS 5/10/20, matched/negotiated volume, A/D, CMF20, OBV and transparent POC/VAH/VAL methodology.
+- Updated roadmap, approval register and regression catalogue. All new specifications remain drafts pending user review; no approval implied.
+
 ## [0.7.0] - 2026-12-15
 - Added deterministic FOQ-6 guardrail helpers for scenario probabilities, margin-of-safety arithmetic, BFI mandatory gates, ESI calibration permission, negotiated-flow attribution, temporal feature availability, chronological splits and price-basis consistency.
 - Added focused regression tests and expanded the documented test catalogue from 30 to 38 cases.
@@ -31,6 +38,6 @@ All notable framework and repository changes are recorded here.
 ## [0.2.0] - 2026-12-15
 - Added the user-approved PROMPT MASTER V1.0 as a Markdown reference under `prompts/`.
 - Registered the import and documented that the original DOCX remains in the ChatGPT Library.
-
+ 
 ## [0.1.0] - 2026-12-15
 - Initialized repository structure and project overview.
