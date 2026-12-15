@@ -48,6 +48,13 @@ Freshness is metric-specific:
 
 Missing/stale/conflicted metrics display UNKNOWN/STALE/CONFLICTED; never carry forward as current without labeling.
 
+### 3.1 OMO net-liquidity accounting (canonical)
+For settlement date t, define `OMO_injection_t` as gross cash principal actually settled by SBV OMO purchases/lending, and `OMO_withdrawal_t` as gross cash principal actually settled through OMO sales/absorption. Define `OMO_maturity_t` as principal repayments/expiries settled on t that return cash to SBV. The daily net OMO liquidity impulse is:
+
+`OMO_net_impulse_t = OMO_injection_t - OMO_withdrawal_t - OMO_maturity_t`.
+
+Use signed VND amounts and one settlement-date convention. Do not subtract maturities twice: a matured amount is recorded in the maturity field and is not also included in gross withdrawal. Announced, awarded, settled and matured amounts are separate lifecycle states; only settled cash flows enter the realized daily impulse. Outstanding OMO balance is a stock, not a flow, and is reconciled separately: `closing_outstanding_t = opening_outstanding_t + settled_new_injections_t - settled_principal_repayments_t - settled_early_repayments_t`, with instrument-specific accounting where OMO purchases/sales have different balance-sheet treatment. Report gross injection, gross withdrawal, maturity, net impulse and closing outstanding separately; never sum stocks into daily flows. If settlement/maturity data are incomplete or inconsistent with balance reconciliation, mark the net impulse `UNKNOWN/CONFLICTED`, disclose the gap and do not impute zero. This metric is an OMO-only liquidity impulse, not total banking-system liquidity.
+
 ## 4. Change and regime analytics
 Where frequency supports it, calculate 1D/1W/1M/3M absolute and percentage changes; basis-point changes for rates; historical percentile/z-score with declared lookback, minimum sample and outlier treatment; surprise versus consensus only with captured consensus source/time/definition. Cross-asset co-movement is descriptive, not causal proof.
 
