@@ -13,8 +13,7 @@
     "data_lineage",
     "quality_flags",
     "payload",
-    "field_status",
-    "omo"
+    "field_status"
   ],
   "properties": {
     "module": {
