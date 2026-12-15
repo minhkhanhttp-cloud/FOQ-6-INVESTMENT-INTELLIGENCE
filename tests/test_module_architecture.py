@@ -71,6 +71,44 @@ class ModuleArchitectureTests(unittest.TestCase):
             ["VERIFIED", "CORROBORATED", "REPORTED", "UNVERIFIED", "DISPUTED", "DENIED", "RETRACTED_CORRECTED", "EXPIRED"],
         )
 
+    def test_si_claim_event_schema_covers_required_si_record_contract(self):
+        schema = json.loads(
+            (ROOT / "schemas/si_claim_event.schema.json").read_text(encoding="utf-8")
+        )
+        required = set(schema["required"])
+        expected = {
+            "event_category", "transmission_channel", "publisher", "source_reference",
+            "expected_direction", "direction_rationale", "materiality",
+            "materiality_rationale", "qualitative_confidence", "limitations",
+            "next_verification_step", "next_verification_source", "review_at",
+            "reaction_windows", "correction_history",
+        }
+        self.assertTrue(expected.issubset(required), f"Missing required SI fields: {expected - required}")
+        props = schema["properties"]
+        self.assertEqual(
+            props["claim_verification_status"]["enum"],
+            ["VERIFIED", "CORROBORATED", "REPORTED", "UNVERIFIED", "DISPUTED", "DENIED", "RETRACTED_CORRECTED", "EXPIRED"],
+        )
+        self.assertNotIn("verification_status", props)
+        self.assertIn("data_provenance", props["reaction_windows"]["items"]["properties"])
+        self.assertIn("confounders", props["reaction_windows"]["items"]["properties"])
+
+    def test_interface_contract_references_both_record_schemas(self):
+        interfaces = (ROOT / "docs/MODULE_INTERFACES.md").read_text(encoding="utf-8")
+        self.assertIn("market_observation.schema.json", interfaces)
+        self.assertIn("si_claim_event.schema.json", interfaces)
+        self.assertIn("Market Breadth", interfaces)
+        self.assertIn("Technical Breadth", interfaces)
+
+    def test_si_and_test_case_headings_are_sequential(self):
+        import re
+        si = (ROOT / "modules/SI_SENTIMENT_RUMOR_INTELLIGENCE.md").read_text(encoding="utf-8")
+        si_numbers = [int(n) for n in re.findall(r"^## (\\d+)\\.", si, flags=re.M)]
+        self.assertEqual(si_numbers, list(range(1, 14)))
+        cases = (ROOT / "tests/TEST_CASES.md").read_text(encoding="utf-8")
+        case_numbers = [int(n) for n in re.findall(r"^## (\\d+)\\.", cases, flags=re.M)]
+        self.assertEqual(case_numbers, list(range(1, 9)))
+
     def test_market_and_technical_breadth_have_distinct_owners(self):
         mrd = (ROOT / "modules/MRD_MACRO_RISK_DASHBOARD.md").read_text(encoding="utf-8")
         cie = (ROOT / "modules/CIE_CHART_INTELLIGENCE_ENGINE.md").read_text(encoding="utf-8")
