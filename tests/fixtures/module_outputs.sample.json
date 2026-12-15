@@ -34,24 +34,20 @@
   },
   {
     "module": "MRD",
-    "status": "PASS_WITH_WARNING",
+    "status": "PASS",
     "as_of": "2026-12-15T10:00:00+07:00",
     "output_version": "0.1",
     "calculation_version": "mrd-1.0",
     "data_lineage": [
       "SYN-MRD-001"
     ],
-    "quality_flags": [
-      "OMO_MATURITY_PENDING"
-    ],
+    "quality_flags": [],
     "field_status": [
       {
         "field": "omo_net_impulse",
-        "status": "MISSING",
-        "reason": "Maturity settlement not available",
-        "quality_flags": [
-          "SOURCE_GAP"
-        ]
+        "status": "AVAILABLE",
+        "reason": null,
+        "quality_flags": []
       }
     ],
     "payload": {
@@ -96,6 +92,22 @@
     ],
     "quality_flags": [],
     "field_status": [
+      {
+        "field": "moving_averages.ma200",
+        "status": "MISSING",
+        "reason": "Insufficient consecutive completed sessions for 200-session SMA.",
+        "quality_flags": [
+          "INSUFFICIENT_HISTORY"
+        ]
+      },
+      {
+        "field": "relative_strength.rs20",
+        "status": "MISSING",
+        "reason": "Insufficient common completed sessions for 20-session relative strength.",
+        "quality_flags": [
+          "INSUFFICIENT_HISTORY"
+        ]
+      },
       {
         "field": "volume_profile",
         "status": "AVAILABLE",
