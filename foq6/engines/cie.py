@@ -115,15 +115,18 @@ def calculate_volume_profile(trades, bin_width, value_area_fraction=0.70):
         idx = math.floor((price - anchor) / bin_width)
         bins[idx] = bins.get(idx, 0.0) + volume
     low_idx, high_idx = min(bins), max(bins)
-    poc_idx = min(bins, key=lambda idx: (-bins[idx], idx))
+    maximum_volume = max(bins.values())
+    poc_candidates = [idx for idx, volume in bins.items() if volume == maximum_volume]
+    poc_idx = min(poc_candidates)
+    poc_tie = len(poc_candidates) > 1
     total, included_volume = sum(bins.values()), bins[poc_idx]
     included, lower, upper = {poc_idx}, poc_idx, poc_idx
-    tie = False
+    adjacent_tie = False
     while included_volume / total < value_area_fraction and (lower > low_idx or upper < high_idx):
         lower_volume = bins.get(lower - 1, 0.0) if lower > low_idx else -1.0
         upper_volume = bins.get(upper + 1, 0.0) if upper < high_idx else -1.0
         if lower_volume == upper_volume:
-            tie = True
+            adjacent_tie = True
             if lower > low_idx:
                 lower -= 1
                 included.add(lower)
@@ -149,5 +152,5 @@ def calculate_volume_profile(trades, bin_width, value_area_fraction=0.70):
         "bin_width": float(bin_width),
         "anchor": anchor,
         "included_volume_fraction": included_volume / total,
-        "quality_flags": ["POC_TIE"] if tie else [],
+        "quality_flags": (["POC_TIE"] if poc_tie else []) + (["VALUE_AREA_ADJACENT_TIE_LOWER_FIRST"] if adjacent_tie else []),
     }
