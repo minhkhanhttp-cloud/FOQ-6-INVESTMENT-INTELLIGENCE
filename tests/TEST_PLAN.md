@@ -50,7 +50,7 @@ The CI workflow executes schema validation plus the unittest suite. Record the G
 ## 5. SI/MRD/CIE contract tests
 
 The v1 specifications introduce deterministic acceptance checks before live data integration:
-- SI must retain source class, verification state and timezone-aware chronology; repeated copies do not count as independent sources; event returns use aligned sessions and explicit benchmarks.
+- SI must retain source class, verification state and timezone-aware chronology; repeated copies do not count as independent sources; sentiment polarity is separate from claim verification; aggregate scores disclose formula/target/window/half-life/sample/coverage; ambiguous content abstains; model annotations are versioned and audited; event returns use aligned sessions and explicit benchmarks.
 - MRD must preserve metric units, frequency, freshness, quote/contract basis, gross versus net OMO flows, matched versus negotiated liquidity, and reproducible ex-Vingroup methodology. Ex-Vingroup tests must verify effective-dated membership/weights, prior-close weights, re-normalization to 100%, no look-ahead, corporate-action consistency, missing-weight coverage, chained returns and proxy labeling.
 - CIE must disclose indicator formulas, warm-up/missing-data behavior, aligned benchmark sessions, volume basis and profile granularity; approximate volume profiles must not be represented as exact.
 - Any unverified or materially stale input must propagate a warning or block decision-grade output.
