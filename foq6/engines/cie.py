@@ -5,6 +5,7 @@ Profile requires trade-level price/volume records; D1 candle allocation is
 not represented as exact traded-at-price data.
 """
 import math
+from datetime import date
 
 
 def _finite(value):
@@ -153,4 +154,88 @@ def calculate_volume_profile(trades, bin_width, value_area_fraction=0.70):
         "anchor": anchor,
         "included_volume_fraction": included_volume / total,
         "quality_flags": (["POC_TIE"] if poc_tie else []) + (["VALUE_AREA_ADJACENT_TIE_LOWER_FIRST"] if adjacent_tie else []),
+    }
+
+
+def calculate_poc_slope(observations, lookback_sessions):
+    """Describe POC slope and current close-vs-POC state over completed sessions.
+
+    Each row contains ISO session_date, positive POC and positive completed
+    close. Rows must be ordered by exchange session, oldest first. The caller
+    must provide one row per consecutive completed exchange session and ensure
+    POC values use the same profile method, range and price basis.
+    """
+    if (isinstance(lookback_sessions, bool)
+            or not isinstance(lookback_sessions, int)
+            or lookback_sessions < 2):
+        raise ValueError("lookback_sessions must be an integer >= 2")
+    if not isinstance(observations, list):
+        raise ValueError("observations must be a list")
+    if len(observations) < lookback_sessions:
+        return {
+            "status": "UNAVAILABLE", "reason": "INSUFFICIENT_HISTORY",
+            "lookback_sessions": lookback_sessions,
+            "poc_slope_per_session": None, "poc_slope_direction": None,
+            "price_below_poc": None, "below_poc_while_poc_rising": None,
+            "quality_flags": ["INSUFFICIENT_HISTORY"],
+        }
+
+    window = observations[-lookback_sessions:]
+    normalized = []
+    previous_date = None
+    for index, row in enumerate(window):
+        if not isinstance(row, dict):
+            raise ValueError(f"observation {index} must be a mapping")
+        session_date = row.get("session_date")
+        if not isinstance(session_date, str):
+            raise ValueError("session_date must be ISO YYYY-MM-DD")
+        try:
+            parsed_date = date.fromisoformat(session_date)
+        except ValueError as exc:
+            raise ValueError("session_date must be ISO YYYY-MM-DD") from exc
+        if parsed_date.isoformat() != session_date:
+            raise ValueError("session_date must use canonical YYYY-MM-DD format")
+        if previous_date is not None and parsed_date <= previous_date:
+            raise ValueError("session_date values must be strictly increasing")
+        previous_date = parsed_date
+
+        poc, close = row.get("poc"), row.get("close")
+        if not _finite(poc) or poc <= 0:
+            raise ValueError(f"poc must be finite and positive for {session_date}")
+        if not _finite(close) or close <= 0:
+            raise ValueError(f"close must be finite and positive for {session_date}")
+        normalized.append((session_date, float(poc), float(close)))
+
+    # Ordinary least-squares slope against the ordered exchange-session index.
+    n = len(normalized)
+    x_mean = (n - 1) / 2.0
+    y_mean = sum(item[1] for item in normalized) / n
+    denominator = sum((x - x_mean) ** 2 for x in range(n))
+    slope = sum((x - x_mean) * (item[1] - y_mean)
+                for x, item in enumerate(normalized)) / denominator
+
+    current_date, current_poc, current_close = normalized[-1]
+    below = current_close < current_poc
+    rising = slope > 0
+    flags = []
+    if below:
+        flags.append("PRICE_BELOW_POC")
+    if below and rising:
+        flags.append("PRICE_BELOW_RISING_POC")
+
+    direction = "RISING" if slope > 0 else "FALLING" if slope < 0 else "FLAT"
+    return {
+        "status": "AVAILABLE",
+        "lookback_sessions": lookback_sessions,
+        "start_session": normalized[0][0],
+        "end_session": current_date,
+        "current_poc": current_poc,
+        "current_close": current_close,
+        "poc_slope_per_session": slope,
+        "poc_slope_direction": direction,
+        "poc_change_pct": (current_poc / normalized[0][1] - 1.0),
+        "price_below_poc": below,
+        "below_poc_while_poc_rising": below and rising,
+        "quality_flags": flags,
+        "interpretation": "DESCRIPTIVE_ONLY_NOT_A_TRADE_SIGNAL",
     }
