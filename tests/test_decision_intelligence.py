@@ -61,6 +61,12 @@ class ESITests(unittest.TestCase):
         e["fundamental_integrity"]["state"]="UNKNOWN"
         self.assertEqual(evaluate_esi(e)["state"],"INSUFFICIENT_EVIDENCE")
 
+    def test_improving_group_requires_traceable_evidence(self):
+        e=self.evidence()
+        e["price_structure"]["evidence_ids"]=[]
+        with self.assertRaises(ValueError):
+            evaluate_esi(e)
+
 
 class BFITests(unittest.TestCase):
     def gates(self):
@@ -72,10 +78,26 @@ class BFITests(unittest.TestCase):
         self.assertEqual(out["state"],"QUALIFIED_SETUP")
         self.assertFalse(out["trade_authorization"])
 
-    def test_unknown_gate_never_qualifies(self):
+    def test_gate_b_improving_with_a_c_d_e_and_qa_pass_is_setup_developing(self):
+        g=self.gates()
+        g["selling_pressure_weakening"]="IMPROVING"
+        self.assertEqual(evaluate_bfi_gates(g)["state"],"SETUP_DEVELOPING")
+
+    def test_unknown_gate_never_qualifies_or_auto_develops(self):
         g=self.gates()
         g["valuation_mos"]="UNKNOWN"
-        self.assertEqual(evaluate_bfi_gates(g)["state"],"SETUP_DEVELOPING")
+        self.assertEqual(evaluate_bfi_gates(g)["state"],"INSUFFICIENT_EVIDENCE")
+
+    def test_unknown_gate_b_is_watchlist_only(self):
+        g=self.gates()
+        g["selling_pressure_weakening"]="UNKNOWN"
+        self.assertEqual(evaluate_bfi_gates(g)["state"],"WATCHLIST_INSUFFICIENT_CONFIRMATION")
+
+    def test_improving_is_not_allowed_for_other_gates(self):
+        g=self.gates()
+        g["valuation_mos"]="IMPROVING"
+        with self.assertRaises(ValueError):
+            evaluate_bfi_gates(g)
 
     def test_failed_gate_rejects(self):
         g=self.gates()

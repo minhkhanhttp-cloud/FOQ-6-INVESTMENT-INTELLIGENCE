@@ -160,6 +160,8 @@ def evaluate_esi(evidence):
         refs = item.get("evidence_ids", [])
         if not isinstance(refs, list) or any(not isinstance(x, str) or not x for x in refs):
             raise ValueError(f"{key}.evidence_ids must be non-empty strings")
+        if normalized[key] != "UNKNOWN" and not refs:
+            raise ValueError(f"{key} requires at least one evidence ID unless state is UNKNOWN")
         ids.extend(refs)
     if len(ids) != len(set(ids)):
         return {"status": "BLOCKED", "state": "UNKNOWN",
@@ -188,24 +190,42 @@ def evaluate_esi(evidence):
 
 
 def evaluate_bfi_gates(gates):
-    """Evaluate six mandatory BFI gates; UNKNOWN never passes."""
+    """Evaluate BFI Gates A-E plus the separate mandatory PM-09 QA guard.
+
+    IMPROVING is permitted only for Gate B and means evidence is improving
+    but not yet sufficient for qualification, matching SETUP_DEVELOPING.
+    """
     required = ("business_integrity", "selling_pressure_weakening",
                 "valuation_mos", "risk_reward", "capital_plan", "qa_clear")
     if not isinstance(gates, dict):
         raise ValueError("gates must be a mapping")
-    allowed = {"PASS", "FAIL", "UNKNOWN", "BLOCKED"}
     normalized = {key: gates.get(key, "UNKNOWN") for key in required}
-    if any(value not in allowed for value in normalized.values()):
-        raise ValueError("gate values must be PASS, FAIL, UNKNOWN or BLOCKED")
-    if "FAIL" in normalized.values():
+    for key, value in normalized.items():
+        allowed = {"PASS", "FAIL", "UNKNOWN", "BLOCKED"}
+        if key == "selling_pressure_weakening":
+            allowed.add("IMPROVING")
+        if value not in allowed:
+            raise ValueError(f"invalid state for {key}: {value}")
+    values = list(normalized.values())
+    if "FAIL" in values:
         state = "REJECTED"
-    elif "BLOCKED" in normalized.values():
+    elif "BLOCKED" in values:
         state = "BLOCKED"
-    elif "UNKNOWN" in normalized.values():
-        state = "SETUP_DEVELOPING"
-    else:
+    elif all(value == "PASS" for value in values):
         state = "QUALIFIED_SETUP"
-    return {"status": "PASS" if state in ("QUALIFIED_SETUP", "SETUP_DEVELOPING") else state,
+    elif (normalized["business_integrity"] == "PASS"
+          and normalized["valuation_mos"] == "PASS"
+          and normalized["risk_reward"] == "PASS"
+          and normalized["capital_plan"] == "PASS"
+          and normalized["qa_clear"] == "PASS"
+          and normalized["selling_pressure_weakening"] == "IMPROVING"):
+        state = "SETUP_DEVELOPING"
+    elif normalized["selling_pressure_weakening"] == "UNKNOWN":
+        state = "WATCHLIST_INSUFFICIENT_CONFIRMATION"
+    else:
+        state = "INSUFFICIENT_EVIDENCE"
+    return {"status": "PASS" if state in ("QUALIFIED_SETUP", "SETUP_DEVELOPING",
+                                            "WATCHLIST_INSUFFICIENT_CONFIRMATION") else state,
             "state": state, "gates": normalized,
             "trade_authorization": False,
             "portfolio_sizing_owner": "PM-07",
