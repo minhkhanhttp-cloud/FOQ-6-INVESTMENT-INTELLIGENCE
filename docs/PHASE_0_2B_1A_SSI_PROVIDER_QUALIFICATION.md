@@ -65,9 +65,11 @@ No FOQ-6 metric may be inferred from a similarly named provider field without a 
 
 SSI's connection guide lists ChatGPT among supported AI clients and describes a custom MCP connector flow using the endpoint above and SSI authentication.
 
-Actual availability in a particular ChatGPT account depends on the current ChatGPT plan, workspace policy, developer/custom-connector settings, and client capabilities. SSI's statement that ChatGPT is supported does not mean this current conversation has already been connected or that the user's current plan exposes custom MCP connectors.
+OpenAI's current Help Center article, "Connecting custom MCP servers in ChatGPT" (https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt), states that custom MCP server connections are available on ChatGPT Business and Enterprise/Edu on ChatGPT web. Free and Plus personal plans are not listed as eligible for this custom-server connection feature. Therefore, the user's currently identified Free plan cannot directly add this SSI custom MCP server in ChatGPT under the published eligibility rules. SSI's statement that ChatGPT is a supported client does not override OpenAI's plan-level availability restrictions.
 
-Qualification must therefore test the user's actual ChatGPT environment. Do not ask the user to disclose an SSI password, OTP, API secret, browser cookie, or authorization token in chat or GitHub. Authentication must occur only through SSI's official authorization page and the platform's supported connector flow.
+This does not prevent using SSI MCP through another MCP-compatible AI client that SSI supports, or reassessing ChatGPT connectivity if the user's plan/workspace eligibility changes. A connector must not be described as connected until it is actually configured and authorized in the user's environment.
+
+Do not ask the user to disclose an SSI password, OTP, API secret, browser cookie, or authorization token in chat or GitHub. Authentication must occur only through SSI's official authorization page and a supported client flow.
 
 ## 5. User-selected source policy
 
