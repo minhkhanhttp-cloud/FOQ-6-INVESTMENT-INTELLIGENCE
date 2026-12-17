@@ -202,3 +202,25 @@ def generate_walk_forward_splits(observation_dates, initial_train_size,
         train_end += step_size
         fold_number += 1
     return folds
+
+
+def purge_overlapping_label_horizons(label_end_times, evaluation_start):
+    """Return retained and purged indices before an evaluation boundary.
+
+    A training row is retained only when its complete label/outcome horizon
+    ends strictly before evaluation_start. Equality is purged to avoid
+    boundary-touching leakage. Timestamps must be ISO-8601 with UTC offsets.
+    The function preserves input order and does not mutate the supplied list.
+    """
+    boundary = _parse_aware_timestamp(evaluation_start, "evaluation_start")
+    if not isinstance(label_end_times, list):
+        raise ValueError("label_end_times must be a list")
+    retained = []
+    purged = []
+    for index, value in enumerate(label_end_times):
+        label_end = _parse_aware_timestamp(value, f"label_end_times[{index}]")
+        if label_end < boundary:
+            retained.append(index)
+        else:
+            purged.append(index)
+    return {"retained_indices": retained, "purged_indices": purged}
