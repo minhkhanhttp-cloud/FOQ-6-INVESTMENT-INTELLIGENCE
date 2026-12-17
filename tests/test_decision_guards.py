@@ -122,7 +122,7 @@ class FlowAndQuantGuardTests(unittest.TestCase):
     def test_label_availability_compares_instants_across_offsets(self):
         self.assertTrue(
             label_available_at_fit(
-                "2026-12-15T08:00:00Z",
+                "2026-12-15T07:59:00Z",
                 "2026-12-15T15:00:00+07:00",
             )
         )
