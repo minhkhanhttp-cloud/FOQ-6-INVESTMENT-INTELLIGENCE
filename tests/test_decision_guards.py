@@ -140,7 +140,7 @@ class FlowAndQuantGuardTests(unittest.TestCase):
         result = purge_overlapping_label_horizons(
             [
                 "2026-12-14T15:00:00+07:00",
-                "2026-12-15T08:00:00Z",
+                "2026-12-15T07:59:00Z",
                 "2026-12-15T15:00:00+07:00",
                 "2026-12-16T15:00:00+07:00",
             ],
