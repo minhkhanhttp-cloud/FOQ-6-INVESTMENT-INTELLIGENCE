@@ -67,7 +67,7 @@ class MRDStatusTests(unittest.TestCase):
             {"ticker": "AAA", "sector": "BANK", "close": None, "previous_close": 10},
         ])
         self.assertEqual(result["status"], "UNKNOWN")
-        self.assertIsNone(result["coverage_ratio"] if result["input_count"] == 0 else None)
+        self.assertEqual(result["coverage_ratio"], 0.0)
         self.assertEqual(result["advancing"], 0)
         self.assertEqual(result["declining"], 0)
 
