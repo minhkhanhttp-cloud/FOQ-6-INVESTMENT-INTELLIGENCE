@@ -3,6 +3,7 @@
 All notable framework and repository changes are recorded here.
 
 ## [Unreleased]
+- Added a draft PM-02 deterministic valuation calculation contract for forward P/E, stable-state justified P/B, margin-of-safety arithmetic, buy-zone ceiling and Bear/Base/Bull scenario arithmetic. Pending explicit user review; no calculation code or provider access is authorized.
 - Recorded the user's preference for SSI MCP as FOQ-6's primary market-data provider, conditional on field-level qualification and freshness.
 - Added the Phase 0.2B-1A-SSI qualification dossier covering official capabilities, documented limits, ChatGPT connection feasibility, VIB/DPM/PVT/VNINDEX pilot scope, data semantics, reconciliation and unresolved retention rights.
 - Updated README and data-governance source hierarchy. No SSI adapter, network acquisition, persistent raw-data retention or production integration is authorized.
@@ -41,7 +42,7 @@ All notable framework and repository changes are recorded here.
 ## [0.6.0] - 2026-12-15
 - Added cross-module consistency audit, canonical data dictionary, JSON Schema observation contract, module interface registry, regression test plan/cases, synthetic fixtures and runnable Python smoke tests.
 - Recorded key unresolved issues: HNX transition effective date requires official verification; ESI confidence must not be presented as calibrated probability without PM-04 validation; scenario labels/order standardized as Bear/Base/Bull.
-- All new artifacts remain drafts pending user review; no user approval implied.
+- All new artifacts remain drafts pending user review.
 
 ## [0.5.0] - 2026-12-15
 - Added draft v1.0 specifications for ESI (Early Signal Intelligence) and BFI (Bottom Fishing Intelligence).
@@ -52,7 +53,7 @@ All notable framework and repository changes are recorded here.
 ## [0.4.0] - 2026-12-15
 - Added draft v1.0 specifications for PM-03 Technical Intelligence, PM-04 Quant Intelligence, PM-05 Market Intelligence, PM-06 Institutional Flow, PM-07 Portfolio Intelligence, PM-08 Contrarian Intelligence, and PM-09 Quality Assurance.
 - Updated the module roadmap and approval register.
-- All PM-03 to PM-09 specifications are drafts pending user review; no module has been marked approved by this commit.
+- All PM-03 to PM-09 specifications are drafts pending user review; no module has been marked approved.
 
 ## [0.3.0] - 2026-12-15
 - Added draft v1.0 specifications for PM-00 Master Control, PM-01 FOQ-6 Intelligence, and PM-02 Valuation Engine.
