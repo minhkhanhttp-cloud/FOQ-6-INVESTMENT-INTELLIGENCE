@@ -84,6 +84,10 @@ See [PHASE_0_2B_0_IMPLEMENTATION.md](PHASE_0_2B_0_IMPLEMENTATION.md).
 
 ## Phase 0.2B-1 — external provider onboarding
 
-**Status:** Specification proposal only; no provider selected or approved; no implementation authorized.
+**Status:** Provider-specific qualification only; no provider access method, retention policy or live adapter is approved.
 
-See [PHASE_0_2B_1_PROVIDER_ONBOARDING_SPEC.md](PHASE_0_2B_1_PROVIDER_ONBOARDING_SPEC.md).
+- Vietstock Finance qualification remains a separate proposal tracked in PR #9; no implementation is authorized.
+- SSI MCP is the user's preferred primary provider. A separate qualification dossier records documented product capabilities, limitations, ChatGPT connection caveats, pilot instruments (VIB, DPM, PVT and VNINDEX), field-level qualification, reconciliation and unresolved retention rights.
+- No SSI network adapter, persistent raw-data storage, scheduled acquisition or production integration is implemented or authorized.
+
+See [PHASE_0_2B_1_PROVIDER_ONBOARDING_SPEC.md](PHASE_0_2B_1_PROVIDER_ONBOARDING_SPEC.md) and [PHASE_0_2B_1A_SSI_PROVIDER_QUALIFICATION.md](PHASE_0_2B_1A_SSI_PROVIDER_QUALIFICATION.md).
