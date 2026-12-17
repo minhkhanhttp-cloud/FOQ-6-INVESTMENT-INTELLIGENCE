@@ -105,15 +105,19 @@ def classify_breakout_retest(bars, resistance, tolerance=0.01,
 
 
 def calculate_event_reaction(event_date, security_bars, benchmark_bars,
-                             window_sessions=5):
-    """Measure aligned post-event security return and benchmark excess return.
+                             window_sessions=5, event_windows=(1, 3, 5)):
+    """Measure aligned event-session and +N-session security/benchmark returns.
 
-    This is an event-window association, not causal attribution. Event bars
-    must be completed sessions with close values and identical dates.
+    Event session 0 is the first common completed exchange session on/after
+    event_date. This is a non-causal event-window association, not attribution.
     """
     event = _iso_date(event_date, "event_date")
     if isinstance(window_sessions, bool) or not isinstance(window_sessions, int) or window_sessions < 1:
         raise ValueError("window_sessions must be a positive integer")
+    if (not isinstance(event_windows, (tuple, list)) or not event_windows
+            or any(isinstance(x, bool) or not isinstance(x, int) or x < 1 for x in event_windows)
+            or len(set(event_windows)) != len(event_windows)):
+        raise ValueError("event_windows must contain unique positive integers")
     if not isinstance(security_bars, list) or not isinstance(benchmark_bars, list):
         raise ValueError("bars must be lists")
     def index(rows, name):
@@ -131,17 +135,37 @@ def calculate_event_reaction(event_date, security_bars, benchmark_bars,
     common = sorted(d for d in sec.keys() & bench.keys() if d >= event)
     if len(common) < window_sessions + 1:
         return {"status": "UNAVAILABLE", "reason": "INSUFFICIENT_ALIGNED_EVENT_WINDOW",
-                "event_date": event.isoformat(), "quality_flags": []}
-    window = common[:window_sessions+1]
-    sec_return = sec[window[-1]] / sec[window[0]] - 1
-    bench_return = bench[window[-1]] / bench[window[0]] - 1
+                "event_date": event.isoformat(), "event_session_0": None,
+                "window_sessions": window_sessions, "window_results": {},
+                "quality_flags": []}
+    start = common[0]
+    window_results = {}
+    for horizon in sorted(event_windows):
+        if len(common) <= horizon:
+            window_results[f"+{horizon}"] = {"status": "UNAVAILABLE",
+                                               "reason": "INSUFFICIENT_ALIGNED_EVENT_WINDOW"}
+            continue
+        end = common[horizon]
+        security_return = sec[end] / sec[start] - 1
+        benchmark_return = bench[end] / bench[start] - 1
+        window_results[f"+{horizon}"] = {
+            "status": "AVAILABLE", "window_end": end.isoformat(),
+            "security_return": security_return, "benchmark_return": benchmark_return,
+            "excess_return": security_return - benchmark_return,
+        }
+    primary_end = common[window_sessions]
+    sec_return = sec[primary_end] / sec[start] - 1
+    bench_return = bench[primary_end] / bench[start] - 1
     return {"status": "AVAILABLE", "event_date": event.isoformat(),
-            "window_start": window[0].isoformat(), "window_end": window[-1].isoformat(),
+            "event_session_0": start.isoformat(),
+            "window_start": start.isoformat(), "window_end": primary_end.isoformat(),
             "window_sessions": window_sessions, "security_return": sec_return,
             "benchmark_return": bench_return, "excess_return": sec_return-bench_return,
+            "event_window_results": window_results,
             "attribution": "NON_CAUSAL_EVENT_WINDOW_ASSOCIATION",
             "confounders_review_required": True,
-            "quality_flags": ["OTHER_NEWS_MARKET_SECTOR_AND_LIQUIDITY_CONFOUNDERS_NOT_MODELED"]}
+            "quality_flags": ["OTHER_NEWS_MARKET_SECTOR_AND_LIQUIDITY_CONFOUNDERS_NOT_MODELED",
+                              "EVENT_SESSION_0_IS_FIRST_COMMON_COMPLETED_SESSION_ON_OR_AFTER_EVENT_DATE"]}
 
 
 def evaluate_esi(evidence):

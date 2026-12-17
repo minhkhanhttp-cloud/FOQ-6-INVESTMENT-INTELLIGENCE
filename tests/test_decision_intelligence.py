@@ -38,11 +38,26 @@ class SIEventReactionTests(unittest.TestCase):
         self.assertAlmostEqual(out["benchmark_return"],0.1)
         self.assertAlmostEqual(out["excess_return"],0.1)
         self.assertTrue(out["confounders_review_required"])
+        self.assertAlmostEqual(out["event_window_results"]["+1"]["excess_return"], 0.05)
+        self.assertEqual(out["event_window_results"]["+3"]["status"], "UNAVAILABLE")
 
     def test_insufficient_window_unavailable(self):
         out=calculate_event_reaction("2026-01-01",[{"date":"2026-01-01","close":10}],
                                      [{"date":"2026-01-01","close":100}],1)
         self.assertEqual(out["status"],"UNAVAILABLE")
+
+    def test_event_date_on_non_trading_day_uses_next_common_session(self):
+        sec=[{"date":f"2026-01-0{i}","close":v} for i,v in enumerate([10,11,12],1)]
+        bm=[{"date":f"2026-01-0{i}","close":v} for i,v in enumerate([100,105,110],1)]
+        out=calculate_event_reaction("2026-01-02",sec,bm,1,event_windows=(1,))
+        self.assertEqual(out["event_session_0"],"2026-01-02")
+        self.assertAlmostEqual(out["excess_return"], (12/11-1)-(110/105-1))
+
+    def test_invalid_event_windows_rejected(self):
+        sec=[{"date":"2026-01-01","close":10},{"date":"2026-01-02","close":11}]
+        bm=[{"date":"2026-01-01","close":100},{"date":"2026-01-02","close":101}]
+        with self.assertRaises(ValueError):
+            calculate_event_reaction("2026-01-01",sec,bm,1,event_windows=(1,1))
 
 
 class ESITests(unittest.TestCase):
