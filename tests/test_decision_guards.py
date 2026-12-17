@@ -16,6 +16,7 @@ from foq6.decision_guards import (  # noqa: E402
     generate_walk_forward_splits,
     label_available_at_fit,
     price_basis_consistent,
+    purge_overlapping_label_horizons,
     scenario_probability_errors,
 )
 
@@ -133,6 +134,37 @@ class FlowAndQuantGuardTests(unittest.TestCase):
     def test_malformed_label_timestamp_is_rejected(self):
         with self.assertRaises(ValueError):
             label_available_at_fit("not-a-date", "2026-12-15T16:00:00+07:00")
+
+
+    def test_label_purge_removes_horizons_touching_or_crossing_evaluation(self):
+        result = purge_overlapping_label_horizons(
+            [
+                "2026-12-14T15:00:00+07:00",
+                "2026-12-15T08:00:00Z",
+                "2026-12-15T15:00:00+07:00",
+                "2026-12-16T15:00:00+07:00",
+            ],
+            "2026-12-15T15:00:00+07:00",
+        )
+        self.assertEqual(result["retained_indices"], [0, 1])
+        self.assertEqual(result["purged_indices"], [2, 3])
+
+    def test_label_purge_preserves_order_and_does_not_mutate_input(self):
+        values = ["2026-12-14T15:00:00+07:00", "2026-12-16T15:00:00+07:00"]
+        original = list(values)
+        result = purge_overlapping_label_horizons(values, "2026-12-15T15:00:00+07:00")
+        self.assertEqual(values, original)
+        self.assertEqual(result, {"retained_indices": [0], "purged_indices": [1]})
+
+    def test_label_purge_rejects_naive_or_malformed_timestamps(self):
+        with self.assertRaises(ValueError):
+            purge_overlapping_label_horizons(["2026-12-14T15:00:00"], "2026-12-15T15:00:00+07:00")
+        with self.assertRaises(ValueError):
+            purge_overlapping_label_horizons(["bad-date"], "2026-12-15T15:00:00+07:00")
+
+    def test_label_purge_requires_list_input(self):
+        with self.assertRaises(ValueError):
+            purge_overlapping_label_horizons(("2026-12-14T15:00:00+07:00",), "2026-12-15T15:00:00+07:00")
 
     def test_chronological_split_rejects_overlap(self):
         self.assertFalse(
