@@ -13,7 +13,7 @@
 
 ## Controls
 
-- Rejects booleans, non-numeric and non-finite values.
+- Rejects booleans, non-numeric and non-finite inputs; also rejects non-finite arithmetic outputs caused by overflow in multiplication, division or aggregation.
 - Rejects invalid denominators and non-positive justified P/B economic results.
 - Does not infer missing inputs, round intermediate values, mutate caller input or perform external I/O.
 - Does not estimate EPS, ROE, cost of equity, terminal growth, multiples or scenario probabilities.
