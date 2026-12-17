@@ -2,6 +2,11 @@
 
 All notable framework and repository changes are recorded here.
 
+## [Unreleased]
+- Recorded the user's preference for SSI MCP as FOQ-6's primary market-data provider, conditional on field-level qualification and freshness.
+- Added the Phase 0.2B-1A-SSI qualification dossier covering official capabilities, documented limits, ChatGPT connection feasibility, VIB/DPM/PVT/VNINDEX pilot scope, data semantics, reconciliation and unresolved retention rights.
+- Updated README and data-governance source hierarchy. No SSI adapter, network acquisition, persistent raw-data retention or production integration is authorized.
+
 ## [0.11.0] - 2026-12-15
 - Approved and merged the Phase 0.2B read-only source-adapter specification via PR #6.
 - Implemented Phase 0.2B-0 offline user-supplied CSV/JSON ingestion with explicit field mapping, immutable raw capture/hash, source-row lineage, quarantine, acquisition states, deterministic replay and optional explicit staleness threshold.

@@ -54,7 +54,7 @@ FOQ-6 is a decision-support framework, not an automated trading system or a guar
 
 ## Data-source policy
 
-- Prefer Vietstock Finance for Vietnamese equity prices, history, and market data when available, while cross-checking material figures against official exchange disclosures, company filings, and other reliable sources.
+- Prefer SSI MCP as the primary provider for Vietnamese market data when the required field is available, fresh, and semantically qualified, reflecting the user's source preference. Cross-check material figures against official exchange disclosures and issuer filings; use Vietstock Finance as a supplementary comparison source and VNDirect/other qualified providers as secondary alternatives. Provider priority does not override official-source authority or field-level validation. See `docs/PHASE_0_2B_1A_SSI_PROVIDER_QUALIFICATION.md`.
 - Use company financial statements and official disclosures for fundamentals and corporate actions.
 - Clearly label user-provided observations, third-party estimates, model outputs, and unverified reports.
 - Never fabricate prices, indicators, ownership figures, or source timestamps.

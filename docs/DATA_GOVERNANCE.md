@@ -14,7 +14,8 @@ For each dataset, record:
 ## Rules
 
 - Prefer primary disclosures for company facts and official market sources for exchange data.
-- Vietstock Finance is the preferred starting source for Vietnamese stock price/history data when available; cross-check material figures.
+- SSI MCP is the preferred primary provider for Vietnamese market data when the required field is available, fresh and semantically qualified, reflecting the user's explicit preference. Cross-check material facts against official exchange publications and issuer disclosures. Vietstock Finance is a supplementary comparison source; VNDirect MCP and other qualified providers are secondary alternatives. This operational priority does not supersede official-source authority or field-level validation.
+- Do not assume MCP access or a free/public-data label grants durable storage, bulk extraction, backtesting, redistribution or retention rights. Record the applicable terms and obtain explicit provider clarification/license where needed before persistent collection. See `PHASE_0_2B_1A_SSI_PROVIDER_QUALIFICATION.md`.
 - Preserve raw inputs separately from cleaned and derived datasets.
 - Never mix adjusted and unadjusted prices without explicit labeling.
 - Do not commit credentials, personal identifiers, brokerage account data, or private user datasets.
