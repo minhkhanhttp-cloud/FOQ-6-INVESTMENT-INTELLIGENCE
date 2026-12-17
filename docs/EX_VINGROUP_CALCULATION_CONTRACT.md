@@ -12,7 +12,7 @@ Each constituent row contains:
 - `ticker`: unique non-empty security identifier.
 - `prior_weight`: finite non-negative weight applicable at the previous close.
 - `is_vingroup`: boolean group classification effective for the calculation session.
-- `return`: finite security return on the declared basis, or null when unavailable.
+- `return`: finite security return as a decimal fraction on the declared basis (2% = `0.02`), or null when unavailable.
 
 The caller is responsible for ensuring membership, group classification, weights, returns, session, currency and corporate-action treatment are point-in-time aligned and sourced. The function cannot independently establish these facts.
 
@@ -38,7 +38,7 @@ This strict policy is intentionally conservative. A partial-coverage threshold m
 ## Method and basis labels
 - `OFFICIAL_WEIGHT_RECONSTRUCTION`: caller asserts official index-methodology prior-close weights.
 - `FREE_FLOAT_PROXY`: caller asserts a separately documented free-float-adjusted proxy weight set.
-- `PRICE_RETURN` and `TOTAL_RETURN` are distinct; do not mix them in one series.
+- `PRICE_RETURN` and `TOTAL_RETURN` are distinct, mandatory caller inputs; do not mix them in one series.
 
 ## Output
 Returns status, daily return or null, method, return basis, remaining and excluded weights, excluded weight share, coverage ratio, quality flags, constituent counts and an explicit non-official analytical-series label.
