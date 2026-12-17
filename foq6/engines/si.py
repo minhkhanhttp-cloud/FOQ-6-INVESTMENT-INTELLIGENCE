@@ -115,8 +115,21 @@ def calculate_sentiment(items, published_at_by_id, as_of, half_life_days,
         count = len(eligible)
         coverage = "HIGH" if count >= high else "MEDIUM" if count >= medium else "LOW"
 
+    # A numeric index is descriptive, not decision-grade, while its sample
+    # coverage is unknown or below the explicitly configured medium threshold.
+    status = "UNKNOWN" if index is None else (
+        "PASS" if coverage in {"HIGH", "MEDIUM"} else "PASS_WITH_WARNING"
+    )
+    flags = []
+    if index is None:
+        flags.append("NO_ELIGIBLE_WEIGHTED_ITEMS")
+    if coverage == "UNKNOWN":
+        flags.append("SAMPLE_COVERAGE_UNVERIFIED")
+    elif coverage == "LOW":
+        flags.append("SAMPLE_COVERAGE_LOW")
+
     return {
-        "status": "PASS" if index is not None else "UNKNOWN",
+        "status": status,
         "sentiment_index": index,
         "eligible_item_count": len(eligible),
         "positive_share": shares["positive"],
@@ -127,6 +140,6 @@ def calculate_sentiment(items, published_at_by_id, as_of, half_life_days,
         "rubric_version": rubric_version,
         "as_of": now.isoformat(),
         "data_lineage": [item["item_id"] for item, _, _, _, _ in eligible],
-        "quality_flags": [] if index is not None else ["NO_ELIGIBLE_WEIGHTED_ITEMS"],
+        "quality_flags": flags,
         "interpretation": "DESCRIPTIVE_NOT_CALIBRATED",
     }
