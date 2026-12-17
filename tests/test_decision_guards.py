@@ -14,6 +14,7 @@ from foq6.decision_guards import (  # noqa: E402
     feature_available_at_decision,
     flow_attribution_status,
     generate_walk_forward_splits,
+    label_available_at_fit,
     price_basis_consistent,
     scenario_probability_errors,
 )
@@ -101,6 +102,38 @@ class FlowAndQuantGuardTests(unittest.TestCase):
             )
         )
 
+    def test_label_outcome_after_fit_is_rejected_as_lookahead(self):
+        self.assertFalse(
+            label_available_at_fit(
+                "2026-12-16T15:00:00+07:00",
+                "2026-12-15T15:00:00+07:00",
+            )
+        )
+
+    def test_label_outcome_resolved_at_fit_is_available(self):
+        self.assertTrue(
+            label_available_at_fit(
+                "2026-12-15T15:00:00+07:00",
+                "2026-12-15T15:00:00+07:00",
+            )
+        )
+
+    def test_label_availability_compares_instants_across_offsets(self):
+        self.assertTrue(
+            label_available_at_fit(
+                "2026-12-15T08:00:00Z",
+                "2026-12-15T15:00:00+07:00",
+            )
+        )
+
+    def test_label_availability_rejects_timezone_naive_timestamps(self):
+        with self.assertRaises(ValueError):
+            label_available_at_fit("2026-12-15T15:00:00", "2026-12-15T16:00:00+07:00")
+
+    def test_malformed_label_timestamp_is_rejected(self):
+        with self.assertRaises(ValueError):
+            label_available_at_fit("not-a-date", "2026-12-15T16:00:00+07:00")
+
     def test_chronological_split_rejects_overlap(self):
         self.assertFalse(
             chronological_split_valid(
@@ -114,6 +147,15 @@ class FlowAndQuantGuardTests(unittest.TestCase):
                 "2023-12-31", "2024-01-01", "2024-06-30", "2024-07-01"
             )
         )
+
+    def test_chronological_split_rejects_mixed_timezone_boundaries(self):
+        with self.assertRaises(ValueError):
+            chronological_split_valid(
+                "2024-12-31T15:00:00+07:00",
+                "2025-01-01T00:00:00",
+                "2025-06-30T00:00:00",
+                "2025-07-01T00:00:00",
+            )
 
     def test_mixed_price_bases_are_rejected(self):
         self.assertFalse(price_basis_consistent(["RAW", "ADJUSTED"]))
