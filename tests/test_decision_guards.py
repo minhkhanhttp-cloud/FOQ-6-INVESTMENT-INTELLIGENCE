@@ -13,6 +13,7 @@ from foq6.decision_guards import (  # noqa: E402
     esi_probability_permitted,
     feature_available_at_decision,
     flow_attribution_status,
+    generate_walk_forward_splits,
     price_basis_consistent,
     scenario_probability_errors,
 )
@@ -119,6 +120,43 @@ class FlowAndQuantGuardTests(unittest.TestCase):
 
     def test_uniform_explicit_price_basis_is_accepted(self):
         self.assertTrue(price_basis_consistent(["RAW", "RAW", "RAW"]))
+
+    def test_expanding_walk_forward_splits_are_chronological(self):
+        dates = [f"2026-01-{day:02d}" for day in range(1, 21)]
+        folds = generate_walk_forward_splits(
+            dates, initial_train_size=6, validation_size=2, test_size=2,
+            embargo=1, expanding=True
+        )
+        self.assertEqual(len(folds), 2)
+        self.assertEqual(folds[0]["train"]["start_index"], 0)
+        self.assertEqual(folds[1]["train"]["end_index"], 16)
+        self.assertLess(folds[0]["train"]["end_index"], folds[0]["validation"]["start_index"])
+        self.assertLess(folds[0]["validation"]["end_index"], folds[0]["test"]["start_index"])
+
+    def test_rolling_walk_forward_keeps_fixed_train_window(self):
+        dates = [f"2026-02-{day:02d}" for day in range(1, 21)]
+        folds = generate_walk_forward_splits(
+            dates, initial_train_size=5, validation_size=2, test_size=2,
+            expanding=False
+        )
+        self.assertGreaterEqual(len(folds), 1)
+        for fold in folds:
+            self.assertEqual(fold["train"]["end_index"] - fold["train"]["start_index"], 5)
+
+    def test_walk_forward_rejects_overlapping_evaluation_windows(self):
+        dates = [f"2026-03-{day:02d}" for day in range(1, 20)]
+        with self.assertRaises(ValueError):
+            generate_walk_forward_splits(dates, 5, 3, 3, embargo=1, step_size=5)
+
+    def test_walk_forward_rejects_unsorted_or_duplicate_dates(self):
+        with self.assertRaises(ValueError):
+            generate_walk_forward_splits(["2026-01-02", "2026-01-01"], 1, 1, 1)
+        with self.assertRaises(ValueError):
+            generate_walk_forward_splits(["2026-01-01", "2026-01-01"], 1, 1, 1)
+
+    def test_walk_forward_returns_no_partial_fold_when_history_is_short(self):
+        folds = generate_walk_forward_splits(["2026-01-01", "2026-01-02"], 2, 1, 1)
+        self.assertEqual(folds, [])
 
 
 if __name__ == "__main__":
