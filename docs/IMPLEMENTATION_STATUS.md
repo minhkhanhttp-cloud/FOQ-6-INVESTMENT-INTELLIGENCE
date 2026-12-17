@@ -42,9 +42,9 @@
 
 Run the full suite from the repository root:
 
-```bash
+~~~bash
 python -m unittest discover -s tests -p 'test_*.py' -v
-```
+~~~
 
 The CI workflow validates all JSON schemas and synthetic fixtures, then runs the complete unittest suite. Passing tests establish deterministic code behavior for tested cases only; they do not establish live-data accuracy, predictive power, strategy profitability or production readiness.
 
@@ -55,9 +55,9 @@ This implementation is delivered on a feature branch and must pass PR checks bef
 
 ## Phase 0.2A — deterministic ingestion and output integration
 
-**Status:** Merged to `main` via PR #5; post-merge CI PASS.
+**Status:** Merged to \`main\` via PR #5; post-merge CI PASS.
 
-- Added offline raw-capture, normalization, conflict-grouping, effective-dated reference-data, input-snapshot, run-manifest, module output-envelope and synthetic pipeline components under `foq6/ingestion/`.
+- Added offline raw-capture, normalization, conflict-grouping, effective-dated reference-data, input-snapshot, run-manifest, module output-envelope and synthetic pipeline components under \`foq6/ingestion/\`.
 - Raw payload hashes use SHA-256 over exact bytes; each retrieval has a UUID capture ID. STORED/REFERENCE_ONLY references require a caller-supplied reader to retrieve and byte-compare the referenced payload before acceptance. This verifies retrievability at capture time, not future retention. Normalization performs no unit/currency/timezone conversion or identity inference.
 - Reference-data lookups are point-in-time and return explicit UNKNOWN/STALE/CONFLICTED states for missing, stale or overlapping records. Calendar gaps are not forward-filled.
 - Added synthetic fixtures and regression tests for symbol changes, corporate-action RAW/ADJUSTED price separation, stale/conflicted observations, missing units/market, calendar gaps, immutable capture lineage, snapshots, manifests, output schemas and conservative status aggregation.
@@ -69,10 +69,10 @@ See [PHASE_0_2A_IMPLEMENTATION.md](PHASE_0_2A_IMPLEMENTATION.md) for details and
 
 ## Phase 0.2B-0 — offline user-supplied file adapter
 
-**Status:** Merged to `main` via PR #7; post-merge CI PASS. See [post-merge audit](PHASE_0_2B_0_POST_MERGE_AUDIT.md).
+**Status:** Merged to \`main\` via PR #7; post-merge CI PASS. See [post-merge audit](PHASE_0_2B_0_POST_MERGE_AUDIT.md).
 
 - Added a common acquisition result contract and explicit CSV/JSON parser configuration.
-- Added `UserFileAdapter` with required canonical mapping, explicit encoding and CSV delimiter; JSON object input requires an explicit records key.
+- Added \`UserFileAdapter\` with required canonical mapping, explicit encoding and CSV delimiter; JSON object input requires an explicit records key.
 - Captures exact user file bytes through the Phase 0.2A raw-capture contract and records SHA-256, capture ID, parser/mapping versions and row lineage.
 - CSV values remain strings; JSON values retain their supplied scalar types. No implicit numeric/date/unit/currency/timezone conversion.
 - Malformed, ambiguous, unmapped and duplicate-ID rows are quarantined; all original bytes remain represented by the raw capture.
@@ -84,10 +84,15 @@ See [PHASE_0_2B_0_IMPLEMENTATION.md](PHASE_0_2B_0_IMPLEMENTATION.md).
 
 ## Phase 0.2B-1 — external provider onboarding
 
-**Status:** Provider-specific qualification only; no provider access method, retention policy or live adapter is approved.
+**Status:** SSI provider qualification is in progress; live access, data-use rights and parser gates remain unresolved.
 
-- Vietstock Finance qualification remains a separate proposal tracked in PR #9; no implementation is authorized.
-- SSI MCP is the user's preferred primary provider. A separate qualification dossier records documented product capabilities, limitations, ChatGPT connection caveats, pilot instruments (VIB, DPM, PVT and VNINDEX), field-level qualification, reconciliation and unresolved retention rights.
-- No SSI network adapter, persistent raw-data storage, scheduled acquisition or production integration is implemented or authorized.
+- SSI MCP remains the preferred primary provider by user preference, subject to field availability, freshness, semantic qualification and data-use permission.
+- Phase 0.2B-1A-SSI provider dossier was merged via PR #10. It documents SSI's public read-only scope, OAuth2 path, tool families, pilot scope and unresolved retention rights.
+- Phase 0.2B-1B-SSI field mapping remains a Draft proposal in PR #12; it is not a frozen provider response schema.
+- Phase 0.2B-1C-SSI access and data-rights clarification is proposed in PR #13. The current ChatGPT Free route is blocked by published custom-MCP eligibility; provider clarification is required for persistent raw/derived data, backtesting, bulk retrieval, downstream processing and deletion.
+- No SSI tool is connected to this environment. No live request, SSI payload capture, network adapter, parser, scheduled acquisition or persistent SSI storage is implemented or authorized.
+- Parser implementation must wait until the access route is actually authorized, response schemas and field semantics are captured, SSI data-use rights are clarified in writing (or a narrower transient mode is approved), reconciliation criteria are accepted, and the user separately authorizes implementation.
 
-See [PHASE_0_2B_1_PROVIDER_ONBOARDING_SPEC.md](PHASE_0_2B_1_PROVIDER_ONBOARDING_SPEC.md) and [PHASE_0_2B_1A_SSI_PROVIDER_QUALIFICATION.md](PHASE_0_2B_1A_SSI_PROVIDER_QUALIFICATION.md).
+Vietstock Finance qualification remains a separate proposal tracked in PR #9; it is not replaced by SSI qualification.
+
+See [PHASE_0_2B_1_PROVIDER_ONBOARDING_SPEC.md](PHASE_0_2B_1_PROVIDER_ONBOARDING_SPEC.md), [PHASE_0_2B_1A_SSI_PROVIDER_QUALIFICATION.md](PHASE_0_2B_1A_SSI_PROVIDER_QUALIFICATION.md), and [PHASE_0_2B_1C_SSI_ACCESS_AND_DATA_RIGHTS.md](PHASE_0_2B_1C_SSI_ACCESS_AND_DATA_RIGHTS.md).
