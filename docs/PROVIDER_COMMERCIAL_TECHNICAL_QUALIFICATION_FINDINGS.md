@@ -93,6 +93,14 @@ Unresolved before use:
 7. One-time setup, subscription, endpoint/data-family pricing and historical bulk-download costs.
 8. Internal use, persistent storage, derived datasets, backtesting, retention/deletion, attribution and redistribution rights.
 
+
+
+### Additional public contact and streaming evidence
+
+- Vietstock's public Streaming guide describes registration by form, after which Vietstock supplies an API key, API secret and base URL. The documented streaming transport uses SignalR over WebSocket with MessagePack and token refresh. This describes the provider's published connection flow only; it does not authorize FOQ-6 to connect or retain payloads: https://datafeed.vietstock.vn/Streaming
+- VietstockFinance support material lists data@vietstock.vn and hotline 0908 16 98 98. Ask to be routed to DataFeed sales/licensing, because this support contact is not itself proof of DataFeed contract authority: https://static1.vietstock.vn/vietstock/2025/VSTF_Huong_dan_su_dung_2025.pdf
+- FiinGroup's API DataFeed contact page lists (84-24) 3562 6962 (ext.103) and FiinPro@fiingroup.vn. Its KRX-related DataFeed notice repeats this support route: https://datafeed.fiingroup.vn/lien-he
+
 ### 3.3 FiinGroup API DataFeed
 
 Public documentation reviewed:
@@ -202,5 +210,9 @@ All sources below are official provider or product pages reviewed on 2026-12-17:
 - Vietstock historical trading API: https://datafeed.vietstock.vn/Home/ApiDocumentation?selectedApiId=13
 - Vietstock time-series API: https://datafeed.vietstock.vn/Home/ApiDocumentation?selectedApiId=10
 - FiinGroup API DataFeed solution: https://fiingroup.vn/vi/giai-phap-du-lieu-chung-khoan-api-datafeed-microsite.html
+- Vietstock Streaming guide: https://datafeed.vietstock.vn/Streaming
+- VietstockFinance support contact guide: https://static1.vietstock.vn/vietstock/2025/VSTF_Huong_dan_su_dung_2025.pdf
+- FiinGroup API DataFeed contact: https://datafeed.fiingroup.vn/lien-he
+- FiinGroup API DataFeed KRX notice: https://fiingroup.vn/vi/news-fg/Fiingroup-Thong-Bao-Ve-Dich-Vu-API-Datafeed-Lien-Quan-Viec-Go-live-Cua-He-Thong-Giao-Dich-KRX-id2556882.html
 - FiinGroup API DataFeed brochure: https://fiingroup.vn/upload/docs/FiinGroup_API_Datafeed.pdf
 - FiinPro-X platform pricing (not API DataFeed pricing): https://fiinpro.com/pricing
