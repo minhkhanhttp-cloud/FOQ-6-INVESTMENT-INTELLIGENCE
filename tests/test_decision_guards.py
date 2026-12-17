@@ -129,7 +129,7 @@ class FlowAndQuantGuardTests(unittest.TestCase):
         )
         self.assertEqual(len(folds), 2)
         self.assertEqual(folds[0]["train"]["start_index"], 0)
-        self.assertEqual(folds[1]["train"]["end_index"], 16)
+        self.assertEqual(folds[1]["train"]["end_index"], 12)
         self.assertLess(folds[0]["train"]["end_index"], folds[0]["validation"]["start_index"])
         self.assertLess(folds[0]["validation"]["end_index"], folds[0]["test"]["start_index"])
 
