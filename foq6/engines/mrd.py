@@ -90,3 +90,111 @@ def calculate_market_breadth(constituents):
         "status": "PASS" if eligible == total and total > 0 and not defects else "PASS_WITH_WARNING" if eligible else "UNKNOWN",
         "quality_flags": defects,
     }
+
+
+def calculate_ex_vingroup_return(constituents, methodology_type,
+                                 return_basis="PRICE_RETURN"):
+    """Calculate one Ex-Vingroup analytical daily return.
+
+    Each row must represent a point-in-time VN-Index constituent and contain:
+    ticker, prior_weight (effective at the previous close), is_vingroup
+    (effective for this session), and return (previous close to current close).
+
+    Missing non-Vingroup returns are never zero-filled. The calculation is
+    all-or-nothing for the daily return; coverage is still reported when all
+    prior weights and group classifications are known. This is a descriptive
+    analytical reference, not an official or investable index.
+    """
+    allowed_methods = {"OFFICIAL_WEIGHT_RECONSTRUCTION", "FREE_FLOAT_PROXY"}
+    if methodology_type not in allowed_methods:
+        raise ValueError("methodology_type must be an approved explicit method")
+    if return_basis not in {"PRICE_RETURN", "TOTAL_RETURN"}:
+        raise ValueError("return_basis must be PRICE_RETURN or TOTAL_RETURN")
+    if not isinstance(constituents, list) or not constituents:
+        return {
+            "status": "UNAVAILABLE", "daily_return": None,
+            "methodology_type": methodology_type, "return_basis": return_basis,
+            "coverage_ratio": None, "remaining_non_vingroup_weight": None,
+            "excluded_vingroup_weight": None, "quality_flags": ["NO_CONSTITUENTS"],
+            "series_label": "EX_VINGROUP_ANALYTICAL_REFERENCE_NOT_OFFICIAL_INDEX",
+        }
+
+    seen = set()
+    normalized = []
+    for index, row in enumerate(constituents):
+        if not isinstance(row, dict):
+            raise ValueError(f"constituent row {index} must be a mapping")
+        ticker = row.get("ticker")
+        if not isinstance(ticker, str) or not ticker.strip():
+            raise ValueError(f"constituent row {index} requires ticker")
+        if ticker in seen:
+            raise ValueError(f"duplicate ticker: {ticker}")
+        seen.add(ticker)
+
+        weight = row.get("prior_weight")
+        if (isinstance(weight, bool) or not isinstance(weight, (int, float))
+                or not math.isfinite(weight) or weight < 0):
+            raise ValueError(f"prior_weight must be finite and non-negative for {ticker}")
+        group_flag = row.get("is_vingroup")
+        if not isinstance(group_flag, bool):
+            raise ValueError(f"is_vingroup must be an effective-dated boolean for {ticker}")
+
+        security_return = row.get("return")
+        if security_return is not None and (
+            isinstance(security_return, bool)
+            or not isinstance(security_return, (int, float))
+            or not math.isfinite(security_return)
+        ):
+            raise ValueError(f"return must be finite numeric or null for {ticker}")
+        normalized.append((ticker, float(weight), group_flag,
+                           None if security_return is None else float(security_return)))
+
+    total_weight = sum(row[1] for row in normalized)
+    if total_weight <= 0:
+        return {
+            "status": "UNAVAILABLE", "daily_return": None,
+            "methodology_type": methodology_type, "return_basis": return_basis,
+            "coverage_ratio": None, "remaining_non_vingroup_weight": 0.0,
+            "excluded_vingroup_weight": 0.0, "quality_flags": ["ZERO_TOTAL_WEIGHT"],
+            "series_label": "EX_VINGROUP_ANALYTICAL_REFERENCE_NOT_OFFICIAL_INDEX",
+        }
+
+    excluded_weight = sum(weight for _, weight, is_group, _ in normalized if is_group)
+    remaining_weight = sum(weight for _, weight, is_group, _ in normalized if not is_group)
+    known_return_weight = sum(
+        weight for _, weight, is_group, security_return in normalized
+        if not is_group and security_return is not None
+    )
+    coverage = known_return_weight / remaining_weight if remaining_weight > 0 else None
+
+    flags = []
+    if remaining_weight <= 0:
+        flags.append("ZERO_REMAINING_NON_VINGROUP_WEIGHT")
+        status = "UNAVAILABLE"
+        daily_return = None
+    elif known_return_weight < remaining_weight:
+        flags.append("MISSING_NON_VINGROUP_RETURN")
+        status = "UNAVAILABLE"
+        daily_return = None
+    else:
+        weighted_return = sum(
+            weight * security_return for _, weight, is_group, security_return in normalized
+            if not is_group and security_return is not None
+        )
+        daily_return = weighted_return / remaining_weight
+        status = "PASS"
+
+    return {
+        "status": status,
+        "daily_return": daily_return,
+        "methodology_type": methodology_type,
+        "return_basis": return_basis,
+        "remaining_non_vingroup_weight": remaining_weight,
+        "excluded_vingroup_weight": excluded_weight,
+        "excluded_vingroup_weight_share": excluded_weight / total_weight,
+        "coverage_ratio": coverage,
+        "quality_flags": flags,
+        "series_label": "EX_VINGROUP_ANALYTICAL_REFERENCE_NOT_OFFICIAL_INDEX",
+        "constituent_count": len(normalized),
+        "non_vingroup_count": sum(1 for _, _, is_group, _ in normalized if not is_group),
+    }
