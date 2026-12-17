@@ -3,6 +3,7 @@
 All notable framework and repository changes are recorded here.
 
 ## [Unreleased]
+- Added a draft PM-02 deterministic valuation calculation contract for forward P/E, stable-state justified P/B, margin-of-safety arithmetic, buy-zone ceiling and Bear/Base/Bull scenario arithmetic. Pending explicit user review; no calculation code or provider access is authorized.
 - Recorded the user's preference for SSI MCP as FOQ-6's primary market-data provider, conditional on field-level qualification and freshness.
 - Added the Phase 0.2B-1A-SSI qualification dossier covering official capabilities, documented limits, ChatGPT connection feasibility, VIB/DPM/PVT/VNINDEX pilot scope, data semantics, reconciliation and unresolved retention rights.
 - Updated README and data-governance source hierarchy. No SSI adapter, network acquisition, persistent raw-data retention or production integration is authorized.
