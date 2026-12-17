@@ -31,4 +31,6 @@
 | 2026-12-17 | Phase 0.2B-1A-SSI — SSI MCP provider qualification dossier | 0.1-proposal | Draft — pending user review and provider-specific approval | Records official MCP scope, documented tools and limits, ChatGPT connection caveats, pilot scope VIB/DPM/PVT/VNINDEX, field semantics, reconciliation, retention questions and no-adapter boundary. |
 | 2026-12-17 | Phase 0.2B-1A — Multi-provider data qualification | 0.1 | Approved and merged to main | PR #14 squash-merged after explicit user approval and passing Schema and regression tests. Provider-neutral qualification only; no provider access or adapter authorized. |
 
+| 2026-12-17 | Provider commercial & technical qualification findings | 0.1-proposal | Draft — pending user review | Public-documentation review of SSI FastConnect, Vietstock DataFeed and FiinGroup API DataFeed; commercial/rights gaps, standard questionnaire and pilot gates. No provider integration authorized. |
+
 **Approval rule:** A draft becomes approved only after the user explicitly confirms that version. Repository commits record implementation, not user approval.
