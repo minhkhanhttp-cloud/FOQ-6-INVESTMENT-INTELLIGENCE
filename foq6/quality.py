@@ -45,7 +45,7 @@ def _validate_string_list(value, field, require_unique=False):
     for index, item in enumerate(value):
         if not isinstance(item, str) or not item.strip():
             defects.append(f"{field}[{index}] must be a non-empty string")
-    if require_unique and len(value) != len(set(value)):
+    if require_unique and all(isinstance(item, str) for item in value) and len(value) != len(set(value)):
         defects.append(f"{field} must contain unique values")
     return defects
 
