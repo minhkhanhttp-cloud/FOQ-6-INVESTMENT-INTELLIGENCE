@@ -104,5 +104,30 @@ class ScenarioTests(unittest.TestCase):
                     weighted_scenario_value(self.values, probs)
 
 
+
+class ArithmeticOverflowTests(unittest.TestCase):
+    def test_forward_pe_rejects_overflowing_product(self):
+        with self.assertRaises(ValueError):
+            forward_pe_value(1e308, 1e308)
+
+    def test_justified_pb_rejects_overflowing_numerator(self):
+        with self.assertRaises(ValueError):
+            justified_pb_value(100, 1e308, 1.0, -1e308)
+
+    def test_justified_pb_rejects_overflowing_per_share_value(self):
+        with self.assertRaises(ValueError):
+            justified_pb_value(1e308, 0.2, 0.1, 0.0)
+
+    def test_margin_of_safety_rejects_overflowing_ratio(self):
+        with self.assertRaises(ValueError):
+            margin_of_safety(1e308, 1e-308)
+
+    def test_scenario_weighted_sum_rejects_overflow(self):
+        values = {"bear": 1.79e308, "base": 1.79e308, "bull": 1.79e308}
+        probabilities = {"bear": 0.3333335, "base": 0.3333335, "bull": 0.3333335}
+        with self.assertRaises(ValueError):
+            weighted_scenario_value(values, probabilities, tolerance=1e-6)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
