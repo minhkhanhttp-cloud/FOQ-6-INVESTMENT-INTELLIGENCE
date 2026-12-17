@@ -131,7 +131,7 @@ A generic confirmation that “SSI MCP is free” or “the data is public” is
 
 ## 6. Draft request to SSI support
 
-Use SSI's official support route referenced by the SSI MCP FAQ/connection documentation. This request has **not** been sent by this repository change.
+Use SSI's official support route referenced by the SSI MCP FAQ/connection documentation. SSI's official Contact Center notice states that, from 2026-10-03, the single support number is **1900 545 471**, operating 24/7; the published call charge is 1,000 VND/minute. Ask the Contact Center to route this request to the SSI MCP product/technical owner and the team responsible for data-use terms. Official notice: https://www.ssi.com.vn/khach-hang-ca-nhan/huong-dan-giao-dich-qua-ssi-contact-center. This request has **not** been sent by this repository change.
 
 **Subject:** Request for written clarification — SSI MCP data use, storage and personal investment research
 
@@ -245,6 +245,7 @@ Real response bodies must not be committed as fixtures unless SSI expressly perm
 - SSI terms of use: https://mcp.ssi.com.vn/docs/dieu-khoan-su-dung/
 - SSI connection security: https://mcp.ssi.com.vn/docs/bao-mat/
 - SSI FAQ: https://mcp.ssi.com.vn/docs/faq/
+- SSI Contact Center notice (effective 2026-10-03): https://www.ssi.com.vn/khach-hang-ca-nhan/huong-dan-giao-dich-qua-ssi-contact-center
 - SSI tool guide: https://mcp.ssi.com.vn/docs/huong-dan-tool/
 - OpenAI Help Center — Connecting custom MCP servers in ChatGPT: https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt
 - Previous SSI qualification dossier: docs/PHASE_0_2B_1A_SSI_PROVIDER_QUALIFICATION.md
