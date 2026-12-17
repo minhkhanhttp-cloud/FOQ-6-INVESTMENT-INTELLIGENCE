@@ -1,0 +1,30 @@
+{
+  "claim_id": "SYN-SI-CLAIM-001",
+  "claim_text": "Synthetic issuer earnings announcement claim for schema validation.",
+  "event_category": "EARNINGS",
+  "transmission_channel": "EARNINGS_EXPECTATIONS",
+  "source_class": "OFFICIAL",
+  "publisher": "Synthetic Exchange",
+  "source_reference": "https://example.invalid/synthetic-claim",
+  "published_at": "2026-12-15T09:00:00+07:00",
+  "observed_at": "2026-12-15T09:01:00+07:00",
+  "retrieved_at": "2026-12-15T09:02:00+07:00",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "claim_verification_status": "REPORTED",
+  "expected_direction": "UNKNOWN",
+  "direction_rationale": "Synthetic fixture; no directional inference.",
+  "materiality": "LOW",
+  "materiality_rationale": "Synthetic validation only.",
+  "qualitative_confidence": "UNKNOWN",
+  "limitations": [
+    "Synthetic test record; not a real market claim."
+  ],
+  "next_verification_step": "Check official disclosure.",
+  "next_verification_source": "Synthetic source",
+  "review_at": "2026-12-16T09:00:00+07:00",
+  "reaction_windows": [],
+  "evidence": [
+    "Synthetic evidence reference."
+  ],
+  "correction_history": []
+}

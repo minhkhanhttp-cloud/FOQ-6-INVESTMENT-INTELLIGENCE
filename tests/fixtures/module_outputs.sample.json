@@ -1,0 +1,148 @@
+[
+  {
+    "module": "SI",
+    "status": "PASS",
+    "as_of": "2026-12-15T10:00:00+07:00",
+    "output_version": "0.1",
+    "calculation_version": "si-sentiment-1.0",
+    "data_lineage": [
+      "SYN-SI-001"
+    ],
+    "quality_flags": [],
+    "field_status": [
+      {
+        "field": "sentiment_index",
+        "status": "AVAILABLE",
+        "reason": null,
+        "quality_flags": []
+      }
+    ],
+    "payload": {
+      "target": "SYN1",
+      "topic": "earnings",
+      "window_start": "2026-12-01T00:00:00+07:00",
+      "window_end": "2026-12-15T10:00:00+07:00",
+      "sentiment_index": 12.5,
+      "eligible_item_count": 20,
+      "coverage": "MEDIUM",
+      "half_life_days": 3,
+      "positive_share": 0.4,
+      "neutral_share": 0.3,
+      "negative_share": 0.3,
+      "rubric_version": "q-v1"
+    }
+  },
+  {
+    "module": "MRD",
+    "status": "PASS",
+    "as_of": "2026-12-15T10:00:00+07:00",
+    "output_version": "0.1",
+    "calculation_version": "mrd-1.0",
+    "data_lineage": [
+      "SYN-MRD-001"
+    ],
+    "quality_flags": [],
+    "field_status": [
+      {
+        "field": "omo_net_impulse",
+        "status": "AVAILABLE",
+        "reason": null,
+        "quality_flags": []
+      }
+    ],
+    "payload": {
+      "regime": "MIXED",
+      "metrics": [],
+      "market_breadth": {
+        "advancing": 10,
+        "declining": 8,
+        "unchanged": 2,
+        "coverage": 0.95
+      },
+      "ex_vingroup": {
+        "daily_return": 0.002,
+        "excluded_weight": 0.18,
+        "remaining_weight": 0.82,
+        "methodology": "OFFICIAL_WEIGHT_RECONSTRUCTION",
+        "coverage": 0.99
+      },
+      "omo": {
+        "settlement_date": "2026-12-15",
+        "currency": "VND",
+        "gross_injection": 100,
+        "gross_withdrawal": 20,
+        "maturity": 30,
+        "net_impulse": 50,
+        "opening_outstanding": 500,
+        "closing_outstanding": 570,
+        "reconciliation_residual": 0,
+        "reconciliation_status": "RECONCILED",
+        "early_repayment": 0
+      }
+    }
+  },
+  {
+    "module": "CIE",
+    "status": "PASS",
+    "as_of": "2026-12-15T15:00:00+07:00",
+    "output_version": "0.1",
+    "calculation_version": "cie-d1-1.0",
+    "data_lineage": [
+      "SYN-CIE-001"
+    ],
+    "quality_flags": [],
+    "field_status": [
+      {
+        "field": "moving_averages.ma200",
+        "status": "MISSING",
+        "reason": "Insufficient consecutive completed sessions for 200-session SMA.",
+        "quality_flags": [
+          "INSUFFICIENT_HISTORY"
+        ]
+      },
+      {
+        "field": "relative_strength.rs20",
+        "status": "MISSING",
+        "reason": "Insufficient common completed sessions for 20-session relative strength.",
+        "quality_flags": [
+          "INSUFFICIENT_HISTORY"
+        ]
+      },
+      {
+        "field": "volume_profile",
+        "status": "AVAILABLE",
+        "reason": null,
+        "quality_flags": []
+      }
+    ],
+    "payload": {
+      "ticker": "SYN1",
+      "trading_date": "2026-12-15",
+      "state": "NEUTRAL_TRANSITION",
+      "moving_averages": {
+        "ma9": 12500,
+        "ma21": 12400,
+        "ma50": 12200,
+        "ma200": null
+      },
+      "relative_strength": {
+        "rs5": 1.2,
+        "rs10": 0.8,
+        "rs20": null
+      },
+      "volume_indicators": {
+        "ad": 2000,
+        "cmf20": 0.12,
+        "obv": 3000
+      },
+      "volume_profile": {
+        "status": "AVAILABLE",
+        "method": "trade-level-matched-fixed-bin-v1",
+        "poc": 12500,
+        "vah": 12700,
+        "val": 12300,
+        "bin_width": 100
+      }
+    }
+  }
+]
