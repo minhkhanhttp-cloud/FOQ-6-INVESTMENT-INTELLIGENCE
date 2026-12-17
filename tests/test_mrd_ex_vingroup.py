@@ -19,7 +19,7 @@ class ExVingroupReturnTests(unittest.TestCase):
 
     def test_excludes_group_and_renormalizes_remaining_weights(self):
         result = calculate_ex_vingroup_return(
-            self.rows(), "OFFICIAL_WEIGHT_RECONSTRUCTION"
+            self.rows(), "OFFICIAL_WEIGHT_RECONSTRUCTION", "PRICE_RETURN"
         )
         self.assertEqual(result["status"], "PASS")
         self.assertAlmostEqual(result["daily_return"], 0.50 * 0.02 / 0.70 + 0.20 * -0.01 / 0.70)
@@ -85,6 +85,10 @@ class ExVingroupReturnTests(unittest.TestCase):
             calculate_ex_vingroup_return(self.rows(), "WEIGHT_GUESS", "PRICE_RETURN")
         with self.assertRaisesRegex(ValueError, "return_basis"):
             calculate_ex_vingroup_return(self.rows(), "FREE_FLOAT_PROXY", "MIXED_BASIS")
+
+    def test_return_basis_argument_is_mandatory(self):
+        with self.assertRaises(TypeError):
+            calculate_ex_vingroup_return(self.rows(), "OFFICIAL_WEIGHT_RECONSTRUCTION")
 
     def test_zero_total_weight_is_unavailable(self):
         rows = [{"ticker": "AAA", "prior_weight": 0.0, "is_vingroup": False, "return": 0.01}]
