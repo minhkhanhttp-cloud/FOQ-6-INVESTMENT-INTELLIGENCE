@@ -17,6 +17,13 @@ def _finite_number(value, name):
     return float(value)
 
 
+def _finite_result(value, name):
+    """Reject arithmetic overflow/NaN even when every input was finite."""
+    if not math.isfinite(value):
+        raise ValueError(f"{name} is not finite; arithmetic result unavailable")
+    return value
+
+
 def forward_pe_value(forward_eps, forward_pe):
     """Calculate value/share = positive forward EPS × positive forward P/E."""
     eps = _finite_number(forward_eps, "forward_eps")
@@ -25,7 +32,7 @@ def forward_pe_value(forward_eps, forward_pe):
         raise ValueError("forward_eps must be positive")
     if multiple <= 0:
         raise ValueError("forward_pe must be positive")
-    return eps * multiple
+    return _finite_result(eps * multiple, "forward P/E value")
 
 
 def justified_pb_value(bvps, sustainable_roe, cost_of_equity, terminal_growth):
@@ -38,10 +45,15 @@ def justified_pb_value(bvps, sustainable_roe, cost_of_equity, terminal_growth):
         raise ValueError("bvps must be positive")
     if coe <= growth:
         raise ValueError("cost_of_equity must be greater than terminal_growth")
-    multiple = (roe - growth) / (coe - growth)
-    if not math.isfinite(multiple) or multiple <= 0:
+    numerator = _finite_result(roe - growth, "justified P/B numerator")
+    denominator = _finite_result(coe - growth, "justified P/B denominator")
+    if denominator <= 0:
+        raise ValueError("cost_of_equity minus terminal_growth must be positive")
+    multiple = _finite_result(numerator / denominator, "justified P/B")
+    if multiple <= 0:
         raise ValueError("justified P/B must be positive; economic result unavailable")
-    return {"justified_pb": multiple, "value_per_share": book * multiple,
+    per_share = _finite_result(book * multiple, "justified P/B value per share")
+    return {"justified_pb": multiple, "value_per_share": per_share,
             "method": "STABLE_STATE_JUSTIFIED_PB",
             "assumptions_status": "CALLER_SUPPLIED_NOT_ESTIMATED"}
 
@@ -54,7 +66,8 @@ def margin_of_safety(current_price, fair_value):
         raise ValueError("current_price must be non-negative")
     if value <= 0:
         raise ValueError("fair_value must be positive")
-    return (value - price) / value
+    difference = _finite_result(value - price, "margin-of-safety numerator")
+    return _finite_result(difference / value, "margin of safety")
 
 
 def buy_zone_ceiling(fair_value, required_mos):
@@ -65,7 +78,7 @@ def buy_zone_ceiling(fair_value, required_mos):
         raise ValueError("fair_value must be positive")
     if not 0 <= mos < 1:
         raise ValueError("required_mos must be in [0, 1)")
-    return value * (1 - mos)
+    return _finite_result(value * (1 - mos), "buy-zone ceiling")
 
 
 def weighted_scenario_value(scenario_values, probabilities, tolerance=DEFAULT_PROBABILITY_TOLERANCE):
@@ -85,12 +98,17 @@ def weighted_scenario_value(scenario_values, probabilities, tolerance=DEFAULT_PR
         raise ValueError("scenario values must be non-negative")
     if any(not 0 <= value <= 1 for value in probs.values()):
         raise ValueError("scenario probabilities must be in [0, 1]")
-    if abs(sum(probs.values()) - 1.0) > tol:
+    probability_sum = _finite_result(sum(probs.values()), "probability sum")
+    if abs(probability_sum - 1.0) > tol:
         raise ValueError("Bear/Base/Bull probabilities must sum to 1.0")
-    weighted = sum(values[key] * probs[key] for key in SCENARIO_KEYS)
+    weighted_components = [
+        _finite_result(values[key] * probs[key], f"{key} weighted value")
+        for key in SCENARIO_KEYS
+    ]
+    weighted = _finite_result(sum(weighted_components), "weighted scenario value")
     return {"weighted_value_per_share": weighted,
             "scenario_values": values, "probabilities": probs,
-            "probability_sum": sum(probs.values()),
+            "probability_sum": probability_sum,
             "probability_status": "SUBJECTIVE_UNCALIBRATED",
             "calibration_source": None,
             "interpretation": "ARITHMETIC_ONLY_NOT_A_FORECAST_OR_TRADE_SIGNAL"}
