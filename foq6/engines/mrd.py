@@ -15,6 +15,8 @@ def calculate_omo_impulse(gross_injection, gross_withdrawal, maturity,
 
     The approved stock reconciliation does not subtract gross withdrawal a
     second time; instrument-specific accounting must be handled upstream.
+    An unreconciled stock is a critical conflict: retain the diagnostic values,
+    suppress the usable net impulse, and report execution status BLOCKED.
     """
     values = {
         "gross_injection": gross_injection, "gross_withdrawal": gross_withdrawal,
@@ -43,7 +45,7 @@ def calculate_omo_impulse(gross_injection, gross_withdrawal, maturity,
         "reported_closing_outstanding": checked["reported_closing_outstanding"],
         "reconciliation_residual": residual,
         "reconciliation_status": "RECONCILED" if reconciled else "CONFLICTED",
-        "status": "PASS" if reconciled else "CONFLICTED",
+        "status": "PASS" if reconciled else "BLOCKED",
         "quality_flags": [] if reconciled else ["OMO_STOCK_RECONCILIATION_RESIDUAL"],
     }
 
