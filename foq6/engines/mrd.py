@@ -92,8 +92,7 @@ def calculate_market_breadth(constituents):
     }
 
 
-def calculate_ex_vingroup_return(constituents, methodology_type,
-                                 return_basis="PRICE_RETURN"):
+def calculate_ex_vingroup_return(constituents, methodology_type, return_basis):
     """Calculate one Ex-Vingroup analytical daily return.
 
     Each row must represent a point-in-time VN-Index constituent and contain:
@@ -106,9 +105,9 @@ def calculate_ex_vingroup_return(constituents, methodology_type,
     analytical reference, not an official or investable index.
     """
     allowed_methods = {"OFFICIAL_WEIGHT_RECONSTRUCTION", "FREE_FLOAT_PROXY"}
-    if methodology_type not in allowed_methods:
+    if not isinstance(methodology_type, str) or methodology_type not in allowed_methods:
         raise ValueError("methodology_type must be an approved explicit method")
-    if return_basis not in {"PRICE_RETURN", "TOTAL_RETURN"}:
+    if not isinstance(return_basis, str) or return_basis not in {"PRICE_RETURN", "TOTAL_RETURN"}:
         raise ValueError("return_basis must be PRICE_RETURN or TOTAL_RETURN")
     if not isinstance(constituents, list) or not constituents:
         return {
