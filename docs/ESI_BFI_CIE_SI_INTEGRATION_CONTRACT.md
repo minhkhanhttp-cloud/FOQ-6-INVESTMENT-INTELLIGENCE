@@ -1,0 +1,31 @@
+# ESI / BFI / CIE / SI cross-module implementation contract
+
+**Version:** 0.1-draft  
+**Status:** Implementation proposal; provider-neutral and non-production until approved.
+
+## Five implementation workstreams
+
+1. **CIE breakout/retest lifecycle:** close-confirmed breakout, matched-volume expansion, retest, reclaim, stale retest and failed-level states. Resistance is supplied by a separately validated caller; no automatic pivot selection.
+2. **SI event reaction:** aligned security and benchmark returns over a completed-session event window. This measures association only; confounders and competing news must be reviewed. It does not infer causality or validate a rumor.
+3. **ESI early-signal synthesis:** qualitative states across price structure, relative strength, selling pressure, flow quality and fundamental integrity. Evidence IDs are retained and duplicate IDs are blocked. No numeric probability is emitted.
+4. **BFI bottom-fishing gates:** business integrity, weakening selling pressure, valuation/MoS, risk/reward, capital plan and QA. FAIL rejects; BLOCKED blocks; UNKNOWN remains developing; only six explicit PASS states yield QUALIFIED_SETUP.
+5. **Cross-module integration:** conservative handoff from CIE/SI/ESI/BFI. A qualified BFI setup routes to PM-07 for sizing and user constraints; no function emits an order or authorizes a trade.
+
+## Data and governance rules
+
+- Inputs must be validated, point-in-time aligned and use consistent price/volume bases upstream.
+- The caller must certify consecutive exchange sessions and corporate-action treatment. Date sorting alone cannot establish exchange-calendar completeness.
+- CIE uses matched on-exchange volume only; negotiated volume is not treated as accumulation.
+- Event windows require common dates and positive closes. Missing aligned history returns UNAVAILABLE, never zero.
+- Event reaction is explicitly non-causal and requires confounder review.
+- ESI confidence is qualitative. Numeric probabilities require a separately validated PM-04 calibration.
+- BFI QUALIFIED_SETUP is research eligibility only, not a buy order. PM-07 owns portfolio sizing and implementation.
+- No SSI/Vietstock/other provider access, API keys, network calls, data ingestion or persistent market-data storage is introduced.
+- Tests use synthetic fixtures solely for deterministic software regression, never as market evidence.
+
+## Known limitations
+
+- Breakout resistance is an explicit caller input; this contract does not define swing-high detection.
+- Retest tolerance and volume ratio thresholds are caller-supplied parameters, not calibrated trading thresholds.
+- Event reaction does not model dividends, corporate actions, sector beta, volatility adjustment or confounder regressions; upstream normalized series are required.
+- These helpers are descriptive primitives and require broader out-of-sample validation before production use.
