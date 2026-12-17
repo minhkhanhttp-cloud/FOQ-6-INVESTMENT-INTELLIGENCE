@@ -35,6 +35,25 @@ This proposal does not override the SSI qualification dossier, provider terms, F
 
 The tool guide also documents a daily detailed trading tool with matched/negotiated activity and foreign-investor fields where available, but no domestic-investor data. No domestic-flow metric may be inferred from a residual or total. The current official guide also lists `marketdata_list_company_profile`, `marketdata_list_company_leaderships`, `fundamental_list_shareholder_structure`, `marketdata_list_share_holder_detail`, `fundamental_get_dividend_and_capital`, `marketdata_list_sub_companies`, `marketdata_list_company_news`, `marketdata_get_company_news_detail`, `marketdata_list_corporate_actions` and `marketdata_list_share_issue` for company reference, ownership, dividends and corporate events.
 
+## 2.1 Pilot tool input contract — documented parameters
+
+The current SSI tool guide identifies the following input parameters for the most relevant pilot tools. These are documented tool inputs, not response-field schemas. The client must still retrieve/inspect the exact registered tool schema before making any request.
+
+| Pilot purpose | SSI tool | Required inputs in current guide | Optional inputs in current guide | Important constraint |
+|---|---|---|---|---|
+| Daily equity trading | `marketdata_list_daily_stock_infor` | `range` | `symbol`, `toDate`, `exchange`, `pageSize`, `pageIndex` | Full daily version; includes price, matching/negotiated activity and foreign-investor data when available; no domestic-investor fields. Valid ranges are tool-specific (documented: `1d`, `3m`, `6m`, `1y`, `max_range`). |
+| Alternative daily equity data | `marketdata_list_stock_daily_data` | `range` | `symbol`, `toDate`, `exchange`, `pageSize`, `pageIndex` | Do not assume it has the same fields as the full detailed tool; qualify response schemas independently. |
+| Daily market index | `marketdata_list_index_daily_data` | `indexCode`, `range` | `to`, `includeToday` | Date argument is `to`, not `toDate`; validate the accepted `indexCode` for VNINDEX from current tool metadata. |
+| Balance sheet | `marketdata_list_finance_balance_sheet` | `symbol`, `range` | `yearReport`, `lengthReport`, `to`, `isAudit`, `pageSize`, `pageNumber` | Date argument is `to`; documented range choices are `1y` and `max_range`. |
+| Income statement | `marketdata_list_finance_income_statement` | `symbol`, `range` | `yearReport`, `lengthReport`, `to`, `isAudit`, `pageSize`, `pageNumber` | Date argument is `to`; documented range choices are `1y` and `max_range`. |
+| Cash flow statement | `marketdata_list_finance_cash_flow` | `symbol`, `range` | `yearReport`, `lengthReport`, `to`, `isAudit`, `pageSize`, `pageNumber` | Date argument is `to`; documented range choices are `1y` and `max_range`. |
+| Financial indicators by reporting period | `marketdata_list_finance_indicator` | `symbol` | `yearReport`, `lengthReport`, `pageSize`, `pageIndex`, `orderBy`, `order` | Do not substitute its fields or period definitions with a similar condensed tool. |
+| Condensed financial ratios | `fundamental_list_financial_ratios` | `symbol` | `yearReport`, `lengthReport`, `orderBy`, `order`, `pageSize`, `pageIndex` | Validate each ratio definition and reporting-period basis independently. |
+
+A further input exception relevant to later news ingestion is `marketdata_list_company_news`: the current reference guide documents `to` (not `toDate`) and a shorter maximum history than most price time series. News is outside the first pilot.
+
+For the first EOD pilot, the request planner should use one explicit symbol at a time for VIB/DPM/PVT even where `symbol` is technically optional, and should pass the exact requested index code for VNINDEX only after validating it against SSI's tool schema/resource. Do not guess parameter names, date aliases, accepted enum values, pagination cursors, or response shapes.
+
 ## 3. First pilot scope
 
 The proposed qualification pilot remains limited to:
@@ -81,7 +100,7 @@ The existing `schemas/market_observation.schema.json` and `docs/DATA_DICTIONARY.
 | `missing_reason` | Required for null values; never encode missing volume/price/foreign data as zero |
 | `lineage` | Must identify the raw-capture reference and source event/row where available; no fabricated source ID |
 
-The source uses Vietnam time (UTC+7) and VND for monetary amounts unless the underlying market is denominated otherwise. The client must still validate the actual response field and unit. Index levels use index points, not VND. Tool arguments are not globally uniform: time-series tools commonly use `range` plus `toDate`, but the index daily tool documents `to` and financial-statement tools/resources document `to`; argument names and date formats must be frozen per tool from its live schema/resource, not normalized by guesswork.
+The source uses Vietnam time (UTC+7) and VND for monetary amounts unless the underlying market is denominated otherwise. The client must still validate the actual response field and unit. Index levels use index points, not VND. Tool arguments are not globally uniform: most stock time-series tools use `range` plus optional `toDate`, while the index daily tool, financial-statement tools and company-news tool document `to`; argument names and date formats must be frozen per tool from its live schema/resource, not normalized by guesswork.
 
 ## 5. Universe and market-structure controls
 
