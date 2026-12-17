@@ -123,7 +123,7 @@ class ArithmeticOverflowTests(unittest.TestCase):
             margin_of_safety(1e308, 1e-308)
 
     def test_scenario_weighted_sum_rejects_overflow(self):
-        values = {"bear": 1.79e308, "base": 1.79e308, "bull": 1.79e308}
+        values = {"bear": 1.7976931348623157e308, "base": 1.7976931348623157e308, "bull": 1.7976931348623157e308}
         probabilities = {"bear": 0.3333335, "base": 0.3333335, "bull": 0.3333335}
         with self.assertRaises(ValueError):
             weighted_scenario_value(values, probabilities, tolerance=1e-6)
