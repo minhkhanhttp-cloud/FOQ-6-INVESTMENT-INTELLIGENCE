@@ -80,16 +80,34 @@ def flow_attribution_status(negotiated_volume, counterparty_verified=False,
     return "NEGOTIATED_ACTIVITY_UNATTRIBUTED"
 
 
+def _parse_aware_timestamp(value, name):
+    """Parse an ISO-8601 timestamp and require an explicit UTC offset."""
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be an ISO-8601 timestamp") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError(f"{name} must include a timezone offset")
+    return parsed
+
+
 def feature_available_at_decision(feature_available_at, decision_at):
     """A feature is usable only if it was public/available by decision time."""
-    try:
-        available = datetime.fromisoformat(feature_available_at.replace("Z", "+00:00"))
-        decision = datetime.fromisoformat(decision_at.replace("Z", "+00:00"))
-    except (AttributeError, TypeError, ValueError) as exc:
-        raise ValueError("timestamps must be ISO-8601 strings") from exc
-    if available.tzinfo is None or decision.tzinfo is None:
-        raise ValueError("timestamps must include timezone offsets")
+    available = _parse_aware_timestamp(feature_available_at, "feature_available_at")
+    decision = _parse_aware_timestamp(decision_at, "decision_at")
     return available <= decision
+
+
+def label_available_at_fit(label_end_at, model_fit_at):
+    """A training label is usable only after its full outcome window has ended.
+
+    Both timestamps must be timezone-aware ISO-8601 values. Equality is allowed:
+    the label is fully resolved at the model-fit instant. This is a guard only;
+    callers must still purge overlapping label intervals across data splits.
+    """
+    label_end = _parse_aware_timestamp(label_end_at, "label_end_at")
+    fit_at = _parse_aware_timestamp(model_fit_at, "model_fit_at")
+    return label_end <= fit_at
 
 
 def chronological_split_valid(train_end, validation_start, validation_end, test_start):
@@ -99,6 +117,8 @@ def chronological_split_valid(train_end, validation_start, validation_end, test_
                  (train_end, validation_start, validation_end, test_start)]
     except (TypeError, ValueError) as exc:
         raise ValueError("split boundaries must be ISO-8601 dates/timestamps") from exc
+    if any(value.tzinfo is None for value in dates) and any(value.tzinfo is not None for value in dates):
+        raise ValueError("split boundaries must use a consistent timezone convention")
     return dates[0] < dates[1] <= dates[2] < dates[3]
 
 
