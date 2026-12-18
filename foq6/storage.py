@@ -45,7 +45,9 @@ class SQLiteObservationStore:
         self.path = Path(database_path).expanduser().resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.policy = policy or StoragePolicy()
-        if self.path.exists() and self.path.stat().st_size:
+        if self.path.exists():
+            if self.path.stat().st_size == 0:
+                raise StorageIntegrityError("SQLite database file is empty; preserve it and investigate instead of initializing over it")
             self._integrity_check(self.path)
             if self.path.stat().st_size > self.policy.max_database_bytes:
                 raise StorageBudgetError(
@@ -199,6 +201,17 @@ class SQLiteObservationStore:
                 "LOW_DISK: recovery operation blocked to preserve free-space reserve"
             )
 
+    @staticmethod
+    def _publish_new_file(temp_path: Path, target: Path) -> None:
+        """Atomically publish a completed file without replacing an existing path."""
+        try:
+            # Same-directory hard links are atomic and fail if target already exists.
+            # If unsupported by the filesystem, fail safely instead of overwriting.
+            os.link(temp_path, target)
+        except FileExistsError:
+            raise FileExistsError(f"Refusing to overwrite existing destination: {target}")
+        temp_path.unlink()
+
     def backup(self, destination: str | Path) -> dict:
         target = Path(destination).expanduser().resolve()
         if target == self.path:
@@ -212,7 +225,7 @@ class SQLiteObservationStore:
             with closing(self.connect()) as source, closing(sqlite3.connect(temp_path)) as backup:
                 source.backup(backup)
             self._integrity_check(temp_path)
-            os.replace(temp_path, target)
+            self._publish_new_file(temp_path, target)
         finally:
             if temp_path.exists():
                 temp_path.unlink()
@@ -225,6 +238,8 @@ class SQLiteObservationStore:
         target = Path(destination).expanduser().resolve()
         if source == target:
             raise ValueError("Restore source and destination must differ")
+        if target.exists():
+            raise FileExistsError(f"Refusing to overwrite existing restore destination: {target}")
         if not source.is_file():
             raise FileNotFoundError(source)
         cls._integrity_check(source)
