@@ -1,0 +1,68 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from foq6.storage import (
+    SQLiteObservationStore, StorageBudgetError, StoragePolicy,
+)
+
+
+def observation(identifier="OBS-1", ticker="VIB", date="2026-12-18", value=13000):
+    return {
+        "observation_id": identifier, "ticker": ticker, "metric": "close",
+        "trading_date": date, "source_id": "SYNTHETIC_ONLY",
+        "retrieved_at": "2026-12-18T10:00:00+07:00",
+        "verification_status": "UNVERIFIED", "value": value,
+    }
+
+
+class StorageTests(unittest.TestCase):
+    def test_insert_and_indexed_ticker_date_query(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = SQLiteObservationStore(Path(folder) / "market.sqlite3")
+            store.insert_observations([
+                observation(), observation("OBS-2", "DPM", "2026-12-17", 19300),
+                observation("OBS-3", "VIB", "2026-12-17", 12900),
+            ])
+            result = store.query("vib", "2026-12-17", "2026-12-18")
+            self.assertEqual([x["observation_id"] for x in result], ["OBS-3", "OBS-1"])
+            self.assertEqual(result[0]["value"], 12900)
+
+    def test_database_budget_blocks_write_without_deleting_history(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "market.sqlite3"
+            store = SQLiteObservationStore(path, StoragePolicy(
+                max_database_bytes=1, min_free_disk_bytes=0
+            ))
+            with self.assertRaises(StorageBudgetError):
+                store.insert_observations([observation()])
+            self.assertEqual(store.query("VIB", "2020-01-01", "2030-01-01"), [])
+
+    def test_backup_and_restore_round_trip(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            store = SQLiteObservationStore(root / "live.sqlite3")
+            store.insert_observations([observation()])
+            report = store.backup(root / "backup.sqlite3")
+            self.assertEqual(report["integrity"], "ok")
+            restored = SQLiteObservationStore.restore(
+                root / "backup.sqlite3", root / "restored.sqlite3"
+            )
+            self.assertEqual(restored.query("VIB", "2026-12-18", "2026-12-18")[0]["value"], 13000)
+
+    def test_restore_rejects_corrupt_backup(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            corrupt = root / "bad.sqlite3"
+            corrupt.write_bytes(b"not a sqlite database")
+            with self.assertRaises(Exception):
+                SQLiteObservationStore.restore(corrupt, root / "restored.sqlite3")
+
+    def test_empty_batch_is_noop(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = SQLiteObservationStore(Path(folder) / "market.sqlite3")
+            self.assertEqual(store.insert_observations([])["inserted"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
