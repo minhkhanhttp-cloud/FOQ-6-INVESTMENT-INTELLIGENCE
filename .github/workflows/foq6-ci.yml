@@ -10,6 +10,7 @@ on:
       - "schemas/**"
       - "tests/**"
       - "prompts/**"
+      - "scripts/**"
       - "requirements-test.txt"
       - "requirements.txt"
       - ".github/workflows/**"
@@ -88,3 +89,6 @@ jobs:
 
       - name: Run FOQ-6 contract tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
+
+      - name: Measure synthetic local storage footprint
+        run: python scripts/benchmark_local_storage.py --rows 5000 --batch-size 250
