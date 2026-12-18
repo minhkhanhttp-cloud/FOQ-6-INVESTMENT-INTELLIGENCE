@@ -123,17 +123,31 @@ class SQLiteObservationStore:
             ))
         incoming = sum(sum(len(str(v).encode("utf-8")) for v in row) for row in encoded)
         self._check_budget(incoming)
-        with self.connect() as connection:
+        connection = self.connect()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
             connection.executemany("""
                 INSERT INTO observations
                 (observation_id, ticker, metric, trading_date, source_id,
                  retrieved_at, verification_status, value_json)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """, encoded)
-        final = self.status()
-        if self.database_bytes() > self.policy.max_database_bytes:
-            raise StorageBudgetError("DATABASE_LIMIT: database exceeded configured limit after write")
-        return {"inserted": len(encoded), "status": final}
+            page_count = connection.execute("PRAGMA page_count").fetchone()[0]
+            page_size = connection.execute("PRAGMA page_size").fetchone()[0]
+            projected_database_bytes = page_count * page_size
+            if projected_database_bytes > self.policy.max_database_bytes:
+                connection.rollback()
+                raise StorageBudgetError(
+                    "DATABASE_LIMIT: transaction rolled back to preserve configured database budget"
+                )
+            connection.commit()
+        except Exception:
+            if connection.in_transaction:
+                connection.rollback()
+            raise
+        finally:
+            connection.close()
+        return {"inserted": len(encoded), "status": self.status()}
 
     def query(self, ticker: str, start_date: str, end_date: str, limit: int = 5000) -> list[dict]:
         if limit < 1 or limit > 100000:
