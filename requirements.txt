@@ -1,3 +1,5 @@
 # Minimal runtime dependency for JSON Schema Draft 2020-12 validation.
 # Calculation engines and local utilities use the Python standard library.
 jsonschema>=4.23,<5
+# Windows has no system IANA timezone database; keep this dependency platform-scoped.
+tzdata>=2025.2; platform_system == "Windows"
