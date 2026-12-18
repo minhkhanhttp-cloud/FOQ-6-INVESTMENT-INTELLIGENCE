@@ -92,9 +92,8 @@ jobs:
           Set-Content -Path $corruptDatabase -Value "not-a-sqlite-database"
           $beforeHash = (Get-FileHash -Algorithm SHA256 $corruptDatabase).Hash
           $guardScript = (Resolve-Path "./scripts/prepare_upgrade_windows.ps1").Path
-          & pwsh -NoProfile -File $guardScript -DatabasePath $corruptDatabase -DataDirectory $data -BackupPath $corruptBackup
-          $guardExitCode = $LASTEXITCODE
-          if ($guardExitCode -eq 0) { throw "Corrupt database was not rejected by the pre-upgrade guard." }
+          $guardProcess = Start-Process -FilePath "pwsh" -ArgumentList @("-NoProfile", "-File", $guardScript, "-DatabasePath", $corruptDatabase, "-DataDirectory", $data, "-BackupPath", $corruptBackup) -Wait -PassThru -NoNewWindow
+          if ($guardProcess.ExitCode -eq 0) { throw "Corrupt database was not rejected by the pre-upgrade guard." }
           $afterHash = (Get-FileHash -Algorithm SHA256 $corruptDatabase).Hash
           if ($beforeHash -ne $afterHash) { throw "Pre-upgrade guard modified the corrupt source database." }
           if (Test-Path $corruptBackup) { throw "Pre-upgrade guard created a backup from a corrupt database." }
