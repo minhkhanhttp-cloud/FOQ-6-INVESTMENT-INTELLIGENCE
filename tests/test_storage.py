@@ -46,11 +46,12 @@ class StorageTests(unittest.TestCase):
             ))
             current_size = initial.database_bytes()
             tight_policy = StoragePolicy(
-                max_database_bytes=current_size + 500, min_free_disk_bytes=0
+                max_database_bytes=current_size + 3500, min_free_disk_bytes=0
             )
             store = SQLiteObservationStore(path, tight_policy)
+            oversized_page_record = observation(value="x" * 3000)
             with self.assertRaises(StorageBudgetError):
-                store.insert_observations([observation()])
+                store.insert_observations([oversized_page_record])
             self.assertEqual(store.query("VIB", "2020-01-01", "2030-01-01"), [])
 
     def test_backup_and_restore_round_trip(self):
