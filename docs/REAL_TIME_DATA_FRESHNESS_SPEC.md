@@ -95,7 +95,7 @@ The policy record must contain:
 - expected publication cadence/heartbeat and permitted latency budget;
 - stale and hard-expiry thresholds;
 - event-silence treatment for illiquid instruments;
-- clock-skew bound, sequence/gap policy and recovery rules;
+- clock-skew bound, whether sequence-integrity metadata is mandatory, sequence/gap policy and recovery rules;
 - intended consumer (display, SI, MRD, CIE, backtest);
 - approval status and evidence reference.
 
@@ -118,7 +118,7 @@ The canonical observation envelope should carry or reference:
 - freshness policy ID/version, calculated age/latency and evaluation time;
 - freshness status, completeness status, quality flags and structured reason codes.
 
-If a provider does not expose sequence numbers or publish timestamps, mark that capability as unavailable and reduce the attainable confidence. Do not synthesize provider-side metadata.
+If a provider does not expose sequence numbers or publish timestamps, mark that capability as unavailable and reduce the attainable confidence. Do not synthesize provider-side metadata. When the selected policy requires sequence-integrity evidence but the observation has no sequence-gap assessment, freshness is `UNKNOWN` (not `PASS`).
 
 ## 8. Status mapping and fail-closed behavior
 
