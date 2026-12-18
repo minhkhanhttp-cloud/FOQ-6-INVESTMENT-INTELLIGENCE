@@ -16,6 +16,8 @@ def _validate_freshness_result(result):
     flags = result.get("quality_flags", [])
     if not isinstance(flags, list) or any(not isinstance(x, str) or not x.strip() for x in flags):
         raise ValueError("freshness_evaluation quality_flags must be non-empty strings")
+    if result["status"] in {"BLOCKED", "UNKNOWN", "PASS_WITH_WARNING"} and not flags:
+        raise ValueError("non-PASS freshness status requires explicit quality_flags")
     return result
 
 
