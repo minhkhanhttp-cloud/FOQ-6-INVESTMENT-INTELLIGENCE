@@ -9,6 +9,10 @@ OUTPUT_FIXTURES = json.loads((ROOT / "tests/fixtures/module_outputs.sample.json"
 from foq6.ingestion.pipeline import run_synthetic_module
 
 NOW = "2026-12-15T16:00:00+07:00"
+POLICY_REGISTRY = {"SYNTHETIC_FIXTURE_POLICY": {
+    "status": "ACTIVE", "version": "1.0.0",
+    "scopes": ["SYNTHETIC_FIXTURES_ONLY"],
+}}
 
 
 def observation():
@@ -18,7 +22,13 @@ def observation():
         "observed_at": "2026-12-15T15:00:00+07:00", "trading_date": "2026-12-15",
         "metric": "close", "value": 12500, "unit": "VND/share", "frequency": "1D",
         "source_name": "Synthetic", "source_type": "MARKET_DATA", "retrieved_at": NOW,
-        "verification_status": "VERIFIED", "quality_flags": [], "lineage": []
+        "verification_status": "VERIFIED",
+        "verification_evidence_ref": "fixture://verification/synthetic-only",
+        "verification_policy_id": "SYNTHETIC_FIXTURE_POLICY",
+        "verification_policy_version": "1.0.0",
+        "verification_scope": "SYNTHETIC_FIXTURES_ONLY",
+        "verification_evaluated_at": NOW,
+        "quality_flags": [], "lineage": []
     }
 
 
@@ -35,7 +45,8 @@ class FreshnessPipelineIntegrationTests(unittest.TestCase):
             retrieved_at=NOW, retrieval_method="fixture", adapter_version="synthetic-test",
             payload_reference="fixture://freshness/integration",
             payload_reference_reader=lambda ref: b'{"close":12500}',
-            freshness_evaluation=freshness, schema_dir=SCHEMA_DIR
+            freshness_evaluation=freshness, verification_policy_registry=POLICY_REGISTRY,
+            schema_dir=SCHEMA_DIR
         )
 
     def assert_all_modules(self, freshness, expected_status, expect_output):
