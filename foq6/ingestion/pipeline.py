@@ -53,7 +53,7 @@ def run_synthetic_module(source_record, payload_bytes, *, module, status,
                          quality_flags=None, parameters=None, source_name,
                          source_type, retrieved_at, retrieval_method,
                          adapter_version, payload_reference_reader, payload_reference,
-                         freshness_evaluation=None, schema_dir=None):
+                         freshness_evaluation=None, verification_policy_registry=None, schema_dir=None):
     """Run an offline module-envelope test and apply the freshness gate before output.
 
     BLOCKED/UNKNOWN freshness prevents a module output even if the caller requested
@@ -76,7 +76,7 @@ def run_synthetic_module(source_record, payload_bytes, *, module, status,
         adapter_version=adapter_version, payload_reference_reader=payload_reference_reader,
         payload_reference=payload_reference, freshness_evaluation=freshness, schema_dir=schema_dir,
     )
-    verification = evaluate_source_verification(ingested["observation"])
+    verification = evaluate_source_verification(ingested["observation"], policy_registry=verification_policy_registry)
     gate_inputs = [{"status": status, "quality_flags": list(quality_flags or [])},
                    verification]
     if freshness is not None:
