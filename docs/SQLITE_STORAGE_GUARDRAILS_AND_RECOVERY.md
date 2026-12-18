@@ -54,3 +54,18 @@ The script requires CPython 3.12 and installs only `requirements.txt` into a rep
 ## Startup preflight and recovery boundary
 
 The Windows setup preflight checks the configured database file, if present, with `PRAGMA integrity_check`. It never attempts automatic repair. A failed check stops setup and reports the database path so the user can preserve the damaged file and recover from a verified backup. Store initialization applies the same fail-closed behavior. A recovery operation must be an explicit user action with a separate backup source and destination.
+
+
+## Offline command-line entry point
+
+After running the Windows setup script, use the PowerShell launcher from the repository root:
+
+```powershell
+.\scripts\run_foq6.ps1 doctor
+.\scripts\run_foq6.ps1 storage status
+.\scripts\run_foq6.ps1 storage check
+.\scripts\run_foq6.ps1 storage backup --destination "D:\FOQ-6-Backups\foq6.sqlite3"
+.\scripts\run_foq6.ps1 storage restore --source "D:\FOQ-6-Backups\foq6.sqlite3" --destination "$env:LOCALAPPDATA\FOQ-6\data\restored.sqlite3"
+```
+
+The CLI is an offline maintenance utility, not yet the full FOQ-6 investment-analysis application or a GUI. `doctor`, `status`, and `check` do not download data. A missing database is not silently created by `status` or `backup`. Backup and restore require explicit paths; restore is an explicit destructive replacement of the destination path, so the user must select a separate destination and retain the source backup.
