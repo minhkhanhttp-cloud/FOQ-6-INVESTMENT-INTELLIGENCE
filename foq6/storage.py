@@ -49,6 +49,7 @@ class SQLiteObservationStore:
             if self.path.stat().st_size == 0:
                 raise StorageIntegrityError("SQLite database file is empty; preserve it and investigate instead of initializing over it")
             self._integrity_check(self.path)
+            self._validate_schema(self.path)
             if self.path.stat().st_size > self.policy.max_database_bytes:
                 raise StorageBudgetError(
                     "DATABASE_LIMIT: existing database exceeds configured limit; opened read-only recovery is required"
@@ -189,6 +190,30 @@ class SQLiteObservationStore:
         if result != "ok":
             raise StorageIntegrityError(f"SQLite integrity check failed: {result}")
 
+    @staticmethod
+    def _validate_schema(path: Path):
+        """Reject structurally valid SQLite files that are not FOQ-6 stores."""
+        required_columns = {
+            "observation_id", "ticker", "metric", "trading_date", "source_id",
+            "retrieved_at", "verification_status", "value_json",
+        }
+        with closing(sqlite3.connect(path)) as connection:
+            row = connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='observations'"
+            ).fetchone()
+            if row is None:
+                raise StorageIntegrityError(
+                    "SQLite file is structurally valid but does not contain the FOQ-6 observations table"
+                )
+            actual_columns = {
+                item[1] for item in connection.execute("PRAGMA table_info(observations)")
+            }
+        missing = required_columns.difference(actual_columns)
+        if missing:
+            raise StorageIntegrityError(
+                f"FOQ-6 database schema is incomplete; missing columns: {sorted(missing)}"
+            )
+
     def verify_integrity(self) -> dict:
         """Run a full SQLite integrity check without modifying the database."""
         self._integrity_check(self.path)
@@ -222,9 +247,11 @@ class SQLiteObservationStore:
         os.close(fd)
         temp_path = Path(temp_name)
         try:
+            self._validate_schema(self.path)
             with closing(self.connect()) as source, closing(sqlite3.connect(temp_path)) as backup:
                 source.backup(backup)
             self._integrity_check(temp_path)
+            self._validate_schema(temp_path)
             self._publish_new_file(temp_path, target)
         finally:
             if temp_path.exists():
@@ -243,6 +270,7 @@ class SQLiteObservationStore:
         if not source.is_file():
             raise FileNotFoundError(source)
         cls._integrity_check(source)
+        cls._validate_schema(source)
         target.parent.mkdir(parents=True, exist_ok=True)
         active_policy = policy or StoragePolicy()
         source_bytes = source.stat().st_size
@@ -258,6 +286,7 @@ class SQLiteObservationStore:
             with closing(sqlite3.connect(source)) as backup, closing(sqlite3.connect(temp_path)) as restored:
                 backup.backup(restored)
             cls._integrity_check(temp_path)
+            cls._validate_schema(temp_path)
             if temp_path.stat().st_size > active_policy.max_database_bytes:
                 raise StorageBudgetError("DATABASE_LIMIT: restored database exceeds configured limit")
             cls._publish_new_file(temp_path, target)
