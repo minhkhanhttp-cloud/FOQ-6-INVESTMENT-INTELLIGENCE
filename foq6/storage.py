@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+from contextlib import closing
 import shutil
 import sqlite3
 import tempfile
@@ -48,7 +49,7 @@ class SQLiteObservationStore:
         return connection
 
     def _initialize(self):
-        with self.connect() as connection:
+        with closing(self.connect()) as connection:
             connection.execute("PRAGMA journal_mode=DELETE")
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS observations (
@@ -152,7 +153,7 @@ class SQLiteObservationStore:
     def query(self, ticker: str, start_date: str, end_date: str, limit: int = 5000) -> list[dict]:
         if limit < 1 or limit > 100000:
             raise ValueError("limit must be between 1 and 100000")
-        with self.connect() as connection:
+        with closing(self.connect()) as connection:
             rows = connection.execute("""
                 SELECT observation_id, ticker, metric, trading_date, source_id,
                        retrieved_at, verification_status, value_json
@@ -171,7 +172,7 @@ class SQLiteObservationStore:
 
     @staticmethod
     def _integrity_check(path: Path):
-        with sqlite3.connect(path) as connection:
+        with closing(sqlite3.connect(path)) as connection:
             result = connection.execute("PRAGMA integrity_check").fetchone()[0]
         if result != "ok":
             raise sqlite3.DatabaseError(f"SQLite integrity check failed: {result}")
@@ -185,7 +186,7 @@ class SQLiteObservationStore:
         os.close(fd)
         temp_path = Path(temp_name)
         try:
-            with self.connect() as source, sqlite3.connect(temp_path) as backup:
+            with closing(self.connect()) as source, closing(sqlite3.connect(temp_path)) as backup:
                 source.backup(backup)
             self._integrity_check(temp_path)
             os.replace(temp_path, target)
@@ -209,7 +210,7 @@ class SQLiteObservationStore:
         os.close(fd)
         temp_path = Path(temp_name)
         try:
-            with sqlite3.connect(source) as backup, sqlite3.connect(temp_path) as restored:
+            with closing(sqlite3.connect(source)) as backup, closing(sqlite3.connect(temp_path)) as restored:
                 backup.backup(restored)
             cls._integrity_check(temp_path)
             if temp_path.stat().st_size > (policy or StoragePolicy()).max_database_bytes:
