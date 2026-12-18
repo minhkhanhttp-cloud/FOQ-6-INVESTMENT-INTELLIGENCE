@@ -5,7 +5,7 @@
   "description": "Versioned freshness policy scoped to a provider product, channel, data family and intended use. Thresholds are explicit policy inputs, not universal market-data assumptions.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["policy_id","policy_version","provider","product","channel","data_family","intended_use","freshness_basis","max_age_seconds","max_clock_skew_seconds","required_fields","minimum_completeness_ratio","allow_delayed","allow_cache","require_final"],
+  "required": ["policy_id","policy_version","provider","product","channel","data_family","intended_use","freshness_basis","max_age_seconds","max_clock_skew_seconds","required_fields","minimum_completeness_ratio","allow_delayed","allow_cache","require_final","require_sequence_integrity"],
   "properties": {
     "policy_id": {"type":"string","minLength":1},
     "policy_version": {"type":"string","minLength":1},
@@ -23,6 +23,7 @@
     "minimum_completeness_ratio": {"type":"number","minimum":0,"maximum":1},
     "allow_delayed": {"type":"boolean"},
     "allow_cache": {"type":"boolean"},
-    "require_final": {"type":"boolean"}
+    "require_final": {"type":"boolean"},
+    "require_sequence_integrity": {"type":"boolean"}
   }
 }
