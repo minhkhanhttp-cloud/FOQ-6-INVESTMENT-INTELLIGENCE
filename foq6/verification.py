@@ -10,7 +10,7 @@ _ALLOWED_VERIFICATION = {
 }
 
 
-def evaluate_source_verification(observation):
+def evaluate_source_verification(observation, policy_registry=None):
     """Return a conservative source-verification decision and diagnostics."""
     if not isinstance(observation, dict):
         raise ValueError("observation must be a mapping")
@@ -76,6 +76,30 @@ def evaluate_source_verification(observation):
                 "verification_status": status,
                 "quality_flags": ["VERIFICATION_EVALUATED_AT_INVALID"],
                 "reason_codes": ["VERIFICATION_EVALUATED_AT_MUST_BE_TIMEZONE_AWARE"],
+            }
+        if not isinstance(policy_registry, dict):
+            return {
+                "status": "UNKNOWN",
+                "verification_status": status,
+                "quality_flags": ["VERIFICATION_POLICY_REGISTRY_UNAVAILABLE"],
+                "reason_codes": ["NO_TRUSTED_POLICY_REGISTRY"],
+            }
+        policy = policy_registry.get(observation["verification_policy_id"])
+        if not isinstance(policy, dict):
+            return {
+                "status": "UNKNOWN",
+                "verification_status": status,
+                "quality_flags": ["VERIFICATION_POLICY_NOT_REGISTERED"],
+                "reason_codes": ["POLICY_ID_NOT_FOUND"],
+            }
+        if (policy.get("status") != "ACTIVE"
+                or policy.get("version") != observation["verification_policy_version"]
+                or observation["verification_scope"] not in policy.get("scopes", [])):
+            return {
+                "status": "BLOCKED" if policy.get("status") in {"REVOKED", "DISALLOWED"} else "UNKNOWN",
+                "verification_status": status,
+                "quality_flags": ["VERIFICATION_POLICY_SCOPE_OR_VERSION_MISMATCH"],
+                "reason_codes": ["POLICY_NOT_ACTIVE_FOR_DECLARED_SCOPE"],
             }
         decision = "PASS"
         reasons.append("SOURCE_VERIFICATION_ACCEPTED")
