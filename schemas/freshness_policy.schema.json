@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:foq6:schemas:freshness-policy:0.1",
+  "title": "FOQ-6 Field-Level Freshness Policy",
+  "description": "Versioned freshness policy scoped to a provider product, channel, data family and intended use. Thresholds are explicit policy inputs, not universal market-data assumptions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["policy_id","policy_version","provider","product","channel","data_family","intended_use","freshness_basis","max_age_seconds","max_clock_skew_seconds","required_fields","minimum_completeness_ratio","allow_delayed","allow_cache","require_final","require_sequence_integrity"],
+  "properties": {
+    "policy_id": {"type":"string","minLength":1},
+    "policy_version": {"type":"string","minLength":1},
+    "provider": {"type":"string","minLength":1},
+    "product": {"type":"string","minLength":1},
+    "channel": {"type":"string","minLength":1},
+    "data_family": {"type":"string","minLength":1},
+    "intended_use": {"type":"string","minLength":1},
+    "freshness_basis": {"enum":["EVENT_TIME","SOURCE_AS_OF"]},
+    "max_age_seconds": {"type":"number","minimum":0},
+    "max_transport_latency_seconds": {"type":["number","null"],"minimum":0},
+    "max_heartbeat_gap_seconds": {"type":["number","null"],"minimum":0},
+    "max_clock_skew_seconds": {"type":"number","minimum":0},
+    "required_fields": {"type":"array","items":{"type":"string","minLength":1},"uniqueItems":true},
+    "minimum_completeness_ratio": {"type":"number","minimum":0,"maximum":1},
+    "allow_delayed": {"type":"boolean"},
+    "allow_cache": {"type":"boolean"},
+    "require_final": {"type":"boolean"},
+    "require_sequence_integrity": {"type":"boolean"}
+  }
+}
