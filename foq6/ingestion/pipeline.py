@@ -1,7 +1,7 @@
 """Offline synthetic ingestion and module-run orchestration; no network adapters."""
 from .common import canonical_json_bytes, sha256_hex
 from .normalization import normalize_observation
-from .output_envelope import aggregate_status, build_module_output
+from .output_envelope import build_module_output
 from .raw_capture import create_raw_capture
 from .run_manifest import build_input_snapshot, build_run_manifest
 from ..verification import evaluate_source_verification, combine_quality_gates
