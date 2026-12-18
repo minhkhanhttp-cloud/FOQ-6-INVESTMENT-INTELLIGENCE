@@ -86,6 +86,14 @@ Before enabling a persistent archive, run a synthetic benchmark and report:
 
 Use the measured average row size and index overhead to project storage for 1, 3 and 5 years. Keep a configurable warning threshold and stop ingestion visibly when the configured storage budget is reached. Do not silently delete history or discard source lineage to save space.
 
+A standard-library synthetic benchmark is provided at `scripts/benchmark_local_storage.py`:
+
+```bash
+python scripts/benchmark_local_storage.py --rows 10000 --batch-size 500
+```
+
+It creates a temporary SQLite file, stores metadata-only synthetic rows, measures database/index bytes per row and Python peak traced memory, then removes the temporary file. It does not benchmark provider payload retention or production throughput; rerun on the target computer before setting a disk budget.
+
 ## 6. Local directory layout
 
 ```text
