@@ -27,7 +27,9 @@ def inspect_environment(data_directory, minimum_free_mb=512, database_path=None)
         jsonschema_ok = False
 
     db_path = Path(database_path).expanduser().resolve() if database_path else target / "foq6.sqlite3"
-    if db_path.exists() and db_path.stat().st_size:
+    if db_path.exists() and db_path.stat().st_size == 0:
+        database_integrity = "failed: empty database file"
+    elif db_path.exists():
         try:
             connection = sqlite3.connect(db_path)
             try:
