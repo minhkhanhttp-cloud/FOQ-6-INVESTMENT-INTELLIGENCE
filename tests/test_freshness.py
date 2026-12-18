@@ -20,7 +20,7 @@ class FreshnessEvaluationTests(unittest.TestCase):
             "max_transport_latency_seconds":2,"max_heartbeat_gap_seconds":10,
             "max_clock_skew_seconds":1,"required_fields":["price","volume","event_id"],
             "minimum_completeness_ratio":1.0,"allow_delayed":False,
-            "allow_cache":False,"require_final":False
+            "allow_cache":False,"require_final":False,"require_sequence_integrity":False
         }
         self.observation = {
             "event_time":"2026-12-18T09:59:58+07:00",
@@ -94,6 +94,22 @@ class FreshnessEvaluationTests(unittest.TestCase):
         result = evaluate_freshness(item,policy,self.now)
         self.assertEqual(result["status"],"PASS_WITH_WARNING")
         self.assertIn("NONCRITICAL_FIELDS_MISSING",result["quality_flags"])
+
+    def test_required_sequence_integrity_without_gap_metadata_is_unknown(self):
+        policy = dict(self.policy, require_sequence_integrity=True)
+        item = dict(self.observation)
+        item.pop("sequence_gap")
+        result = evaluate_freshness(item, policy, self.now)
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertIn("SEQUENCE_INTEGRITY_UNAVAILABLE", result["quality_flags"])
+
+    def test_malformed_observation_boolean_is_rejected(self):
+        for key, value in (("is_delayed", "false"), ("is_cached", 0),
+                           ("is_final", None), ("sequence_gap", "no")):
+            with self.subTest(observation_field=key):
+                item = dict(self.observation, **{key: value})
+                with self.assertRaisesRegex(ValueError, f"{key} must be boolean"):
+                    evaluate_freshness(item, self.policy, self.now)
 
     def test_identical_inputs_are_deterministic(self):
         self.assertEqual(
