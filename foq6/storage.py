@@ -17,7 +17,11 @@ from typing import Iterable
 
 
 class StorageBudgetError(RuntimeError):
-    """Raised before a write that would exceed configured storage limits."""
+    """Raised before a write or recovery operation that exceeds storage limits."""
+
+
+class StorageIntegrityError(sqlite3.DatabaseError):
+    """Raised when an existing database fails its startup integrity check."""
 
 
 @dataclass(frozen=True)
@@ -41,6 +45,12 @@ class SQLiteObservationStore:
         self.path = Path(database_path).expanduser().resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.policy = policy or StoragePolicy()
+        if self.path.exists() and self.path.stat().st_size:
+            self._integrity_check(self.path)
+            if self.path.stat().st_size > self.policy.max_database_bytes:
+                raise StorageBudgetError(
+                    "DATABASE_LIMIT: existing database exceeds configured limit; opened read-only recovery is required"
+                )
         self._initialize()
 
     def connect(self):
@@ -175,13 +185,26 @@ class SQLiteObservationStore:
         with closing(sqlite3.connect(path)) as connection:
             result = connection.execute("PRAGMA integrity_check").fetchone()[0]
         if result != "ok":
-            raise sqlite3.DatabaseError(f"SQLite integrity check failed: {result}")
+            raise StorageIntegrityError(f"SQLite integrity check failed: {result}")
+
+    def verify_integrity(self) -> dict:
+        """Run a full SQLite integrity check without modifying the database."""
+        self._integrity_check(self.path)
+        return {"integrity": "ok", "database_bytes": self.database_bytes()}
+
+    def _check_recovery_space(self, directory: Path, required_bytes: int):
+        free_bytes = shutil.disk_usage(directory).free
+        if free_bytes - required_bytes < self.policy.min_free_disk_bytes:
+            raise StorageBudgetError(
+                "LOW_DISK: recovery operation blocked to preserve free-space reserve"
+            )
 
     def backup(self, destination: str | Path) -> dict:
         target = Path(destination).expanduser().resolve()
         if target == self.path:
             raise ValueError("Backup destination must differ from the live database")
         target.parent.mkdir(parents=True, exist_ok=True)
+        self._check_recovery_space(target.parent, self.database_bytes())
         fd, temp_name = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp", dir=target.parent)
         os.close(fd)
         temp_path = Path(temp_name)
@@ -206,6 +229,13 @@ class SQLiteObservationStore:
             raise FileNotFoundError(source)
         cls._integrity_check(source)
         target.parent.mkdir(parents=True, exist_ok=True)
+        active_policy = policy or StoragePolicy()
+        source_bytes = source.stat().st_size
+        if source_bytes > active_policy.max_database_bytes:
+            raise StorageBudgetError("DATABASE_LIMIT: backup exceeds configured restore limit")
+        free_bytes = shutil.disk_usage(target.parent).free
+        if free_bytes - source_bytes < active_policy.min_free_disk_bytes:
+            raise StorageBudgetError("LOW_DISK: restore blocked to preserve free-space reserve")
         fd, temp_name = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".restore", dir=target.parent)
         os.close(fd)
         temp_path = Path(temp_name)
@@ -213,7 +243,7 @@ class SQLiteObservationStore:
             with closing(sqlite3.connect(source)) as backup, closing(sqlite3.connect(temp_path)) as restored:
                 backup.backup(restored)
             cls._integrity_check(temp_path)
-            if temp_path.stat().st_size > (policy or StoragePolicy()).max_database_bytes:
+            if temp_path.stat().st_size > active_policy.max_database_bytes:
                 raise StorageBudgetError("DATABASE_LIMIT: restored database exceeds configured limit")
             os.replace(temp_path, target)
         finally:
