@@ -39,19 +39,35 @@ class StorageTests(unittest.TestCase):
             self.assertEqual(store.query("VIB", "2020-01-01", "2030-01-01"), [])
 
     def test_page_allocation_over_budget_rolls_back_transaction(self):
+        import json
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "market.sqlite3"
             initial = SQLiteObservationStore(path, StoragePolicy(
                 max_database_bytes=1024 * 1024, min_free_disk_bytes=0
             ))
             current_size = initial.database_bytes()
+            records = [
+                observation(f"OBS-{index}", value="x" * 1000)
+                for index in range(100)
+            ]
+            estimated_incoming = 0
+            for record in records:
+                fields = (
+                    str(record["observation_id"]), str(record["ticker"]).upper(),
+                    str(record["metric"]), str(record["trading_date"]),
+                    str(record["source_id"]), str(record["retrieved_at"]),
+                    str(record["verification_status"]),
+                    json.dumps(record.get("value"), ensure_ascii=False,
+                               sort_keys=True, separators=(",", ":")),
+                )
+                estimated_incoming += sum(len(value.encode("utf-8")) for value in fields)
             tight_policy = StoragePolicy(
-                max_database_bytes=current_size + 3500, min_free_disk_bytes=0
+                max_database_bytes=current_size + estimated_incoming + 256,
+                min_free_disk_bytes=0,
             )
             store = SQLiteObservationStore(path, tight_policy)
-            oversized_page_record = observation(value="x" * 3000)
             with self.assertRaises(StorageBudgetError):
-                store.insert_observations([oversized_page_record])
+                store.insert_observations(records)
             self.assertEqual(store.query("VIB", "2020-01-01", "2030-01-01"), [])
 
     def test_backup_and_restore_round_trip(self):
