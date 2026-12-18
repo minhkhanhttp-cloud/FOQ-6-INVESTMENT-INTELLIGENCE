@@ -161,6 +161,8 @@ def main(argv=None) -> int:
             return storage_check(args.database)
 
         if args.storage_command == "backup":
+            if not args.database.is_file() or not args.database.stat().st_size:
+                raise FileNotFoundError(f"Database does not exist or is empty: {args.database}")
             policy = StoragePolicy(min_free_disk_bytes=args.min_free_mib * 1024 * 1024)
             store = SQLiteObservationStore(args.database, policy)
             emit(store.backup(args.destination))
