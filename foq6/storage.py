@@ -260,7 +260,7 @@ class SQLiteObservationStore:
             cls._integrity_check(temp_path)
             if temp_path.stat().st_size > active_policy.max_database_bytes:
                 raise StorageBudgetError("DATABASE_LIMIT: restored database exceeds configured limit")
-            os.replace(temp_path, target)
+            cls._publish_new_file(temp_path, target)
         finally:
             if temp_path.exists():
                 temp_path.unlink()
