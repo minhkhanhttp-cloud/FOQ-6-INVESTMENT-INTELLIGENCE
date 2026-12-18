@@ -30,7 +30,7 @@ if ($LASTEXITCODE -ne 0) {
 
 if (-not (Test-Path $database -PathType Leaf) -or (Get-Item $database).Length -eq 0) {
     Write-Host "No existing FOQ-6 database found; no backup was needed."
-    Write-Host "Pre-upgrade checks passed. No files were changed."
+    Write-Host "Pre-upgrade checks passed. No database or backup file was changed; the health check may create the data directory."
     exit 0
 }
 
