@@ -90,6 +90,8 @@ FOQ-6 is a decision-support framework, not an automated trading system or a guar
 - Regression plan and cases: `tests/TEST_PLAN.md` and `tests/TEST_CASES.md`.
 - Runnable tests: `python -m unittest discover -s tests -p 'test_*.py' -v`.
 
+For the Windows installation, update, backup, recovery and removal procedures, see `docs/WINDOWS_LOCAL_OPERATIONS.md`. The guide distinguishes repository code, the local Python environment, persistent user data and separately retained backups.
+
 ## Local deployment target
 
 FOQ-6 is being kept local-first for single-user execution. The target is CPython 3.12 with a minimal dependency set (`requirements.txt`), standard-library calculations and no mandatory Docker/server/cloud service. Local databases, downloaded data and secrets are excluded from Git. See `docs/LOCAL_FIRST_RUNTIME_AND_STORAGE_BUDGET.md`; persistent provider-data storage remains disabled until the relevant rights are confirmed.
