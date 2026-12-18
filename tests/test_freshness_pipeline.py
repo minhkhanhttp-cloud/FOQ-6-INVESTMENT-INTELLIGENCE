@@ -79,6 +79,13 @@ class FreshnessPipelineIntegrationTests(unittest.TestCase):
                 self.assertEqual(result["run_manifest"]["status"], sample["status"])
                 self.assertEqual(result["module_output"]["status"], sample["status"])
 
+
+    def test_non_pass_freshness_requires_explicit_diagnostic_flags(self):
+        for status in ("BLOCKED", "UNKNOWN", "PASS_WITH_WARNING"):
+            with self.subTest(status=status):
+                with self.assertRaisesRegex(ValueError, "requires explicit quality_flags"):
+                    self.run_case(OUTPUT_FIXTURES[0], {"status": status, "quality_flags": []})
+
     def test_missing_freshness_status_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "supported status"):
             self.run_case(OUTPUT_FIXTURES[0], {"quality_flags": []})
