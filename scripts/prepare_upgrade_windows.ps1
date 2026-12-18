@@ -17,7 +17,7 @@ $repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
 function Test-PathWithinDirectory {
     param([string]$Candidate, [string]$Directory)
     $candidateFull = [System.IO.Path]::GetFullPath($Candidate)
-    $directoryFull = [System.IO.Path]::GetFullPath($Directory).TrimEnd([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
+    $directoryFull = [System.IO.Path]::GetFullPath($Directory).TrimEnd([char[]]@([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar))
     $directoryPrefix = $directoryFull + [System.IO.Path]::DirectorySeparatorChar
     return $candidateFull.Equals($directoryFull, [System.StringComparison]::OrdinalIgnoreCase) -or
         $candidateFull.StartsWith($directoryPrefix, [System.StringComparison]::OrdinalIgnoreCase)
