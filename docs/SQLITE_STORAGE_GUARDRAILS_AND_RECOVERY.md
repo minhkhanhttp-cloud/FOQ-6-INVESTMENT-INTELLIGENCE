@@ -76,7 +76,7 @@ The CLI is an offline maintenance utility, not yet the full FOQ-6 investment-ana
 Before replacing or updating the FOQ-6 repository files, run the pre-upgrade guard from the repository root and choose a new backup filename that does not already exist:
 
 ```powershell
-.\\scripts\\prepare_upgrade_windows.ps1 -BackupPath "E:\\FOQ-6-Backups\\foq6-before-upgrade-2026-12-18.sqlite3"
+.\scripts\prepare_upgrade_windows.ps1 -BackupPath "E:\FOQ-6-Backups\foq6-before-upgrade-2026-12-18.sqlite3"
 ```
 
 The script:
