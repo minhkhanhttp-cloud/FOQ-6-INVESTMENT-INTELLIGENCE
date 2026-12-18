@@ -100,6 +100,26 @@ class FreshnessEvaluationTests(unittest.TestCase):
             evaluate_freshness(self.observation,self.policy,self.now),
             evaluate_freshness(self.observation,self.policy,self.now))
 
+
+    def test_non_finite_or_invalid_optional_thresholds_are_rejected(self):
+        for key, value in (
+            ("max_age_seconds", float("nan")),
+            ("max_clock_skew_seconds", float("inf")),
+            ("max_transport_latency_seconds", -1),
+            ("max_heartbeat_gap_seconds", True),
+        ):
+            with self.subTest(policy_field=key):
+                policy = dict(self.policy, **{key: value})
+                with self.assertRaisesRegex(ValueError, "policy thresholds are invalid"):
+                    evaluate_freshness(self.observation, policy, self.now)
+
+    def test_required_field_names_must_be_valid_and_unique(self):
+        for required in (["price", ""], ["price", "price"], ["price", None]):
+            with self.subTest(required_fields=required):
+                policy = dict(self.policy, required_fields=required)
+                with self.assertRaises(ValueError):
+                    evaluate_freshness(self.observation, policy, self.now)
+
     def test_naive_timestamp_is_rejected(self):
         item = dict(self.observation,event_time="2026-12-18T09:59:58")
         with self.assertRaises(ValueError):
