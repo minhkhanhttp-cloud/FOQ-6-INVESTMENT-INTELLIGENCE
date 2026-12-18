@@ -28,10 +28,14 @@ if ($LASTEXITCODE -ne 0) {
     throw "FOQ-6 pre-upgrade health check failed. Do not replace the application files."
 }
 
-if (-not (Test-Path $database -PathType Leaf) -or (Get-Item $database).Length -eq 0) {
+if (-not (Test-Path $database -PathType Leaf)) {
     Write-Host "No existing FOQ-6 database found; no backup was needed."
     Write-Host "Pre-upgrade checks passed. No database or backup file was changed; the health check may create the data directory."
     exit 0
+}
+
+if ((Get-Item $database).Length -eq 0) {
+    throw "An empty database file exists. Treat it as an invalid/corrupt database; preserve it and investigate before upgrading."
 }
 
 & $launcher storage check --database $database
