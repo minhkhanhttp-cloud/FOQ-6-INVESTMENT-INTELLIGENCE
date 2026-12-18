@@ -36,6 +36,14 @@ python -m unittest discover -s tests -p 'test_*.py' -v
 
 No Docker, server process, cloud account, GPU, or background scheduler is required for the offline test/calculation slice.
 
+Run the local machine preflight before using local data storage:
+
+```powershell
+python scripts/check_local_environment.py --data-directory data/local --minimum-free-mb 512
+```
+
+This standard-library check reports Python, SQLite, the required schema package and available disk space. It performs no network access and retrieves no provider data. It creates the selected local data directory if absent. The default free-space threshold is a conservative startup guard, not a forecast of FOQ-6's eventual storage needs.
+
 ## 3. Storage tiers
 
 ### Tier A — default local research mode
@@ -93,6 +101,8 @@ python scripts/benchmark_local_storage.py --rows 10000 --batch-size 500
 ```
 
 It creates a temporary SQLite file, stores metadata-only synthetic rows, measures database/index bytes per row and Python peak traced memory, then removes the temporary file. It does not benchmark provider payload retention or production throughput; rerun on the target computer before setting a disk budget.
+
+The benchmark is covered by `tests/test_local_storage_benchmark.py`; the local machine preflight is covered by `tests/test_local_environment_preflight.py`.
 
 ## 6. Local directory layout
 
