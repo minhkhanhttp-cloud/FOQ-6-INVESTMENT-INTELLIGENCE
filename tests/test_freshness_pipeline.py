@@ -24,6 +24,7 @@ def observation():
 
 class FreshnessPipelineIntegrationTests(unittest.TestCase):
     def run_case(self, sample, freshness):
+        # Deliberately request PASS for every module to prove freshness cannot be overridden.
         return run_synthetic_module(
             observation(), b'{"close":12500}', module=sample["module"], status="PASS",
             as_of=sample["as_of"], started_at=NOW, completed_at=NOW,
