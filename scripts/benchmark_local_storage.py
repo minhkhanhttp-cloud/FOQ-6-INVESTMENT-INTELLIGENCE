@@ -1,6 +1,7 @@
 """Benchmark the actual FOQ-6 SQLite observation schema with synthetic data only."""
 import argparse
 import json
+from contextlib import closing
 import tempfile
 import time
 import tracemalloc
@@ -48,7 +49,7 @@ def benchmark(row_count, batch_size):
             result = store.query(query_ticker, "2026-01-01", "2026-12-31", limit=100000)
             query_seconds = time.perf_counter() - query_started
 
-            with store.connect() as connection:
+            with closing(store.connect()) as connection:
                 plan = connection.execute("""
                     EXPLAIN QUERY PLAN
                     SELECT observation_id FROM observations
