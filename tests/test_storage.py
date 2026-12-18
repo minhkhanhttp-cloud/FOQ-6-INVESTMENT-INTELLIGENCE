@@ -93,6 +93,38 @@ class StorageTests(unittest.TestCase):
             with self.assertRaises(Exception):
                 SQLiteObservationStore.restore(corrupt, root / "restored.sqlite3")
 
+    def test_startup_rejects_zero_byte_database_without_initializing_over_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "empty.sqlite3"
+            path.write_bytes(b"")
+            with self.assertRaises(StorageIntegrityError):
+                SQLiteObservationStore(path)
+            self.assertEqual(path.read_bytes(), b"")
+
+    def test_backup_refuses_to_overwrite_existing_destination(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            store = SQLiteObservationStore(root / "live.sqlite3")
+            store.insert_observations([observation()])
+            previous = root / "existing-backup.sqlite3"
+            previous.write_bytes(b"preserve this backup")
+            with self.assertRaises(FileExistsError):
+                store.backup(previous)
+            self.assertEqual(previous.read_bytes(), b"preserve this backup")
+
+    def test_restore_refuses_to_overwrite_existing_destination(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            store = SQLiteObservationStore(root / "live.sqlite3")
+            store.insert_observations([observation()])
+            backup = root / "backup.sqlite3"
+            store.backup(backup)
+            destination = root / "existing.sqlite3"
+            destination.write_bytes(b"preserve existing destination")
+            with self.assertRaises(FileExistsError):
+                SQLiteObservationStore.restore(backup, destination)
+            self.assertEqual(destination.read_bytes(), b"preserve existing destination")
+
     def test_startup_rejects_corrupt_existing_database_without_overwriting_it(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "damaged.sqlite3"
