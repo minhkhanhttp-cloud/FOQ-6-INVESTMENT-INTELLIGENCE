@@ -34,3 +34,14 @@ The module is exercised by `tests/test_storage.py`. It uses temporary directorie
 ## Not yet approved
 
 No live provider data, raw response bodies, account identifiers, credentials, or personal portfolio records may be written by this utility as part of automated ingestion. No automatic retention deletion or background backup scheduler is included.
+
+## Windows bootstrap (Draft)
+
+Run from PowerShell at the repository root:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\scripts\setup_windows.ps1
+```
+
+The script requires CPython 3.12 and installs only `requirements.txt` into a repository-local `.venv`. It runs the machine preflight and offline regression suite. Its default data directory is under the current user's `LOCALAPPDATA\FOQ-6\data`. It does not download market history, connect to a provider, create a Windows service, or package an executable. A true desktop launcher remains out of scope until the FOQ-6 runtime has a stable user-facing CLI entry point.
