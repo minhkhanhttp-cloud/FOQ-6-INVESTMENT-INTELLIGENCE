@@ -76,7 +76,7 @@ def benchmark(row_count, batch_size):
                 "query_uses_index": "idx_observations_ticker_date" in plan_text,
                 "tracemalloc_current_bytes": current_bytes,
                 "tracemalloc_peak_bytes": peak_bytes,
-                "storage_mode": "FOQ-6 production SQLite schema; synthetic normalized observations only",
+                "storage_mode": "FOQ-6 production SQLite schema; synthetic normalized observations only; no raw payloads",
             }
     finally:
         tracemalloc.stop()
