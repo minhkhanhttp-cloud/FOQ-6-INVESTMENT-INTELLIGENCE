@@ -87,3 +87,17 @@ jobs:
           if (-not (Test-Path $verifiedBackup -PathType Leaf)) { throw "Expected verified pre-upgrade backup was not created." }
           ./scripts/run_foq6.ps1 storage check --database $verifiedBackup
           if ($LASTEXITCODE -ne 0) { throw "Pre-upgrade backup failed independent integrity verification." }
+          $corruptDatabase = Join-Path $data "corrupt.sqlite3"
+          $corruptBackup = Join-Path (Join-Path $root "backup") "must-not-exist.sqlite3"
+          Set-Content -Path $corruptDatabase -Value "not-a-sqlite-database"
+          $beforeHash = (Get-FileHash -Algorithm SHA256 $corruptDatabase).Hash
+          $failedAsExpected = $false
+          try {
+            ./scripts/prepare_upgrade_windows.ps1 -DatabasePath $corruptDatabase -DataDirectory $data -BackupPath $corruptBackup
+          } catch {
+            $failedAsExpected = $true
+          }
+          if (-not $failedAsExpected) { throw "Corrupt database was not rejected by the pre-upgrade guard." }
+          $afterHash = (Get-FileHash -Algorithm SHA256 $corruptDatabase).Hash
+          if ($beforeHash -ne $afterHash) { throw "Pre-upgrade guard modified the corrupt source database." }
+          if (Test-Path $corruptBackup) { throw "Pre-upgrade guard created a backup from a corrupt database." }
