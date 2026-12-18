@@ -69,3 +69,24 @@ After running the Windows setup script, use the PowerShell launcher from the rep
 ```
 
 The CLI is an offline maintenance utility, not yet the full FOQ-6 investment-analysis application or a GUI. `doctor`, `status`, and `check` do not download data. A missing database is not silently created by `status` or `backup`. Backup and restore require explicit paths; restore is an explicit destructive replacement of the destination path, so the user must select a separate destination and retain the source backup.
+
+
+## Safe Windows pre-upgrade procedure (Draft)
+
+Before replacing or updating the FOQ-6 repository files, run the pre-upgrade guard from the repository root and choose a new backup filename that does not already exist:
+
+```powershell
+.\\scripts\\prepare_upgrade_windows.ps1 -BackupPath "E:\\FOQ-6-Backups\\foq6-before-upgrade-2026-12-18.sqlite3"
+```
+
+The script:
+
+1. Refuses a backup path that already exists; it never overwrites an earlier backup.
+2. Runs the local runtime/database health check.
+3. If a database exists, runs SQLite integrity verification, creates a separate backup, and verifies the backup independently.
+4. Stops on any failed check and leaves the live database untouched.
+5. If no database exists, reports that no backup was needed and does not create one.
+
+Only proceed with replacing application files after the script exits successfully and the backup is retained. This is a pre-upgrade safeguard, not an automatic updater: it does not run Git, download packages, replace code, migrate a database, delete files, or change provider-data permissions. After an application update, rerun the Windows setup script and the offline tests. Do not point restore at the live database unless performing a deliberate, separately reviewed recovery operation.
+
+The current Windows setup uses pip to install the small declared runtime dependencies into the local virtual environment; it may contact the configured Python package index. It does not download market history or connect to a market-data provider. A fully offline installer and a packaged EXE are not part of this phase.
