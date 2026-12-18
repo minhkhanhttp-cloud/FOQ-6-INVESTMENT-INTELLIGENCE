@@ -3,7 +3,6 @@
 This gate is deliberately separate from freshness and does not approve providers.
 It consumes only the canonical observation's existing verification_status/source_type.
 """
-from copy import deepcopy
 
 _ALLOWED_VERIFICATION = {
     "VERIFIED", "CROSS_CHECKED", "USER_CONFIRMED",
@@ -49,6 +48,35 @@ def evaluate_source_verification(observation):
         }
 
     if status in {"VERIFIED", "CROSS_CHECKED"}:
+        required_evidence = (
+            "verification_evidence_ref", "verification_policy_id",
+            "verification_policy_version", "verification_scope",
+            "verification_evaluated_at",
+        )
+        missing = [key for key in required_evidence
+                   if not isinstance(observation.get(key), str) or not observation[key].strip()]
+        if missing:
+            return {
+                "status": "UNKNOWN",
+                "verification_status": status,
+                "quality_flags": ["VERIFICATION_EVIDENCE_INCOMPLETE"],
+                "reason_codes": ["VERIFICATION_EVIDENCE_FIELDS_MISSING"],
+                "missing_evidence_fields": missing,
+            }
+        from datetime import datetime
+        try:
+            evaluated_at = datetime.fromisoformat(
+                observation["verification_evaluated_at"].replace("Z", "+00:00")
+            )
+        except ValueError:
+            evaluated_at = None
+        if evaluated_at is None or evaluated_at.tzinfo is None or evaluated_at.utcoffset() is None:
+            return {
+                "status": "UNKNOWN",
+                "verification_status": status,
+                "quality_flags": ["VERIFICATION_EVALUATED_AT_INVALID"],
+                "reason_codes": ["VERIFICATION_EVALUATED_AT_MUST_BE_TIMEZONE_AWARE"],
+            }
         decision = "PASS"
         reasons.append("SOURCE_VERIFICATION_ACCEPTED")
     elif status == "USER_CONFIRMED":
