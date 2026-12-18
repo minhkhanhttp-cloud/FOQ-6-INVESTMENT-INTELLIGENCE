@@ -4,6 +4,7 @@ from .normalization import normalize_observation
 from .output_envelope import aggregate_status, build_module_output
 from .raw_capture import create_raw_capture
 from .run_manifest import build_input_snapshot, build_run_manifest
+from ..verification import evaluate_source_verification, combine_quality_gates
 
 _ALLOWED_FRESHNESS = {"PASS", "PASS_WITH_WARNING", "UNKNOWN", "BLOCKED", "NOT_APPLICABLE"}
 
@@ -75,12 +76,14 @@ def run_synthetic_module(source_record, payload_bytes, *, module, status,
         adapter_version=adapter_version, payload_reference_reader=payload_reference_reader,
         payload_reference=payload_reference, freshness_evaluation=freshness, schema_dir=schema_dir,
     )
-    effective_status = aggregate_status(
-        [status, freshness["status"]] if freshness is not None else [status]
-    )
-    combined_flags = list(dict.fromkeys(
-        list(quality_flags or []) + (freshness.get("quality_flags", []) if freshness else [])
-    ))
+    verification = evaluate_source_verification(ingested["observation"])
+    gate_inputs = [{"status": status, "quality_flags": list(quality_flags or [])},
+                   verification]
+    if freshness is not None:
+        gate_inputs.append(freshness)
+    combined_gate = combine_quality_gates(*gate_inputs)
+    effective_status = combined_gate["status"]
+    combined_flags = combined_gate["quality_flags"]
 
     snapshot = ingested["input_snapshot"]
     lineage = [f"input_snapshot:{snapshot['input_snapshot_id']}"]
