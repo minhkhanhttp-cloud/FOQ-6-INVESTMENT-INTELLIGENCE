@@ -48,8 +48,6 @@ def evaluate_freshness(observation, policy, evaluated_at):
             or (max_transport is not None and not valid_nonnegative(max_transport))
             or (max_heartbeat is not None and not valid_nonnegative(max_heartbeat))):
         raise ValueError("policy thresholds are invalid")
-    if policy.get("freshness_basis") not in {"EVENT_TIME", "SOURCE_AS_OF"}:
-        raise ValueError("unsupported freshness_basis")
     for key in ("allow_delayed", "allow_cache", "require_final"):
         if not isinstance(policy.get(key), bool):
             raise ValueError(f"{key} must be boolean")
