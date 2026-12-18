@@ -48,9 +48,13 @@ def evaluate_freshness(observation, policy, evaluated_at):
             or (max_transport is not None and not valid_nonnegative(max_transport))
             or (max_heartbeat is not None and not valid_nonnegative(max_heartbeat))):
         raise ValueError("policy thresholds are invalid")
-    for key in ("allow_delayed", "allow_cache", "require_final"):
+    for key in ("allow_delayed", "allow_cache", "require_final", "require_sequence_integrity"):
         if not isinstance(policy.get(key), bool):
             raise ValueError(f"{key} must be boolean")
+
+    for key in ("is_delayed", "is_cached", "is_final", "sequence_gap"):
+        if key in observation and not isinstance(observation[key], bool):
+            raise ValueError(f"observation {key} must be boolean when provided")
 
     flags, metrics, statuses = [], {}, []
     time_field = "event_time" if basis == "EVENT_TIME" else "source_as_of"
@@ -137,6 +141,9 @@ def evaluate_freshness(observation, policy, evaluated_at):
     if observation.get("sequence_gap") is True:
         statuses.append("BLOCKED")
         flags.append("SEQUENCE_GAP_DETECTED")
+    elif policy.get("require_sequence_integrity") is True and "sequence_gap" not in observation:
+        statuses.append("UNKNOWN")
+        flags.append("SEQUENCE_INTEGRITY_UNAVAILABLE")
 
     precedence = {"BLOCKED":0,"UNKNOWN":1,"PASS_WITH_WARNING":2,"PASS":3}
     status = min(statuses, key=lambda item: precedence[item]) if statuses else "PASS"
