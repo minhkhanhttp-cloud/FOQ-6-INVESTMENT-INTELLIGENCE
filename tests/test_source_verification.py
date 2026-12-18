@@ -10,6 +10,12 @@ from foq6.verification import evaluate_source_verification, combine_quality_gate
 from foq6.ingestion.pipeline import run_synthetic_module
 
 NOW = "2026-12-18T10:00:00+07:00"
+POLICY_REGISTRY = {
+    "SYNTHETIC_SOURCE_POLICY": {
+        "status": "ACTIVE", "version": "1.0.0",
+        "scopes": ["SYNTHETIC_TEST_ONLY"],
+    }
+}
 
 
 def obs(verification_status="VERIFIED", source_type="MARKET_DATA"):
@@ -34,7 +40,21 @@ class SourceVerificationGateTests(unittest.TestCase):
     def test_verified_and_cross_checked_can_pass_verification_gate(self):
         for value in ("VERIFIED", "CROSS_CHECKED"):
             with self.subTest(value=value):
-                self.assertEqual(evaluate_source_verification(obs(value))["status"], "PASS")
+                self.assertEqual(evaluate_source_verification(obs(value), policy_registry=POLICY_REGISTRY)["status"], "PASS")
+
+    def test_verified_without_trusted_policy_registry_is_unknown(self):
+        result = evaluate_source_verification(obs("VERIFIED"))
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertIn("VERIFICATION_POLICY_REGISTRY_UNAVAILABLE", result["quality_flags"])
+
+    def test_policy_version_scope_and_revocation_are_enforced(self):
+        record = obs("VERIFIED")
+        wrong_version = {"SYNTHETIC_SOURCE_POLICY": {"status": "ACTIVE", "version": "0.9.0", "scopes": ["SYNTHETIC_TEST_ONLY"]}}
+        wrong_scope = {"SYNTHETIC_SOURCE_POLICY": {"status": "ACTIVE", "version": "1.0.0", "scopes": ["LIVE_PROVIDER_DATA"]}}
+        revoked = {"SYNTHETIC_SOURCE_POLICY": {"status": "REVOKED", "version": "1.0.0", "scopes": ["SYNTHETIC_TEST_ONLY"]}}
+        self.assertEqual(evaluate_source_verification(record, policy_registry=wrong_version)["status"], "UNKNOWN")
+        self.assertEqual(evaluate_source_verification(record, policy_registry=wrong_scope)["status"], "UNKNOWN")
+        self.assertEqual(evaluate_source_verification(record, policy_registry=revoked)["status"], "BLOCKED")
 
     def test_verified_without_evidence_is_unknown(self):
         record = obs("VERIFIED")
@@ -60,7 +80,7 @@ class SourceVerificationGateTests(unittest.TestCase):
         grouped = identify_conflict_groups([left, right])
         self.assertEqual(len(grouped["conflict_groups"]), 1)
         for record in grouped["observations"]:
-            gate = evaluate_source_verification(record)
+            gate = evaluate_source_verification(record, policy_registry=POLICY_REGISTRY)
             self.assertEqual(gate["status"], "BLOCKED")
             self.assertIn("SOURCE_VERIFICATION_BLOCKED", gate["quality_flags"])
 
@@ -100,7 +120,7 @@ class SourceVerificationGateTests(unittest.TestCase):
         self.assertEqual(result["status"], "UNKNOWN")
 
     def test_verification_pass_cannot_promote_blocked_freshness_or_conflict(self):
-        verified = evaluate_source_verification(obs("VERIFIED"))
+        verified = evaluate_source_verification(obs("VERIFIED"), policy_registry=POLICY_REGISTRY)
         for gate in (
             {"status": "BLOCKED", "quality_flags": ["OBSERVATION_STALE"]},
             {"status": "UNKNOWN", "quality_flags": ["FRESHNESS_TIME_MISSING"]},
