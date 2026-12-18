@@ -11,9 +11,9 @@ on:
       - "tests/**"
       - "prompts/**"
       - "requirements-test.txt"
+      - "requirements.txt"
       - ".github/workflows/**"
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
