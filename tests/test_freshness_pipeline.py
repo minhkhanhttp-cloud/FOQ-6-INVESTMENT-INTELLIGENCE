@@ -13,20 +13,19 @@ NOW = "2026-12-15T16:00:00+07:00"
 
 def observation():
     return {
-        "observation_id":"FRESHNESS-OBS-01","instrument_id":"SYN-INST-1",
-        "ticker":"VIB","exchange":"HOSE","market":"VN",
-        "observed_at":"2026-12-15T15:00:00+07:00","trading_date":"2026-12-15",
-        "metric":"close","value":12500,"unit":"VND/share","frequency":"1D",
-        "source_name":"Synthetic","source_type":"MARKET_DATA","retrieved_at":NOW,
-        "verification_status":"VERIFIED","quality_flags":[],"lineage":[]
+        "observation_id": "FRESHNESS-OBS-01", "instrument_id": "SYN-INST-1",
+        "ticker": "VIB", "exchange": "HOSE", "market": "VN",
+        "observed_at": "2026-12-15T15:00:00+07:00", "trading_date": "2026-12-15",
+        "metric": "close", "value": 12500, "unit": "VND/share", "frequency": "1D",
+        "source_name": "Synthetic", "source_type": "MARKET_DATA", "retrieved_at": NOW,
+        "verification_status": "VERIFIED", "quality_flags": [], "lineage": []
     }
 
 
 class FreshnessPipelineIntegrationTests(unittest.TestCase):
-    def run_case(self, freshness):
-        sample = OUTPUT_FIXTURES[0]
+    def run_case(self, sample, freshness):
         return run_synthetic_module(
-            observation(), b'{"close":12500}', module="SI", status="PASS",
+            observation(), b'{"close":12500}', module=sample["module"], status="PASS",
             as_of=sample["as_of"], started_at=NOW, completed_at=NOW,
             output_version=sample["output_version"],
             calculation_version=sample["calculation_version"],
@@ -38,27 +37,41 @@ class FreshnessPipelineIntegrationTests(unittest.TestCase):
             freshness_evaluation=freshness, schema_dir=SCHEMA_DIR
         )
 
-    def test_blocked_freshness_cannot_be_overridden_by_requested_pass(self):
-        result = self.run_case({"status":"BLOCKED","quality_flags":["OBSERVATION_STALE"]})
-        self.assertIsNone(result["module_output"])
-        self.assertEqual(result["run_manifest"]["status"],"BLOCKED")
-        self.assertIsNone(result["run_manifest"]["output_sha256"])
-        self.assertIn("OBSERVATION_STALE",result["run_manifest"]["quality_flags"])
+    def assert_all_modules(self, freshness, expected_status, expect_output):
+        self.assertEqual({item["module"] for item in OUTPUT_FIXTURES}, {"SI", "MRD", "CIE"})
+        for sample in OUTPUT_FIXTURES:
+            with self.subTest(module=sample["module"], freshness=freshness["status"]):
+                result = self.run_case(sample, freshness)
+                self.assertEqual(result["run_manifest"]["status"], expected_status)
+                if expect_output:
+                    self.assertIsNotNone(result["module_output"])
+                    self.assertEqual(result["module_output"]["status"], expected_status)
+                else:
+                    self.assertIsNone(result["module_output"])
+                    self.assertIsNone(result["run_manifest"]["output_sha256"])
 
-    def test_unknown_freshness_suppresses_module_output(self):
-        result = self.run_case({"status":"UNKNOWN","quality_flags":["FRESHNESS_TIME_MISSING"]})
-        self.assertIsNone(result["module_output"])
-        self.assertEqual(result["run_manifest"]["status"],"UNKNOWN")
+    def test_blocked_freshness_cannot_be_overridden_by_requested_pass_for_all_modules(self):
+        self.assert_all_modules(
+            {"status": "BLOCKED", "quality_flags": ["OBSERVATION_STALE"]},
+            "BLOCKED", False
+        )
 
-    def test_warning_propagates_to_module_output_and_manifest(self):
-        result = self.run_case({"status":"PASS_WITH_WARNING","quality_flags":["CACHE_FALLBACK_DISCLOSED"]})
-        self.assertEqual(result["module_output"]["status"],"PASS_WITH_WARNING")
-        self.assertEqual(result["run_manifest"]["status"],"PASS_WITH_WARNING")
-        self.assertIn("CACHE_FALLBACK_DISCLOSED",result["module_output"]["quality_flags"])
+    def test_unknown_freshness_suppresses_all_module_outputs(self):
+        self.assert_all_modules(
+            {"status": "UNKNOWN", "quality_flags": ["FRESHNESS_TIME_MISSING"]},
+            "UNKNOWN", False
+        )
+
+    def test_warning_propagates_to_all_module_outputs_and_manifests(self):
+        freshness = {"status": "PASS_WITH_WARNING", "quality_flags": ["CACHE_FALLBACK_DISCLOSED"]}
+        self.assert_all_modules(freshness, "PASS_WITH_WARNING", True)
+        for sample in OUTPUT_FIXTURES:
+            result = self.run_case(sample, freshness)
+            self.assertIn("CACHE_FALLBACK_DISCLOSED", result["module_output"]["quality_flags"])
 
     def test_missing_freshness_status_is_rejected(self):
-        with self.assertRaisesRegex(ValueError,"supported status"):
-            self.run_case({"quality_flags":[]})
+        with self.assertRaisesRegex(ValueError, "supported status"):
+            self.run_case(OUTPUT_FIXTURES[0], {"quality_flags": []})
 
 
 if __name__ == "__main__":
