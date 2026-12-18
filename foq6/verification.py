@@ -92,9 +92,19 @@ def evaluate_source_verification(observation, policy_registry=None):
                 "quality_flags": ["VERIFICATION_POLICY_NOT_REGISTERED"],
                 "reason_codes": ["POLICY_ID_NOT_FOUND"],
             }
+        scopes = policy.get("scopes")
+        if (not isinstance(scopes, list)
+                or any(not isinstance(scope, str) or not scope.strip() for scope in scopes)):
+            return {
+                "status": "UNKNOWN",
+                "verification_status": status,
+                "quality_flags": ["VERIFICATION_POLICY_REGISTRY_INVALID"],
+                "reason_codes": ["POLICY_SCOPES_MUST_BE_A_STRING_LIST"],
+            }
         if (policy.get("status") != "ACTIVE"
+                or not isinstance(policy.get("version"), str)
                 or policy.get("version") != observation["verification_policy_version"]
-                or observation["verification_scope"] not in policy.get("scopes", [])):
+                or observation["verification_scope"] not in scopes):
             return {
                 "status": "BLOCKED" if policy.get("status") in {"REVOKED", "DISALLOWED"} else "UNKNOWN",
                 "verification_status": status,
