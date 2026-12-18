@@ -49,3 +49,10 @@ jobs:
       - name: Run local environment preflight
         shell: pwsh
         run: python scripts/check_local_environment.py --data-directory "$env:TEMP\foq6-windows-smoke" --minimum-free-mb 0
+
+      - name: Exercise the real Windows bootstrap and PowerShell CLI launcher
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          ./scripts/setup_windows.ps1
+          ./scripts/run_foq6.ps1 storage status --min-free-mib 0
