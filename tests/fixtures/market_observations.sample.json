@@ -19,7 +19,14 @@
     "verification_status": "VERIFIED",
     "quality_flags": [],
     "missing_reason": null,
-    "lineage": ["SYNTHETIC_ONLY"]
+    "lineage": [
+      "SYNTHETIC_ONLY"
+    ],
+    "verification_evidence_ref": "fixture://verification/synthetic-only",
+    "verification_policy_id": "SYNTHETIC_FIXTURE_POLICY",
+    "verification_policy_version": "1.0.0",
+    "verification_scope": "SYNTHETIC_FIXTURES_ONLY",
+    "verification_evaluated_at": "2026-12-14T15:10:00+07:00"
   },
   {
     "observation_id": "SYN-F002",
@@ -37,8 +44,12 @@
     "source_name": "Synthetic test fixture",
     "source_type": "MODEL_DERIVED",
     "verification_status": "UNVERIFIED",
-    "quality_flags": ["MISSING"],
+    "quality_flags": [
+      "MISSING"
+    ],
     "missing_reason": "Synthetic missing-value test",
-    "lineage": ["SYNTHETIC_ONLY"]
+    "lineage": [
+      "SYNTHETIC_ONLY"
+    ]
   }
 ]
