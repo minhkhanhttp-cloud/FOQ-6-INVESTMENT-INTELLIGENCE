@@ -56,3 +56,26 @@ jobs:
           $ErrorActionPreference = "Stop"
           ./scripts/setup_windows.ps1
           ./scripts/run_foq6.ps1 storage status --min-free-mib 0
+
+      - name: Verify safe pre-upgrade guard on Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $root = Join-Path $env:TEMP "foq6-upgrade-guard-smoke"
+          $data = Join-Path $root "data"
+          $database = Join-Path $data "foq6.sqlite3"
+          $backup = Join-Path $root "backup" "foq6-before-upgrade.sqlite3"
+          New-Item -ItemType Directory -Force -Path (Split-Path $database) | Out-Null
+          ./scripts/prepare_upgrade_windows.ps1 -DatabasePath $database -DataDirectory $data -BackupPath $backup
+          if (Test-Path $backup) { throw "No-database preflight unexpectedly created a backup." }
+          $sentinel = Join-Path $root "existing-backup.sqlite3"
+          Set-Content -Path $sentinel -Value "preserve-existing-backup"
+          try {
+            ./scripts/prepare_upgrade_windows.ps1 -DatabasePath $database -DataDirectory $data -BackupPath $sentinel
+            throw "Expected refusal for an existing backup path."
+          } catch {
+            if ($_.Exception.Message -eq "Expected refusal for an existing backup path.") { throw }
+          }
+          if ((Get-Content $sentinel -Raw).Trim() -ne "preserve-existing-backup") {
+            throw "Existing backup sentinel was modified."
+          }
