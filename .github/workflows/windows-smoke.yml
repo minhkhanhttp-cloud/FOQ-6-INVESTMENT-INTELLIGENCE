@@ -91,13 +91,10 @@ jobs:
           $corruptBackup = Join-Path (Join-Path $root "backup") "must-not-exist.sqlite3"
           Set-Content -Path $corruptDatabase -Value "not-a-sqlite-database"
           $beforeHash = (Get-FileHash -Algorithm SHA256 $corruptDatabase).Hash
-          $failedAsExpected = $false
-          try {
-            ./scripts/prepare_upgrade_windows.ps1 -DatabasePath $corruptDatabase -DataDirectory $data -BackupPath $corruptBackup
-          } catch {
-            $failedAsExpected = $true
-          }
-          if (-not $failedAsExpected) { throw "Corrupt database was not rejected by the pre-upgrade guard." }
+          $guardScript = (Resolve-Path "./scripts/prepare_upgrade_windows.ps1").Path
+          & pwsh -NoProfile -File $guardScript -DatabasePath $corruptDatabase -DataDirectory $data -BackupPath $corruptBackup
+          $guardExitCode = $LASTEXITCODE
+          if ($guardExitCode -eq 0) { throw "Corrupt database was not rejected by the pre-upgrade guard." }
           $afterHash = (Get-FileHash -Algorithm SHA256 $corruptDatabase).Hash
           if ($beforeHash -ne $afterHash) { throw "Pre-upgrade guard modified the corrupt source database." }
           if (Test-Path $corruptBackup) { throw "Pre-upgrade guard created a backup from a corrupt database." }
