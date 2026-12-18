@@ -3,7 +3,6 @@
 This gate is deliberately separate from freshness and does not approve providers.
 It consumes only the canonical observation's existing verification_status/source_type.
 """
-from copy import deepcopy
 
 _ALLOWED_VERIFICATION = {
     "VERIFIED", "CROSS_CHECKED", "USER_CONFIRMED",
@@ -11,7 +10,7 @@ _ALLOWED_VERIFICATION = {
 }
 
 
-def evaluate_source_verification(observation):
+def evaluate_source_verification(observation, policy_registry=None):
     """Return a conservative source-verification decision and diagnostics."""
     if not isinstance(observation, dict):
         raise ValueError("observation must be a mapping")
@@ -49,6 +48,69 @@ def evaluate_source_verification(observation):
         }
 
     if status in {"VERIFIED", "CROSS_CHECKED"}:
+        required_evidence = (
+            "verification_evidence_ref", "verification_policy_id",
+            "verification_policy_version", "verification_scope",
+            "verification_evaluated_at",
+        )
+        missing = [key for key in required_evidence
+                   if not isinstance(observation.get(key), str) or not observation[key].strip()]
+        if missing:
+            return {
+                "status": "UNKNOWN",
+                "verification_status": status,
+                "quality_flags": ["VERIFICATION_EVIDENCE_INCOMPLETE"],
+                "reason_codes": ["VERIFICATION_EVIDENCE_FIELDS_MISSING"],
+                "missing_evidence_fields": missing,
+            }
+        from datetime import datetime
+        try:
+            evaluated_at = datetime.fromisoformat(
+                observation["verification_evaluated_at"].replace("Z", "+00:00")
+            )
+        except ValueError:
+            evaluated_at = None
+        if evaluated_at is None or evaluated_at.tzinfo is None or evaluated_at.utcoffset() is None:
+            return {
+                "status": "UNKNOWN",
+                "verification_status": status,
+                "quality_flags": ["VERIFICATION_EVALUATED_AT_INVALID"],
+                "reason_codes": ["VERIFICATION_EVALUATED_AT_MUST_BE_TIMEZONE_AWARE"],
+            }
+        if not isinstance(policy_registry, dict):
+            return {
+                "status": "UNKNOWN",
+                "verification_status": status,
+                "quality_flags": ["VERIFICATION_POLICY_REGISTRY_UNAVAILABLE"],
+                "reason_codes": ["NO_TRUSTED_POLICY_REGISTRY"],
+            }
+        policy = policy_registry.get(observation["verification_policy_id"])
+        if not isinstance(policy, dict):
+            return {
+                "status": "UNKNOWN",
+                "verification_status": status,
+                "quality_flags": ["VERIFICATION_POLICY_NOT_REGISTERED"],
+                "reason_codes": ["POLICY_ID_NOT_FOUND"],
+            }
+        scopes = policy.get("scopes")
+        if (not isinstance(scopes, list)
+                or any(not isinstance(scope, str) or not scope.strip() for scope in scopes)):
+            return {
+                "status": "UNKNOWN",
+                "verification_status": status,
+                "quality_flags": ["VERIFICATION_POLICY_REGISTRY_INVALID"],
+                "reason_codes": ["POLICY_SCOPES_MUST_BE_A_STRING_LIST"],
+            }
+        if (policy.get("status") != "ACTIVE"
+                or not isinstance(policy.get("version"), str)
+                or policy.get("version") != observation["verification_policy_version"]
+                or observation["verification_scope"] not in scopes):
+            return {
+                "status": "BLOCKED" if policy.get("status") in {"REVOKED", "DISALLOWED"} else "UNKNOWN",
+                "verification_status": status,
+                "quality_flags": ["VERIFICATION_POLICY_SCOPE_OR_VERSION_MISMATCH"],
+                "reason_codes": ["POLICY_NOT_ACTIVE_FOR_DECLARED_SCOPE"],
+            }
         decision = "PASS"
         reasons.append("SOURCE_VERIFICATION_ACCEPTED")
     elif status == "USER_CONFIRMED":

@@ -1,7 +1,7 @@
 """Offline synthetic ingestion and module-run orchestration; no network adapters."""
 from .common import canonical_json_bytes, sha256_hex
 from .normalization import normalize_observation
-from .output_envelope import aggregate_status, build_module_output
+from .output_envelope import build_module_output
 from .raw_capture import create_raw_capture
 from .run_manifest import build_input_snapshot, build_run_manifest
 from ..verification import evaluate_source_verification, combine_quality_gates
@@ -53,7 +53,7 @@ def run_synthetic_module(source_record, payload_bytes, *, module, status,
                          quality_flags=None, parameters=None, source_name,
                          source_type, retrieved_at, retrieval_method,
                          adapter_version, payload_reference_reader, payload_reference,
-                         freshness_evaluation=None, schema_dir=None):
+                         freshness_evaluation=None, verification_policy_registry=None, schema_dir=None):
     """Run an offline module-envelope test and apply the freshness gate before output.
 
     BLOCKED/UNKNOWN freshness prevents a module output even if the caller requested
@@ -76,7 +76,7 @@ def run_synthetic_module(source_record, payload_bytes, *, module, status,
         adapter_version=adapter_version, payload_reference_reader=payload_reference_reader,
         payload_reference=payload_reference, freshness_evaluation=freshness, schema_dir=schema_dir,
     )
-    verification = evaluate_source_verification(ingested["observation"])
+    verification = evaluate_source_verification(ingested["observation"], policy_registry=verification_policy_registry)
     gate_inputs = [{"status": status, "quality_flags": list(quality_flags or [])},
                    verification]
     if freshness is not None:

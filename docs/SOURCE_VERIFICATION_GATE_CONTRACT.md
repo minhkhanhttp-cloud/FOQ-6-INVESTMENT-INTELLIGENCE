@@ -32,6 +32,9 @@ The canonical observation must carry an explicit verification decision and evide
 
 A generic boolean such as `verified=true` is insufficient unless its provenance, policy version, scope and evidence are also recorded.
 
+For `VERIFIED` and `CROSS_CHECKED`, the canonical observation must include all five fields: `verification_evidence_ref`, `verification_policy_id`, `verification_policy_version`, `verification_scope`, and timezone-aware `verification_evaluated_at`. Missing or malformed evidence yields `UNKNOWN`, never PASS. Evidence references are pointers only; this contract does not authorize copying or retaining restricted source payloads.
+A PASS additionally requires an application-controlled trusted policy registry supplied to the evaluator. The registry entry must exist, be ACTIVE, match the policy version, and explicitly include the observation's scope. Missing registry/entry or version/scope mismatch yields UNKNOWN; REVOKED/DISALLOWED policy yields BLOCKED. A registry must be loaded from version-controlled, reviewed configuration—not from the observation payload or an untrusted provider response.
+
 ## 4. Aggregation and precedence
 
 For required dependencies, aggregate gates conservatively:
