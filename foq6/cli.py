@@ -42,7 +42,9 @@ def doctor(data_directory: Path, database_path: Path) -> int:
         jsonschema_version = None
         jsonschema_ok = False
 
-    if database_path.exists() and database_path.stat().st_size:
+    if database_path.exists() and database_path.stat().st_size == 0:
+        database_integrity = "failed: empty database file"
+    elif database_path.exists():
         try:
             connection = sqlite3.connect(database_path)
             try:
@@ -83,13 +85,20 @@ def doctor(data_directory: Path, database_path: Path) -> int:
 
 def storage_status(database_path: Path, policy: StoragePolicy) -> int:
     database_path = database_path.expanduser().resolve()
-    if not database_path.exists() or not database_path.stat().st_size:
+    if not database_path.exists():
         emit({
             "state": "NOT_INITIALIZED",
             "database_path": str(database_path),
             "message": "No database found. No file was created.",
         })
         return 0
+    if database_path.stat().st_size == 0:
+        emit({
+            "state": "INVALID_DATABASE",
+            "database_path": str(database_path),
+            "message": "An empty database file exists. It was preserved; investigate before use.",
+        })
+        return 2
     store = SQLiteObservationStore(database_path, policy)
     emit({"state": "READY", "database_path": str(database_path), **store.status()})
     return 0
@@ -99,6 +108,9 @@ def storage_check(database_path: Path) -> int:
     database_path = database_path.expanduser().resolve()
     if not database_path.is_file():
         emit({"integrity": "NOT_FOUND", "database_path": str(database_path)})
+        return 2
+    if database_path.stat().st_size == 0:
+        emit({"integrity": "INVALID_EMPTY_FILE", "database_path": str(database_path)})
         return 2
     connection = sqlite3.connect(database_path)
     try:
