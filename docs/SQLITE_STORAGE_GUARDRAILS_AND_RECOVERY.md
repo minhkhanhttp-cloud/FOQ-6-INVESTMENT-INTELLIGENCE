@@ -85,7 +85,7 @@ The script:
 2. Runs the local runtime/database health check.
 3. If a database exists, runs SQLite integrity verification, creates a separate backup, and verifies the backup independently.
 4. Stops on any failed check and leaves the live database untouched.
-5. If no database exists, reports that no backup was needed and does not create one.
+5. If no database exists, reports that no backup was needed and does not create one. The runtime health check may create the configured data directory, but it does not create or modify a database or backup file.
 
 Only proceed with replacing application files after the script exits successfully and the backup is retained. This is a pre-upgrade safeguard, not an automatic updater: it does not run Git, download packages, replace code, migrate a database, delete files, or change provider-data permissions. After an application update, rerun the Windows setup script and the offline tests. Do not point restore at the live database unless performing a deliberate, separately reviewed recovery operation.
 
