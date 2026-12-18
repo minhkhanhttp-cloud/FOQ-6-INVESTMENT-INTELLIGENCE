@@ -38,6 +38,21 @@ class StorageTests(unittest.TestCase):
                 store.insert_observations([observation()])
             self.assertEqual(store.query("VIB", "2020-01-01", "2030-01-01"), [])
 
+    def test_page_allocation_over_budget_rolls_back_transaction(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "market.sqlite3"
+            initial = SQLiteObservationStore(path, StoragePolicy(
+                max_database_bytes=1024 * 1024, min_free_disk_bytes=0
+            ))
+            current_size = initial.database_bytes()
+            tight_policy = StoragePolicy(
+                max_database_bytes=current_size + 500, min_free_disk_bytes=0
+            )
+            store = SQLiteObservationStore(path, tight_policy)
+            with self.assertRaises(StorageBudgetError):
+                store.insert_observations([observation()])
+            self.assertEqual(store.query("VIB", "2020-01-01", "2030-01-01"), [])
+
     def test_backup_and_restore_round_trip(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
