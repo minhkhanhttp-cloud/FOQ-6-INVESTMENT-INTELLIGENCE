@@ -20,7 +20,7 @@
 ## Before replacing application files
 
 1. Close FOQ-6 processes.
-2. Run `scripts\prepare_upgrade_windows.ps1` with a unique backup filename on a separate location.
+2. Run `scripts\prepare_upgrade_windows.ps1` with a unique backup filename on a separate location. The guard rejects backup destinations inside the repository or live data directory.
 3. Confirm health checks and the independent backup integrity check pass.
 4. Keep the verified backup outside the repository and live data directory.
 5. Only then replace application files.
@@ -28,7 +28,7 @@
 
 ## Backup and restore rules
 
-- A backup destination that already exists is refused, even if it is empty.
+- A backup destination inside the repository/live data directory is refused. A destination that already exists is also refused, even if it is empty.
 - A restore destination that already exists is refused. Restore to a new path, verify it, and only then decide whether a separate manual replacement is appropriate.
 - Publication uses a same-directory atomic hard link from a verified temporary file. If the filesystem does not support this operation, the command fails safely; it does not fall back to an overwrite-capable rename.
 - Every temporary file is cleaned up on normal failure paths. A process/power failure can leave a hidden temporary file; it is not automatically deleted because it may be useful for diagnosis.
