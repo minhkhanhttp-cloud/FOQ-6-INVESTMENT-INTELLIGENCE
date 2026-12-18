@@ -28,4 +28,8 @@ if ($LASTEXITCODE -ne 0) { throw "Local environment preflight failed. Review the
 & $venvPython -m unittest discover -s (Join-Path $PSScriptRoot "..\tests") -p "test_*.py" -v
 if ($LASTEXITCODE -ne 0) { throw "FOQ-6 regression tests failed." }
 
-Write-Host "Setup and offline self-tests completed. No provider connection or market-data download was performed."
+& $venvPython -m foq6 doctor --data-directory $dataDirectory --database (Join-Path $dataDirectory "foq6.sqlite3")
+if ($LASTEXITCODE -ne 0) { throw "FOQ-6 runtime doctor reported a failed preflight check." }
+
+Write-Host "Setup and offline self-tests completed. Start the local utility with: .\scripts\run_foq6.ps1 doctor"
+Write-Host "No provider connection or market-data download was performed."
