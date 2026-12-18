@@ -118,6 +118,8 @@ The canonical observation envelope should carry or reference:
 - freshness policy ID/version, calculated age/latency and evaluation time;
 - freshness status, completeness status, quality flags and structured reason codes.
 
+The evaluator rejects malformed observation flags (`is_delayed`, `is_cached`, `is_final`, `sequence_gap`) instead of coercing them to false. A policy can require sequence-integrity evidence; if required evidence is unavailable, the result is `UNKNOWN` with an explicit diagnostic flag.
+
 If a provider does not expose sequence numbers or publish timestamps, mark that capability as unavailable and reduce the attainable confidence. Do not synthesize provider-side metadata. When the selected policy requires sequence-integrity evidence but the observation has no sequence-gap assessment, freshness is `UNKNOWN` (not `PASS`).
 
 ## 8. Status mapping and fail-closed behavior
