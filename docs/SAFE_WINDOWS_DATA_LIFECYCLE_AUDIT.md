@@ -1,0 +1,51 @@
+# Windows data-lifecycle safety audit (Draft)
+
+## Safety invariants
+
+1. The repository, Python virtual environment, live database, and backups are separate locations.
+2. Missing database and invalid database are different states. An existing zero-byte or corrupt file is never treated as a clean first install.
+3. Backup and restore publish to a new destination only. Existing files are never replaced by these operations.
+4. A failed check or recovery operation stops the workflow. It does not repair, truncate, delete, or silently replace the source.
+5. The original backup is retained; recovery experiments use a separate new destination.
+6. No upgrade script changes application code or database schema automatically.
+
+## Installation
+
+- Use CPython 3.12 and the Windows Python Launcher.
+- Setup creates or reuses the repository-local `.venv`; persistent data remains under `%LOCALAPPDATA%\FOQ-6\data`.
+- Setup may contact the configured Python package index through pip. It does not download market data or connect to a broker/provider.
+- Run `doctor` and the offline regression tests after setup.
+- A real-machine first-install smoke test is still required; GitHub-hosted Windows CI is not proof of success on every personal PC.
+
+## Before replacing application files
+
+1. Close FOQ-6 processes.
+2. Run `scripts\prepare_upgrade_windows.ps1` with a unique backup filename on a separate location.
+3. Confirm health checks and the independent backup integrity check pass.
+4. Keep the verified backup outside the repository and live data directory.
+5. Only then replace application files.
+6. Re-run setup, doctor, storage status/check, and offline tests.
+
+## Backup and restore rules
+
+- A backup destination that already exists is refused, even if it is empty.
+- A restore destination that already exists is refused. Restore to a new path, verify it, and only then decide whether a separate manual replacement is appropriate.
+- Publication uses a same-directory atomic hard link from a verified temporary file. If the filesystem does not support this operation, the command fails safely; it does not fall back to an overwrite-capable rename.
+- Every temporary file is cleaned up on normal failure paths. A process/power failure can leave a hidden temporary file; it is not automatically deleted because it may be useful for diagnosis.
+
+## Invalid database handling
+
+- Missing file: `NOT_INITIALIZED`.
+- Existing zero-byte file: `INVALID_DATABASE` / failed integrity check.
+- Existing corrupt SQLite file: integrity check fails and the source bytes are preserved.
+- No path treats a zero-byte file as permission to initialize a fresh database over it.
+
+## Removal and migration
+
+- Removing the repository folder removes code and its local virtual environment, not data under `%LOCALAPPDATA%` or backups elsewhere.
+- There is no automatic uninstaller or automatic data deletion.
+- For migration to another PC, copy a verified backup to a new destination on the target PC, run integrity check there, and preserve the source backup until the recovered copy is confirmed.
+
+## Verification status
+
+The Windows CI suite exercises the setup/launcher, pre-upgrade guard, synthetic backup/restore, crash recovery, zero-byte database refusal, and destination-preservation cases. Passing CI covers those test paths only. It does not establish compatibility with every disk format, antivirus policy, filesystem permission model, or the user's personal Windows configuration.
