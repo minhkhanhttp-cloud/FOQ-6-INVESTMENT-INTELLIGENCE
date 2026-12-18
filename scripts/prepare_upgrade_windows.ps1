@@ -2,9 +2,9 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$BackupPath,
 
-    [string]$DatabasePath = (Join-Path $env:LOCALAPPDATA "FOQ-6\\data\\foq6.sqlite3"),
+    [string]$DatabasePath = (Join-Path $env:LOCALAPPDATA "FOQ-6\data\foq6.sqlite3"),
 
-    [string]$DataDirectory = (Join-Path $env:LOCALAPPDATA "FOQ-6\\data")
+    [string]$DataDirectory = (Join-Path $env:LOCALAPPDATA "FOQ-6\data")
 )
 
 $ErrorActionPreference = "Stop"
@@ -14,7 +14,7 @@ $backup = [System.IO.Path]::GetFullPath($BackupPath)
 $data = [System.IO.Path]::GetFullPath($DataDirectory)
 
 if (-not (Test-Path $launcher -PathType Leaf)) {
-    throw "FOQ-6 launcher not found. Run scripts\\setup_windows.ps1 first."
+    throw "FOQ-6 launcher not found. Run scripts\setup_windows.ps1 first."
 }
 if ($database -eq $backup) {
     throw "BackupPath must differ from DatabasePath."
