@@ -1,4 +1,5 @@
 import os
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -125,6 +126,33 @@ class StorageTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 SQLiteObservationStore.restore(backup, destination)
             self.assertEqual(destination.read_bytes(), b"preserve existing destination")
+
+    def test_startup_rejects_valid_non_foq_sqlite_without_modifying_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "unrelated.sqlite3"
+            with sqlite3.connect(path) as connection:
+                connection.execute("CREATE TABLE unrelated (id INTEGER PRIMARY KEY)")
+                connection.execute("INSERT INTO unrelated DEFAULT VALUES")
+            original = path.read_bytes()
+            with self.assertRaises(StorageIntegrityError):
+                SQLiteObservationStore(path)
+            self.assertEqual(path.read_bytes(), original)
+
+    def test_restore_rejects_valid_non_foq_sqlite_backup_before_publishing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "unrelated.sqlite3"
+            with sqlite3.connect(source) as connection:
+                connection.execute("CREATE TABLE unrelated (id INTEGER PRIMARY KEY)")
+                connection.execute("INSERT INTO unrelated DEFAULT VALUES")
+            original = source.read_bytes()
+            destination = root / "restored.sqlite3"
+            with self.assertRaises(StorageIntegrityError):
+                SQLiteObservationStore.restore(
+                    source, destination, StoragePolicy(min_free_disk_bytes=0)
+                )
+            self.assertEqual(source.read_bytes(), original)
+            self.assertFalse(destination.exists())
 
     def test_startup_rejects_corrupt_existing_database_without_overwriting_it(self):
         with tempfile.TemporaryDirectory() as folder:
