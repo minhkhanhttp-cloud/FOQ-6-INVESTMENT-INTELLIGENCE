@@ -208,6 +208,48 @@ class StorageTests(unittest.TestCase):
             self.assertEqual(recovered.verify_integrity()["integrity"], "ok")
             self.assertEqual(recovered.query("VIB", "2026-12-18", "2026-12-18"), [])
 
+    def test_process_termination_during_backup_publication_keeps_live_database_valid(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            live_path = root / "live.sqlite3"
+            live = SQLiteObservationStore(live_path, StoragePolicy(min_free_disk_bytes=0))
+            live.insert_observations([observation()])
+            destination = root / "backup.sqlite3"
+            code = (
+                "import os, sys; "
+                "from pathlib import Path; "
+                "from foq6.storage import SQLiteObservationStore, StoragePolicy; "
+                "SQLiteObservationStore._publish_new_file = staticmethod(lambda temp, target: os._exit(31)); "
+                "SQLiteObservationStore(sys.argv[1], StoragePolicy(min_free_disk_bytes=0)).backup(sys.argv[2])"
+            )
+            child = subprocess.run([sys.executable, "-c", code, str(live_path), str(destination)], check=False)
+            self.assertEqual(child.returncode, 31)
+            self.assertFalse(destination.exists())
+            reopened = SQLiteObservationStore(live_path, StoragePolicy(min_free_disk_bytes=0))
+            self.assertEqual(reopened.verify_integrity()["integrity"], "ok")
+            self.assertEqual(reopened.query("VIB", "2026-12-18", "2026-12-18")[0]["value"], 13000)
+            self.assertEqual(len(list(root.glob(".backup.sqlite3.*.tmp"))), 1)
+
+    def test_process_termination_during_restore_publication_keeps_backup_valid(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            live = SQLiteObservationStore(root / "live.sqlite3", StoragePolicy(min_free_disk_bytes=0))
+            live.insert_observations([observation()])
+            backup = root / "backup.sqlite3"
+            live.backup(backup)
+            destination = root / "restored.sqlite3"
+            code = (
+                "import os, sys; "
+                "from foq6.storage import SQLiteObservationStore, StoragePolicy; "
+                "SQLiteObservationStore._publish_new_file = staticmethod(lambda temp, target: os._exit(32)); "
+                "SQLiteObservationStore.restore(sys.argv[1], sys.argv[2], StoragePolicy(min_free_disk_bytes=0))"
+            )
+            child = subprocess.run([sys.executable, "-c", code, str(backup), str(destination)], check=False)
+            self.assertEqual(child.returncode, 32)
+            self.assertFalse(destination.exists())
+            SQLiteObservationStore._integrity_check(backup)
+            self.assertEqual(len(list(root.glob(".restored.sqlite3.*.restore"))), 1)
+
     def test_empty_batch_is_noop(self):
         with tempfile.TemporaryDirectory() as folder:
             store = SQLiteObservationStore(Path(folder) / "market.sqlite3")
