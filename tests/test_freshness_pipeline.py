@@ -23,10 +23,10 @@ def observation():
 
 
 class FreshnessPipelineIntegrationTests(unittest.TestCase):
-    def run_case(self, sample, freshness):
+    def run_case(self, sample, freshness, module_status="PASS"):
         # Deliberately request PASS for every module to prove freshness cannot be overridden.
         return run_synthetic_module(
-            observation(), b'{"close":12500}', module=sample["module"], status="PASS",
+            observation(), b'{"close":12500}', module=sample["module"], status=module_status,
             as_of=sample["as_of"], started_at=NOW, completed_at=NOW,
             output_version=sample["output_version"],
             calculation_version=sample["calculation_version"],
@@ -69,6 +69,15 @@ class FreshnessPipelineIntegrationTests(unittest.TestCase):
         for sample in OUTPUT_FIXTURES:
             result = self.run_case(sample, freshness)
             self.assertIn("CACHE_FALLBACK_DISCLOSED", result["module_output"]["quality_flags"])
+
+
+    def test_freshness_pass_does_not_promote_module_warning(self):
+        freshness = {"status": "PASS", "quality_flags": []}
+        for sample in OUTPUT_FIXTURES:
+            with self.subTest(module=sample["module"]):
+                result = self.run_case(sample, freshness, module_status=sample["status"])
+                self.assertEqual(result["run_manifest"]["status"], sample["status"])
+                self.assertEqual(result["module_output"]["status"], sample["status"])
 
     def test_missing_freshness_status_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "supported status"):
