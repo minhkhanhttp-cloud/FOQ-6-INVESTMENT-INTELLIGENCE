@@ -5,6 +5,7 @@ input records. Callers must supply an explicit timezone-aware evaluation time an
 a policy qualified for the exact provider/product/channel/use case.
 """
 from datetime import datetime
+import math
 
 
 def _parse_time(value, field):
@@ -34,11 +35,24 @@ def evaluate_freshness(observation, policy, evaluated_at):
     max_age = policy.get("max_age_seconds")
     max_skew = policy.get("max_clock_skew_seconds")
     min_complete = policy.get("minimum_completeness_ratio")
-    if (isinstance(max_age, bool) or not isinstance(max_age, (int, float)) or max_age < 0
-            or isinstance(max_skew, bool) or not isinstance(max_skew, (int, float)) or max_skew < 0
+    max_transport = policy.get("max_transport_latency_seconds")
+    max_heartbeat = policy.get("max_heartbeat_gap_seconds")
+
+    def valid_nonnegative(value):
+        return (not isinstance(value, bool) and isinstance(value, (int, float))
+                and math.isfinite(value) and value >= 0)
+
+    if (not valid_nonnegative(max_age) or not valid_nonnegative(max_skew)
             or isinstance(min_complete, bool) or not isinstance(min_complete, (int, float))
-            or not 0 <= min_complete <= 1):
+            or not math.isfinite(min_complete) or not 0 <= min_complete <= 1
+            or (max_transport is not None and not valid_nonnegative(max_transport))
+            or (max_heartbeat is not None and not valid_nonnegative(max_heartbeat))):
         raise ValueError("policy thresholds are invalid")
+    if policy.get("freshness_basis") not in {"EVENT_TIME", "SOURCE_AS_OF"}:
+        raise ValueError("unsupported freshness_basis")
+    for key in ("allow_delayed", "allow_cache", "require_final"):
+        if not isinstance(policy.get(key), bool):
+            raise ValueError(f"{key} must be boolean")
 
     flags, metrics, statuses = [], {}, []
     time_field = "event_time" if basis == "EVENT_TIME" else "source_as_of"
@@ -56,7 +70,6 @@ def evaluate_freshness(observation, policy, evaluated_at):
             statuses.append("BLOCKED")
             flags.append("OBSERVATION_STALE")
 
-    max_transport = policy.get("max_transport_latency_seconds")
     if max_transport is not None:
         received, published = observation.get("received_at"), observation.get("source_publish_time")
         if received is None or published is None:
@@ -73,7 +86,6 @@ def evaluate_freshness(observation, policy, evaluated_at):
                 statuses.append("BLOCKED")
                 flags.append("TRANSPORT_LATENCY_EXCEEDED")
 
-    max_heartbeat = policy.get("max_heartbeat_gap_seconds")
     if max_heartbeat is not None:
         heartbeat = observation.get("heartbeat_at")
         if heartbeat is None:
@@ -90,8 +102,11 @@ def evaluate_freshness(observation, policy, evaluated_at):
                 flags.append("FEED_HEARTBEAT_STALE")
 
     required, present = policy.get("required_fields", []), observation.get("present_fields", [])
-    if not isinstance(required, list) or not isinstance(present, list):
-        raise ValueError("required_fields and present_fields must be lists")
+    if (not isinstance(required, list) or not isinstance(present, list)
+            or any(not isinstance(item, str) or not item.strip() for item in required + present)):
+        raise ValueError("required_fields and present_fields must be lists of non-empty strings")
+    if len(set(required)) != len(required):
+        raise ValueError("required_fields must not contain duplicates")
     missing = sorted(set(required) - set(present))
     completeness = 1.0 if not required else (len(required) - len(missing)) / len(required)
     metrics["completeness_ratio"] = completeness
