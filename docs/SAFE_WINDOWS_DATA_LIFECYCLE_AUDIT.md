@@ -36,7 +36,7 @@
 ## Invalid database handling
 
 - Missing file: `NOT_INITIALIZED`.
-- Existing zero-byte file: `INVALID_DATABASE` / failed integrity check.
+- Existing zero-byte file: failed preflight/doctor integrity check, `INVALID_DATABASE` in storage status, and `INVALID_EMPTY_FILE` in storage check.
 - Existing corrupt SQLite file: integrity check fails and the source bytes are preserved.
 - No path treats a zero-byte file as permission to initialize a fresh database over it.
 
