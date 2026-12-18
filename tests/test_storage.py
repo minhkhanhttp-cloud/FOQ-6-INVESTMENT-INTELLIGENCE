@@ -3,6 +3,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from foq6.storage import (
@@ -160,6 +161,33 @@ class StorageTests(unittest.TestCase):
             with self.assertRaises(Exception):
                 store.backup(previous_backup)
             self.assertEqual(previous_backup.read_bytes(), b"previous verified backup")
+
+    def test_restore_publication_failure_leaves_destination_absent_and_cleans_temp(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            store = SQLiteObservationStore(root / "live.sqlite3")
+            store.insert_observations([observation()])
+            backup = root / "backup.sqlite3"
+            store.backup(backup)
+            destination = root / "restored.sqlite3"
+            with patch("foq6.storage.os.link", side_effect=OSError("simulated filesystem link failure")):
+                with self.assertRaises(OSError):
+                    SQLiteObservationStore.restore(backup, destination)
+            self.assertFalse(destination.exists())
+            self.assertEqual(list(root.glob(".restored.sqlite3.*.restore")), [])
+
+    def test_backup_publication_failure_leaves_destination_absent_and_cleans_temp(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            store = SQLiteObservationStore(root / "live.sqlite3")
+            store.insert_observations([observation()])
+            destination = root / "backup.sqlite3"
+            with patch("foq6.storage.os.link", side_effect=OSError("simulated filesystem link failure")):
+                with self.assertRaises(OSError):
+                    store.backup(destination)
+            self.assertFalse(destination.exists())
+            self.assertEqual(list(root.glob(".backup.sqlite3.*.tmp")), [])
+            self.assertEqual(store.query("VIB", "2026-12-18", "2026-12-18")[0]["value"], 13000)
 
     def test_process_termination_mid_transaction_recovers_on_reopen(self):
         with tempfile.TemporaryDirectory() as folder:
