@@ -32,6 +32,8 @@ The canonical observation must carry an explicit verification decision and evide
 
 A generic boolean such as `verified=true` is insufficient unless its provenance, policy version, scope and evidence are also recorded.
 
+For `VERIFIED` and `CROSS_CHECKED`, the canonical observation must include all five fields: `verification_evidence_ref`, `verification_policy_id`, `verification_policy_version`, `verification_scope`, and timezone-aware `verification_evaluated_at`. Missing or malformed evidence yields `UNKNOWN`, never PASS. Evidence references are pointers only; this contract does not authorize copying or retaining restricted source payloads.
+
 ## 4. Aggregation and precedence
 
 For required dependencies, aggregate gates conservatively:
