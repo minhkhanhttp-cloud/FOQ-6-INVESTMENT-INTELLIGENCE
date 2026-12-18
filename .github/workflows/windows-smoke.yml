@@ -64,7 +64,7 @@ jobs:
           $root = Join-Path $env:TEMP "foq6-upgrade-guard-smoke"
           $data = Join-Path $root "data"
           $database = Join-Path $data "foq6.sqlite3"
-          $backup = Join-Path $root "backup" "foq6-before-upgrade.sqlite3"
+          $backup = Join-Path (Join-Path $root "backup") "foq6-before-upgrade.sqlite3"
           New-Item -ItemType Directory -Force -Path (Split-Path $database) | Out-Null
           ./scripts/prepare_upgrade_windows.ps1 -DatabasePath $database -DataDirectory $data -BackupPath $backup
           if (Test-Path $backup) { throw "No-database preflight unexpectedly created a backup." }
@@ -79,3 +79,11 @@ jobs:
           if ((Get-Content $sentinel -Raw).Trim() -ne "preserve-existing-backup") {
             throw "Existing backup sentinel was modified."
           }
+          $databaseWithRows = Join-Path $data "foq6-with-rows.sqlite3"
+          $verifiedBackup = Join-Path (Join-Path $root "backup") "foq6-with-rows.sqlite3"
+          python -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('CREATE TABLE observations (observation_id TEXT PRIMARY KEY, ticker TEXT NOT NULL, metric TEXT NOT NULL, trading_date TEXT NOT NULL, source_id TEXT NOT NULL, retrieved_at TEXT NOT NULL, verification_status TEXT NOT NULL, value_json TEXT NOT NULL)'); c.execute('CREATE INDEX idx_observations_ticker_date ON observations(ticker, trading_date, metric)'); c.execute('INSERT INTO observations VALUES (?,?,?,?,?,?,?,?)', ('synthetic-1','TEST','close','2026-01-02','synthetic-ci','2026-01-02T10:00:00+07:00','VERIFIED','100')); c.commit(); c.close()" $databaseWithRows
+          if ($LASTEXITCODE -ne 0) { throw "Could not create synthetic SQLite fixture." }
+          ./scripts/prepare_upgrade_windows.ps1 -DatabasePath $databaseWithRows -DataDirectory $data -BackupPath $verifiedBackup
+          if (-not (Test-Path $verifiedBackup -PathType Leaf)) { throw "Expected verified pre-upgrade backup was not created." }
+          ./scripts/run_foq6.ps1 storage check --database $verifiedBackup
+          if ($LASTEXITCODE -ne 0) { throw "Pre-upgrade backup failed independent integrity verification." }
