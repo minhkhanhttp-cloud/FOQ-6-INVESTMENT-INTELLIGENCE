@@ -1,9 +1,12 @@
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 from foq6.storage import (
-    SQLiteObservationStore, StorageBudgetError, StoragePolicy,
+    SQLiteObservationStore, StorageBudgetError, StorageIntegrityError, StoragePolicy,
 )
 
 
@@ -89,6 +92,61 @@ class StorageTests(unittest.TestCase):
             corrupt.write_bytes(b"not a sqlite database")
             with self.assertRaises(Exception):
                 SQLiteObservationStore.restore(corrupt, root / "restored.sqlite3")
+
+    def test_startup_rejects_corrupt_existing_database_without_overwriting_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "damaged.sqlite3"
+            path.write_bytes(b"corrupt sqlite bytes")
+            original = path.read_bytes()
+            with self.assertRaises(Exception):
+                SQLiteObservationStore(path)
+            self.assertEqual(path.read_bytes(), original)
+
+    def test_restore_failure_preserves_existing_destination(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            target = root / "live.sqlite3"
+            live = SQLiteObservationStore(target)
+            live.insert_observations([observation()])
+            before = live.query("VIB", "2026-12-18", "2026-12-18")
+            corrupt = root / "corrupt-backup.sqlite3"
+            corrupt.write_bytes(b"invalid backup")
+            with self.assertRaises(Exception):
+                SQLiteObservationStore.restore(corrupt, target)
+            reopened = SQLiteObservationStore(target)
+            self.assertEqual(reopened.query("VIB", "2026-12-18", "2026-12-18"), before)
+
+    def test_backup_failure_does_not_replace_previous_backup(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            live_path = root / "live.sqlite3"
+            store = SQLiteObservationStore(live_path)
+            store.insert_observations([observation()])
+            previous_backup = root / "backup.sqlite3"
+            previous_backup.write_bytes(b"previous verified backup")
+            live_path.write_bytes(b"corrupted after store initialization")
+            with self.assertRaises(Exception):
+                store.backup(previous_backup)
+            self.assertEqual(previous_backup.read_bytes(), b"previous verified backup")
+
+    def test_process_termination_mid_transaction_recovers_on_reopen(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "crash.sqlite3"
+            store = SQLiteObservationStore(path, StoragePolicy(min_free_disk_bytes=0))
+            code = (
+                "import os, sqlite3, sys; "
+                "c=sqlite3.connect(sys.argv[1]); "
+                "c.execute('BEGIN IMMEDIATE'); "
+                "c.executemany('INSERT INTO observations VALUES (?,?,?,?,?,?,?,?)', "
+                "[(f'CRASH-{i}', 'VIB', 'close', '2026-12-18', 'SYNTHETIC_ONLY', "
+                "'2026-12-18T10:00:00+07:00', 'UNVERIFIED', '13000') for i in range(500)]); "
+                "os._exit(23)"
+            )
+            child = subprocess.run([sys.executable, "-c", code, str(path)], check=False)
+            self.assertEqual(child.returncode, 23)
+            recovered = SQLiteObservationStore(path, StoragePolicy(min_free_disk_bytes=0))
+            self.assertEqual(recovered.verify_integrity()["integrity"], "ok")
+            self.assertEqual(recovered.query("VIB", "2026-12-18", "2026-12-18"), [])
 
     def test_empty_batch_is_noop(self):
         with tempfile.TemporaryDirectory() as folder:

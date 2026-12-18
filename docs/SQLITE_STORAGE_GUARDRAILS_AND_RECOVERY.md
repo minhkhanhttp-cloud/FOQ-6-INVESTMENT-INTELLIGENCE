@@ -13,7 +13,7 @@ This is a local, single-user SQLite utility. It accepts normalized records suppl
 - No automatic pruning, overwrite of historical observations, or silent deletion is permitted.
 - The status report exposes database size, budget ratio, free disk, and write eligibility.
 
-The post-write file-size check is a second guard. SQLite page allocation means exact projected growth cannot be guaranteed from serialized row size alone; keep a safety margin and monitor the actual database size.
+The transaction checks SQLite page allocation before commit, in addition to estimating incoming bytes. SQLite page allocation and filesystem behavior still vary; the free-space reserve is deliberately conservative. No implementation can promise protection against a physical disk failure or a filesystem that violates SQLite's durability assumptions.
 
 ## Query design
 
@@ -23,13 +23,17 @@ Observations are indexed by `(ticker, trading_date, metric)`. The public query r
 
 - Backups use SQLite's online backup API, write to a temporary file, run `PRAGMA integrity_check`, then atomically replace the destination.
 - Restore validates the backup before copying to a temporary target, validates the restored database, enforces the configured database-size limit, and atomically installs it.
-- Restore never overwrites the source backup.
+- Restore never overwrites the source backup. A failed restore leaves an existing destination database untouched.
+- Backup and restore check destination free space before creating temporary files; the configured free-space reserve remains protected.
+- Existing databases receive a full integrity check when the store opens. A corrupt or oversized database is rejected; the application does not silently recreate, repair, or delete it.
+- A subprocess crash test terminates a writer during an uncommitted transaction, then reopens the database and verifies SQLite journal recovery and integrity.
+- A failed backup must not replace a previously existing backup file.
 - Keep backups on a separate physical drive or an encrypted user-controlled backup location where practical. This module does not upload backups or manage encryption keys.
 - A successful integrity check proves SQLite structural consistency, not that a backup is current or that every business-level record is correct. Periodically perform a restore drill and compare expected row counts/checksums.
 
 ## Commands and tests
 
-The module is exercised by `tests/test_storage.py`. It uses temporary directories and synthetic records only. Before production use, add Windows-specific restore drills and measure backup/restore duration on the target PC.
+The module is exercised by `tests/test_storage.py` and `tests/test_local_preflight.py`. Tests use temporary directories and synthetic records only, including abrupt process termination mid-transaction, corrupt-database detection, and preservation of prior backup/restore destinations. The benchmark now uses the same observation schema and indexed query path as the store; it reports database bytes per row, insertion throughput, query latency, and whether SQLite selects the intended ticker/date index. Run `python scripts/benchmark_local_storage.py --rows 25000 --batch-size 500` locally for a larger synthetic sample.
 
 ## Not yet approved
 
@@ -45,3 +49,8 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
 
 The script requires CPython 3.12 and installs only `requirements.txt` into a repository-local `.venv`. It runs the machine preflight and offline regression suite. Its default data directory is under the current user's `LOCALAPPDATA\FOQ-6\data`. It does not download market history, connect to a provider, create a Windows service, or package an executable. A true desktop launcher remains out of scope until the FOQ-6 runtime has a stable user-facing CLI entry point.
+
+
+## Startup preflight and recovery boundary
+
+The Windows setup preflight checks the configured database file, if present, with `PRAGMA integrity_check`. It never attempts automatic repair. A failed check stops setup and reports the database path so the user can preserve the damaged file and recover from a verified backup. Store initialization applies the same fail-closed behavior. A recovery operation must be an explicit user action with a separate backup source and destination.
