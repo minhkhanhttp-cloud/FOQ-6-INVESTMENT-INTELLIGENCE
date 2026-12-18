@@ -29,7 +29,7 @@
 ## Backup and restore rules
 
 - A backup destination inside the repository/live data directory is refused. A destination that already exists is also refused, even if it is empty.
-- A restore destination that already exists is refused. Restore to a new path, verify it, and only then decide whether a separate manual replacement is appropriate.
+- A restore source must pass both SQLite integrity and FOQ-6 schema checks. A restore destination that already exists is refused. Restore to a new path, verify it, and only then decide whether a separate manual replacement is appropriate.
 - Publication uses a same-directory atomic hard link from a verified temporary file. If the filesystem does not support this operation, the command fails safely; it does not fall back to an overwrite-capable rename.
 - Every temporary file is cleaned up on normal failure paths. A process/power failure can leave a hidden temporary file; it is not automatically deleted because it may be useful for diagnosis.
 
@@ -38,6 +38,7 @@
 - Missing file: `NOT_INITIALIZED`.
 - Existing zero-byte file: failed preflight/doctor integrity check, `INVALID_DATABASE` in storage status, and `INVALID_EMPTY_FILE` in storage check.
 - Existing corrupt SQLite file: integrity check fails and the source bytes are preserved.
+- A structurally valid SQLite file that lacks the required FOQ-6 `observations` table/columns is rejected before startup initialization, backup, or restore publication.
 - No path treats a zero-byte file as permission to initialize a fresh database over it.
 
 ## Removal and migration
