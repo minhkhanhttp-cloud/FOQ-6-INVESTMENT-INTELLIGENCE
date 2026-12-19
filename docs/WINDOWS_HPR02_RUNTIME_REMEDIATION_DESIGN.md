@@ -240,3 +240,16 @@ Microsoft documents that delete access permits rename and that `FILE_SHARE_DELET
 **Security boundary:** the second prototype blocks renaming the directory object that was opened. It does not by itself prevent an attacker from renaming/replacing an ancestor directory above it. A production design must acquire and retain handles component-by-component from a trusted anchor, reject reparse points at every component, and keep the relevant handles open for the protected lifetime. It must also ensure the configured path still matches the pinned identity before any path-based database access; the safer design is to perform all protected storage opens relative to the retained handles. These tests do not qualify OneDrive/synchronized folders, network filesystems, non-NTFS volumes, or all supported Windows builds.
 
 Run: [Windows Smoke Test #189](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50456110511). HPR-02 path-based acquisition still reported `FAIL_REDIRECTED_ACQUISITION`; fixture artifact [#189](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50456110511/artifacts/17296328074). Quality Checks #356 passed. Lifecycle preflight/bootstrap/upgrade guard remained skipped by repository variable gate.
+
+### Component-by-component ancestor pinning prototype (pending CI)
+
+A third disposable Windows test now opens and retains handles to the test trusted anchor, its `tenant` child, and the `data` directory. Each handle is opened with `FILE_TRAVERSE | FILE_READ_ATTRIBUTES`, `FILE_SHARE_READ | FILE_SHARE_WRITE`, and deliberately without `FILE_SHARE_DELETE`.
+
+A separate actor then attempts, independently and from deepest to highest level, to rename:
+- `anchor/tenant/data`
+- `anchor/tenant`
+- `anchor`
+
+If a rename succeeds, the actor attempts to install a junction at the replaced path. The test requires every rename to fail with WinError 32, all three directory identities to remain unchanged, and the lock leaf created relative to the pinned data handle to remain inside the original data directory. It also checks byte-range locking and an external-target sentinel.
+
+This test evaluates the proposed component-pinning control under a bounded local NTFS fixture. It does not establish protection above the explicitly trusted anchor (the anchor's parent is outside the test threat boundary), nor does it establish safe initial traversal or production lifetime management. Results pending Windows Smoke Test.
