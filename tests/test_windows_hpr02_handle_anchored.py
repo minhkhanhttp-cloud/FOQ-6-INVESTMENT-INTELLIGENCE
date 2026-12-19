@@ -2572,5 +2572,134 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
                 print("HPR02_INTEGRATED_CHAIN_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
 
 
+class HPR02AtomicPublishShareModeTests(unittest.TestCase):
+    def test_atomic_replace_and_hardlink_publish_under_read_only_vs_write_shared_leaf(self):
+        if os.name != "nt":
+            self.skipTest("Windows atomic publish share-mode probe requires Windows")
+
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-atomic-publish-"))
+        data = root / "data"
+        data.mkdir()
+        root_handle = None
+        data_handle = None
+        succeeded = False
+        evidence = {"test": "Atomic journal/backup publication under directory share modes", "root": str(root)}
+
+        try:
+            ntdll = ctypes.WinDLL("ntdll")
+            root_handle = _nt_open_directory(ntdll, root)
+
+            def open_data_directory(share_access: int):
+                name, name_buffer = _nt_unicode("data")
+                attrs = OBJECT_ATTRIBUTES(
+                    Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+                    RootDirectory=root_handle,
+                    ObjectName=ctypes.pointer(name),
+                    Attributes=OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+                    SecurityDescriptor=None,
+                    SecurityQualityOfService=None,
+                )
+                io_status = IO_STATUS_BLOCK()
+                handle = wintypes.HANDLE()
+                status = ntdll.NtCreateFile(
+                    ctypes.byref(handle),
+                    FILE_LIST_DIRECTORY | FILE_ADD_FILE | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                    ctypes.byref(attrs),
+                    ctypes.byref(io_status),
+                    None,
+                    FILE_ATTRIBUTE_NORMAL,
+                    share_access,
+                    FILE_OPEN,
+                    FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+                    None,
+                    0,
+                )
+                _ = name_buffer
+                return status & 0xFFFFFFFF, handle
+
+            def exercise_publication(label: str):
+                result = {}
+                target = data / (label + "-journal.json")
+                pending_fd, pending_name = tempfile.mkstemp(
+                    prefix="." + label + ".", suffix=".pending", dir=data
+                )
+                pending = Path(pending_name)
+                with os.fdopen(pending_fd, "wb") as stream:
+                    stream.write(b'{"generation":1}')
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                target.write_bytes(b'{"generation":0}')
+                try:
+                    os.replace(pending, target)
+                    result["os_replace"] = "PASS"
+                except OSError as exc:
+                    result["os_replace"] = "BLOCKED"
+                    result["os_replace_winerror"] = getattr(exc, "winerror", None)
+                    result["os_replace_errno"] = getattr(exc, "errno", None)
+
+                link_source = data / (label + "-backup.tmp")
+                link_target = data / (label + "-backup.db")
+                link_source.write_bytes(b"backup-generation")
+                try:
+                    os.link(link_source, link_target)
+                    result["os_link"] = "PASS"
+                except OSError as exc:
+                    result["os_link"] = "BLOCKED"
+                    result["os_link_winerror"] = getattr(exc, "winerror", None)
+                    result["os_link_errno"] = getattr(exc, "errno", None)
+                try:
+                    link_source.unlink()
+                    result["temp_unlink"] = "PASS"
+                except OSError as exc:
+                    result["temp_unlink"] = "BLOCKED"
+                    result["temp_unlink_winerror"] = getattr(exc, "winerror", None)
+                    result["temp_unlink_errno"] = getattr(exc, "errno", None)
+                result["target_bytes"] = target.read_bytes().decode("ascii", errors="replace")
+                result["backup_bytes"] = (
+                    link_target.read_bytes().decode("ascii", errors="replace")
+                    if link_target.exists() else None
+                )
+                return result
+
+            # First: strict FILE_SHARE_READ-only directory pin.
+            status, data_handle = open_data_directory(FILE_SHARE_READ)
+            evidence["read_only_open_status"] = "0x{:08X}".format(status)
+            self.assertEqual(status, 0, evidence["read_only_open_status"])
+            evidence["read_only_share"] = exercise_publication("readonly")
+            ctypes.WinDLL("kernel32", use_last_error=True).CloseHandle(data_handle)
+            data_handle = None
+
+            # Second: permit write sharing but continue to deny delete sharing.
+            status, data_handle = open_data_directory(FILE_SHARE_READ | FILE_SHARE_WRITE)
+            evidence["write_shared_open_status"] = "0x{:08X}".format(status)
+            self.assertEqual(status, 0, evidence["write_shared_open_status"])
+            evidence["write_shared"] = exercise_publication("writeshare")
+
+            evidence["result"] = "PASS_ATOMIC_PUBLISH_SHARE_MODE_CHARACTERIZATION"
+            (root / "HPR02_ATOMIC_PUBLISH_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print("HPR02_ATOMIC_PUBLISH_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
+            succeeded = True
+        finally:
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
+            if data_handle:
+                kernel32.CloseHandle(data_handle)
+            if root_handle:
+                kernel32.CloseHandle(root_handle)
+            if succeeded:
+                shutil.rmtree(root)
+            else:
+                try:
+                    (root / "HPR02_ATOMIC_PUBLISH_EVIDENCE.json").write_text(
+                        json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                    )
+                except OSError:
+                    pass
+                print("HPR02_ATOMIC_PUBLISH_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
