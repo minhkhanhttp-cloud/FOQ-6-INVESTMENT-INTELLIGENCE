@@ -13,6 +13,7 @@ import json
 import os
 import sqlite3
 import subprocess
+import shutil
 import sys
 import tempfile
 import unittest
@@ -179,7 +180,13 @@ class HPR02ShareModeCompatibilityTests(unittest.TestCase):
                 child.wait(timeout=5)
             if parent_ov is not None:
                 k.UnlockFileEx(parent, 0, 1, 0, ctypes.byref(parent_ov))
+            if child is not None:
+                if child.stdout is not None:
+                    child.stdout.close()
+                if child.stderr is not None:
+                    child.stderr.close()
             k.CloseHandle(parent)
+            shutil.rmtree(root, ignore_errors=True)
 
     def test_sqlite_wal_and_rollback_journal_while_directory_handle_retained(self):
         root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-sqlite-share-"))
@@ -238,6 +245,7 @@ class HPR02ShareModeCompatibilityTests(unittest.TestCase):
                 verify.close()
         finally:
             k.CloseHandle(directory)
+            shutil.rmtree(root, ignore_errors=True)
 
 
 if __name__ == "__main__":
