@@ -253,3 +253,24 @@ A separate actor then attempts, independently and from deepest to highest level,
 If a rename succeeds, the actor attempts to install a junction at the replaced path. The test requires every rename to fail with WinError 32, all three directory identities to remain unchanged, and the lock leaf created relative to the pinned data handle to remain inside the original data directory. It also checks byte-range locking and an external-target sentinel.
 
 This test evaluates the proposed component-pinning control under a bounded local NTFS fixture. It does not establish protection above the explicitly trusted anchor (the anchor's parent is outside the test threat boundary), nor does it establish safe initial traversal or production lifetime management. Results pending Windows Smoke Test.
+
+### Windows Smoke Test #193 – ancestor component pinning passed
+
+The latest completed Windows run executed 282 selected regression tests successfully. The separately gated path-based HPR-02 test remained red and reproduced redirected acquisition.
+
+The new component-by-component prototype opened and retained Win32 directory handles for `anchor`, `tenant`, and `data`, each with `FILE_SHARE_READ | FILE_SHARE_WRITE` and without `FILE_SHARE_DELETE`. The independent actor attempted rename/replacement from deepest to highest component. All three attempts returned WinError 32 / `ERROR_SHARING_VIOLATION`. All three volume/File ID pairs remained identical; a lock leaf created relative to the retained data handle remained in the original data directory; byte-range locking passed; the external target had no lock; sentinel hash remained unchanged.
+
+Result: `PASS_ALL_PINNED_COMPONENTS_REJECT_RENAME`. This establishes the expected sharing behavior for the three already-opened components in this disposable local Windows fixture. The test anchor's own parent remains outside the threat boundary.
+
+### API-contract qualification – do not overstate the NtCreateFile prototype
+
+The earlier `_nt_open_directory` proof-of-concept combines `FILE_DIRECTORY_FILE | FILE_OPEN_REPARSE_POINT`. Microsoft’s user-mode `NtCreateFile` documentation lists the compatible options for `FILE_DIRECTORY_FILE` without listing `FILE_OPEN_REPARSE_POINT`. Microsoft Q&A clarification states that support for this combination cannot be established from the published documentation; runtime success on one runner is not a supported API contract. Therefore this combination is **not approved for production design** pending authoritative API clarification or a documented alternative.
+
+A separate Win32 test has now been added using the documented `CreateFileW` combination `FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT`, followed by `GetFileInformationByHandleEx(FileAttributeTagInfo)`, to verify that an existing junction can be opened as the reparse point itself and identified by its reparse tag. The ancestor-pinning test also inspects every opened component handle and rejects `FILE_ATTRIBUTE_REPARSE_POINT`. These tests are pending CI.
+
+References:
+- [NtCreateFile (winternl.h)](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntcreatefile)
+- [CreateFileW](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew)
+- [Microsoft Q&A: FILE_DIRECTORY_FILE and FILE_OPEN_REPARSE_POINT compatibility](https://learn.microsoft.com/en-us/answers/questions/6042972/is-file-directory-file-compatible-with-file-open-r)
+
+Run: [Windows Smoke Test #193](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50456553524). HPR-02 path-based acquisition remained `FAIL_REDIRECTED_ACQUISITION`; artifact [#193](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50456553524/artifacts/17297465257). Quality Checks #360 passed. Lifecycle preflight/bootstrap/upgrade guard remained skipped by repository variable gate.
