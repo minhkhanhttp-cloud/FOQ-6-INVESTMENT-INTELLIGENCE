@@ -298,6 +298,13 @@ jobs:
           TMP: ${{ runner.temp }}
         run: python tests/test_windows_hpr02_native_api_seam.py -v
 
+      - name: Run HPR-02 share-mode and SQLite compatibility probes
+        shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: python tests/test_windows_hpr02_share_mode_compatibility.py -v
+
       - name: Run deterministic traversal-boundary reparse races
         shell: pwsh
         env:
