@@ -397,3 +397,20 @@ Both cross-version matrix jobs passed 10/10 tests on Windows 2022 and Windows la
 Run: [Windows Smoke Test #218](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50458441848). HPR-02 fixture artifact: [#218](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50458441848/artifacts/17297762023).
 
 **Design implication:** omitting `FILE_SHARE_WRITE` on pinned directory handles is now a promising candidate control: it blocks the tested reparse-metadata writer while preserving path-based child creation, SQLite WAL, lock-file creation, and byte-range locking on the tested local NTFS runners. This remains a prototype, not a production guarantee. Broader application compatibility, other Windows versions/filesystems, and ordinary child-directory replacement via ACL/ownership remain open.
+
+### Windows Smoke Test #220 – read-only-share parent blocks ordinary child replacement
+
+The new child-replacement test opened the parent `anchor` handle with `FILE_SHARE_READ` only, omitting both `FILE_SHARE_WRITE` and `FILE_SHARE_DELETE`. Before the child `tenant` handle was opened, the actor attempted to rename `tenant` to a parked name. Windows blocked the operation with WinError 32 / `ERROR_SHARING_VIOLATION`; the original tenant File ID remained at the configured name. The test then opened `tenant` and `data` relative to retained handles, created/opened the runtime-style lock file by path, acquired the one-byte `msvcrt.locking` lock, and verified the external sentinel remained unchanged.
+
+Together with the no-share-write compatibility probe:
+- A second `GENERIC_WRITE` handle to a pinned directory was denied with WinError 32.
+- Path-based child-file creation passed.
+- SQLite WAL create/write/commit/close/reopen/readback passed.
+- Path-based runtime lock-file creation and byte-range locking passed.
+- NtCreateFile handle-relative child creation passed.
+
+Both Windows 2022 and Windows latest matrix jobs passed 11/11 tests. The full Windows selected regression suite passed 290 tests. The dedicated path-based HPR-02 test remained `FAIL_REDIRECTED_ACQUISITION`; Quality Checks #387 passed. Lifecycle preflight/bootstrap/upgrade guard remained skipped by repository variable gate.
+
+Run: [Windows Smoke Test #220](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50458616276). HPR-02 red-fixture artifact: [#220](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50458616276/artifacts/17298415030).
+
+**Design implication:** a parent directory handle opened with `FILE_SHARE_READ` only appears to block both (a) write-capable handles that could mutate reparse metadata on that directory and (b) rename/replacement of its child directory entries, while preserving the tested SQLite WAL and runtime lock-file operations. This is now the leading candidate share mode for each pinned path component, but it is still a prototype. Full volume-root-to-data traversal using NtCreateFile-relative opens with this share mask remains to be tested as one integrated sequence.
