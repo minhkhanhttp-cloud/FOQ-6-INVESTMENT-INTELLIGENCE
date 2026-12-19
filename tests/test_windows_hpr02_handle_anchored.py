@@ -1955,6 +1955,7 @@ class HPR02NoWriteShareCompatibilityTests(unittest.TestCase):
     def test_no_share_write_blocks_reparse_writer_and_checks_child_create_compatibility(self):
         if os.name != "nt":
             self.skipTest("Windows no-share-write compatibility probe requires Windows")
+        import msvcrt
         import sqlite3
 
         root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-no-share-write-"))
@@ -2070,6 +2071,20 @@ class HPR02NoWriteShareCompatibilityTests(unittest.TestCase):
             self.assertEqual(journal_mode.lower(), "wal")
             self.assertEqual(row_count, 1)
             self.assertEqual(verified_value, "handle-pinned")
+
+            # Match the Windows lock-file behavior: create/open the lock leaf
+            # by path and acquire the one-byte msvcrt range lock while the
+            # parent directory handle omits FILE_SHARE_WRITE and DELETE.
+            lock_path = victim / ".foq6.runtime.lock"
+            with lock_path.open("a+b", buffering=0) as lock_file:
+                lock_file.seek(0, os.SEEK_END)
+                if lock_file.tell() == 0:
+                    lock_file.write(b"\\x00")
+                    lock_file.flush()
+                lock_file.seek(0)
+                msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+                evidence["path_based_byte_range_lock"] = "PASS"
+                msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
 
             # Handle-relative child creation should use the retained directory
             # handle and its FILE_ADD_FILE access, without reopening the parent.
