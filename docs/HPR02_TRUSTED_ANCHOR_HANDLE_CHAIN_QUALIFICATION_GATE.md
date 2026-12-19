@@ -325,3 +325,26 @@ Run links:
 - [Quality Checks #536](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50492130124)
 
 **Updated decision:** production-path HPR-02 FAIL/BLOCKED; schema/regression quality PASS; test-only handle-chain and race prototypes PASS within their recorded scope; TA-01 OPEN/UNKNOWN; HC-01 prototype-only. PR #54 remains Draft/Open and no production runtime change is authorized.
+
+
+
+### 9.8 Re-run evidence — Windows Smoke Test #370 attempt 3 / Quality Checks #537–#538 (2026-12-19)
+
+The interrupted Windows workflow was retried without changing the qualification branch. Run #370 attempt 3 executed commit `fd9b5451c9bd898e8ecf85c85c26ad14808b83e1`; it is **not** evidence for later branch head `555abdb89a67b2c0413a537023a414bb5d1fc6b1`.
+
+- **Windows Smoke Test #370, attempt 3: FAIL.** The mandatory parent-directory junction race again emitted `FAIL_REDIRECTED_ACQUISITION`. Evidence records `external_lock_exists=true` and `external_lock_exists_after_release=true`; the sentinel bytes/hash remained unchanged. The test fails because the production lock was acquired through the substituted parent junction and an external lock leaf remained after release. The fixture was uploaded as artifact `hpr02-windows-fixture-50492210086`.
+- The selected Windows regression/storage-recovery step completed successfully after the mandatory HPR-02 race step failed. Do not conflate that regression PASS with the overall Windows job, which failed.
+- Both isolated API-probe jobs completed successfully on `windows-latest` and `windows-2022`. These are capability probes, not proof of supported production contracts.
+- The test-only native rename probe reports successful `NtSetInformationFile` relative rename operations, including a distinct target-directory handle opened with minimal `TRAVERSE | READ_ATTRIBUTES` access. Several Win32 `SetFileInformationByHandle` relative/cross-directory variants returned error 87 and remain **UNKNOWN**; do not silently treat the native and Win32 interfaces as interchangeable.
+- Test-only ACL inventory, token-acquisition v0.2, AccessCheck prototype, and handle-relative open/identity/rename steps completed with successful workflow step status. This is smoke evidence only; effective deployment ACL authorization and the full trusted-token policy remain unqualified.
+- NTFS disposable-runner checks passed file flush, same-volume replace, process-termination recovery, SQLite WAL recovery, and directory-entry flush. Overall NTFS qualification remains **UNKNOWN** because power-loss durability is not tested by process termination. The runner explicitly reports `CI_RUNNER_SMOKE_NOT_TARGET_MACHINE_QUALIFICATION`.
+- Quality Checks #537 (on `fd9b545...`) and #538 (on `555abdb...`) both completed successfully. The latter is the quality result on the current documented branch head.
+
+Run links:
+- [Windows Smoke Test #370](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50492210086) (attempt 3)
+- [Windows Smoke Test #371](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50492244000) (cancelled; do not count as qualification)
+- [Quality Checks #537](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50492210085)
+- [Quality Checks #538](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50492244077)
+- [Preserved race fixture artifact](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50492210086/artifacts/17311243676)
+
+**Updated decision:** production HPR-02 remains **FAIL / BLOCKED**. Schema/regression quality PASS; isolated API probes PASS within their limited scope; native relative rename probe PASS but Win32 relative rename variants UNKNOWN; ACL/token prototypes remain non-qualifying; NTFS power-loss durability UNKNOWN; TA-01 OPEN / UNKNOWN; HC-01 test-only prototype evidence only. No production runtime change is authorized. PR #54 and PR #56 remain Draft/Open.
