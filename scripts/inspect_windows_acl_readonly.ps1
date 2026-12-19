@@ -95,7 +95,7 @@ foreach ($node in $chain) {
                 if (($broadPrincipals -contains $sid) -or ($allowedSids -notcontains $sid)) {
                     # Broad well-known principals are immediately flagged.
                     # Other non-trusted SIDs are reported for review, not assumed harmless.
-                    $blocking.Add("WRITE_ACE:$($node.FullName):$sid:$($ace.FileSystemRights)")
+                    $blocking.Add("WRITE_ACE:$($node.FullName):${sid}:$($ace.FileSystemRights)")
                 }
             }
         }
