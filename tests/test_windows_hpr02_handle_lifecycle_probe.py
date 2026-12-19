@@ -8,6 +8,7 @@ lease qualification or proof of power-loss behavior.
 from __future__ import annotations
 
 import ctypes
+import json
 import os
 import subprocess
 import sys
@@ -89,6 +90,12 @@ def _close(k, handle):
             raise ctypes.WinError(ctypes.get_last_error())
 
 
+def _save_evidence(name: str, evidence: dict):
+    directory = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "hpr02-handle-lifecycle"
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / name).write_text(json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8")
+
+
 def _assert_closed(t, k, handle):
     flags = wintypes.DWORD()
     t.assertFalse(k.GetHandleInformation(handle, ctypes.byref(flags)))
@@ -146,7 +153,9 @@ class HPR02HandleLifecycleProbe(unittest.TestCase):
             import shutil
             shutil.rmtree(root, ignore_errors=True)
         self.assertEqual([item["fail_after"] for item in failures], [1, 2, 3, 4])
-        print("HPR02_PARTIAL_CHAIN_EVIDENCE=" + __import__("json").dumps(failures, sort_keys=True))
+        evidence = {"failures": failures, "result": "PASS_PARTIAL_ACQUISITION_CLEANUP"}
+        _save_evidence("HPR02_PARTIAL_CHAIN_EVIDENCE.json", evidence)
+        print("HPR02_PARTIAL_CHAIN_EVIDENCE=" + json.dumps(evidence, sort_keys=True))
 
     def test_process_termination_releases_exclusive_lease_handle(self):
         """Kill a lease-owning child between acquire and release; OS must close it."""
@@ -189,7 +198,8 @@ class HPR02HandleLifecycleProbe(unittest.TestCase):
             self.assertIsNotNone(reopened, evidence)
             _close(k, reopened)
             evidence["result"] = "PASS_OS_RELEASED_CHILD_LEASE_AFTER_PROCESS_TERMINATION"
-            print("HPR02_PROCESS_DEATH_EVIDENCE=" + __import__("json").dumps(evidence, sort_keys=True))
+            _save_evidence("HPR02_PROCESS_DEATH_EVIDENCE.json", evidence)
+            print("HPR02_PROCESS_DEATH_EVIDENCE=" + json.dumps(evidence, sort_keys=True))
         finally:
             if child is not None and child.poll() is None:
                 child.kill()
