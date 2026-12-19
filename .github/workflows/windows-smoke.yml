@@ -175,6 +175,11 @@ jobs:
           $unsafeAce = @($unsafeReport.entries | Where-Object { [string]::Equals($_.Path, $unsafeRootCanonical, [System.StringComparison]::OrdinalIgnoreCase) -and $_.Sid -eq "S-1-1-0" -and $_.Type -eq "Allow" -and -not $_.IsInherited }) | Select-Object -First 1
           if ($null -eq $unsafeAce -or -not $unsafeAce.WriteCapableMask) { throw "Explicit broad write ACE was not identified." }
 
+      - name: Exercise test-only Windows token acquisition v0.2
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' }}
+        shell: pwsh
+        run: ./scripts/test_windows_token_acquisition_probe.ps1
+
       - name: Exercise native Windows AccessCheck prototype on disposable fixtures
         if: ${{ always() && steps.install_test_dependencies.outcome == 'success' }}
         shell: pwsh
