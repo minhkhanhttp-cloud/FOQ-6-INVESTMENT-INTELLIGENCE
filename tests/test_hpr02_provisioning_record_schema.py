@@ -75,10 +75,11 @@ def _validate_candidate_relationships(record: dict) -> None:
             raise ValueError("directory parent identity chain mismatch")
         if component["volume_serial"] != expected_serial:
             raise ValueError("directory volume identity mismatch")
-        expected_parent = component["file_id"]
-        observed_ids.append(expected_parent)
-    if len(observed_ids) != len(set(observed_ids)):
-        raise ValueError("directory identity chain contains a repeated file ID")
+        child_file_id = component["file_id"]
+        if child_file_id in observed_ids:
+            raise ValueError("directory identity chain contains a repeated file ID")
+        expected_parent = child_file_id
+        observed_ids.append(child_file_id)
     acl_names = [item["object_name"] for item in record["security"]["objects"]]
     if len(acl_names) != len(set(acl_names)) or set(acl_names) != {
         "volume_root", "anchor", "tenant", "data"
