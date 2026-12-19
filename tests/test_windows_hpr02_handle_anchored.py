@@ -1494,5 +1494,198 @@ class HPR02ObjDontReparseRaceTests(unittest.TestCase):
                 print("HPR02_OBJ_DONT_REPARSE_RACE_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
 
 
+_ORDINARY_REPLACEMENT_ACTOR = r"""
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+root = Path(sys.argv[1])
+tenant = root / "anchor" / "tenant"
+parked = root / "anchor" / "tenant.parked"
+ready = root / "ordinary-replacement-ready.signal"
+done = root / "ordinary-replacement.done"
+deadline = time.monotonic() + 12
+while not ready.exists():
+    if time.monotonic() > deadline:
+        raise RuntimeError("HPR02_ORDINARY_REPLACEMENT_ACTOR_TIMEOUT")
+    time.sleep(0.005)
+
+original_identity = [os.stat(tenant).st_dev, os.stat(tenant).st_ino]
+os.replace(tenant, parked)
+tenant.mkdir()
+replacement_identity = [os.stat(tenant).st_dev, os.stat(tenant).st_ino]
+done.write_text(
+    json.dumps({
+        "status": "ORDINARY_DIRECTORY_REPLACED",
+        "original_identity": original_identity,
+        "parked_identity": [os.stat(parked).st_dev, os.stat(parked).st_ino],
+        "replacement_identity": replacement_identity,
+    }, sort_keys=True),
+    encoding="utf-8",
+)
+"""
+
+
+class HPR02OrdinaryReplacementBoundaryTests(unittest.TestCase):
+    def test_obj_dont_reparse_does_not_reject_ordinary_child_directory_replacement(self):
+        if os.name != "nt":
+            self.skipTest("Windows ordinary replacement boundary test requires Windows")
+
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-ordinary-replacement-"))
+        anchor = root / "anchor"
+        tenant = anchor / "tenant"
+        data = tenant / "data"
+        external = root / "external-target"
+        data.mkdir(parents=True)
+        external.mkdir()
+        sentinel = external / "sentinel.bin"
+        sentinel_bytes = b"HPR02_ORDINARY_REPLACEMENT_SENTINEL\x00" * 8
+        sentinel.write_bytes(sentinel_bytes)
+        sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
+
+        ready = root / "ordinary-replacement-ready.signal"
+        done = root / "ordinary-replacement.done"
+        actor = subprocess.Popen(
+            [sys.executable, "-c", _ORDINARY_REPLACEMENT_ACTOR, str(root)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        handles = []
+        replacement_handle = None
+        succeeded = False
+        evidence = {
+            "test": "OBJ_DONT_REPARSE limitation: ordinary directory substitution",
+            "root": str(root),
+            "sentinel_sha256_before": sentinel_hash,
+        }
+
+        try:
+            ntdll = ctypes.WinDLL("ntdll")
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
+            kernel32.GetFileInformationByHandleEx.argtypes = [
+                wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+            ]
+            kernel32.GetFileInformationByHandleEx.restype = wintypes.BOOL
+
+            class FILE_ATTRIBUTE_TAG_INFO(ctypes.Structure):
+                _fields_ = [
+                    ("FileAttributes", wintypes.DWORD),
+                    ("ReparseTag", wintypes.DWORD),
+                ]
+
+            parent = _nt_open_directory(ntdll, Path(root.anchor))
+            handles.append(parent)
+
+            def open_relative_directory(parent_handle, leaf: str):
+                name, name_buffer = _nt_unicode(leaf)
+                attributes = OBJECT_ATTRIBUTES(
+                    Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+                    RootDirectory=parent_handle,
+                    ObjectName=ctypes.pointer(name),
+                    Attributes=OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+                    SecurityDescriptor=None,
+                    SecurityQualityOfService=None,
+                )
+                io_status = IO_STATUS_BLOCK()
+                handle = wintypes.HANDLE()
+                status = ntdll.NtCreateFile(
+                    ctypes.byref(handle),
+                    FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                    ctypes.byref(attributes),
+                    ctypes.byref(io_status),
+                    None,
+                    FILE_ATTRIBUTE_NORMAL,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE,
+                    FILE_OPEN,
+                    FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+                    None,
+                    0,
+                )
+                _ = name_buffer
+                return status & 0xFFFFFFFF, handle
+
+            for component in list(root.parts[1:]) + ["anchor"]:
+                status, child = open_relative_directory(parent, component)
+                self.assertEqual(status, 0, "Failed to pin trusted parent component: " + component)
+                handles.append(child)
+                parent = child
+
+            ready.write_text("PARENT_PINNED", encoding="ascii")
+            deadline = time.monotonic() + 15
+            while not done.exists():
+                if actor.poll() is not None:
+                    out, err = actor.communicate(timeout=2)
+                    raise AssertionError(
+                        "HPR02_ORDINARY_REPLACEMENT_ACTOR_EXITED: "
+                        + json.dumps({"stdout": out, "stderr": err})
+                    )
+                if time.monotonic() > deadline:
+                    raise AssertionError("HPR02_ORDINARY_REPLACEMENT_ACTOR_TIMEOUT")
+                time.sleep(0.005)
+
+            actor_out, actor_err = actor.communicate(timeout=12)
+            self.assertEqual(actor.returncode, 0, actor_out + actor_err)
+            actor_evidence = json.loads(done.read_text(encoding="utf-8"))
+            evidence["actor"] = actor_evidence
+            self.assertEqual(actor_evidence["status"], "ORDINARY_DIRECTORY_REPLACED")
+            self.assertEqual(actor_evidence["original_identity"], actor_evidence["parked_identity"])
+            self.assertNotEqual(
+                actor_evidence["original_identity"],
+                actor_evidence["replacement_identity"],
+                "The actor did not substitute a distinct ordinary directory.",
+            )
+
+            # This success is intentional: OBJ_DONT_REPARSE rejects reparse
+            # points, not a normal directory created at the same child name.
+            status, replacement_handle = open_relative_directory(parent, "tenant")
+            evidence["replacement_open_status"] = "0x{:08X}".format(status)
+            self.assertEqual(status, 0, evidence["replacement_open_status"])
+            tag_info = FILE_ATTRIBUTE_TAG_INFO()
+            if not kernel32.GetFileInformationByHandleEx(
+                replacement_handle, 9, ctypes.byref(tag_info), ctypes.sizeof(tag_info)
+            ):
+                raise ctypes.WinError(ctypes.get_last_error())
+            evidence["replacement_file_attributes"] = int(tag_info.FileAttributes)
+            evidence["replacement_is_reparse_point"] = bool(
+                tag_info.FileAttributes & 0x00000400
+            )
+            self.assertFalse(evidence["replacement_is_reparse_point"])
+            evidence["external_lock_exists"] = (external / ".foq6.runtime.lock").exists()
+            evidence["sentinel_bytes_unchanged"] = sentinel.read_bytes() == sentinel_bytes
+            evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
+            self.assertFalse(evidence["external_lock_exists"])
+            self.assertTrue(evidence["sentinel_bytes_unchanged"])
+            self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
+            evidence["result"] = "PASS_EXPECTED_OBJ_DONT_REPARSE_NORMAL_DIRECTORY_LIMITATION"
+            (root / "HPR02_ORDINARY_REPLACEMENT_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print("HPR02_ORDINARY_REPLACEMENT_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
+            succeeded = True
+        finally:
+            if actor.poll() is None:
+                actor.kill()
+                actor.wait(timeout=5)
+            if replacement_handle:
+                kernel32.CloseHandle(replacement_handle)
+            for handle in reversed(handles):
+                kernel32.CloseHandle(handle)
+            if succeeded:
+                shutil.rmtree(root)
+            else:
+                try:
+                    (root / "HPR02_ORDINARY_REPLACEMENT_EVIDENCE.json").write_text(
+                        json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                    )
+                except OSError:
+                    pass
+                print("HPR02_ORDINARY_REPLACEMENT_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
