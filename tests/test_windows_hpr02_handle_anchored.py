@@ -2750,6 +2750,14 @@ class HPR02LeafWriteSharePersistentLockTests(unittest.TestCase):
         import msvcrt
         import sqlite3
         import struct
+        if str(Path(__file__).resolve().parents[1]) not in sys.path:
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from foq6.process_lock import RuntimeProcessLock
+        from foq6.updater_journal_store import (
+            inspect_journal_recovery,
+            write_journal_atomic,
+        )
+        from foq6.storage import SQLiteObservationStore
 
         root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-leaf-write-share-"))
         anchor = root / "anchor"
@@ -2906,6 +2914,56 @@ class HPR02LeafWriteSharePersistentLockTests(unittest.TestCase):
                 msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
                 evidence["runtime_byte_range_lock"] = "PASS"
 
+                # Reuse the actual RuntimeProcessLock lease contract with the
+                # already-open, handle-relative lock file. This deliberately
+                # bypasses only acquire(); the native handle and byte lock
+                # above are the candidate acquisition path under test.
+                lease = RuntimeProcessLock(data)
+                lease._file = lock_file
+
+                journal_path = data / "windows-updater-journal.json"
+                initial_journal = {
+                    "schema_version": "0.1",
+                    "transaction_id": "tx-handle-anchored-001",
+                    "state": "LEASED",
+                    "source_version": "1.0.0",
+                    "target_version": "1.1.0",
+                    "previous_active_path": r"C:\\FOQ-6\\versions\\1.0.0",
+                    "candidate_active_path": r"C:\\FOQ-6\\versions\\1.1.0",
+                    "created_at": "2026-12-19T02:00:00Z",
+                    "updated_at": "2026-12-19T02:00:00Z",
+                    "sequence": 0,
+                }
+                first_journal = write_journal_atomic(
+                    journal_path, initial_journal,
+                    data_directory=data, lifecycle_lease=lease,
+                )
+                second_journal = write_journal_atomic(
+                    journal_path,
+                    {
+                        **initial_journal,
+                        "state": "PREFLIGHT_OK",
+                        "sequence": 1,
+                        "updated_at": "2026-12-19T02:01:00Z",
+                    },
+                    data_directory=data, lifecycle_lease=lease,
+                )
+                journal_inspection = inspect_journal_recovery(
+                    journal_path, data_directory=data, lifecycle_lease=lease,
+                )
+                evidence["actual_updater_journal_initial_state"] = first_journal["state"]
+                evidence["actual_updater_journal_next_state"] = second_journal["state"]
+                evidence["actual_updater_journal_inspection"] = journal_inspection["status"]
+                self.assertEqual(first_journal["state"], "LEASED")
+                self.assertEqual(second_journal["state"], "PREFLIGHT_OK")
+                self.assertEqual(journal_inspection["status"], "READY")
+
+                observation_store = SQLiteObservationStore(data / "observations.sqlite3")
+                backup_result = observation_store.backup(data / "observations-backup.sqlite3")
+                evidence["actual_sqlite_backup_integrity"] = backup_result["integrity"]
+                self.assertEqual(backup_result["integrity"], "ok")
+                self.assertTrue((data / "observations-backup.sqlite3").exists())
+
                 # Actor tries to rename data, tenant, and anchor while the
                 # corresponding parent handles deny write/delete sharing.
                 ready.write_text("LEAF_LOCK_OPEN_AND_ANCESTORS_PINNED", encoding="ascii")
@@ -3047,11 +3105,14 @@ class HPR02LeafWriteSharePersistentLockTests(unittest.TestCase):
                 print("HPR02_LEAF_WRITE_SHARE_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
                 succeeded = True
             finally:
-                try:
-                    msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
-                except OSError:
-                    pass
-                lock_file.close()
+                if "lease" in locals() and lease.acquired:
+                    lease.release()
+                else:
+                    try:
+                        msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+                    except OSError:
+                        pass
+                    lock_file.close()
         finally:
             if actor.poll() is None:
                 actor.kill()
