@@ -44,8 +44,8 @@ def _with_checksum(record: Mapping[str, Any]) -> dict[str, Any]:
 
 def _verify_checksum(record: Mapping[str, Any]) -> None:
     checksum = record.get("journal_checksum")
-    if checksum is None:
-        return
+    if not isinstance(checksum, str) or len(checksum) != 64:
+        raise JournalPersistenceError("JOURNAL_CHECKSUM_MISSING_OR_INVALID")
     payload = dict(record)
     payload.pop("journal_checksum", None)
     actual = hashlib.sha256(_canonical_bytes(payload)).hexdigest()
