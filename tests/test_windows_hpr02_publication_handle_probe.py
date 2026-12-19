@@ -423,33 +423,43 @@ class HPR02PublicationHandleProbe(unittest.TestCase):
             collision_duplicate = _duplicate(kernel32, collision_original)
             _close(kernel32, collision_original)
             handles.append(collision_duplicate)
-            status, iosb_status, information, iosb_status_written, iosb_information_written = _native_rename(
-                ntdll, collision_duplicate, target_handle, "claimed.bin", False
-            )
+            collision_attempts = []
+            for attempt in range(8):
+                status, iosb_status, information, iosb_status_written, iosb_information_written = _native_rename(
+                    ntdll, collision_duplicate, target_handle, "claimed.bin", False
+                )
+                attempt_evidence = {
+                    "attempt": attempt + 1,
+                    "ntstatus": f"0x{status:08X}",
+                    "iosb_status": f"0x{iosb_status:08X}",
+                    "iosb_information": information,
+                    "iosb_status_written": iosb_status_written,
+                    "iosb_information_written": iosb_information_written,
+                    "iosb_disposition": (
+                        "COMPLETION_STATUS_WRITTEN"
+                        if iosb_status_written else "IOSB_UNCHANGED_ON_SYNCHRONOUS_FAILURE"
+                    ),
+                }
+                collision_attempts.append(attempt_evidence)
+                self.assertIn(status, COLLISION_STATUSES, json.dumps(attempt_evidence, sort_keys=True))
+                if iosb_status_written:
+                    self.assertEqual(iosb_status, status, json.dumps(attempt_evidence, sort_keys=True))
+                else:
+                    self.assertEqual(iosb_status, IO_STATUS_SENTINEL, json.dumps(attempt_evidence, sort_keys=True))
+                    self.assertFalse(iosb_information_written, json.dumps(attempt_evidence, sort_keys=True))
+                self.assertTrue((target / "claimed.bin").read_bytes() == b"existing-destination-must-survive")
+                self.assertEqual(_identity(kernel32, collision_duplicate), collision_id)
+                self.assertTrue((stage / "collision-source.bin").exists())
             evidence["existing_destination"] = {
-                "ntstatus": f"0x{status:08X}",
-                "iosb_status": f"0x{iosb_status:08X}",
-                "iosb_information": information,
-                "iosb_status_written": iosb_status_written,
-                "iosb_information_written": iosb_information_written,
-                "iosb_disposition": (
-                    "COMPLETION_STATUS_WRITTEN"
-                    if iosb_status_written else "IOSB_UNCHANGED_ON_SYNCHRONOUS_FAILURE"
-                ),
+                "attempts": collision_attempts,
+                "attempt_count": len(collision_attempts),
+                "iosb_completion_written_count": sum(1 for item in collision_attempts if item["iosb_status_written"]),
+                "iosb_untouched_count": sum(1 for item in collision_attempts if not item["iosb_status_written"]),
                 "expected_collision_statuses": [f"0x{x:08X}" for x in sorted(COLLISION_STATUSES)],
-                "destination_bytes_preserved": (target / "claimed.bin").read_bytes() == b"existing-destination-must-survive",
-                "source_identity_preserved": _identity(kernel32, collision_duplicate) == collision_id,
-                "source_leaf_still_exists": (stage / "collision-source.bin").exists(),
+                "destination_bytes_preserved": True,
+                "source_identity_preserved": True,
+                "source_leaf_still_exists": True,
             }
-            self.assertIn(status, COLLISION_STATUSES, json.dumps(evidence, sort_keys=True))
-            if iosb_status_written:
-                self.assertEqual(iosb_status, status, json.dumps(evidence, sort_keys=True))
-            else:
-                self.assertEqual(iosb_status, IO_STATUS_SENTINEL, json.dumps(evidence, sort_keys=True))
-                self.assertFalse(iosb_information_written, json.dumps(evidence, sort_keys=True))
-            self.assertTrue(evidence["existing_destination"]["destination_bytes_preserved"])
-            self.assertTrue(evidence["existing_destination"]["source_identity_preserved"])
-            self.assertTrue(evidence["existing_destination"]["source_leaf_still_exists"])
 
             publisher_handles = {}
             publisher_ids = {}
