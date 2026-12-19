@@ -3662,5 +3662,126 @@ class HPR02NativeLockContentionTests(unittest.TestCase):
                 print("HPR02_NATIVE_LOCK_CONTENTION_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
 
 
+_VOLUME_ROOT_CHILD_RENAME_ACTOR = r"""
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+fixture = Path(sys.argv[1])
+parked = Path(sys.argv[2])
+control = Path(sys.argv[3])
+ready = control / "volume-root-rename-ready.signal"
+done = control / "volume-root-rename.done"
+deadline = time.monotonic() + 12
+while not ready.exists():
+    if time.monotonic() > deadline:
+        raise RuntimeError("HPR02_VOLUME_ROOT_ACTOR_TIMEOUT")
+    time.sleep(0.005)
+
+try:
+    os.replace(fixture, parked)
+except OSError as exc:
+    payload = {
+        "status": "RENAME_BLOCKED",
+        "winerror": getattr(exc, "winerror", None),
+        "errno": getattr(exc, "errno", None),
+        "message": str(exc),
+    }
+else:
+    payload = {"status": "VOLUME_ROOT_CHILD_RENAMED"}
+done.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
+"""
+
+
+class HPR02VolumeRootSharePinTests(unittest.TestCase):
+    def test_volume_root_read_share_only_blocks_first_component_rename(self):
+        if os.name != "nt":
+            self.skipTest("Windows volume-root share pin test requires Windows")
+
+        volume_root = Path(tempfile.gettempdir()).anchor
+        try:
+            fixture_name = tempfile.mkdtemp(
+                prefix="foq6-hpr02-volume-root-child-", dir=volume_root
+            )
+        except OSError as exc:
+            self.skipTest(
+                "Runner does not permit a disposable fixture directly under volume root: "
+                + str(exc)
+            )
+        fixture = Path(fixture_name)
+        parked = fixture.with_name(fixture.name + ".parked")
+        control = Path(tempfile.mkdtemp(prefix="foq6-hpr02-volume-root-control-"))
+        actor = subprocess.Popen(
+            [
+                sys.executable, "-c", _VOLUME_ROOT_CHILD_RENAME_ACTOR,
+                str(fixture), str(parked), str(control),
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        root_handle = None
+        succeeded = False
+        evidence = {
+            "test": "Volume-root FILE_SHARE_READ-only handle blocks first child rename",
+            "volume_root": volume_root,
+            "fixture": str(fixture),
+        }
+
+        try:
+            ntdll = ctypes.WinDLL("ntdll")
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
+            root_handle = _nt_open_directory(
+                ntdll,
+                Path(volume_root),
+                share_access=FILE_SHARE_READ,
+                desired_access=FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+            )
+            evidence["volume_root_handle"] = "PASS_FILE_SHARE_READ_ONLY"
+
+            (control / "volume-root-rename-ready.signal").write_text("PINNED", encoding="ascii")
+            done = control / "volume-root-rename.done"
+            deadline = time.monotonic() + 15
+            while not done.exists():
+                if actor.poll() is not None:
+                    out, err = actor.communicate(timeout=2)
+                    raise AssertionError("HPR02_VOLUME_ROOT_ACTOR_EXITED: " + out + err)
+                if time.monotonic() > deadline:
+                    raise AssertionError("HPR02_VOLUME_ROOT_ACTOR_TIMEOUT")
+                time.sleep(0.005)
+            actor_out, actor_err = actor.communicate(timeout=12)
+            self.assertEqual(actor.returncode, 0, actor_out + actor_err)
+            actor_evidence = json.loads(done.read_text(encoding="utf-8"))
+            evidence["actor"] = actor_evidence
+            self.assertEqual(actor_evidence["status"], "RENAME_BLOCKED")
+            self.assertEqual(actor_evidence.get("winerror"), 32)
+            self.assertTrue(fixture.exists())
+            self.assertFalse(parked.exists())
+            evidence["result"] = "PASS_VOLUME_ROOT_CHILD_RENAME_BLOCKED"
+            (control / "HPR02_VOLUME_ROOT_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print("HPR02_VOLUME_ROOT_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
+            succeeded = True
+        finally:
+            if actor.poll() is None:
+                actor.kill()
+                actor.wait(timeout=5)
+            if root_handle:
+                kernel32.CloseHandle(root_handle)
+            if fixture.exists():
+                shutil.rmtree(fixture, ignore_errors=True)
+            if parked.exists():
+                shutil.rmtree(parked, ignore_errors=True)
+            if succeeded:
+                shutil.rmtree(control, ignore_errors=True)
+            else:
+                print("HPR02_VOLUME_ROOT_EVIDENCE_PRESERVED={}".format(control), file=sys.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
