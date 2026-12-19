@@ -98,7 +98,8 @@ jobs:
           Set-Acl -LiteralPath $protectedRoot -AclObject $protectedAcl
           $protectedReportText = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $protectedRoot -ExpectedTrustedSid $trustedSid
           $protectedReport = $protectedReportText | ConvertFrom-Json
-          if ($protectedReport.entries[0].AreAccessRulesProtected -ne $true) { throw "Disabled inheritance was not identified." }
+          $protectedPathRecord = @($protectedReport.path_records | Where-Object { $_.Path -eq $protectedRoot }) | Select-Object -First 1
+          if ($null -eq $protectedPathRecord -or $protectedPathRecord.AreAccessRulesProtected -ne $true) { throw "Disabled inheritance was not identified for the target path." }
           if ($protectedReport.status -eq "PASS") { throw "Protected-DACL fixture must not produce PASS." }
 
           # Isolated CI fixture: an intentionally unresolvable SID must remain visible as UNKNOWN.
