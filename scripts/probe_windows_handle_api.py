@@ -29,6 +29,7 @@ OPEN_EXISTING = 3
 FILE_FLAG_BACKUP_SEMANTICS = 0x02000000
 FILE_FLAG_OPEN_REPARSE_POINT = 0x00200000
 FILE_OPEN = 1
+FILE_DIRECTORY_FILE = 0x00000001
 FILE_OPEN_REPARSE_POINT = 0x00200000
 FILE_NON_DIRECTORY_FILE = 0x00000040
 FILE_SYNCHRONOUS_IO_NONALERT = 0x00000020
@@ -127,6 +128,50 @@ def open_directory(kernel32: ctypes.WinDLL, path: Path) -> wintypes.HANDLE:
     if handle == INVALID_HANDLE_VALUE:
         raise win_error("CreateFileW(directory)")
     return handle
+
+
+def open_directory_native(ntdll: ctypes.WinDLL, path: Path) -> tuple[wintypes.HANDLE, str]:
+    # Open the disposable directory by its absolute NT path, then retain the
+    # returned handle for a separate Win32 RootDirectory-relative rename test.
+    nt_path = "\\\\??\\\\" + str(path)
+    encoded = nt_path.encode("utf-16-le")
+    name_buffer = ctypes.create_unicode_buffer(nt_path)
+    name = UNICODE_STRING(
+        Length=len(encoded),
+        MaximumLength=len(encoded),
+        Buffer=ctypes.cast(name_buffer, wintypes.LPWSTR),
+    )
+    attributes = OBJECT_ATTRIBUTES(
+        Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+        RootDirectory=None,
+        ObjectName=ctypes.pointer(name),
+        Attributes=0,
+        SecurityDescriptor=None,
+        SecurityQualityOfService=None,
+    )
+    io_status = IO_STATUS_BLOCK()
+    handle = wintypes.HANDLE()
+    desired_access = (
+        FILE_LIST_DIRECTORY | FILE_ADD_FILE | FILE_TRAVERSE
+        | FILE_READ_ATTRIBUTES | SYNCHRONIZE
+    )
+    status = ntdll.NtCreateFile(
+        ctypes.byref(handle),
+        desired_access,
+        ctypes.byref(attributes),
+        ctypes.byref(io_status),
+        None,
+        0,
+        FILE_SHARE_ALL,
+        FILE_OPEN,
+        FILE_DIRECTORY_FILE | FILE_OPEN_REPARSE_POINT | FILE_SYNCHRONOUS_IO_NONALERT,
+        None,
+        0,
+    )
+    status_hex = f"0x{status & 0xFFFFFFFF:08X}"
+    if status < 0:
+        raise OSError(f"NtCreateFile(directory) NTSTATUS={status_hex}")
+    return handle, status_hex
 
 
 def open_relative(ntdll: ctypes.WinDLL, parent: wintypes.HANDLE, leaf: str) -> wintypes.HANDLE:
@@ -228,6 +273,7 @@ def run_probe() -> dict:
     kernel32, ntdll = configure()
     root = Path(tempfile.mkdtemp(prefix=f"foq6-handle-probe-{uuid.uuid4().hex[:8]}-"))
     directory_handle = None
+    native_directory_handle = None
     opened_handles: list[wintypes.HANDLE] = []
     checks: list[dict] = []
     global _LAST_CHECKS
@@ -239,6 +285,7 @@ def run_probe() -> dict:
             ("win32-absolute-source.bin", "win32-absolute-target.bin"),
             ("win32-relative-source.bin", "win32-relative-target.bin"),
             ("native-source.bin", "native-target.bin"),
+            ("win32-native-dirhandle-source.bin", "win32-native-dirhandle-target.bin"),
         ]
         for source_name, target_name in fixtures:
             (root / source_name).write_bytes((source_name + "-PAYLOAD").encode("ascii"))
@@ -309,6 +356,41 @@ def run_probe() -> dict:
             })
         _LAST_CHECKS = list(checks)
 
+        # A/B: obtain the RootDirectory via NtCreateFile rather than CreateFileW.
+        # Keep the target absent and ReplaceIfExists=False to isolate the handle
+        # provenance from replacement semantics.
+        native_directory_handle, directory_open_status = open_directory_native(ntdll, root)
+        native_dir_source = open_relative(
+            ntdll, native_directory_handle, fixtures[3][0]
+        )
+        opened_handles.append(native_dir_source)
+        native_dir_source_id = file_identity(kernel32, native_dir_source)
+        try:
+            rename_relative_win32(
+                kernel32, native_dir_source, native_directory_handle,
+                fixtures[3][1], False
+            )
+            native_dir_target = open_relative(
+                ntdll, native_directory_handle, fixtures[3][1]
+            )
+            opened_handles.append(native_dir_target)
+            if file_identity(kernel32, native_dir_target) != native_dir_source_id:
+                raise RuntimeError("WIN32_NTCREATEFILE_DIRECTORY_HANDLE_IDENTITY_MISMATCH")
+            checks.append({
+                "name": "win32_relative_rename_with_ntcreatefile_directory_handle",
+                "status": "PASS",
+                "detail": "Win32 FileRenameInfo succeeded with a directory handle returned by NtCreateFile; target identity matched.",
+                "directory_open_ntstatus": directory_open_status,
+            })
+        except Exception as exc:
+            checks.append({
+                "name": "win32_relative_rename_with_ntcreatefile_directory_handle",
+                "status": "UNKNOWN",
+                "detail": str(exc),
+                "directory_open_ntstatus": directory_open_status,
+            })
+        _LAST_CHECKS = list(checks)
+
         native_source = open_relative(ntdll, directory_handle, fixtures[2][0])
         opened_handles.append(native_source)
         native_source_id = file_identity(kernel32, native_source)
@@ -341,7 +423,10 @@ def run_probe() -> dict:
             and item["status"] == "PASS" for item in checks
         )
         win32_pass = any(
-            item["name"] == "win32_set_file_information_by_handle_relative_rename"
+            item["name"] in {
+                "win32_set_file_information_by_handle_relative_rename",
+                "win32_relative_rename_with_ntcreatefile_directory_handle",
+            }
             and item["status"] == "PASS" for item in checks
         )
         overall = "PASS" if native_pass or win32_pass else "UNKNOWN"
@@ -360,6 +445,8 @@ def run_probe() -> dict:
     finally:
         for handle in reversed(opened_handles):
             kernel32.CloseHandle(handle)
+        if native_directory_handle:
+            kernel32.CloseHandle(native_directory_handle)
         if directory_handle:
             kernel32.CloseHandle(directory_handle)
         shutil.rmtree(root, ignore_errors=True)
