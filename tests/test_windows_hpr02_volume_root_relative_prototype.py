@@ -110,6 +110,8 @@ def _configure(kernel32, ntdll):
     kernel32.GetFileInformationByHandleEx.restype = wintypes.BOOL
     kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
     kernel32.CloseHandle.restype = wintypes.BOOL
+    kernel32.GetHandleInformation.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    kernel32.GetHandleInformation.restype = wintypes.BOOL
     kernel32.GetVolumePathNameW.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
     kernel32.GetVolumePathNameW.restype = wintypes.BOOL
     kernel32.GetVolumeNameForVolumeMountPointW.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
@@ -472,6 +474,51 @@ class HPR02VolumeRootRelativePrototype(unittest.TestCase):
             shutil.rmtree(target, ignore_errors=True)
             shutil.rmtree(control, ignore_errors=True)
 
+
+    def test_mid_chain_open_failure_closes_every_previously_acquired_handle(self):
+        """A failed child open must not leak any earlier parent handles."""
+        if os.name != "nt":
+            self.skipTest("Windows-only handle-lifecycle failure-path test")
+        kernel32, ntdll = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("ntdll")
+        _configure(kernel32, ntdll)
+        temp = Path(tempfile.gettempdir())
+        root_handle = _win32_open_dir(kernel32, temp.drive + "\\\\")
+        acquired = []
+        failure_status = None
+        try:
+            parent = root_handle
+            for component in temp.parts[1:]:
+                status, child = _open_relative(ntdll, parent, component)
+                self.assertEqual(status, 0, f"precondition component {component}: 0x{status:08X}")
+                self.assertTrue(child and child != INVALID_HANDLE_VALUE)
+                acquired.append(child)
+                parent = child
+
+            # A cryptographically unpredictable, non-created name makes this
+            # a deterministic negative lookup without touching external paths.
+            missing = "foq6-hpr02-must-not-exist-" + os.urandom(16).hex()
+            failure_status, failed_handle = _open_relative(ntdll, parent, missing)
+            self.assertNotEqual(failure_status, 0, "missing child unexpectedly opened")
+            self.assertFalse(failed_handle and failed_handle != INVALID_HANDLE_VALUE)
+        finally:
+            for handle in reversed(acquired):
+                self.assertTrue(kernel32.CloseHandle(handle), ctypes.WinError(ctypes.get_last_error()))
+            self.assertTrue(kernel32.CloseHandle(root_handle), ctypes.WinError(ctypes.get_last_error()))
+
+        # Validate closure after cleanup; a still-valid handle is a hard failure.
+        for index, handle in enumerate(acquired):
+            flags = wintypes.DWORD()
+            self.assertFalse(
+                kernel32.GetHandleInformation(handle, ctypes.byref(flags)),
+                f"parent handle {index} remained valid after failed traversal cleanup",
+            )
+        flags = wintypes.DWORD()
+        self.assertFalse(
+            kernel32.GetHandleInformation(root_handle, ctypes.byref(flags)),
+            "volume-root handle remained valid after failed traversal cleanup",
+        )
+        print("HPR02_MID_CHAIN_FAILURE_CLEANUP=PASS")
+        print("HPR02_MID_CHAIN_FAILURE_NTSTATUS=0x%08X" % failure_status)
 
     def test_integrated_volume_root_chain_creates_lock_from_retained_final_data_handle(self):
         """Join the test-only root-to-data chain to relative lock creation.
