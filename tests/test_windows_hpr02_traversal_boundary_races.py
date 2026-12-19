@@ -189,17 +189,23 @@ class HPR02TraversalBoundaryRaceTests(unittest.TestCase):
                     case = {
                         "component": component,
                         "relative_open_status": f"0x{status:08X}",
-                        "expected_behavior": "non-success after actor proves the child path is a junction to the external target",
+                        "acceptable_fail_closed_statuses": [
+                            "0xC0000280",  # STATUS_REPARSE_POINT_NOT_RESOLVED
+                            "0xC000050B",  # STATUS_REPARSE_POINT_ENCOUNTERED
+                            "0xC0000034",  # STATUS_OBJECT_NAME_NOT_FOUND
+                        ],
                         "actor": actor_result,
                         "external_lock_exists": (external / ".foq6.runtime.lock").exists(),
                         "sentinel_sha256": hashlib.sha256(sentinel.read_bytes()).hexdigest(),
                     }
-                    # Windows may surface OBJ_DONT_REPARSE refusal as a
-                    # name-resolution failure rather than one fixed NTSTATUS.
-                    # The actor independently proves that this exact child
-                    # path resolves to the external junction target; any
-                    # successful handle open would therefore be unsafe.
-                    self.assertNotEqual(status, 0, json.dumps(case, sort_keys=True))
+                    # The child is independently proven to be a junction
+                    # to the external target. Accept only the observed,
+                    # fail-closed NTSTATUS variants; reject unrelated errors.
+                    self.assertIn(
+                        case["relative_open_status"],
+                        case["acceptable_fail_closed_statuses"],
+                        json.dumps(case, sort_keys=True),
+                    )
                     self.assertFalse(case["external_lock_exists"])
                     self.assertEqual(case["sentinel_sha256"], sentinel_hash)
                     evidence["cases"].append(case)
@@ -220,6 +226,7 @@ class HPR02TraversalBoundaryRaceTests(unittest.TestCase):
                         print("HPR02_TRAVERSAL_BOUNDARY_FIXTURE_PRESERVED=" + str(fixture))
 
             evidence["result"] = "PASS_ALL_PARENT_CHILD_REPARSE_BOUNDARIES_FAIL_CLOSED"
+            print("HPR02_TRAVERSAL_BOUNDARY_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
             succeeded = True
         finally:
             if not succeeded:
