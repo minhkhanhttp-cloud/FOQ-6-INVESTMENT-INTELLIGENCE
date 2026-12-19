@@ -37,39 +37,53 @@ done = root / "actor.done"
 data = root / "data"
 parked = root / "data.original.parked"
 target = root / "external-target"
-deadline = time.monotonic() + 10
-while not ready.exists():
-    if time.monotonic() > deadline:
-        raise SystemExit("HPR02_ACTOR_TIMEOUT_WAITING_FOR_VALIDATION")
-    time.sleep(0.005)
+started = root / "actor.started"
+progress = root / "actor.progress"
+error_file = root / "actor.error"
+started.write_text("STARTED", encoding="ascii")
+try:
+    deadline = time.monotonic() + 10
+    while not ready.exists():
+        if time.monotonic() > deadline:
+            raise RuntimeError("HPR02_ACTOR_TIMEOUT_WAITING_FOR_VALIDATION")
+        time.sleep(0.005)
 
-original_identity = (os.stat(data).st_dev, os.stat(data).st_ino)
-os.replace(data, parked)
-command = 'mklink /J "{}" "{}"'.format(data, target)
-result = subprocess.run(
-    ["cmd.exe", "/d", "/c", command],
-    capture_output=True,
-    text=True,
-    timeout=10,
-)
-if result.returncode != 0:
-    raise SystemExit(
-        "HPR02_JUNCTION_CREATION_FAILED rc={} stdout={!r} stderr={!r}".format(
-            result.returncode, result.stdout, result.stderr
-        )
+    progress.write_text("VALIDATION_SIGNAL_SEEN", encoding="ascii")
+    original_identity = (os.stat(data).st_dev, os.stat(data).st_ino)
+    os.replace(data, parked)
+    progress.write_text("ORIGINAL_DIRECTORY_PARKED", encoding="ascii")
+    command = 'mklink /J "{}" "{}"'.format(data, target)
+    result = subprocess.run(
+        ["cmd.exe", "/d", "/c", command],
+        capture_output=True,
+        text=True,
+        timeout=10,
     )
-if not os.path.samefile(data, target):
-    raise SystemExit("HPR02_JUNCTION_IDENTITY_VERIFICATION_FAILED")
-payload = {
-    "status": "JUNCTION_INSTALLED",
-    "original_identity": list(original_identity),
-    "parked_identity": [os.stat(parked).st_dev, os.stat(parked).st_ino],
-    "target_identity": [os.stat(target).st_dev, os.stat(target).st_ino],
-    "junction_resolves_to_target": os.path.samefile(data, target),
-    "mklink_stdout": result.stdout.strip(),
-}
-done.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
-print("HPR02_PARENT_DIRECTORY_JUNCTION_INSTALLED", flush=True)
+    progress.write_text(
+        "MKLINK_EXIT={} STDOUT={!r} STDERR={!r}".format(
+            result.returncode, result.stdout, result.stderr
+        ),
+        encoding="utf-8",
+    )
+    if result.returncode != 0:
+        raise RuntimeError("HPR02_JUNCTION_CREATION_FAILED")
+    if not os.path.samefile(data, target):
+        raise RuntimeError("HPR02_JUNCTION_IDENTITY_VERIFICATION_FAILED")
+    payload = {
+        "status": "JUNCTION_INSTALLED",
+        "original_identity": list(original_identity),
+        "parked_identity": [os.stat(parked).st_dev, os.stat(parked).st_ino],
+        "target_identity": [os.stat(target).st_dev, os.stat(target).st_ino],
+        "junction_resolves_to_target": os.path.samefile(data, target),
+        "mklink_stdout": result.stdout.strip(),
+    }
+    done.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
+    print("HPR02_PARENT_DIRECTORY_JUNCTION_INSTALLED", flush=True)
+except BaseException as exc:
+    error_file.write_text(
+        type(exc).__name__ + ": " + str(exc), encoding="utf-8"
+    )
+    raise
 """
 
 
@@ -119,8 +133,27 @@ class HPR02ParentDirectoryJunctionRaceTests(unittest.TestCase):
                 ready.write_text("VALIDATED", encoding="ascii")
                 deadline = time.monotonic() + 12
                 while not done.exists():
+                    if actor.poll() is not None:
+                        actor_out, actor_err = actor.communicate(timeout=2)
+                        details = {
+                            "returncode": actor.returncode,
+                            "stdout": actor_out,
+                            "stderr": actor_err,
+                            "actor_error": (root / "actor.error").read_text(encoding="utf-8")
+                            if (root / "actor.error").exists() else None,
+                            "actor_progress": (root / "actor.progress").read_text(encoding="utf-8")
+                            if (root / "actor.progress").exists() else None,
+                        }
+                        raise AssertionError("HPR02_ACTOR_EXITED_EARLY: " + json.dumps(details))
                     if time.monotonic() > deadline:
-                        raise AssertionError("HPR02_ACTOR_TIMEOUT")
+                        details = {
+                            "actor_started": (root / "actor.started").exists(),
+                            "actor_progress": (root / "actor.progress").read_text(encoding="utf-8")
+                            if (root / "actor.progress").exists() else None,
+                            "actor_error": (root / "actor.error").read_text(encoding="utf-8")
+                            if (root / "actor.error").exists() else None,
+                        }
+                        raise AssertionError("HPR02_ACTOR_TIMEOUT: " + json.dumps(details))
                     time.sleep(0.005)
             return result
 
