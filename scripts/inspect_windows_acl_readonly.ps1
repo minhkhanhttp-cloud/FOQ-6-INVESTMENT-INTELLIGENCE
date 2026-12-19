@@ -94,7 +94,7 @@ foreach ($node in $chain) {
             if ($null -eq $sid) {
                 $issues.Add("UNRESOLVED_SID:$($node.FullName):$($ace.IdentityReference)")
             } elseif ($ace.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and $writeCapable) {
-                if (($broadPrincipals -contains $sid) -or (($allowedSids -notcontains $sid) -and ($sid -notlike "S-1-5-21-*"))) {
+                if (($broadPrincipals -contains $sid) -or ($allowedSids -notcontains $sid)) {
                     # Broad well-known principals are immediately flagged.
                     # Other non-trusted SIDs are reported for review, not assumed harmless.
                     $blocking.Add("WRITE_ACE:$($node.FullName):$sid:$($ace.FileSystemRights)")
