@@ -29,6 +29,9 @@ FILE_SYNCHRONOUS_IO_NONALERT = 0x00000020
 FILE_ATTRIBUTE_NORMAL = 0x00000080
 OBJ_CASE_INSENSITIVE = 0x00000040
 FILE_ID_INFO_CLASS = 18
+FILE_ATTRIBUTE_TAG_INFO_CLASS = 9
+FILE_ATTRIBUTE_REPARSE_POINT = 0x00000400
+FILE_ATTRIBUTE_DIRECTORY = 0x00000010
 OPEN_EXISTING = 3
 FILE_FLAG_BACKUP_SEMANTICS = 0x02000000
 INVALID_HANDLE_VALUE = wintypes.HANDLE(-1).value
@@ -62,6 +65,10 @@ class FILE_ID_INFO(ctypes.Structure):
         ("VolumeSerialNumber", ctypes.c_ulonglong),
         ("FileId", ctypes.c_ubyte * 16),
     ]
+
+
+class FILE_ATTRIBUTE_TAG_INFO(ctypes.Structure):
+    _fields_ = [("FileAttributes", wintypes.DWORD), ("ReparseTag", wintypes.DWORD)]
 
 
 def nt_success(status: int) -> bool:
@@ -147,6 +154,21 @@ class NativeWindowsApiSeam:
         )
         if not ok:
             raise ctypes.WinError(ctypes.get_last_error())
+
+        # OPEN_REPARSE_POINT opens the leaf object itself. Query its attributes
+        # on that exact handle and reject reparse points/directories before use.
+        tag_info = FILE_ATTRIBUTE_TAG_INFO()
+        tag_ok = self._get_file_info_ex(
+            wintypes.HANDLE(handle), FILE_ATTRIBUTE_TAG_INFO_CLASS,
+            ctypes.byref(tag_info), ctypes.sizeof(tag_info),
+        )
+        if not tag_ok:
+            raise ctypes.WinError(ctypes.get_last_error())
+        if tag_info.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT:
+            raise OSError("leaf handle identifies a reparse point")
+        if tag_info.FileAttributes & FILE_ATTRIBUTE_DIRECTORY:
+            raise OSError("leaf handle identifies a directory")
+
         return {
             "volume_serial": f"{int(info.VolumeSerialNumber):016X}",
             "file_id": bytes(info.FileId).hex().upper(),
@@ -248,6 +270,60 @@ class HPR02NativeApiSeamTests(unittest.TestCase):
             )
         finally:
             api.close(handle)
+
+    def test_reparse_leaf_is_rejected_and_exact_handle_is_closed(self):
+        real_query = self.api._get_file_info_ex
+        events = []
+
+        def report_reparse(handle, info_class, buffer, size):
+            if info_class == FILE_ATTRIBUTE_TAG_INFO_CLASS:
+                info = ctypes.cast(
+                    buffer, ctypes.POINTER(FILE_ATTRIBUTE_TAG_INFO)
+                ).contents
+                info.FileAttributes = FILE_ATTRIBUTE_REPARSE_POINT
+                info.ReparseTag = 0xA000000C
+                return 1
+            return real_query(handle, info_class, buffer, size)
+
+        def tracked_close(handle):
+            events.append("CloseHandle")
+            return self.api._close_handle(handle)
+
+        api = NativeWindowsApiSeam(
+            get_file_info_ex=report_reparse, close_handle=tracked_close
+        )
+        with self.assertRaisesRegex(OSError, "reparse point"):
+            NativeLeafAcquirer(api).acquire(
+                self.parent_handle, "reparse-leaf-must-not-be-used.lock"
+            )
+        self.assertEqual(events, ["CloseHandle"])
+
+    def test_directory_leaf_is_rejected_and_exact_handle_is_closed(self):
+        real_query = self.api._get_file_info_ex
+        events = []
+
+        def report_directory(handle, info_class, buffer, size):
+            if info_class == FILE_ATTRIBUTE_TAG_INFO_CLASS:
+                info = ctypes.cast(
+                    buffer, ctypes.POINTER(FILE_ATTRIBUTE_TAG_INFO)
+                ).contents
+                info.FileAttributes = FILE_ATTRIBUTE_DIRECTORY
+                info.ReparseTag = 0
+                return 1
+            return real_query(handle, info_class, buffer, size)
+
+        def tracked_close(handle):
+            events.append("CloseHandle")
+            return self.api._close_handle(handle)
+
+        api = NativeWindowsApiSeam(
+            get_file_info_ex=report_directory, close_handle=tracked_close
+        )
+        with self.assertRaisesRegex(OSError, "directory"):
+            NativeLeafAcquirer(api).acquire(
+                self.parent_handle, "directory-leaf-must-not-be-used.lock"
+            )
+        self.assertEqual(events, ["CloseHandle"])
 
     def test_real_relative_create_and_file_identity_query(self):
         handle, identity = NativeLeafAcquirer(self.api).acquire(
