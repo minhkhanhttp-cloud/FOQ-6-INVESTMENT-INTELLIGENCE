@@ -59,7 +59,20 @@ jobs:
       - name: Run regression and Windows file recovery tests (HPR-02 is a separate gate)
         if: ${{ always() && steps.install_test_dependencies.outcome == 'success' }}
         shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: python scripts/run_regression_tests_excluding_hpr02.py
+
+      - name: Preserve HPR-02 handle-anchored prototype evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hpr02-anchored-prototype-${{ github.run_id }}
+          path: ${{ runner.temp }}/foq6-hpr02-anchored-*/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
 
       - name: Measure synthetic SQLite footprint
         if: ${{ always() && steps.install_test_dependencies.outcome == 'success' }}
