@@ -248,6 +248,7 @@ class HPR02VolumeRootRelativePrototype(unittest.TestCase):
                         kernel32.CloseHandle(parked_h); kernel32.CloseHandle(target_h)
                     self.assertEqual(case["original_child"]["file_id"], case["parked"]["file_id"])
                     self.assertEqual(case["original_child"]["volume_serial"], case["parked"]["volume_serial"])
+                    self.assertNotEqual(case["parked"]["file_id"], case["target"]["file_id"], "parked original and external target unexpectedly share a file ID")
                     status, substituted = _open_relative(ntdll, parent, component)
                     case["relative_open_status"] = f"0x{status:08X}"
                     if status == 0:
