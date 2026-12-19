@@ -170,5 +170,82 @@ class LocalCliTests(unittest.TestCase):
                     child.wait(timeout=10)
 
 
+    def test_prepare_upgrade_holds_lease_and_creates_verified_external_backup(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            data = root / "data"
+            repository = root / "repo"
+            external = root / "external"
+            data.mkdir()
+            repository.mkdir()
+            external.mkdir()
+            database = data / "foq6.sqlite3"
+            store = SQLiteObservationStore(database)
+            store.insert_observations([{
+                "observation_id": "UPGRADE-1", "ticker": "VIB", "metric": "close",
+                "trading_date": "2026-12-18", "source_id": "TEST",
+                "retrieved_at": "2026-12-18T10:00:00+07:00",
+                "verification_status": "UNVERIFIED", "value": 13000,
+            }])
+            backup = external / "pre-upgrade.sqlite3"
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                code = main([
+                    "storage", "prepare-upgrade", "--database", str(database),
+                    "--data-directory", str(data), "--backup", str(backup),
+                    "--repository", str(repository), "--min-free-mib", "0",
+                ])
+            self.assertEqual(code, 0, output.getvalue())
+            self.assertTrue(backup.is_file())
+            self.assertEqual(SQLiteObservationStore(backup).verify_integrity()["integrity"], "ok")
+            self.assertEqual(
+                SQLiteObservationStore(database).query("VIB", "2026-12-18", "2026-12-18")[0]["value"],
+                13000,
+            )
+
+    def test_prepare_upgrade_is_blocked_when_runtime_lease_is_held(self):
+        import subprocess
+        import sys
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            data = root / "data"
+            repository = root / "repo"
+            external = root / "external"
+            data.mkdir()
+            repository.mkdir()
+            external.mkdir()
+            database = data / "foq6.sqlite3"
+            SQLiteObservationStore(database)
+            backup = external / "blocked.sqlite3"
+            code = (
+                "import sys; from foq6.process_lock import RuntimeProcessLock; "
+                "lock=RuntimeProcessLock(sys.argv[1]).acquire(); "
+                "print('READY', flush=True); sys.stdin.readline(); lock.release()"
+            )
+            child = subprocess.Popen(
+                [sys.executable, "-c", code, str(data)],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, text=True,
+            )
+            try:
+                self.assertEqual(child.stdout.readline().strip(), "READY")
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    result = main([
+                        "storage", "prepare-upgrade", "--database", str(database),
+                        "--data-directory", str(data), "--backup", str(backup),
+                        "--repository", str(repository), "--min-free-mib", "0",
+                    ])
+                self.assertEqual(result, 3)
+                self.assertFalse(backup.exists())
+            finally:
+                if child.poll() is None:
+                    child.stdin.write("\\n")
+                    child.stdin.flush()
+                    child.wait(timeout=10)
+
+
+
 if __name__ == "__main__":
     unittest.main()
