@@ -93,11 +93,11 @@ jobs:
           $beforeHash = (Get-FileHash -Algorithm SHA256 $corruptDatabase).Hash
           $guardScript = (Resolve-Path "./scripts/prepare_upgrade_windows.ps1").Path
           $insideRepoBackup = Join-Path (Get-Location).Path "backup-inside-repository.sqlite3"
-          $insideRepoProcess = Start-Process -FilePath "pwsh" -ArgumentList @("-NoProfile", "-File", $guardScript, "-DatabasePath", $database, "-DataDirectory", $data, "-BackupPath", $insideRepoBackup) -Wait -PassThru -NoNewWindow
+          $insideRepoProcess = Start-Process -FilePath "pwsh" -ArgumentList @("-NoProfile", "-File", $guardScript, "-DatabasePath", $databaseWithRows, "-DataDirectory", $data, "-BackupPath", $insideRepoBackup) -Wait -PassThru -NoNewWindow
           if ($insideRepoProcess.ExitCode -eq 0) { throw "Pre-upgrade guard accepted a backup path inside the repository." }
           if (Test-Path $insideRepoBackup) { throw "Pre-upgrade guard created a backup inside the repository." }
           $insideDataBackup = Join-Path $data "backup-inside-live-data.sqlite3"
-          $insideDataProcess = Start-Process -FilePath "pwsh" -ArgumentList @("-NoProfile", "-File", $guardScript, "-DatabasePath", $database, "-DataDirectory", $data, "-BackupPath", $insideDataBackup) -Wait -PassThru -NoNewWindow
+          $insideDataProcess = Start-Process -FilePath "pwsh" -ArgumentList @("-NoProfile", "-File", $guardScript, "-DatabasePath", $databaseWithRows, "-DataDirectory", $data, "-BackupPath", $insideDataBackup) -Wait -PassThru -NoNewWindow
           if ($insideDataProcess.ExitCode -eq 0) { throw "Pre-upgrade guard accepted a backup path inside the live data directory." }
           if (Test-Path $insideDataBackup) { throw "Pre-upgrade guard created a backup inside the live data directory." }
           $guardProcess = Start-Process -FilePath "pwsh" -ArgumentList @("-NoProfile", "-File", $guardScript, "-DatabasePath", $corruptDatabase, "-DataDirectory", $data, "-BackupPath", $corruptBackup) -Wait -PassThru -NoNewWindow

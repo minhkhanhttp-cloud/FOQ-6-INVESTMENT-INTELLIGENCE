@@ -21,45 +21,30 @@ if (Test-Path $backup) {
     throw "Backup destination already exists. Choose a new, empty backup filename; existing backups are never overwritten."
 }
 
-# Python realpath resolves existing symlink/junction components. GetFullPath alone
-# is lexical and can incorrectly classify an alias to a protected directory as external.
-& $launcher storage validate-backup-path --backup $backup --repository $repositoryRoot --data-directory $data --database $database
-if ($LASTEXITCODE -ne 0) {
-    throw "Backup path validation failed. Do not continue with the upgrade."
-}
-
-& $launcher doctor --data-directory $data --database $database
-if ($LASTEXITCODE -ne 0) {
-    throw "FOQ-6 pre-upgrade health check failed. Do not replace the application files."
-}
-
+# An uninitialized installation has no user database to back up. Still refuse
+# to proceed if a FOQ-6 runtime currently holds the lifecycle lease.
 if (-not (Test-Path $database -PathType Leaf)) {
-    Write-Host "No existing FOQ-6 database found; no backup was needed."
-    Write-Host "Pre-upgrade checks passed. No database or backup file was changed; the health check may create the data directory."
-    exit 0
+    & $launcher storage assert-runtime-stopped --data-directory $data
+    if ($LASTEXITCODE -eq 3) {
+        throw "FOQ-6 runtime is active. Close it and retry; no upgrade preparation was performed."
+    }
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not verify that the FOQ-6 runtime is stopped."
+    }
+    Write-Host "No initialized database exists; no backup was created and no data files were changed."
+    return
 }
 
-if ((Get-Item $database).Length -eq 0) {
-    throw "An empty database file exists. Treat it as an invalid/corrupt database; preserve it and investigate before upgrading."
+# One process holds the OS lifecycle lease for path validation, health checks,
+# backup creation and independent backup verification. No check-then-backup gap.
+& $launcher storage prepare-upgrade --database $database --data-directory $data --backup $backup --repository $repositoryRoot
+if ($LASTEXITCODE -eq 3) {
+    throw "FOQ-6 runtime is active. Close it and retry; no upgrade preparation was performed."
 }
-
-& $launcher storage check --database $database
 if ($LASTEXITCODE -ne 0) {
-    throw "Existing database integrity check failed. Preserve it and recover separately before upgrading."
+    throw "Pre-upgrade preparation or backup verification failed. Do not replace application files."
 }
 
-& $launcher storage backup --database $database --destination $backup
-if ($LASTEXITCODE -ne 0) {
-    throw "Backup operation failed. The existing database was not changed."
-}
-if (-not (Test-Path $backup -PathType Leaf) -or (Get-Item $backup).Length -eq 0) {
-    throw "Backup file is missing or empty. Do not continue with the upgrade."
-}
-
-& $launcher storage check --database $backup
-if ($LASTEXITCODE -ne 0) {
-    throw "Backup verification failed. Do not continue with the upgrade."
-}
-
-Write-Host "Pre-upgrade backup verified: $backup"
-Write-Host "The live database was not modified. Continue only after retaining this backup."
+Write-Host "Pre-upgrade backup preparation completed."
+Write-Host "The command held the FOQ-6 lifecycle lease during validation and backup."
+Write-Host "IMPORTANT: this script does not replace application files. The installer must acquire the same lifecycle lease during its own replacement phase; until then a restart race remains."
