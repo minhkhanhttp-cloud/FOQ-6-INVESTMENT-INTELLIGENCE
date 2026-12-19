@@ -2058,10 +2058,12 @@ class HPR02NoWriteShareCompatibilityTests(unittest.TestCase):
                 connection.execute("INSERT INTO probe(value) VALUES (?)", ("handle-pinned",))
                 connection.commit()
                 row_count = connection.execute("SELECT COUNT(*) FROM probe").fetchone()[0]
+            connection.close()
             with sqlite3.connect(str(database_path)) as verify_connection:
                 verified_value = verify_connection.execute(
                     "SELECT value FROM probe"
                 ).fetchone()[0]
+            verify_connection.close()
             evidence["sqlite_journal_mode"] = journal_mode
             evidence["sqlite_row_count"] = row_count
             evidence["sqlite_reopen_value"] = verified_value
