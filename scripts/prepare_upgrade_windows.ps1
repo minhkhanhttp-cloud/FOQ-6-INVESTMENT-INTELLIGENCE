@@ -14,30 +14,18 @@ $backup = [System.IO.Path]::GetFullPath($BackupPath)
 $data = [System.IO.Path]::GetFullPath($DataDirectory)
 $repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
 
-function Test-PathWithinDirectory {
-    param([string]$Candidate, [string]$Directory)
-    $candidateFull = [System.IO.Path]::GetFullPath($Candidate)
-    $directoryFull = [System.IO.Path]::GetFullPath($Directory).TrimEnd([char[]]@([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar))
-    $directoryPrefix = $directoryFull + [System.IO.Path]::DirectorySeparatorChar
-    return $candidateFull.Equals($directoryFull, [System.StringComparison]::OrdinalIgnoreCase) -or
-        $candidateFull.StartsWith($directoryPrefix, [System.StringComparison]::OrdinalIgnoreCase)
-}
-
-if (Test-PathWithinDirectory -Candidate $backup -Directory $repositoryRoot) {
-    throw "Backup destination must be outside the repository folder so replacing application files cannot remove the backup."
-}
-if (Test-PathWithinDirectory -Candidate $backup -Directory $data) {
-    throw "Backup destination must be outside the live data directory."
-}
-
 if (-not (Test-Path $launcher -PathType Leaf)) {
     throw "FOQ-6 launcher not found. Run scripts\setup_windows.ps1 first."
 }
-if ($database -eq $backup) {
-    throw "BackupPath must differ from DatabasePath."
-}
 if (Test-Path $backup) {
     throw "Backup destination already exists. Choose a new, empty backup filename; existing backups are never overwritten."
+}
+
+# Python realpath resolves existing symlink/junction components. GetFullPath alone
+# is lexical and can incorrectly classify an alias to a protected directory as external.
+& $launcher storage validate-backup-path --backup $backup --repository $repositoryRoot --data-directory $data --database $database
+if ($LASTEXITCODE -ne 0) {
+    throw "Backup path validation failed. Do not continue with the upgrade."
 }
 
 & $launcher doctor --data-directory $data --database $database

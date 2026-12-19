@@ -15,6 +15,7 @@ from pathlib import Path
 
 from foq6.storage import SQLiteObservationStore, StoragePolicy
 from foq6.recovery import find_recovery_temp_candidates
+from foq6.windows_paths import validate_backup_destination
 
 
 def default_data_directory() -> Path:
@@ -175,6 +176,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     audit.add_argument("--directory", type=Path, default=default_data_directory())
     audit.add_argument("--minimum-age-seconds", type=int, default=3600)
+
+    path_check = actions.add_parser(
+        "validate-backup-path",
+        help="reject backup destinations resolving inside repository or live data",
+    )
+    path_check.add_argument("--backup", type=Path, required=True)
+    path_check.add_argument("--repository", type=Path, required=True)
+    path_check.add_argument("--data-directory", type=Path, required=True)
+    path_check.add_argument("--database", type=Path, required=True)
     return parser
 
 
@@ -205,6 +215,16 @@ def main(argv=None) -> int:
                 "automatic_cleanup": False,
                 "candidates": candidates,
             })
+            return 0
+
+        if args.storage_command == "validate-backup-path":
+            result = validate_backup_destination(
+                args.backup,
+                repository=args.repository,
+                data_directory=args.data_directory,
+                database=args.database,
+            )
+            emit(result)
             return 0
 
         if args.storage_command == "backup":
