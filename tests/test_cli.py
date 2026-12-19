@@ -241,7 +241,7 @@ class LocalCliTests(unittest.TestCase):
                 self.assertFalse(backup.exists())
             finally:
                 if child.poll() is None:
-                    child.stdin.write("\\n")
+                    child.stdin.write("\n")
                     child.stdin.flush()
                     child.wait(timeout=10)
 
