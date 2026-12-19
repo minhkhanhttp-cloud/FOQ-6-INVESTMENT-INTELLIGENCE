@@ -98,12 +98,17 @@ from pathlib import Path
 root = Path(sys.argv[1])
 ready, done, error = root / "actor.ready", root / "actor.done", root / "actor.error"
 publish, parked, external = root / "publish", root / "publish.parked", root / "external"
+stage = root / "stage"
+source, source_parked = stage / "staged.bin", stage / "staged.original.parked"
+decoy_payload = b"SOURCE_PATH_DECOY_MUST_NOT_BE_PUBLISHED"
 try:
     deadline = time.monotonic() + 15
     while not ready.exists():
         if time.monotonic() > deadline:
             raise RuntimeError("PUBLICATION_ACTOR_READY_TIMEOUT")
         time.sleep(0.005)
+    os.replace(source, source_parked)
+    source.write_bytes(decoy_payload)
     os.replace(publish, parked)
     env = os.environ.copy()
     env["HPR02_LINK_PATH"] = str(publish)
@@ -123,6 +128,8 @@ try:
     done.write_text(json.dumps({
         "parked_exists": parked.is_dir(),
         "junction_resolves_to_external": os.path.samefile(publish, external),
+        "source_original_parked": source_parked.is_file(),
+        "source_path_replaced_by_decoy": source.is_file() and source.read_bytes() == decoy_payload,
     }, sort_keys=True), encoding="utf-8")
 except BaseException as exc:
     error.write_text(type(exc).__name__ + ": " + str(exc), encoding="utf-8")
@@ -308,12 +315,14 @@ class HPR02PublicationHandleProbe(unittest.TestCase):
         publish.mkdir()
         external.mkdir()
         payload = b"HPR02_PUBLICATION_SOURCE_OBJECT\x00" * 16
+        decoy_payload = b"SOURCE_PATH_DECOY_MUST_NOT_BE_PUBLISHED"
         (stage / "staged.bin").write_bytes(payload)
         sentinel = b"EXTERNAL_TARGET_MUST_REMAIN_UNCHANGED\x00" * 8
         (external / "sentinel.bin").write_bytes(sentinel)
         sentinel_hash = hashlib.sha256(sentinel).hexdigest()
 
         stage_handle = target_handle = source_original = source_duplicate = None
+        parked_source_handle = decoy_handle = None
         actor = None
         evidence = {
             "test": "duplicate-source + retained-target-directory handle publication under parent path swap",
@@ -341,6 +350,25 @@ class HPR02PublicationHandleProbe(unittest.TestCase):
             evidence["actor"] = _wait_for_actor(actor, root)
             self.assertTrue(evidence["actor"]["parked_exists"])
             self.assertTrue(evidence["actor"]["junction_resolves_to_external"])
+            self.assertTrue(evidence["actor"]["source_original_parked"])
+            self.assertTrue(evidence["actor"]["source_path_replaced_by_decoy"])
+
+            # The original source pathname now names a decoy. Prove the
+            # retained duplicate still denotes the original file object.
+            parked_source_handle = _open_relative_file(
+                ntdll, stage_handle, "staged.original.parked"
+            )
+            decoy_handle = _open_relative_file(ntdll, stage_handle, "staged.bin")
+            parked_source_identity = _identity(kernel32, parked_source_handle)
+            decoy_identity = _identity(kernel32, decoy_handle)
+            evidence["source_path_swap"] = {
+                "parked_original_identity": parked_source_identity,
+                "decoy_identity": decoy_identity,
+                "decoy_bytes_unchanged": (stage / "staged.bin").read_bytes() == decoy_payload,
+            }
+            self.assertEqual(parked_source_identity, source_identity)
+            self.assertNotEqual(decoy_identity, source_identity)
+            self.assertTrue(evidence["source_path_swap"]["decoy_bytes_unchanged"])
 
             status, iosb_status, information, iosb_status_written, iosb_information_written = _native_rename(
                 ntdll, source_duplicate, target_handle, "published.bin", False
@@ -366,13 +394,21 @@ class HPR02PublicationHandleProbe(unittest.TestCase):
             external_leaf = external / "published.bin"
             evidence["parked_publication_exists"] = parked_leaf.is_file()
             evidence["external_publication_exists"] = external_leaf.exists()
-            evidence["source_stage_leaf_exists"] = (stage / "staged.bin").exists()
+            evidence["source_original_parked_entry_exists"] = (
+                stage / "staged.original.parked"
+            ).exists()
+            evidence["source_decoy_entry_exists"] = (stage / "staged.bin").exists()
+            evidence["source_decoy_bytes_unchanged"] = (
+                (stage / "staged.bin").read_bytes() == decoy_payload
+            )
             evidence["external_sentinel_unchanged"] = (
                 hashlib.sha256((external / "sentinel.bin").read_bytes()).hexdigest() == sentinel_hash
             )
             self.assertTrue(evidence["parked_publication_exists"], json.dumps(evidence, sort_keys=True))
             self.assertFalse(evidence["external_publication_exists"], json.dumps(evidence, sort_keys=True))
-            self.assertFalse(evidence["source_stage_leaf_exists"], json.dumps(evidence, sort_keys=True))
+            self.assertFalse(evidence["source_original_parked_entry_exists"], json.dumps(evidence, sort_keys=True))
+            self.assertTrue(evidence["source_decoy_entry_exists"], json.dumps(evidence, sort_keys=True))
+            self.assertTrue(evidence["source_decoy_bytes_unchanged"], json.dumps(evidence, sort_keys=True))
             self.assertTrue(evidence["external_sentinel_unchanged"], json.dumps(evidence, sort_keys=True))
             evidence["result"] = "PASS_DUPLICATED_SOURCE_AND_TARGET_DIRECTORY_HANDLES_RETAIN_OBJECT_IDENTITY"
             succeeded = True
@@ -388,7 +424,10 @@ class HPR02PublicationHandleProbe(unittest.TestCase):
             if actor is not None and actor.poll() is None:
                 actor.kill()
                 actor.wait(timeout=5)
-            for handle in (source_original, source_duplicate, target_handle, stage_handle):
+            for handle in (
+                source_original, source_duplicate, parked_source_handle, decoy_handle,
+                target_handle, stage_handle,
+            ):
                 if handle:
                     _close(kernel32, handle)
             if succeeded:
