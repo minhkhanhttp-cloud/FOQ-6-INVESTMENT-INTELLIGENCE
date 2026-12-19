@@ -118,3 +118,21 @@ The absolute-path success makes a general malformed-buffer or missing source DEL
 The next isolated probe removes target replacement as a variable by using a nonexistent relative target and `ReplaceIfExists=FALSE`. If it still fails, test a directory handle opened through `NtCreateFile` (rather than `CreateFileW`) and capture the exact handle access/share flags and buffer bytes. Do not adopt a path-based fallback as a remediation.
 
 Reference: [Win32 FILE_RENAME_INFO](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info) and [SetFileInformationByHandle](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-setfileinformationbyhandle).
+
+### Win32 relative-target no-replace result (Windows Smoke Test #160)
+
+The probe was tightened so the Win32 relative target did not exist and `ReplaceIfExists=FALSE`. This removed target replacement as a confounding variable. On Windows Server 2025 build 26100 / Python 3.12.10 x64:
+
+- Win32 absolute target + `RootDirectory=NULL`: **PASS**.
+- Win32 simple relative target + retained `CreateFileW` directory handle + `ReplaceIfExists=FALSE`: **UNKNOWN**, `ERROR_INVALID_PARAMETER (87)`.
+- Native `NtSetInformationFile` relative rename: **PASS**.
+
+Therefore, target-exists/replacement semantics do not explain the Win32 relative failure. The documented Win32 contract permits a non-null `RootDirectory` for a relative name, so error 87 is still unexplained. Do not record the Win32 relative form as unsupported.
+
+A next A/B now opens a second disposable directory handle using `NtCreateFile(FILE_DIRECTORY_FILE | FILE_OPEN_REPARSE_POINT)`, with the same directory access/share mask, then repeats the Win32 relative rename against that handle. This isolates whether the issue is associated with the directory handle provenance/type rather than the rename buffer or relative-name semantics. The test also retains the native `NtSetInformationFile` control. No runtime change follows from this probe.
+
+The run's P0 capability result was PASS; HPR-02 itself remained FAIL and its evidence artifact uploaded. [Windows Smoke Test #160](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50449894025), [artifact](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50449894025/artifacts/17294665160).
+
+Microsoft's Win32 contract explicitly says a non-null `RootDirectory` may resolve a relative `FileName`; `FileNameLength` is measured in bytes and does not require a terminating null. `SetFileInformationByHandle` requires suitable access on the source handle. The docs do not identify which member caused error 87:
+- [FILE_RENAME_INFO](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info)
+- [SetFileInformationByHandle](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-setfileinformationbyhandle)
