@@ -501,7 +501,11 @@ class HPR02PublicationHandleProbe(unittest.TestCase):
             self.assertEqual(iosb_status, STATUS_SUCCESS, json.dumps(evidence, sort_keys=True))
 
             published = _open_relative_file(ntdll, target_handle, "published.bin")
-            published_identity = _identity(kernel32, published)
+            try:
+                published_identity = _identity(kernel32, published)
+            finally:
+                _close(kernel32, published)
+                published = None
             evidence["published_identity"] = published_identity
             self.assertEqual(published_identity, source_identity)
 
