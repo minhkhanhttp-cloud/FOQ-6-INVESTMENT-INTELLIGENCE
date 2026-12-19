@@ -166,7 +166,7 @@ The qualification suite must include:
 
 Every test must use a unique disposable fixture, bounded actor synchronization, and preserved evidence on failure. No test may accept an arbitrary production path or mutate real user data.
 
-## 8A. Volume-root provenance inventory probe (test-only; CI pending)
+## 8A. Volume-root provenance inventory probe (test-only; verified in run #297)
 
 A read-only probe has been added to `tests/test_windows_hpr02_volume_root_relative_prototype.py` to record, on each Windows API-probe runner:
 - the mount path returned for the actual runner temp directory;
@@ -177,7 +177,19 @@ A read-only probe has been added to `tests/test_windows_hpr02_volume_root_relati
 
 The probe requires a fixed drive, NTFS, a volume-GUID path, and agreement between the documented 32-bit serial from `GetVolumeInformationW` and `BY_HANDLE_FILE_INFORMATION`. It writes `HPR02_VOLUME_PROVENANCE_EVIDENCE.json` into the existing traversal artifact directory.
 
-**Strict boundary:** this is only an inventory of the GitHub runner's current volume. It does not authenticate the selected volume against a protected provisioning record, prove that the mapping is immutable, qualify a production trusted anchor, or simulate a genuinely different physical volume. A successful run must not be reported as trusted-volume provenance PASS. Wrong-volume and changed-identity rejection remain open.
+**Strict boundary:** this is only an inventory of the GitHub runner's current volume. It does not authenticate the selected volume against a protected provisioning record, prove that the mapping is immutable, qualify a production trusted anchor, or simulate a genuinely different physical volume. A successful run must not be reported as trusted-volume provenance PASS. Wrong-volume and changed-identity rejection remain open. The probe passed on both API-probe runners in run #297; this verifies only that the inventory works on those two runner images.
+
+### Windows Smoke Test #297 – volume inventory probe verified
+
+- Tested PR head: `09f31e41e924fb22abfdc00f032b09b5bfa43300`; workflow merge checkout: `2aca6487e261954970f8849cbf5515a3b1ac00d7`.
+- Both HPR-02 API-probe jobs (`windows-2022` and `windows-latest`) passed. The volume-root prototype ran 4 tests on each runner, including the new provenance inventory.
+- Both runners reported the temp volume as a fixed drive (`GetDriveTypeW=3`), NTFS, a volume-GUID mount path, and matching `GetVolumeInformationW` / legacy handle serials. The volume-root handle returned a 128-bit FileIdInfo identity. Evidence artifact files include `HPR02_VOLUME_PROVENANCE_EVIDENCE.json` and the traversal-chain/race records.
+- The selected Windows regression suite passed 303 tests. Quality Checks #464 passed.
+- The separate production-path HPR-02 test still failed with `FAIL_REDIRECTED_ACQUISITION`; actor installed the junction, `external_lock_exists=true`, and `external_lock_exists_after_release=true`. Windows Smoke Test #297 therefore remains failed at the intentional production security gate.
+- Lifecycle preflight/bootstrap/upgrade checks remained skipped by the repository-variable gate.
+- Evidence: [Windows Smoke Test #297](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50464904458) · [Quality Checks #464](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50464904468).
+
+**Interpretation:** volume GUID/fixed-drive/NTFS/serial inventory is now runtime-observed on both runners. It is not authenticated provisioning, does not establish an allowlisted production volume, and does not prove that a selected volume mapping cannot be substituted. Wrong-volume and changed-identity fail-closed tests remain unimplemented.
 
 ## 9. Current evidence versus remaining gaps
 
