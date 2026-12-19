@@ -82,19 +82,29 @@ class NativeWindowsApiSeam:
         self._get_file_info_ex = get_file_info_ex or self.kernel32.GetFileInformationByHandleEx
         self._close_handle = close_handle or self.kernel32.CloseHandle
 
-        self._nt_create_file.argtypes = [
-            ctypes.POINTER(wintypes.HANDLE), wintypes.ULONG,
-            ctypes.POINTER(OBJECT_ATTRIBUTES), ctypes.POINTER(IO_STATUS_BLOCK),
-            ctypes.c_void_p, wintypes.ULONG, wintypes.ULONG, wintypes.ULONG,
-            wintypes.ULONG, ctypes.c_void_p, wintypes.ULONG,
-        ]
-        self._nt_create_file.restype = ctypes.c_long
-        self._get_file_info_ex.argtypes = [
-            wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD
-        ]
-        self._get_file_info_ex.restype = wintypes.BOOL
-        self._close_handle.argtypes = [wintypes.HANDLE]
-        self._close_handle.restype = wintypes.BOOL
+        self._set_signature(
+            self._nt_create_file,
+            [ctypes.POINTER(wintypes.HANDLE), wintypes.ULONG,
+             ctypes.POINTER(OBJECT_ATTRIBUTES), ctypes.POINTER(IO_STATUS_BLOCK),
+             ctypes.c_void_p, wintypes.ULONG, wintypes.ULONG, wintypes.ULONG,
+             wintypes.ULONG, ctypes.c_void_p, wintypes.ULONG],
+            ctypes.c_long,
+        )
+        self._set_signature(
+            self._get_file_info_ex,
+            [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD],
+            wintypes.BOOL,
+        )
+        self._set_signature(self._close_handle, [wintypes.HANDLE], wintypes.BOOL)
+
+    @staticmethod
+    def _set_signature(function, argtypes, restype):
+        # Python test doubles do not expose ctypes' argtypes/restype attributes.
+        try:
+            function.argtypes = argtypes
+            function.restype = restype
+        except AttributeError:
+            pass
 
     def create_relative(self, parent_handle, leaf_name: str):
         if (
@@ -186,7 +196,7 @@ class HPR02NativeApiSeamTests(unittest.TestCase):
         ]
         self.kernel32.GetHandleInformation.restype = wintypes.BOOL
         self.parent_handle = self.kernel32.CreateFileW(
-            str(self.parent), FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY,
+            str(self.parent), FILE_ADD_FILE | FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY,
             FILE_SHARE_ALL, None, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, None,
         )
         self.assertNotEqual(self.parent_handle, INVALID_HANDLE_VALUE)
