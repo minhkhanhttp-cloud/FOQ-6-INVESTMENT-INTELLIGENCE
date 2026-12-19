@@ -92,7 +92,7 @@ Before any directory creation or lock-leaf mutation:
 5. Reject UNC, mapped network, removable, unsupported, synchronized/virtualized, and unqualified filesystem locations.
 6. Confirm the configured path's expected relative components match the provisioned descriptor; do not use the configured path to reopen a descendant.
 
-The exact source of trusted volume-root provenance is an approval blocker. An absolute root open plus metadata query is currently only a prototype, not a sufficient trust establishment protocol.
+The exact source of trusted volume-root provenance is an approval blocker. The current volume-root test separately opens absolute prefixes and obtains the final data handle by absolute path; it does not yet demonstrate a component-by-component parent-relative chain from the volume root. An absolute root open plus metadata query is only a prototype, not a sufficient trust establishment protocol.
 
 ### Phase B — Acquire and retain the root handle
 
