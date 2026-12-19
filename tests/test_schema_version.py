@@ -64,7 +64,7 @@ class SchemaVersionGateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "future.sqlite3"
             make_legacy_database(path)
-            with sqlite3.connect(path) as connection:
+            with closing(sqlite3.connect(path)) as connection:
                 connection.execute("PRAGMA user_version = 2")
             before = path.read_bytes()
             with self.assertRaisesRegex(StorageIntegrityError, "Unsupported FOQ-6 schema version 2"):
@@ -76,7 +76,7 @@ class SchemaVersionGateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "future.sqlite3"
             make_legacy_database(path)
-            with sqlite3.connect(path) as connection:
+            with closing(sqlite3.connect(path)) as connection:
                 connection.execute("PRAGMA user_version = 2")
             before = path.read_bytes()
             store = object.__new__(SQLiteObservationStore)
@@ -94,7 +94,7 @@ class SchemaVersionGateTests(unittest.TestCase):
             root = Path(folder)
             source = root / "future-backup.sqlite3"
             make_legacy_database(source)
-            with sqlite3.connect(source) as connection:
+            with closing(sqlite3.connect(source)) as connection:
                 connection.execute("PRAGMA user_version = 2")
             before = source.read_bytes()
             destination = root / "restored.sqlite3"
@@ -108,7 +108,7 @@ class SchemaVersionGateTests(unittest.TestCase):
     def test_missing_required_column_is_rejected_without_modification(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "incomplete.sqlite3"
-            with sqlite3.connect(path) as connection:
+            with closing(sqlite3.connect(path)) as connection:
                 connection.execute("CREATE TABLE observations (observation_id TEXT PRIMARY KEY)")
             before = path.read_bytes()
             with self.assertRaisesRegex(StorageIntegrityError, "schema is incomplete"):
