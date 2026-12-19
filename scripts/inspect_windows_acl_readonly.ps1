@@ -46,9 +46,7 @@ $writeMask = [int](
     [System.Security.AccessControl.FileSystemRights]::Delete -bor
     [System.Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles -bor
     [System.Security.AccessControl.FileSystemRights]::ChangePermissions -bor
-    [System.Security.AccessControl.FileSystemRights]::TakeOwnership -bor
-    [System.Security.AccessControl.FileSystemRights]::Modify -bor
-    [System.Security.AccessControl.FileSystemRights]::FullControl
+    [System.Security.AccessControl.FileSystemRights]::TakeOwnership
 )
 
 $requested = [System.IO.Path]::GetFullPath($Path)
