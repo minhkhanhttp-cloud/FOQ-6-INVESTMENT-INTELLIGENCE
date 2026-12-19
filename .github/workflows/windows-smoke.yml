@@ -57,7 +57,7 @@ jobs:
           $beforeHash = (Get-FileHash -Algorithm SHA256 $sentinel).Hash
           $trustedSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
           $reportText = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $aclRoot -ExpectedTrustedSid $trustedSid
-          if ($LASTEXITCODE -ne 0) { throw "ACL inventory script failed." }
+          if (-not $?) { throw "ACL inventory script failed." }
           $report = $reportText | ConvertFrom-Json
           if ($report.status -notin @("BLOCKED", "UNKNOWN")) { throw "Read-only inventory must not claim PASS." }
           if ($report.assessment -ne "READ_ONLY_ACL_INVENTORY_NOT_EFFECTIVE_ACCESS") { throw "Unexpected ACL assessment type." }
