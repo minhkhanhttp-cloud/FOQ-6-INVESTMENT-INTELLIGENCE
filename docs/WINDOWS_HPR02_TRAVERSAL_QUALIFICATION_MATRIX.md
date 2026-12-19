@@ -22,15 +22,15 @@ This is a test-evidence inventory for review. It is not production qualification
 
 ## 2. Current runner evidence
 
-Run: [Windows Smoke Test #275](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50462854409) — commit `7451f57f6139216100ea63a6e9a012b8f9514bf4`.
+Latest confirmation: [Windows Smoke Test #276](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50463041494) — commit `a5489872da1a123fe5a380b295bc14a745560801`. The prior #275 run is retained as historical evidence.
 
 | Runner / gate | Observed result | Interpretation |
 |---|---|---|
 | Windows Server 2022 API contract | PASS | 18 handle/API tests and 2 traversal-boundary race tests pass |
 | Windows Latest API contract | PASS | 18 handle/API tests and 2 traversal-boundary race tests pass |
-| Windows production race | FAIL | `RuntimeProcessLock` acquires through the installed parent junction; `external_lock_exists = true` after acquire and release |
-| Regression suite | PASS | 299 tests pass; does not override the HPR-02 failure |
-| Quality checks | PASS | Quality Checks run `50462854451` passed for the preceding head; rerun is queued for this documentation commit |
+| Windows production race | FAIL | Run #276: `RuntimeProcessLock` acquires through the installed parent junction; `external_lock_exists = true` after acquire and release; sentinel unchanged |
+| Regression suite | PASS | 299 tests pass in run #276; does not override the HPR-02 failure |
+| Quality checks | PASS | Quality Checks run `50463041448` passed for commit `a5489872` |
 
 ### Production failure evidence
 
@@ -62,7 +62,7 @@ For each injected boundary, evidence includes:
 - absence of external lock leaf;
 - unchanged external sentinel hash.
 
-The observed fail-closed NTSTATUS on both runners was `0xC000050B` (`STATUS_REPARSE_POINT_ENCOUNTERED`). The root-edge evidence also confirms `external_lock_exists = false` and identical before/after sentinel SHA-256 values. The workflow's traversal-evidence upload step warned that its dedicated artifact directory was empty; the structured evidence remains visible in the two API-probe job logs, so do not treat this as a preserved downloadable artifact.
+The observed fail-closed NTSTATUS on both runners was `0xC000050B` (`STATUS_REPARSE_POINT_ENCOUNTERED`). Run #276 independently reconfirmed the root-edge case on both runners: original and parked identities matched, target identity differed, no external lock was created, and the sentinel SHA-256 was unchanged. The root-edge evidence also confirms `external_lock_exists = false` and identical before/after sentinel SHA-256 values. The workflow's traversal-evidence upload step warned that its dedicated artifact directory was empty; the structured evidence remains visible in the two API-probe job logs, so do not treat this as a preserved downloadable artifact.
 
 ## 4. Integrated handle identity chain
 
