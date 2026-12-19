@@ -325,3 +325,17 @@ The OBJ_DONT_REPARSE race prototype pinned the path from the volume root through
 The static controls also passed: normal directory + OBJ_DONT_REPARSE returned success; junction + OBJ_DONT_REPARSE returned 0xC000050B; omitting the flag followed the junction target. The function-specific API-contract caveat above remains open; these are runtime results, not production approval.
 
 Run: [Windows Smoke Test #203](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50457307986). Dedicated HPR-02 remained `FAIL_REDIRECTED_ACQUISITION`; artifact [#203](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50457307986/artifacts/17296613825). Quality Checks #370 passed. Lifecycle preflight/bootstrap/upgrade guard remained skipped by repository variable gate.
+
+### Cross-version HPR-02 API matrix – Windows 2022 and Windows latest
+
+The isolated API-probe matrix was moved into the existing active `windows-smoke.yml` workflow so it runs on ordinary pull-request updates (rather than depending on a newly introduced workflow file).
+
+On Windows Smoke Test #207, both matrix jobs passed:
+- `windows-2022`: 7/7 isolated HPR-02 handle/reparse tests passed.
+- `windows-latest`: 7/7 isolated HPR-02 handle/reparse tests passed.
+
+Both environments independently reproduced the race actor installing a junction after the parent handle was pinned; relative `NtCreateFile` with `OBJ_DONT_REPARSE` returned `0xC000050B`, the parked File ID matched the original, and the external sentinel remained unchanged. The full Windows smoke job also passed its 286-test selected regression suite; its overall result remained failure solely because the dedicated path-based HPR-02 test correctly reproduced `FAIL_REDIRECTED_ACQUISITION`. Quality Checks #374 passed. Local environment preflight/bootstrap/upgrade guard remained skipped by the repository variable gate.
+
+Run: [Windows Smoke Test #207](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50457666894). HPR-02 red-fixture artifact: [#207](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50457666894/artifacts/17296429802).
+
+**Interpretation:** the prototype behavior is now reproduced on two Windows runner families, but the API documentation mismatch for `OBJ_DONT_REPARSE` remains a production gate. No production runtime code has been changed.
