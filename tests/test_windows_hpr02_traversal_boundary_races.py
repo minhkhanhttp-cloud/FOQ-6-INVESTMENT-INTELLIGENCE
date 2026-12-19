@@ -12,6 +12,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -19,21 +20,11 @@ from pathlib import Path
 from ctypes import wintypes
 
 from test_windows_hpr02_handle_anchored import (
-    FILE_LIST_DIRECTORY,
-    FILE_TRAVERSE,
-    FILE_READ_ATTRIBUTES,
-    SYNCHRONIZE,
-    FILE_SHARE_READ,
-    FILE_OPEN,
-    FILE_DIRECTORY_FILE,
-    FILE_SYNCHRONOUS_IO_NONALERT,
-    FILE_ATTRIBUTE_NORMAL,
-    OBJ_CASE_INSENSITIVE,
-    OBJ_DONT_REPARSE,
-    OBJECT_ATTRIBUTES,
-    IO_STATUS_BLOCK,
-    _nt_open_directory,
-    _nt_unicode,
+    FILE_LIST_DIRECTORY, FILE_TRAVERSE, FILE_READ_ATTRIBUTES, SYNCHRONIZE,
+    FILE_SHARE_READ, FILE_OPEN, FILE_DIRECTORY_FILE,
+    FILE_SYNCHRONOUS_IO_NONALERT, FILE_ATTRIBUTE_NORMAL,
+    OBJ_CASE_INSENSITIVE, OBJ_DONT_REPARSE, OBJECT_ATTRIBUTES, IO_STATUS_BLOCK,
+    _nt_open_directory, _nt_unicode,
 )
 
 _BOUNDARY_ACTOR = r"""
@@ -113,136 +104,128 @@ class HPR02TraversalBoundaryRaceTests(unittest.TestCase):
         kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
         kernel32.CloseHandle.restype = wintypes.BOOL
 
-        # A disposable root directly below the volume root keeps the tested
-        # chain short and makes each injection point explicit.
-        fixture = Path(tempfile.mkdtemp(
-            prefix="foq6-hpr02-boundary-", dir=Path(tempfile.gettempdir()).anchor
-        ))
-        anchor = fixture / "anchor"
-        tenant = anchor / "tenant"
-        data = tenant / "data"
-        external = fixture / "external"
-        data.mkdir(parents=True)
-        external.mkdir()
-        sentinel = external / "sentinel.bin"
-        sentinel_bytes = b"HPR02_TRAVERSAL_BOUNDARY_SENTINEL\x00" * 8
-        sentinel.write_bytes(sentinel_bytes)
-        sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
-
-        components = [
-            ("anchor", anchor, fixture / "anchor.parked", []),
-            ("tenant", tenant, fixture / "tenant.parked", ["anchor"]),
-            ("data", data, fixture / "data.parked", ["anchor", "tenant"]),
+        cases = [
+            ("anchor", []),
+            ("tenant", ["anchor"]),
+            ("data", ["anchor", "tenant"]),
         ]
-        evidence = {"test": "reparse substitution at every parent-child traversal boundary",
-                    "fixture": str(fixture), "cases": []}
-        all_handles = []
-        actors = []
+        evidence = {
+            "test": "reparse substitution after parent pin and before each child open",
+            "cases": [],
+        }
         succeeded = False
+        preserved = []
         try:
-            for component, child_path, parked_path, ancestors in components:
-                # Fresh fixture for each injection point so each case starts
-                # from an uncontested directory tree.
-                if child_path.is_symlink():
-                    raise AssertionError("unexpected symlink in fresh fixture")
-                parent = _nt_open_directory(
-                    ntdll, Path(fixture.anchor), share_access=FILE_SHARE_READ
-                )
-                case_handles = [parent]
-                all_handles.extend(case_handles)
-                for ancestor in ancestors:
-                    status, ancestor_handle = _open_child_relative(ntdll, parent, ancestor)
-                    self.assertEqual(status, 0, f"could not pin ancestor {ancestor}: 0x{status:08X}")
-                    case_handles.append(ancestor_handle)
-                    all_handles.append(ancestor_handle)
-                    parent = ancestor_handle
+            for component, ancestors in cases:
+                # Each injection point gets a clean fixture; earlier cases
+                # cannot contaminate the parent chain for later cases.
+                fixture = Path(tempfile.mkdtemp(
+                    prefix="foq6-hpr02-boundary-",
+                    dir=Path(tempfile.gettempdir()).anchor,
+                ))
+                preserved.append(fixture)
+                anchor = fixture / "anchor"
+                tenant = anchor / "tenant"
+                data = tenant / "data"
+                data.mkdir(parents=True)
+                external = fixture / "external"
+                external.mkdir()
+                sentinel = external / "sentinel.bin"
+                sentinel_bytes = b"HPR02_TRAVERSAL_BOUNDARY_SENTINEL\x00" * 8
+                sentinel.write_bytes(sentinel_bytes)
+                sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
 
-                target = external
+                child_path = {"anchor": anchor, "tenant": tenant, "data": data}[component]
+                parked_path = fixture / f"{component}.parked"
                 ready = fixture / f"{component}.ready"
                 done = fixture / f"{component}.done"
                 error = fixture / f"{component}.error"
-                actor = subprocess.Popen(
-                    [os.environ.get("COMSPEC", "cmd.exe"), "/c", "echo", "unused"],
-                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
-                )
-                actor.terminate()
-                actor.wait(timeout=5)
-                actor = subprocess.Popen(
-                    [__import__("sys").executable, "-c", _BOUNDARY_ACTOR,
-                     str(child_path), str(parked_path), str(target),
-                     str(ready), str(done), str(error)],
-                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                )
-                actors.append(actor)
-                # The signal is emitted only after the parent handle has been
-                # acquired and all earlier ancestors are pinned.
-                ready.write_text("PARENT_PINNED_CHILD_NOT_OPENED", encoding="ascii")
-                deadline = time.monotonic() + 20
-                while not done.exists() and not error.exists():
-                    if actor.poll() is not None or time.monotonic() > deadline:
-                        out, err = actor.communicate(timeout=3)
-                        raise AssertionError(
-                            f"actor failed for {component}: {error.read_text() if error.exists() else ''} "
-                            + out + err
+                handles = []
+                actor = None
+                case_ok = False
+                try:
+                    parent = _nt_open_directory(
+                        ntdll, Path(fixture.anchor), share_access=FILE_SHARE_READ
+                    )
+                    handles.append(parent)
+                    for ancestor in ancestors:
+                        status, ancestor_handle = _open_child_relative(ntdll, parent, ancestor)
+                        self.assertEqual(
+                            status, 0,
+                            f"could not pin ancestor {ancestor}: 0x{status:08X}",
                         )
-                    time.sleep(0.005)
-                actor_out, actor_err = actor.communicate(timeout=5)
-                self.assertEqual(actor.returncode, 0, actor_out + actor_err)
-                actor_result = json.loads(done.read_text(encoding="utf-8"))
-                self.assertEqual(actor_result["status"], "JUNCTION_INSTALLED")
-                self.assertEqual(actor_result["original_identity"], actor_result["parked_identity"])
+                        handles.append(ancestor_handle)
+                        parent = ancestor_handle
 
-                status, substituted_child = _open_child_relative(ntdll, parent, component)
-                if status == 0 and substituted_child:
-                    kernel32.CloseHandle(substituted_child)
-                self.assertNotEqual(
-                    status, 0,
-                    f"OBJ_DONT_REPARSE unexpectedly opened substituted component {component}",
-                )
-                # STATUS_REPARSE_POINT_NOT_RESOLVED is the observed expected
-                # status in existing Windows probes; preserve other failures
-                # as diagnostic evidence rather than silently treating them
-                # as a successful reparse-specific result.
-                case = {
-                    "component": component,
-                    "relative_open_status": f"0x{status:08X}",
-                    "expected_reparse_status": "0xC0000280",
-                    "exact_expected_status": status == 0xC0000280,
-                    "actor": actor_result,
-                    "external_lock_exists": (external / ".foq6.runtime.lock").exists(),
-                    "sentinel_sha256": hashlib.sha256(sentinel.read_bytes()).hexdigest(),
-                }
-                self.assertEqual(status, 0xC0000280, json.dumps(case, sort_keys=True))
-                self.assertFalse(case["external_lock_exists"])
-                self.assertEqual(case["sentinel_sha256"], sentinel_hash)
-                evidence["cases"].append(case)
+                    # Actor waits until parent is pinned, then replaces the
+                    # unopened child directory entry with a junction.
+                    actor = subprocess.Popen(
+                        [sys.executable, "-c", _BOUNDARY_ACTOR,
+                         str(child_path), str(parked_path), str(external),
+                         str(ready), str(done), str(error)],
+                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                    )
+                    ready.write_text("PARENT_PINNED_CHILD_NOT_OPENED", encoding="ascii")
+                    deadline = time.monotonic() + 20
+                    while not done.exists() and not error.exists():
+                        if actor.poll() is not None or time.monotonic() > deadline:
+                            out, err = actor.communicate(timeout=3)
+                            raise AssertionError(
+                                f"actor failed for {component}: "
+                                f"{error.read_text() if error.exists() else ''} {out}{err}"
+                            )
+                        time.sleep(0.005)
+                    actor_out, actor_err = actor.communicate(timeout=5)
+                    self.assertEqual(actor.returncode, 0, actor_out + actor_err)
+                    actor_result = json.loads(done.read_text(encoding="utf-8"))
+                    self.assertEqual(actor_result["status"], "JUNCTION_INSTALLED")
+                    self.assertEqual(
+                        actor_result["original_identity"], actor_result["parked_identity"]
+                    )
 
-                for handle in reversed(case_handles):
-                    kernel32.CloseHandle(handle)
-                    if handle in all_handles:
-                        all_handles.remove(handle)
+                    status, substituted_child = _open_child_relative(ntdll, parent, component)
+                    if status == 0 and substituted_child:
+                        kernel32.CloseHandle(substituted_child)
+                    case = {
+                        "component": component,
+                        "relative_open_status": f"0x{status:08X}",
+                        "expected_reparse_status": "0xC0000280",
+                        "actor": actor_result,
+                        "external_lock_exists": (external / ".foq6.runtime.lock").exists(),
+                        "sentinel_sha256": hashlib.sha256(sentinel.read_bytes()).hexdigest(),
+                    }
+                    self.assertEqual(status, 0xC0000280, json.dumps(case, sort_keys=True))
+                    self.assertFalse(case["external_lock_exists"])
+                    self.assertEqual(case["sentinel_sha256"], sentinel_hash)
+                    evidence["cases"].append(case)
+                    case_ok = True
+                finally:
+                    if actor is not None and actor.poll() is None:
+                        actor.kill()
+                        actor.wait(timeout=5)
+                    for handle in reversed(handles):
+                        kernel32.CloseHandle(handle)
+                    if case_ok:
+                        shutil.rmtree(fixture)
+                        preserved.remove(fixture)
+                    else:
+                        (fixture / "HPR02_TRAVERSAL_BOUNDARY_EVIDENCE.json").write_text(
+                            json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                        )
+                        print("HPR02_TRAVERSAL_BOUNDARY_FIXTURE_PRESERVED=" + str(fixture))
 
-            evidence["sentinel_unchanged"] = sentinel.read_bytes() == sentinel_bytes
             evidence["result"] = "PASS_ALL_PARENT_CHILD_REPARSE_BOUNDARIES_FAIL_CLOSED"
-            self.assertTrue(evidence["sentinel_unchanged"])
             succeeded = True
         finally:
-            for actor in actors:
-                if actor.poll() is None:
-                    actor.kill()
-                    actor.wait(timeout=5)
-            for handle in reversed(all_handles):
-                kernel32.CloseHandle(handle)
-            if succeeded:
-                shutil.rmtree(fixture)
-            else:
-                try:
-                    (fixture / "HPR02_TRAVERSAL_BOUNDARY_EVIDENCE.json").write_text(
-                        json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
-                    )
-                except OSError:
-                    pass
-                print("HPR02_TRAVERSAL_BOUNDARY_FIXTURE_PRESERVED=" + str(fixture))
+            if not succeeded:
+                for fixture in preserved:
+                    if fixture.exists():
+                        try:
+                            (fixture / "HPR02_TRAVERSAL_BOUNDARY_EVIDENCE.json").write_text(
+                                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                            )
+                        except OSError:
+                            pass
 
 
 if __name__ == "__main__":
