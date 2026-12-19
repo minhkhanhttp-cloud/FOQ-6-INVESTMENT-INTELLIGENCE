@@ -325,6 +325,25 @@ class HPR02NativeApiSeamTests(unittest.TestCase):
             )
         self.assertEqual(events, ["CloseHandle"])
 
+    def test_existing_symlink_leaf_is_opened_as_reparse_and_never_follows_target(self):
+        target = self.root / "external-target.bin"
+        sentinel = b"FOQ6-HPR02-EXTERNAL-SENTINEL"
+        target.write_bytes(sentinel)
+        leaf = self.parent / "existing-reparse-leaf.lock"
+        try:
+            os.symlink(str(target), str(leaf))
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"Windows symlink creation unavailable: {exc}")
+
+        with self.assertRaisesRegex(OSError, "reparse point"):
+            NativeLeafAcquirer(self.api).acquire(
+                self.parent_handle, leaf.name
+            )
+
+        self.assertTrue(leaf.is_symlink(), "The original reparse leaf must remain.")
+        self.assertEqual(target.read_bytes(), sentinel)
+        self.assertTrue(target.exists())
+
     def test_real_relative_create_and_file_identity_query(self):
         handle, identity = NativeLeafAcquirer(self.api).acquire(
             self.parent_handle, "runtime.lock"
