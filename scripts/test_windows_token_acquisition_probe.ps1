@@ -13,6 +13,20 @@ if ($real.token_source -notin @("THREAD_IMPERSONATION", "PROCESS_FALLBACK_NO_THR
 if (-not $real.token_user_sid -or $real.token_user_sid -ne $real.evaluated_token_user_sid) {
     throw "The exact duplicated token identity was not verified."
 }
+if ($real.token_type -notin @("PRIMARY", "IMPERSONATION")) {
+    throw "Token type was not classified from the selected Windows token: $($real.token_type)"
+}
+$levelEvidence = @($real.information_queries | Where-Object { $_.StartsWith("TOKEN_IMPERSONATION_LEVEL:") })
+if ($real.token_type -eq "PRIMARY" -and
+    ($real.impersonation_level -ne "NOT_APPLICABLE_PRIMARY_TOKEN" -or
+     $levelEvidence -notcontains "TOKEN_IMPERSONATION_LEVEL:NOT_APPLICABLE_PRIMARY_TOKEN")) {
+    throw "Primary token impersonation level must be explicitly marked not applicable."
+}
+if ($real.token_type -eq "IMPERSONATION" -and
+    ($real.impersonation_level -notin @("SECURITY_ANONYMOUS", "SECURITY_IDENTIFICATION", "SECURITY_IMPERSONATION", "SECURITY_DELEGATION") -or
+     -not ($levelEvidence -match "^TOKEN_IMPERSONATION_LEVEL:OK:"))) {
+    throw "Impersonation token level was not successfully queried and classified."
+}
 foreach ($required in @("TOKEN_TYPE:", "TOKEN_IMPERSONATION_LEVEL:", "TOKEN_USER:", "TOKEN_GROUPS:", "TOKEN_RESTRICTED_SIDS:", "TOKEN_INTEGRITY_LEVEL:", "TOKEN_MANDATORY_POLICY:", "TOKEN_PRIVILEGES:")) {
     if (-not (@($real.information_queries) -match [regex]::Escape($required))) {
         throw "Required token information query missing: $required"
