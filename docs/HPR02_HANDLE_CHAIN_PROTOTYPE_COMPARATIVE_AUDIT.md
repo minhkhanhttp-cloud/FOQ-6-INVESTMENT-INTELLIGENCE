@@ -127,3 +127,19 @@ Source review found that the existing evidence is strong but still split across 
 This is a test-only evidence gap, not authorization to edit foq6/process_lock.py. The production-path #404 failure remains independently dispositive.
 
 **Decision:** HPR-02 remains FAIL / BLOCKED. PR #54 and PR #56 remain Draft/Open; no merge or rollout is authorized.
+
+### 8.2 Follow-up CI — Windows Smoke Test #405 / Quality Checks #572
+
+Reviewed head: edafb302b940aa1e55402bf508e9d25849e3740c.
+
+- [Windows Smoke Test #405](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50497105431): **FAIL**. The unchanged production-path race again reports FAIL_REDIRECTED_ACQUISITION, with external_lock_exists=true and external_lock_exists_after_release=true. The sentinel hash is unchanged, but the external lock leaf was still created. The race fixture was preserved.
+- The Windows Python 3.12 regression/recovery stage completed **390 tests: OK**. This is separate from, and does not override, the dedicated HPR-02 race failure.
+- Both test-only API-probe jobs completed SUCCESS on windows-latest and windows-2022. Each reports 13 native API seam tests, 6 share-mode/SQLite compatibility tests, 2 traversal-boundary tests, and 6 volume-root relative traversal tests passing. These are prototype results and do not exercise the production acquire path.
+- Quality Checks #572 completed SUCCESS: [run](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50497105477).
+- Token acquisition still reports UNKNOWN: no thread token was available (error 1008), the process primary token was acquired, and token/AccessCheck qualification remains open. The native AccessCheck spike explicitly remains UNKNOWN / NOT_QUALIFIED.
+- The native handle-relative capability probe reports overall PASS for its disposable CI scope, but one cross-directory FileRenameInfo operation remains UNKNOWN. Its own qualification note says this is a capability probe only, not hostile-race or production qualification.
+- NTFS smoke checks report overall UNKNOWN. File flush, same-volume atomic replace, process-termination recovery, SQLite WAL recovery, and directory-entry flush passed; actual power-loss durability remains UNKNOWN. Local preflight, bootstrap/CLI, and pre-upgrade guard steps were SKIPPED.
+
+**Assessment:** #405 reproduces the same production defect with no regression in the test-only prototypes. The previously recorded unified volume-root share-policy gap remains OPEN; #405 does not close it because the current test suite still runs the root-share and combined storage/metadata evidence in separate cases.
+
+**Decision unchanged:** HPR-02 remains FAIL / BLOCKED. No production runtime change, pathname fallback, race-test relaxation, merge, or rollout is authorized.
