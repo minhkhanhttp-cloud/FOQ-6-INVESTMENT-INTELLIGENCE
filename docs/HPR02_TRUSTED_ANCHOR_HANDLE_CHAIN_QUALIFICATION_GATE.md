@@ -171,3 +171,54 @@ This qualification branch does not:
 - Authorize merge of PR #54.
 
 **Current decision: retain PR #54 as Draft/Open and keep HPR-02 blocked.**
+
+
+## 9. Repository artifact crosswalk and current qualification state
+
+This gate consolidates existing work; it does not replace or silently upgrade the status of the following artifacts:
+
+| Concern | Existing repository artifact | What it establishes | What remains unqualified |
+|---|---|---|---|
+| Provisioning record structure | `docs/WINDOWS_HPR02_PROVISIONING_RECORD_QUALIFICATION_V0.1.md`, `schemas/hpr02_provisioning_record_v0.1.schema.json`, `tests/test_hpr02_provisioning_record_schema.py` | Candidate v0.1 schema and test-only strict parser/relationship checks | Record authenticity, protected storage, key custody/rotation/revocation, anti-rollback, freshness policy, authorized re-enrollment |
+| ACL inventory and policy | `docs/WINDOWS_DATA_DIRECTORY_ACL_QUALIFICATION_PLAN.md`, `scripts/inspect_windows_acl_readonly.ps1` | Read-only owner/ACE/inheritance inventory; obvious unsafe allow ACE can be flagged | Effective access across actual token groups, deny ordering, privileges/claims, target deployment identity; current result must remain UNKNOWN absent qualified AccessCheck |
+| Trusted-anchor policy | `docs/WINDOWS_HPR02_TRUSTED_ANCHOR_POLICY.md`, `docs/HPR02_TRUSTED_ANCHOR_DESIGN_GATE_V0.1.md` | Design constraints for provenance and anchor identity | Approved authority, authenticated enrollment channel, key lifecycle, migration/restore/recovery approval |
+| Handle-chain behavior | `tests/test_windows_hpr02_volume_root_relative_prototype.py`, `tests/test_windows_hpr02_traversal_boundary_races.py`, handle-anchored and share-mode tests | Test-only parent-relative traversal, identity checks, reparse rejection and tested share-mode behavior | Supported API contract, supported filesystem/deployment matrix, authenticated starting anchor, production integration |
+| Production HPR-02 | `tests/test_windows_hpr02_race.py` | Deterministic hostile parent-junction reproduction | Still fails against current path-based runtime; no production fix is qualified |
+
+### 9.1 Current CI evidence snapshot
+
+Checked directly against PR #54 head `1b0e3a6f831cbbea5c08e66933436d7f10660eb4`:
+
+- Windows Smoke Test #356: both HPR-02 API-probe jobs (`windows-2022` and `windows-latest`) completed successfully.
+- The dedicated Windows Python 3.12 storage/recovery job failed at the production-path HPR-02 test with `FAIL_REDIRECTED_ACQUISITION`.
+- The preserved failure evidence reports `external_lock_exists=true` and `external_lock_exists_after_release=true`; the external target received the lock leaf. The sentinel remained unchanged, which does not make the unauthorized lock creation acceptable.
+- The same job emitted passing test-only prototype evidence for component pinning, parent-relative traversal, reparse rejection, and handle-anchored lock acquisition. Those results do not override the production-path failure.
+- The selected regression command reported 367 tests and the job failure summary identifies the dedicated HPR-02 assertion as the failure.
+- Quality Checks #523 completed successfully. This is independent quality evidence, not a security qualification of HPR-02.
+
+Run links:
+- [Windows Smoke Test #356](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50471671223)
+- [Quality Checks #523](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50471671205)
+- [PR #54](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/54)
+
+### 9.2 TA-01 execution order (no production implementation)
+
+The next evidence-producing work must proceed in this order:
+
+1. **Freeze the authority model before writing an enrollment consumer.** Name the exact provisioning principal and deployment mode; specify where the record is created, who can replace/delete it, and how the runtime obtains verification material without gaining authority to mint a new trusted record.
+2. **Resolve record authenticity and anti-rollback independently.** Specify canonical bytes, issuer/key identity, verification-key protection, rotation/revocation, backup/restore replay detection, and fail-closed behavior when verification material is unavailable. A checksum or ACL-protected JSON file alone is not authentication.
+3. **Turn the ACL plan into a real effective-access experiment.** Use the exact intended runtime token (including enabled/deny-only groups and impersonation state) and separately model untrusted local principals. Capture owner SID, DACL, inherited ACE origin, requested rights, token identity, AccessCheck result and API errors. Include positive and negative fixtures for explicit/inherited allow, deny ordering, broad principals, WRITE_DAC, WRITE_OWNER, delete-child and generic rights. Until this is implemented and independently reviewed, record status as UNKNOWN.
+4. **Test identity drift and lifecycle explicitly.** Wrong volume, replaced root, changed FileIdInfo, cloned volume, restore, migration and re-enrollment must each have an expected result and evidence. Never auto-enroll a changed identity during normal runtime startup.
+5. **Only then consider an isolated test-only evaluator.** Its output must be tri-state (PASS/BLOCKED/UNKNOWN); exceptions, unsupported ACEs, incomplete token information, races, and API errors must never collapse to PASS. Do not wire it into production runtime or updater code in this phase.
+
+### 9.3 Evidence recording rules
+
+Every future result must identify the exact commit, Windows build, filesystem, token SID and group context, fixture policy, API call and requested access mask. Preserve raw structured output and distinguish:
+- `PASS`: all required checks executed and the exact policy condition was demonstrated;
+- `BLOCKED`: a forbidden condition was positively detected;
+- `UNKNOWN`: evidence is incomplete, unsupported, raced, or cannot be interpreted;
+- `NOT_RUN`: the test was skipped or its gate was disabled.
+
+A workflow step completing with exit code zero is not itself an ACL or provisioning PASS. Do not replace UNKNOWN/NOT_RUN with PASS based on inventory output, schema validity, or hosted-runner defaults.
+
+**Current gate decision remains unchanged:** TA-01 OPEN; HC-01 prototype evidence only; production HPR-02 FAIL/BLOCKED; PR #54 Draft/Open; no production runtime changes authorized.
