@@ -1,0 +1,315 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
+using System.Text.Json;
+using Microsoft.Win32.SafeHandles;
+
+public static class WindowsEffectiveAccessProbe
+{
+    private const uint GENERIC_READ = 0x80000000;
+    private const uint GENERIC_WRITE = 0x40000000;
+    private const uint GENERIC_EXECUTE = 0x20000000;
+    private const uint GENERIC_ALL = 0x10000000;
+    private const uint FILE_READ_ATTRIBUTES = 0x00000080;
+    private const uint READ_CONTROL = 0x00020000;
+    private const uint OPEN_EXISTING = 3;
+    private const uint FILE_SHARE_READ = 1;
+    private const uint FILE_SHARE_WRITE = 2;
+    private const uint FILE_SHARE_DELETE = 4;
+    private const uint FILE_FLAG_BACKUP_SEMANTICS = 0x02000000;
+    private const uint FILE_FLAG_OPEN_REPARSE_POINT = 0x00200000;
+    private const int FileAttributeTagInfo = 9;
+    private const uint OWNER_SECURITY_INFORMATION = 0x00000001;
+    private const uint DACL_SECURITY_INFORMATION = 0x00000004;
+    private const uint SE_FILE_OBJECT = 1;
+    private const uint TOKEN_QUERY = 0x0008;
+    private const int SecurityImpersonation = 2;
+    private const uint TokenPrimary = 1;
+    private const uint TokenImpersonation = 2;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct GENERIC_MAPPING
+    {
+        public uint GenericRead;
+        public uint GenericWrite;
+        public uint GenericExecute;
+        public uint GenericAll;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FILE_ATTRIBUTE_TAG_INFO
+    {
+        public uint FileAttributes;
+        public uint ReparseTag;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BY_HANDLE_FILE_INFORMATION
+    {
+        public uint FileAttributes;
+        public System.Runtime.InteropServices.ComTypes.FILETIME CreationTime;
+        public System.Runtime.InteropServices.ComTypes.FILETIME LastAccessTime;
+        public System.Runtime.InteropServices.ComTypes.FILETIME LastWriteTime;
+        public uint VolumeSerialNumber;
+        public uint FileSizeHigh;
+        public uint FileSizeLow;
+        public uint NumberOfLinks;
+        public uint FileIndexHigh;
+        public uint FileIndexLow;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern SafeFileHandle CreateFile(
+        string fileName, uint desiredAccess, uint shareMode, IntPtr securityAttributes,
+        uint creationDisposition, uint flagsAndAttributes, IntPtr templateFile);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetFileInformationByHandle(
+        SafeFileHandle handle, out BY_HANDLE_FILE_INFORMATION information);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetFileInformationByHandleEx(
+        SafeFileHandle handle, int informationClass, out FILE_ATTRIBUTE_TAG_INFO information, uint bufferSize);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern uint GetSecurityInfo(
+        SafeFileHandle handle, uint objectType, uint securityInfo,
+        out IntPtr owner, out IntPtr group, out IntPtr dacl, out IntPtr sacl, out IntPtr securityDescriptor);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool OpenProcessToken(IntPtr processHandle, uint desiredAccess, out IntPtr tokenHandle);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetCurrentProcess();
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool DuplicateToken(IntPtr existingToken, int impersonationLevel, out IntPtr duplicateTokenHandle);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool AccessCheck(
+        IntPtr securityDescriptor, IntPtr clientToken, uint desiredAccess,
+        ref GENERIC_MAPPING genericMapping, IntPtr privilegeSet, ref uint privilegeSetLength,
+        out uint grantedAccess, out bool accessStatus);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr handle);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr LocalFree(IntPtr memory);
+
+    private sealed class ProbeResult
+    {
+        public string schema_version { get; set; }
+        public string assessment { get; set; }
+        public string status { get; set; }
+        public string path { get; set; }
+        public string identity_sid { get; set; }
+        public string object_type { get; set; }
+        public string file_identity_before { get; set; }
+        public string file_identity_after { get; set; }
+        public bool reparse_point { get; set; }
+        public string owner_sid { get; set; }
+        public string dacl_state { get; set; }
+        public List<OperationResult> operations { get; set; }
+        public List<string> unknown_findings { get; set; }
+        public List<string> limitations { get; set; }
+    }
+
+    private sealed class OperationResult
+    {
+        public string operation { get; set; }
+        public uint requested_access { get; set; }
+        public bool api_call_succeeded { get; set; }
+        public bool access_granted { get; set; }
+        public uint granted_access { get; set; }
+        public int win32_error { get; set; }
+        public int privilege_buffer_bytes { get; set; }
+    }
+
+    private static string Identity(BY_HANDLE_FILE_INFORMATION i)
+    {
+        return i.VolumeSerialNumber.ToString("X8") + ":" +
+            i.FileIndexHigh.ToString("X8") + i.FileIndexLow.ToString("X8");
+    }
+
+    private static OperationResult Check(
+        IntPtr descriptor, IntPtr token, GENERIC_MAPPING mapping, string name, uint mask)
+    {
+        OperationResult result = new OperationResult();
+        result.operation = name;
+        result.requested_access = mask;
+        uint length = 1024;
+        IntPtr privilegeSet = Marshal.AllocHGlobal((int)length);
+        try
+        {
+            uint granted;
+            bool allowed;
+            bool ok = AccessCheck(descriptor, token, mask, ref mapping, privilegeSet,
+                ref length, out granted, out allowed);
+            int error = ok ? 0 : Marshal.GetLastWin32Error();
+            if (!ok && length > 0 && length <= 1024 * 1024)
+            {
+                Marshal.FreeHGlobal(privilegeSet);
+                privilegeSet = Marshal.AllocHGlobal((int)length);
+                ok = AccessCheck(descriptor, token, mask, ref mapping, privilegeSet,
+                    ref length, out granted, out allowed);
+                error = ok ? 0 : Marshal.GetLastWin32Error();
+            }
+            result.api_call_succeeded = ok;
+            result.access_granted = ok && allowed;
+            result.granted_access = ok ? granted : 0;
+            result.win32_error = error;
+            result.privilege_buffer_bytes = (int)length;
+            return result;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(privilegeSet);
+        }
+    }
+
+    public static string Inspect(string path)
+    {
+        ProbeResult report = new ProbeResult();
+        report.schema_version = "0.1";
+        report.assessment = "NATIVE_ACCESSCHECK_SPIKE_NOT_QUALIFIED";
+        report.status = "UNKNOWN";
+        report.path = Path.GetFullPath(path);
+        report.operations = new List<OperationResult>();
+        report.unknown_findings = new List<string>();
+        report.limitations = new List<string>();
+        report.limitations.Add("Prototype only: token group attributes, restricted SIDs, integrity level, privileges, AuthzAccessCheck comparison, and full race resistance are not yet qualified.");
+        report.limitations.Add("No PASS status is possible from this probe. Do not use it as a production security gate.");
+
+        IntPtr token = IntPtr.Zero;
+        IntPtr impersonationToken = IntPtr.Zero;
+        IntPtr owner = IntPtr.Zero, group = IntPtr.Zero, dacl = IntPtr.Zero, sacl = IntPtr.Zero, descriptor = IntPtr.Zero;
+
+        using (SafeFileHandle handle = CreateFile(
+            report.path, READ_CONTROL | FILE_READ_ATTRIBUTES,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            IntPtr.Zero, OPEN_EXISTING,
+            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, IntPtr.Zero))
+        {
+            if (handle == null || handle.IsInvalid)
+            {
+                report.unknown_findings.Add("TARGET_HANDLE_OPEN_FAILED:" + Marshal.GetLastWin32Error());
+                return JsonSerializer.Serialize(report);
+            }
+
+            BY_HANDLE_FILE_INFORMATION before;
+            FILE_ATTRIBUTE_TAG_INFO tag;
+            if (!GetFileInformationByHandle(handle, out before) ||
+                !GetFileInformationByHandleEx(handle, FileAttributeTagInfo, out tag,
+                    (uint)Marshal.SizeOf(typeof(FILE_ATTRIBUTE_TAG_INFO))))
+            {
+                report.unknown_findings.Add("HANDLE_METADATA_QUERY_FAILED:" + Marshal.GetLastWin32Error());
+                return JsonSerializer.Serialize(report);
+            }
+
+            report.file_identity_before = Identity(before);
+            report.object_type = (tag.FileAttributes & 0x10) != 0 ? "DIRECTORY" : "FILE";
+            report.reparse_point = (tag.FileAttributes & 0x400) != 0;
+
+            try
+            {
+                using (WindowsIdentity current = WindowsIdentity.GetCurrent())
+                {
+                    report.identity_sid = current.User == null ? null : current.User.Value;
+                }
+
+                if (report.reparse_point)
+                {
+                    report.unknown_findings.Add("REPARSE_POINT_PRESENT");
+                    return JsonSerializer.Serialize(report);
+                }
+
+                if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, out token))
+                {
+                    report.unknown_findings.Add("OPEN_PROCESS_TOKEN_FAILED:" + Marshal.GetLastWin32Error());
+                    return JsonSerializer.Serialize(report);
+                }
+                if (!DuplicateToken(token, SecurityImpersonation, out impersonationToken))
+                {
+                    report.unknown_findings.Add("DUPLICATE_IMPERSONATION_TOKEN_FAILED:" + Marshal.GetLastWin32Error());
+                    return JsonSerializer.Serialize(report);
+                }
+
+                uint status = GetSecurityInfo(handle, SE_FILE_OBJECT,
+                    OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
+                    out owner, out group, out dacl, out sacl, out descriptor);
+                if (status != 0 || descriptor == IntPtr.Zero)
+                {
+                    report.unknown_findings.Add("GET_SECURITY_INFO_FAILED:" + status);
+                    return JsonSerializer.Serialize(report);
+                }
+
+                if (dacl == IntPtr.Zero)
+                {
+                    report.dacl_state = "NULL_OR_ABSENT";
+                    report.unknown_findings.Add("NULL_OR_ABSENT_DACL_UNQUALIFIED");
+                    return JsonSerializer.Serialize(report);
+                }
+                report.dacl_state = "PRESENT";
+
+                GENERIC_MAPPING mapping = new GENERIC_MAPPING();
+                mapping.GenericRead = 0x00120089;
+                mapping.GenericWrite = 0x00120116;
+                mapping.GenericExecute = 0x001200A0;
+                mapping.GenericAll = 0x001F01FF;
+
+                if (report.object_type == "FILE")
+                {
+                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "READ_DATA", 0x00000001));
+                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "WRITE_DATA", 0x00000002));
+                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "APPEND_DATA", 0x00000004));
+                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "WRITE_ATTRIBUTES", 0x00000100));
+                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "DELETE", 0x00010000));
+                }
+                else
+                {
+                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "LIST_DIRECTORY", 0x00000001));
+                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "CREATE_FILE", 0x00000002));
+                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "CREATE_DIRECTORY", 0x00000004));
+                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "DELETE_CHILD", 0x00000040));
+                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "WRITE_ATTRIBUTES", 0x00000100));
+                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "DELETE", 0x00010000));
+                }
+                report.operations.Add(Check(descriptor, impersonationToken, mapping, "WRITE_DACL", 0x00040000));
+                report.operations.Add(Check(descriptor, impersonationToken, mapping, "TAKE_OWNERSHIP", 0x00080000));
+
+                BY_HANDLE_FILE_INFORMATION after;
+                if (!GetFileInformationByHandle(handle, out after))
+                {
+                    report.unknown_findings.Add("HANDLE_REVALIDATION_FAILED:" + Marshal.GetLastWin32Error());
+                }
+                else
+                {
+                    report.file_identity_after = Identity(after);
+                    if (report.file_identity_before != report.file_identity_after)
+                        report.unknown_findings.Add("HANDLE_IDENTITY_CHANGED");
+                }
+
+                foreach (OperationResult operation in report.operations)
+                {
+                    if (!operation.api_call_succeeded)
+                        report.unknown_findings.Add("ACCESSCHECK_API_FAILED:" + operation.operation + ":" + operation.win32_error);
+                }
+            }
+            catch (Exception ex)
+            {
+                report.unknown_findings.Add("PROBE_EXCEPTION:" + ex.GetType().FullName + ":" + ex.Message);
+            }
+            finally
+            {
+                if (descriptor != IntPtr.Zero) LocalFree(descriptor);
+                if (impersonationToken != IntPtr.Zero) CloseHandle(impersonationToken);
+                if (token != IntPtr.Zero) CloseHandle(token);
+            }
+        }
+        return JsonSerializer.Serialize(report);
+    }
+}
