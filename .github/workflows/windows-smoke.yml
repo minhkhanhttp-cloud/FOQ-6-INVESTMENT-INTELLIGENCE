@@ -64,6 +64,15 @@ jobs:
           $afterHash = (Get-FileHash -Algorithm SHA256 $sentinel).Hash
           if ($beforeHash -ne $afterHash) { throw "ACL inventory modified its sentinel file." }
           if (-not (Test-Path -LiteralPath $sentinel -PathType Leaf)) { throw "ACL inventory removed its sentinel file." }
+          if ($report.schema_version -ne "0.2") { throw "Unexpected ACL report schema version." }
+          if (@($report.entries | Where-Object { $_.Path -eq $aclRoot -and [string]::IsNullOrWhiteSpace($_.OwnerSid) }).Count -gt 0) { throw "Owner SID was not resolved for the ACL root." }
+
+          # Missing target must produce a structured UNKNOWN report, not an unhandled exception or PASS.
+          $missingTarget = Join-Path $aclRoot "does-not-exist"
+          $missingText = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $missingTarget -ExpectedTrustedSid $trustedSid
+          $missingReport = $missingText | ConvertFrom-Json
+          if ($missingReport.status -ne "UNKNOWN") { throw "Unavailable ACL target must produce UNKNOWN." }
+          if (($missingReport.unknown_findings -join "|") -notmatch "TARGET_PATH_UNAVAILABLE") { throw "Unavailable target reason was not preserved." }
           if ($report.current_identity_sid -ne $trustedSid) { throw "Current identity SID was not reported accurately." }
           if ($null -eq $report.current_group_sids) { throw "Current token group SIDs were not reported." }
           $aclBefore = (Get-Acl -LiteralPath $aclRoot).Sddl
