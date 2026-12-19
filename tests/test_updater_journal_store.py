@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from foq6.updater_journal_store import (
     JournalPersistenceError,
+    inspect_journal_recovery,
     write_journal_atomic,
 )
 
@@ -199,6 +200,71 @@ class JournalPersistenceTests(unittest.TestCase):
                 ))
             self.assertEqual(path.read_bytes(), before)
             self.assertEqual(orphan.read_bytes(), b"partial")
+
+
+    def test_recovery_inspection_reports_ready_without_mutating_valid_journal(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "transaction.json"
+            write_journal_atomic(path, journal())
+            before = path.read_bytes()
+            result = inspect_journal_recovery(path)
+            self.assertEqual(result["status"], "READY")
+            self.assertTrue(result["journal_valid"])
+            self.assertEqual(result["pending_files"], [])
+            self.assertIsNone(result["selected_candidate"])
+            self.assertEqual(path.read_bytes(), before)
+
+    def test_recovery_inspection_reports_missing_journal(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result = inspect_journal_recovery(Path(folder) / "transaction.json")
+            self.assertEqual(result["status"], "JOURNAL_MISSING")
+            self.assertFalse(result["journal_exists"])
+            self.assertIsNone(result["selected_candidate"])
+
+    def test_recovery_inspection_never_promotes_valid_pending_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "transaction.json"
+            pending = root / ".transaction.json.crash.pending"
+            # A valid-looking pending record remains evidence, not authority.
+            from foq6.updater_journal_store import _canonical_bytes, _with_checksum
+            pending.write_bytes(_canonical_bytes(_with_checksum(journal())))
+            before = pending.read_bytes()
+            result = inspect_journal_recovery(path)
+            self.assertEqual(result["status"], "PENDING_RECOVERY_REQUIRED")
+            self.assertFalse(result["journal_exists"])
+            self.assertEqual(len(result["pending_files"]), 1)
+            self.assertTrue(result["pending_files"][0]["valid_journal"])
+            self.assertIsNone(result["selected_candidate"])
+            self.assertEqual(pending.read_bytes(), before)
+            self.assertFalse(path.exists())
+
+    def test_recovery_inspection_reports_corrupt_target_and_pending_separately(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "transaction.json"
+            pending = root / ".transaction.json.partial.pending"
+            path.write_bytes(b'{"state":')
+            pending.write_bytes(b'{"schema_version":')
+            target_before = path.read_bytes()
+            pending_before = pending.read_bytes()
+            result = inspect_journal_recovery(path)
+            self.assertEqual(result["status"], "PENDING_RECOVERY_REQUIRED")
+            self.assertFalse(result["journal_valid"])
+            self.assertIsNotNone(result["journal_error"])
+            self.assertFalse(result["pending_files"][0]["valid_journal"])
+            self.assertIsNone(result["selected_candidate"])
+            self.assertEqual(path.read_bytes(), target_before)
+            self.assertEqual(pending.read_bytes(), pending_before)
+
+    def test_recovery_inspection_reports_invalid_journal_without_pending(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "transaction.json"
+            path.write_bytes(b'{"state":')
+            result = inspect_journal_recovery(path)
+            self.assertEqual(result["status"], "JOURNAL_INVALID")
+            self.assertFalse(result["journal_valid"])
+            self.assertEqual(result["pending_files"], [])
 
     def test_non_initial_state_cannot_create_first_journal(self):
         with tempfile.TemporaryDirectory() as folder:
