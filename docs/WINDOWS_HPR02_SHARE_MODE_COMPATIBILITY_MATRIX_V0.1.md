@@ -99,7 +99,16 @@ A production share-mode policy cannot be selected until all of the following are
 
 If a required workflow conflicts with the restrictive share mode, do not silently add `FILE_SHARE_DELETE` or fall back to path-based operations. Redesign the workflow around retained handles or explicitly narrow the supported lifecycle, then re-run the complete matrix.
 
-## 6. Current evidence classification
+## 6. Additional disposable compatibility probes added (commit 4327da3)
+
+Two Windows-only tests have been added to the share-mode probe module:
+
+- **C-04 preliminary same-directory publication probe:** retain a directory handle opened without `FILE_SHARE_DELETE`, then stage and publish a replacement file using `os.replace` inside that directory. The test checks published bytes and that the staged name is consumed. This is a path-based compatibility probe only; it does not qualify handle-relative publication or production updater behavior.
+- **C-05 backup/restore probe:** retain the same class of directory handle while SQLite opens a read-only source, creates a consistent backup through the SQLite backup API, and restores from a read-only snapshot into a separate disposable database. Both snapshot and restored database are checked with `PRAGMA integrity_check` and row-count/content assertions.
+
+**Execution status:** added to the PR branch but not yet verified by Windows CI. Treat both as **PENDING / NOT QUALIFIED** until the new workflow run completes on both Windows runners. These tests are not substitutes for the required handle-relative publication design review, updater-journal recovery tests, or production-path integration audit.
+
+## 7. Current evidence classification
 
 | Evidence | Status | What it establishes |
 |---|---|---|
