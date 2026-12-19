@@ -69,12 +69,16 @@ def _validate_candidate_relationships(record: dict) -> None:
     directories = record["directories"]
     expected_parent = volume["root_file_id"]
     expected_serial = volume["file_id_info_volume_serial"]
+    observed_ids = [expected_parent]
     for component in directories:
         if component["parent_file_id"] != expected_parent:
             raise ValueError("directory parent identity chain mismatch")
         if component["volume_serial"] != expected_serial:
             raise ValueError("directory volume identity mismatch")
         expected_parent = component["file_id"]
+        observed_ids.append(expected_parent)
+    if len(observed_ids) != len(set(observed_ids)):
+        raise ValueError("directory identity chain contains a repeated file ID")
     acl_names = [item["object_name"] for item in record["security"]["objects"]]
     if len(acl_names) != len(set(acl_names)) or set(acl_names) != {
         "volume_root", "anchor", "tenant", "data"
@@ -180,6 +184,12 @@ class HPR02ProvisioningRecordCandidateTests(unittest.TestCase):
         record = valid_candidate_record()
         record["directories"][2]["volume_serial"] = "F" * 16
         with self.assertRaisesRegex(ValueError, "directory volume identity mismatch"):
+            load_candidate_record(json.dumps(record).encode("utf-8"))
+
+    def test_repeated_directory_file_id_is_rejected(self):
+        record = valid_candidate_record()
+        record["directories"][2]["file_id"] = record["directories"][1]["file_id"]
+        with self.assertRaisesRegex(ValueError, "repeated file ID"):
             load_candidate_record(json.dumps(record).encode("utf-8"))
 
     def test_duplicate_acl_object_is_rejected(self):
