@@ -426,3 +426,19 @@ Run links:
 - [Quality Checks #50495254986](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50495254986)
 
 **Updated decision:** production HPR-02 remains **FAIL / BLOCKED**. Test-only integrated handle-chain and same-handle PID metadata checks are now **PASS on windows-latest and windows-2022**; regression/recovery and Quality Checks are **PASS**; production pathname race remains **FAIL**. No production runtime change is authorized. PR #54 and PR #56 remain Draft/Open.
+
+### 9.13 CI evidence update — Windows Smoke Test #380 / Quality Checks #50495702150 (2026-12-19)
+
+Commit `8d07b348a331aec61d03ed27a0a35d6e38887abe` extends the restrictive-share prototype so the exact configuration that pins ancestors and supports the relative lock leaf also writes PID metadata on the same handle and verifies stable identity.
+
+- **Windows Smoke Test #50495702102: FAILURE overall.** The dedicated production race remains `FAIL_REDIRECTED_ACQUISITION`; the unchanged `RuntimeProcessLock.acquire()` still acquires through the swapped parent junction.
+- **Quality Checks #50495702150: SUCCESS.**
+- Both HPR-02 API-probe jobs (`windows-2022` and `windows-latest`): **SUCCESS**. `test_read_only_ancestors_write_shared_leaf_persistent_lock_preserves_atomic_publish` passes on both, with `pid_metadata_same_handle=true`, `pid_metadata_bytes_match=true`, matching volume/File ID before and after metadata, successful byte-range lock, ancestor rename blocked with WinError 32, updater-journal operations, SQLite backup/WAL, atomic replace and hard-link publication all retained.
+- The independent integrated root-relative chain/junction test also passes on both, with the lock leaf created under the retained final data handle and no external lock.
+- Windows regression/recovery: **389 tests PASS**. The production race is a separate mandatory security gate and remains failed.
+
+This improves test-only evidence for handle-chain + restrictive share + same-handle metadata, but it does not establish authenticated trusted-anchor provisioning, native API supportability, or production integration. No production change, pathname fallback, merge, or rollout is authorized. HPR-02 remains **FAIL / BLOCKED**.
+
+Run links:
+- [Windows Smoke Test #50495702102](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50495702102)
+- [Quality Checks #50495702150](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50495702150)
