@@ -6,7 +6,6 @@ A passing test means only that the candidate document is structurally coherent.
 from __future__ import annotations
 
 import json
-import re
 import unittest
 from pathlib import Path
 
