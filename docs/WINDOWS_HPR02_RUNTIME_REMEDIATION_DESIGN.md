@@ -518,3 +518,19 @@ References:
 - [Microsoft Q&A: documentation/support-contract limits](https://learn.microsoft.com/en-us/answers/questions/6042974/)
 
 **Status:** the behavior is now independently reproduced by this repository's tests on Windows Server 2022 and Windows latest, in addition to the moderator's Windows 11 test. The general structure/header definitions support the flag, but the function-specific documentation and absence of an authoritative product-team confirmation mean the supported contract remains a release gate. Do not describe it as a guaranteed, version-independent contract.
+
+### Windows Smoke Test #236 – actual updater-journal and SQLite backup functions passed
+
+The split-share candidate test now exercises the repository's real persistence functions rather than only reproducing their underlying filesystem primitives:
+
+- It constructs a test-only `RuntimeProcessLock` lease object and attaches the already-acquired native, relative-open lock handle to it. This bypasses only the current class's path-based `acquire()`; it does not modify or claim to qualify that production method.
+- Calls the actual `write_journal_atomic` twice, transitioning `LEASED` to `PREFLIGHT_OK`; both writes and the same-directory `os.replace` publication pass.
+- Calls the actual `inspect_journal_recovery`; result is `READY`.
+- Creates an actual `SQLiteObservationStore` and calls `backup()`; the actual `_publish_new_file` hard-link + temp-unlink path passes and the returned backup integrity is `ok`.
+- The earlier SQLite WAL, lock-file, FSCTL non-empty-directory, and directory-rename checks remain in the same candidate test and pass.
+
+Both Windows 2022 and Windows latest API matrix jobs passed 16/16 tests. Full Windows selected regression passed 295 tests; the separately run path-based HPR-02 race remains the one expected failure. Quality Checks #403 passed. Lifecycle preflight/bootstrap/upgrade guard remain skipped by repository variable gate.
+
+Run: [Windows Smoke Test #236](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50460212036). HPR-02 red-fixture artifact: [#236](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50460212036/artifacts/17298271540).
+
+**Qualification boundary:** this validates the existing journal and backup functions under the candidate directory-handle/share-mode arrangement. It does not qualify the production `RuntimeProcessLock.acquire()`, because that method still opens the lock leaf by mutable path and has not been changed. The candidate lock handle is supplied by a test-only adapter. Production implementation remains blocked pending independent design review and API/support-matrix sign-off.
