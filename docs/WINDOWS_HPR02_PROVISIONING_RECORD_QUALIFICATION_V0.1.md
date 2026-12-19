@@ -201,8 +201,9 @@ A pass in one gate does not imply a pass in another. A CI runner inventory probe
 ## 6. Current decision
 
 - Record format: **PROPOSED / NOT FROZEN**.
-- Parser/schema implementation: **NOT STARTED**.
-- Wrong-volume and changed-identity negative tests: **NOT IMPLEMENTED**.
+- Candidate schema/parser test module: **17 negative/positive test cases authored; no CI run or local runtime result yet**.
+- Candidate schema and test-only strict parser probe: **IMPLEMENTED; CI/runtime verification PENDING**.
+- Synthetic wrong-volume and changed-identity record mutations: **PARTIALLY COVERED by test-only checks; CI/runtime verification PENDING**.
 - ACL policy qualification: **OPEN**.
 - Authentication and anti-rollback design: **OPEN**.
 - Production runtime integration: **NOT AUTHORIZED**.
