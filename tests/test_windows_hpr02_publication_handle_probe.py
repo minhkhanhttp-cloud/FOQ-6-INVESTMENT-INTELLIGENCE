@@ -363,7 +363,9 @@ class HPR02PublicationHandleProbe(unittest.TestCase):
             evidence["result"] = "PASS_DUPLICATED_SOURCE_AND_TARGET_DIRECTORY_HANDLES_RETAIN_OBJECT_IDENTITY"
             succeeded = True
         finally:
-            evidence_path = root / "HPR02_PUBLICATION_HANDLE_EVIDENCE.json"
+            artifact_dir = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "hpr02-publication-handle"
+            artifact_dir.mkdir(parents=True, exist_ok=True)
+            evidence_path = artifact_dir / "HPR02_PUBLICATION_HANDLE_EVIDENCE.json"
             try:
                 evidence_path.write_text(json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8")
                 print("HPR02_PUBLICATION_HANDLE_EVIDENCE=" + json.dumps(evidence, sort_keys=True))
@@ -482,7 +484,9 @@ class HPR02PublicationHandleProbe(unittest.TestCase):
             evidence["result"] = "PASS_NO_REPLACE_COLLISION_AND_SINGLE_WINNER_EMPIRICALLY_OBSERVED"
             succeeded = True
         finally:
-            evidence_path = root / "HPR02_PUBLICATION_COLLISION_EVIDENCE.json"
+            artifact_dir = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "hpr02-publication-handle"
+            artifact_dir.mkdir(parents=True, exist_ok=True)
+            evidence_path = artifact_dir / "HPR02_PUBLICATION_COLLISION_EVIDENCE.json"
             try:
                 evidence_path.write_text(json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8")
                 print("HPR02_PUBLICATION_COLLISION_EVIDENCE=" + json.dumps(evidence, sort_keys=True))
