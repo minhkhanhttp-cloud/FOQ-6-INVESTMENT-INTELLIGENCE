@@ -195,6 +195,10 @@ class HPR02ParentDirectoryJunctionRaceTests(unittest.TestCase):
             if lock.acquired:
                 lock.release()
             if succeeded:
+                # Remove the junction itself before deleting the disposable root;
+                # never recurse through the junction into its target.
+                if data.exists() and os.path.samefile(data, target):
+                    os.rmdir(data)
                 shutil.rmtree(root)
             else:
                 try:
