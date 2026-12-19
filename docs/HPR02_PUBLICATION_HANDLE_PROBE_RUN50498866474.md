@@ -135,3 +135,31 @@ The previous run 50499158857 had observed 8/8 IOSB writes on both matrix jobs. T
 The two publication tests passed on both matrix jobs in run 50499310850. Quality Checks [50499310817](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50499310817) succeeded. The Windows workflow still concluded FAILURE only because the independent, unchanged production parent-directory junction race step failed; the 391-test regression/recovery suite and disposable NTFS recovery qualification succeeded.
 
 This variability keeps native API behavior and user-mode supportability gates open. It does not change the test-only result for the narrow retained-source/retained-target scenario and does not qualify production.
+
+
+## Source-path substitution added — run 50499646370
+
+The first publication test was strengthened to mutate both namespaces after the source handle was duplicated and its original handle closed:
+
+1. The actor renames `stage/staged.bin` to `stage/staged.original.parked`.
+2. The actor creates a different decoy file at the original `stage/staged.bin` pathname.
+3. The actor also renames the target directory and installs a junction at the old target pathname.
+4. Publication then uses only the retained duplicate source handle and retained target-directory handle.
+
+Both Windows matrix jobs passed the strengthened test in [run 50499646370](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50499646370).
+
+Observed on both `windows-2022` and `windows-latest`:
+
+- The parked source file ID matched the source identity recorded before duplication/close.
+- The decoy at the original source pathname had a different file ID and its bytes remained unchanged.
+- After publication, the parked original source entry was gone, the decoy entry remained, and the published file ID matched the original source handle.
+- The target directory pathname resolved to the external junction, but the publication appeared only in the parked original target directory.
+- No file appeared in the external target and its sentinel remained unchanged.
+
+The no-replace/collision and two-publisher tests also passed on both matrix images. This is stronger empirical evidence for the two-handle identity chain under simultaneous source-name and target-parent substitution. It remains a disposable NTFS prototype using `NtSetInformationFile`; it is not a formal concurrency proof or a production API supportability determination.
+
+The same run's overall Windows workflow still failed only at the unchanged production parent-directory junction race gate. The regression/recovery suite and NTFS disposable-runner qualification succeeded; Quality Checks succeeded.
+
+### IOSB reporting observation across runs
+
+In run 50499646370, all eight repeated collision attempts wrote `IO_STATUS_BLOCK.Status=0xC0000035` on both Windows matrix images. This follows run 50499310850, where the windows-2022 job left the IOSB sentinel untouched while windows-latest wrote it, and run 50499158857, where both jobs wrote it. The return NTSTATUS and no-replace filesystem effects remained consistent. Therefore IOSB write disposition remains an observed, execution-dependent diagnostic dimension; do not assume it is always written or infer an outcome from an uninitialized/zero IOSB.
