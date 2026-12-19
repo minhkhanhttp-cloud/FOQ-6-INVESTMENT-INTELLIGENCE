@@ -535,6 +535,7 @@ def run_probe() -> dict:
             item["name"] in {
                 "win32_set_file_information_by_handle_relative_rename",
                 "win32_relative_rename_with_ntcreatefile_directory_handle",
+                "win32_file_rename_info_ex_relative",
             }
             and item["status"] == "PASS" for item in checks
         )
