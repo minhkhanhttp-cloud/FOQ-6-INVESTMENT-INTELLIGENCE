@@ -489,3 +489,14 @@ Observed on both Windows 2022 and Windows latest:
 This establishes the required fail-closed startup rule: if the attacker wins the interval between opening the data directory and creating the persistent lock leaf, lock acquisition must fail with the reparse status and the process must stop. **There must be no fallback to path-based `open()`** after a relative open fails. Once the lock leaf is successfully created and held without delete sharing, the prior test showed that the directory becomes non-empty and a later `FSCTL_SET_REPARSE_POINT` attempt fails with WinError 145.
 
 Windows 2022 and latest API matrix: 14/14 tests each. Full Windows selected regression: 293 tests passed. Dedicated path-based HPR-02 remains `FAIL_REDIRECTED_ACQUISITION`; artifact [#230](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50459642588/artifacts/17297309988). Quality Checks #397 passed. Lifecycle preflight/bootstrap/upgrade guard remained skipped by repository variable gate.
+
+### Windows Smoke Test #232 – handle-anchored lock leaf hard-link controls passed
+
+The candidate now has separate HPR-01-style hard-link controls:
+
+1. **Hard link exists before lock open:** the test creates `.foq6.runtime.lock` as a hard link to an external sentinel, then opens it relative to the pinned data handle with `OBJ_DONT_REPARSE`. `GetFileInformationByHandleEx(FileStandardInfo)` reports `NumberOfLinks = 2`; the lock path is the same file as the external sentinel. The probe performs no PID write and confirms sentinel bytes unchanged. This proves the opened handle exposes the hard-link condition; production must reject before writing whenever `NumberOfLinks != 1`.
+2. **Hard-link swap after lock open:** the test creates/opens the lock leaf relative to the data handle with `FILE_SHARE_READ | FILE_SHARE_WRITE` but no `FILE_SHARE_DELETE`. A separate actor attempts to rename the lock leaf and replace it with a hard link to the external sentinel. Rename is blocked with WinError 32; no hard link is installed and the sentinel remains unchanged.
+
+Both Windows 2022 and Windows latest API matrix jobs passed 16/16 tests. Full Windows selected regression passed 295 tests. The dedicated path-based HPR-02 test remains `FAIL_REDIRECTED_ACQUISITION`; artifact [#232](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50459877418/artifacts/17298222142). Quality Checks #399 passed. Lifecycle preflight/bootstrap/upgrade guard remained skipped by repository variable gate.
+
+**Required production lock-leaf checks:** open relative to the pinned data handle; reject reparse points; query the opened handle's `FILE_STANDARD_INFO` and require `NumberOfLinks == 1` before writing PID metadata; retain the handle without delete sharing; acquire the byte-range lock on that same handle. The existing path-based `RuntimeProcessLock` has not yet been changed.
