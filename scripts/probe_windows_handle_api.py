@@ -131,6 +131,60 @@ def open_directory(kernel32: ctypes.WinDLL, path: Path) -> wintypes.HANDLE:
     return handle
 
 
+def open_directory_minimal(kernel32: ctypes.WinDLL, path: Path) -> wintypes.HANDLE:
+    # The WDK rename guidance recommends only TRAVERSE | READ_ATTRIBUTES
+    # on RootDirectory to avoid a sharing conflict with the internal target open.
+    handle = kernel32.CreateFileW(
+        str(path),
+        FILE_TRAVERSE | FILE_READ_ATTRIBUTES,
+        FILE_SHARE_ALL, None, OPEN_EXISTING,
+        FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, None,
+    )
+    if handle == INVALID_HANDLE_VALUE:
+        raise win_error("CreateFileW(minimal target directory)")
+    return handle
+
+
+def open_directory_native_minimal(
+    ntdll: ctypes.WinDLL, path: Path
+) -> tuple[wintypes.HANDLE, str]:
+    nt_path = "\\\\??\\\\" + str(path)
+    encoded = nt_path.encode("utf-16-le")
+    name_buffer = ctypes.create_unicode_buffer(nt_path)
+    name = UNICODE_STRING(
+        Length=len(encoded),
+        MaximumLength=len(encoded),
+        Buffer=ctypes.cast(name_buffer, wintypes.LPWSTR),
+    )
+    attributes = OBJECT_ATTRIBUTES(
+        Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+        RootDirectory=None,
+        ObjectName=ctypes.pointer(name),
+        Attributes=0,
+        SecurityDescriptor=None,
+        SecurityQualityOfService=None,
+    )
+    io_status = IO_STATUS_BLOCK()
+    handle = wintypes.HANDLE()
+    status = ntdll.NtCreateFile(
+        ctypes.byref(handle),
+        FILE_TRAVERSE | FILE_READ_ATTRIBUTES,
+        ctypes.byref(attributes),
+        ctypes.byref(io_status),
+        None,
+        0,
+        FILE_SHARE_ALL,
+        FILE_OPEN,
+        FILE_DIRECTORY_FILE | FILE_OPEN_REPARSE_POINT,
+        None,
+        0,
+    )
+    status_hex = f"0x{status & 0xFFFFFFFF:08X}"
+    if status < 0:
+        raise OSError(f"NtCreateFile(minimal target directory) NTSTATUS={status_hex}")
+    return handle, status_hex
+
+
 def open_directory_native(ntdll: ctypes.WinDLL, path: Path) -> tuple[wintypes.HANDLE, str]:
     # Open the disposable directory by its absolute NT path, then retain the
     # returned handle for a separate Win32 RootDirectory-relative rename test.
@@ -298,6 +352,8 @@ def run_probe() -> dict:
     native_directory_handle = None
     target_directory_handle = None
     native_target_directory_handle = None
+    minimal_target_directory_handle = None
+    native_minimal_target_directory_handle = None
     opened_handles: list[wintypes.HANDLE] = []
     checks: list[dict] = []
     global _LAST_CHECKS
@@ -315,6 +371,10 @@ def run_probe() -> dict:
             ("win32-crossdir-source.bin", "win32-crossdir-target.bin"),
             ("win32-ex-crossdir-source.bin", "win32-ex-crossdir-target.bin"),
             ("native-crossdir-source.bin", "native-crossdir-target.bin"),
+            ("win32-minimal-target-source.bin", "win32-minimal-target-leaf.bin"),
+            ("win32-native-minimal-target-source.bin", "win32-native-minimal-target-leaf.bin"),
+            ("win32-ex-minimal-target-source.bin", "win32-ex-minimal-target-leaf.bin"),
+            ("native-minimal-target-source.bin", "native-minimal-target-leaf.bin"),
         ]
         for source_name, target_name in fixtures:
             (root / source_name).write_bytes((source_name + "-PAYLOAD").encode("ascii"))
@@ -328,6 +388,10 @@ def run_probe() -> dict:
                 "win32-crossdir-source.bin",
                 "win32-ex-crossdir-source.bin",
                 "native-crossdir-source.bin",
+                "win32-minimal-target-source.bin",
+                "win32-native-minimal-target-source.bin",
+                "win32-ex-minimal-target-source.bin",
+                "native-minimal-target-source.bin",
             }:
                 (root / target_name).write_bytes((target_name + "-OLD").encode("ascii"))
 
@@ -337,6 +401,12 @@ def run_probe() -> dict:
         target_directory_handle = open_directory(kernel32, target_directory)
         native_target_directory_handle, target_directory_open_status = open_directory_native(
             ntdll, target_directory
+        )
+        minimal_target_directory_handle = open_directory_minimal(
+            kernel32, target_directory
+        )
+        native_minimal_target_directory_handle, minimal_target_open_status = (
+            open_directory_native_minimal(ntdll, target_directory)
         )
         source_handle = open_relative(ntdll, directory_handle, fixtures[0][0])
         opened_handles.append(source_handle)
@@ -648,10 +718,140 @@ def run_probe() -> dict:
             })
         _LAST_CHECKS = list(checks)
 
+        # Minimal RootDirectory access-mask controls. The native rename
+        # guidance recommends TRAVERSE | READ_ATTRIBUTES to avoid sharing
+        # conflicts with the kernel's internal target-directory open.
+        minimal_source = open_relative(ntdll, directory_handle, fixtures[9][0])
+        opened_handles.append(minimal_source)
+        minimal_source_id = file_identity(kernel32, minimal_source)
+        try:
+            rename_relative_win32(
+                kernel32, minimal_source, minimal_target_directory_handle,
+                fixtures[9][1], False
+            )
+            minimal_target = open_relative(
+                ntdll, target_directory_handle, fixtures[9][1]
+            )
+            opened_handles.append(minimal_target)
+            if file_identity(kernel32, minimal_target) != minimal_source_id:
+                raise RuntimeError("WIN32_MINIMAL_TARGET_HANDLE_IDENTITY_MISMATCH")
+            checks.append({
+                "name": "win32_file_rename_info_cross_directory_minimal_createfile_handle",
+                "status": "PASS",
+                "detail": "Win32 FileRenameInfo succeeded with a distinct target directory opened with only TRAVERSE | READ_ATTRIBUTES.",
+            })
+        except Exception as exc:
+            checks.append({
+                "name": "win32_file_rename_info_cross_directory_minimal_createfile_handle",
+                "status": "UNKNOWN",
+                "detail": str(exc),
+            })
+        _LAST_CHECKS = list(checks)
+
+        native_minimal_source = open_relative(
+            ntdll, directory_handle, fixtures[10][0]
+        )
+        opened_handles.append(native_minimal_source)
+        native_minimal_source_id = file_identity(kernel32, native_minimal_source)
+        try:
+            rename_relative_win32(
+                kernel32, native_minimal_source,
+                native_minimal_target_directory_handle, fixtures[10][1], False
+            )
+            native_minimal_target = open_relative(
+                ntdll, target_directory_handle, fixtures[10][1]
+            )
+            opened_handles.append(native_minimal_target)
+            if file_identity(kernel32, native_minimal_target) != native_minimal_source_id:
+                raise RuntimeError("WIN32_NTCREATEFILE_MINIMAL_TARGET_HANDLE_IDENTITY_MISMATCH")
+            checks.append({
+                "name": "win32_file_rename_info_cross_directory_minimal_ntcreatefile_handle",
+                "status": "PASS",
+                "detail": "Win32 FileRenameInfo succeeded with a distinct target directory opened by NtCreateFile with only TRAVERSE | READ_ATTRIBUTES.",
+                "target_directory_open_ntstatus": minimal_target_open_status,
+            })
+        except Exception as exc:
+            checks.append({
+                "name": "win32_file_rename_info_cross_directory_minimal_ntcreatefile_handle",
+                "status": "UNKNOWN",
+                "detail": str(exc),
+                "target_directory_open_ntstatus": minimal_target_open_status,
+            })
+        _LAST_CHECKS = list(checks)
+
+        ex_minimal_source = open_relative(
+            ntdll, directory_handle, fixtures[11][0]
+        )
+        opened_handles.append(ex_minimal_source)
+        ex_minimal_source_id = file_identity(kernel32, ex_minimal_source)
+        ex_minimal_buffer = build_rename_buffer(
+            minimal_target_directory_handle, fixtures[11][1], False
+        )
+        if kernel32.SetFileInformationByHandle(
+            ex_minimal_source,
+            FILE_RENAME_INFO_EX_CLASS,
+            ctypes.cast(ex_minimal_buffer, ctypes.c_void_p),
+            len(ex_minimal_buffer),
+        ):
+            ex_minimal_target = open_relative(
+                ntdll, target_directory_handle, fixtures[11][1]
+            )
+            opened_handles.append(ex_minimal_target)
+            if file_identity(kernel32, ex_minimal_target) != ex_minimal_source_id:
+                raise RuntimeError("WIN32_RENAME_INFO_EX_MINIMAL_TARGET_IDENTITY_MISMATCH")
+            checks.append({
+                "name": "win32_file_rename_info_ex_cross_directory_minimal_handle",
+                "status": "PASS",
+                "detail": "Win32 FileRenameInfoEx succeeded with a distinct target directory opened with only TRAVERSE | READ_ATTRIBUTES.",
+                "flags": 0,
+            })
+        else:
+            code = ctypes.get_last_error()
+            checks.append({
+                "name": "win32_file_rename_info_ex_cross_directory_minimal_handle",
+                "status": "UNKNOWN",
+                "detail": f"[Errno {code}] FileRenameInfoEx minimal target handle failed: {ctypes.FormatError(code)}",
+                "win32_error": code,
+                "flags": 0,
+            })
+        _LAST_CHECKS = list(checks)
+
+        native_minimal_source2 = open_relative(
+            ntdll, directory_handle, fixtures[12][0]
+        )
+        opened_handles.append(native_minimal_source2)
+        native_minimal_source2_id = file_identity(kernel32, native_minimal_source2)
+        native_minimal_status = rename_relative_native(
+            ntdll, native_minimal_source2, native_minimal_target_directory_handle,
+            fixtures[12][1], False
+        )
+        if native_minimal_status == "0x00000000":
+            native_minimal_target2 = open_relative(
+                ntdll, target_directory_handle, fixtures[12][1]
+            )
+            opened_handles.append(native_minimal_target2)
+            if file_identity(kernel32, native_minimal_target2) != native_minimal_source2_id:
+                raise RuntimeError("NATIVE_MINIMAL_TARGET_HANDLE_IDENTITY_MISMATCH")
+            checks.append({
+                "name": "native_nt_set_information_file_cross_directory_minimal_handle",
+                "status": "PASS",
+                "detail": "Native FileRenameInformation succeeded with a distinct target directory opened with only TRAVERSE | READ_ATTRIBUTES.",
+                "ntstatus": native_minimal_status,
+            })
+        else:
+            checks.append({
+                "name": "native_nt_set_information_file_cross_directory_minimal_handle",
+                "status": "UNKNOWN",
+                "detail": "NtSetInformationFile minimal target directory returned " + native_minimal_status,
+                "ntstatus": native_minimal_status,
+            })
+        _LAST_CHECKS = list(checks)
+
         native_pass = any(
             item["name"] in {
                 "native_nt_set_information_file_relative_rename",
                 "native_nt_set_information_file_cross_directory",
+                "native_nt_set_information_file_cross_directory_minimal_handle",
             }
             and item["status"] == "PASS" for item in checks
         )
@@ -662,6 +862,9 @@ def run_probe() -> dict:
                 "win32_file_rename_info_ex_relative",
                 "win32_file_rename_info_cross_directory",
                 "win32_file_rename_info_ex_cross_directory",
+                "win32_file_rename_info_cross_directory_minimal_createfile_handle",
+                "win32_file_rename_info_cross_directory_minimal_ntcreatefile_handle",
+                "win32_file_rename_info_ex_cross_directory_minimal_handle",
             }
             and item["status"] == "PASS" for item in checks
         )
@@ -681,6 +884,10 @@ def run_probe() -> dict:
     finally:
         for handle in reversed(opened_handles):
             kernel32.CloseHandle(handle)
+        if native_minimal_target_directory_handle:
+            kernel32.CloseHandle(native_minimal_target_directory_handle)
+        if minimal_target_directory_handle:
+            kernel32.CloseHandle(minimal_target_directory_handle)
         if native_target_directory_handle:
             kernel32.CloseHandle(native_target_directory_handle)
         if target_directory_handle:
