@@ -21,7 +21,7 @@ from ctypes import wintypes
 
 from test_windows_hpr02_handle_anchored import (
     FILE_LIST_DIRECTORY, FILE_TRAVERSE, FILE_READ_ATTRIBUTES, SYNCHRONIZE,
-    FILE_SHARE_READ, FILE_OPEN, FILE_DIRECTORY_FILE,
+    FILE_SHARE_ALL, FILE_OPEN, FILE_DIRECTORY_FILE,
     FILE_SYNCHRONOUS_IO_NONALERT, FILE_ATTRIBUTE_NORMAL,
     OBJ_CASE_INSENSITIVE, OBJ_DONT_REPARSE, OBJECT_ATTRIBUTES, IO_STATUS_BLOCK,
     _nt_open_directory, _nt_unicode,
@@ -87,7 +87,7 @@ def _open_child_relative(ntdll, parent, component):
         ctypes.byref(child),
         FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
         ctypes.byref(attrs), ctypes.byref(io), None, FILE_ATTRIBUTE_NORMAL,
-        FILE_SHARE_READ, FILE_OPEN,
+        FILE_SHARE_ALL, FILE_OPEN,
         FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT, None, 0,
     )
     _ = name_buffer
