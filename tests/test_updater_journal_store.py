@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -89,6 +91,67 @@ class JournalPersistenceTests(unittest.TestCase):
                 self.assertEqual(inspected["status"], "READY")
                 self.assertEqual(second["state"], "PREFLIGHT_OK")
             self.assertFalse(lease.acquired)
+
+
+    def test_concurrent_journal_transitions_are_serialized_by_shared_lease(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "transaction.json"
+            write_locked(path, journal())
+            candidate = journal(
+                state="PREFLIGHT_OK", sequence=1,
+                updated_at="2026-12-19T02:01:00Z",
+            )
+            gate = root / "start.signal"
+            code = """
+import json
+import sys
+import time
+from pathlib import Path
+from foq6.process_lock import RuntimeAlreadyActive, RuntimeProcessLock
+from foq6.updater_journal_store import write_journal_atomic
+root = Path(sys.argv[1])
+path = Path(sys.argv[2])
+record = json.loads(sys.argv[3])
+print("READY", flush=True)
+while not (root / "start.signal").exists():
+    time.sleep(0.001)
+try:
+    with RuntimeProcessLock(root) as lease:
+        print("ACQUIRED", flush=True)
+        time.sleep(0.4)
+        write_journal_atomic(
+            path, record, data_directory=root, lifecycle_lease=lease
+        )
+        print("WROTE", flush=True)
+except RuntimeAlreadyActive:
+    print("BLOCKED", flush=True)
+"""
+            args = [sys.executable, "-c", code, folder, str(path), json.dumps(candidate)]
+            first = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            second = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            try:
+                self.assertEqual(first.stdout.readline().strip(), "READY")
+                self.assertEqual(second.stdout.readline().strip(), "READY")
+                gate.write_text("go", encoding="ascii")
+                first_out, first_err = first.communicate(timeout=10)
+                second_out, second_err = second.communicate(timeout=10)
+                self.assertEqual(first.returncode, 0, first_err)
+                self.assertEqual(second.returncode, 0, second_err)
+                outcomes = [line for output in (first_out, second_out) for line in output.splitlines()
+                            if line in {"ACQUIRED", "BLOCKED"}]
+                self.assertCountEqual(outcomes, ["ACQUIRED", "BLOCKED"])
+                self.assertEqual(sum("WROTE" in output.splitlines() for output in (first_out, second_out)), 1)
+            finally:
+                for child in (first, second):
+                    if child.poll() is None:
+                        child.kill()
+                        child.wait(timeout=10)
+
+            final = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(final["state"], "PREFLIGHT_OK")
+            self.assertEqual(final["sequence"], 1)
+            self.assertEqual(inspect_locked(path)["status"], "READY")
 
     def test_initial_journal_is_published_and_checksum_verified(self):
         with tempfile.TemporaryDirectory() as folder:
