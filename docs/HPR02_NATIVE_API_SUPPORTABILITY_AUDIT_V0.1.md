@@ -172,3 +172,17 @@ Results on this exact head:
 - NTFS durability smoke overall status is UNKNOWN; power-loss durability is not simulated.
 
 **Disposition:** This empirical evidence does not qualify the native API contract or trusted-anchor provisioning, and it does not fix production RuntimeProcessLock. HPR-02 remains FAIL / BLOCKED; no production integration, pathname fallback, test relaxation, merge or rollout.
+
+## 10. CI evidence update — exact commit e96f4ff / Windows Smoke Test #403
+
+**Windows Smoke Test:** [50496571528](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496571528) — **FAILURE**  
+**Quality Checks:** [50496571231](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496571231) — **SUCCESS**
+
+- Production parent-junction race failed again as FAIL_REDIRECTED_ACQUISITION; the external lock leaf existed during and after release. Sentinel bytes/hash remained unchanged.
+- Both Windows API probe jobs passed and 389 regression/recovery tests passed.
+- Root-relative handle-chain, per-boundary reparse-race, same-handle lock metadata, contention/share-mode and storage compatibility prototypes passed in disposable runner fixtures only.
+- Native rename API evidence remains mixed: NtSetInformationFile relative rename passed, tested Win32 SetFileInformationByHandle layouts returned WinError 87 / UNKNOWN.
+- Token acquisition is UNKNOWN because no thread token was present; process primary token data was observed, but it does not qualify production impersonation behavior. Native AccessCheck remains UNKNOWN despite sample granted operations because owner SID and full token/ACL/Authz semantics are incomplete.
+- NTFS durability overall is UNKNOWN; power-loss durability is not simulated.
+
+**Disposition:** This run does not close the API, anchor, effective-access, durability or production-race gates. HPR-02 remains FAIL / BLOCKED. No production integration, pathname fallback, test relaxation, merge or rollout.
