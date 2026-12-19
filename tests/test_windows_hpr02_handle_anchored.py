@@ -2508,6 +2508,46 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
                     ("ReparseTag", wintypes.DWORD),
                 ]
 
+            class FILE_ID_128(ctypes.Structure):
+                _fields_ = [("Identifier", ctypes.c_ubyte * 16)]
+
+            class FILE_ID_INFO(ctypes.Structure):
+                _fields_ = [
+                    ("VolumeSerialNumber", ctypes.c_ulonglong),
+                    ("FileId", FILE_ID_128),
+                ]
+
+            def file_identity(handle):
+                info = FILE_ID_INFO()
+                if not kernel32.GetFileInformationByHandleEx(
+                    handle, 18, ctypes.byref(info), ctypes.sizeof(info)
+                ):
+                    raise ctypes.WinError(ctypes.get_last_error())
+                return (
+                    int(info.VolumeSerialNumber),
+                    bytes(info.FileId.Identifier).hex(),
+                )
+
+            # Capture a baseline identity from independently opened handles
+            # to the controlled fixture objects. The traversal result below
+            # must match these exact volume+128-bit file IDs.
+            expected_handle_ids = {}
+            for label, fixture_path in (
+                ("anchor", anchor), ("tenant", tenant), ("data", data)
+            ):
+                baseline = kernel32.CreateFileW(
+                    str(fixture_path), 0x0080,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                    None, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+                    None,
+                )
+                if baseline == INVALID_HANDLE_VALUE:
+                    raise ctypes.WinError(ctypes.get_last_error())
+                try:
+                    expected_handle_ids[label] = file_identity(baseline)
+                finally:
+                    kernel32.CloseHandle(baseline)
+
             # Start at the volume root (the explicit trust anchor), then
             # traverse every remaining path component relative to its parent.
             parent = _nt_open_directory(
@@ -2607,7 +2647,15 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
                     "reparse_tag": int(tag_info.ReparseTag),
                     "share_access": "FILE_SHARE_READ",
                 }
+                component_info["handle_identity"] = list(file_identity(child))
                 opened_components.append(component_info)
+                if component in expected_handle_ids:
+                    self.assertEqual(
+                        file_identity(child), expected_handle_ids[component],
+                        "Handle identity mismatch for {}: {}".format(
+                            component, json.dumps(component_info, sort_keys=True)
+                        ),
+                    )
                 self.assertFalse(
                     tag_info.FileAttributes & 0x00000400,
                     "Unexpected reparse component: " + json.dumps(component_info),
@@ -2617,6 +2665,9 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
                 current_path = child_path
                 _ = name_buffer
 
+            evidence["expected_handle_ids"] = {
+                key: list(value) for key, value in expected_handle_ids.items()
+            }
             evidence["boundary_rename_results"] = boundary_results
             evidence["opened_components"] = opened_components
             evidence["pinned_component_count"] = len(opened_components)
