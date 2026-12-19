@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from foq6.process_lock import RuntimeAlreadyActive, RuntimeProcessLock
+from foq6.process_lock import RuntimeAlreadyActive, RuntimeProcessLock, UnsafeRuntimeLockPath
 
 
 class RuntimeProcessLockTests(unittest.TestCase):
@@ -59,6 +59,31 @@ sys.exit(0)
             self.assertEqual(child.returncode, 0)
             with RuntimeProcessLock(folder):
                 pass
+
+
+    def test_symlink_lock_path_is_rejected_without_modifying_target(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            data = root / "data"
+            data.mkdir()
+            external = root / "external.txt"
+            external.write_text("preserve-external-content", encoding="utf-8")
+            lock_path = data / ".foq6.runtime.lock"
+            try:
+                lock_path.symlink_to(external)
+            except (OSError, NotImplementedError):
+                self.skipTest("Symlink creation is not available in this environment")
+            with self.assertRaises(UnsafeRuntimeLockPath):
+                RuntimeProcessLock(data).acquire()
+            self.assertEqual(external.read_text(encoding="utf-8"), "preserve-external-content")
+
+    def test_non_regular_lock_path_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            lock_path = Path(folder) / ".foq6.runtime.lock"
+            lock_path.mkdir()
+            with self.assertRaises(UnsafeRuntimeLockPath):
+                RuntimeProcessLock(folder).acquire()
+            self.assertTrue(lock_path.is_dir())
 
     def test_same_object_acquire_is_idempotent(self):
         with tempfile.TemporaryDirectory() as folder:
