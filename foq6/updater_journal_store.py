@@ -16,6 +16,8 @@ from typing import Any, Mapping
 
 from jsonschema import Draft202012Validator, FormatChecker
 
+from foq6.process_lock import RuntimeLeaseRequired, RuntimeProcessLock, require_runtime_lease
+
 from foq6.updater_journal import (
     JournalValidationError,
     validate_journal,
@@ -108,6 +110,8 @@ def _fsync_directory(directory: Path) -> None:
 def inspect_journal_recovery(
     path: str | os.PathLike[str],
     *,
+    data_directory: str | os.PathLike[str],
+    lifecycle_lease: RuntimeProcessLock,
     schema_path: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
     """Read-only recovery inventory; never promotes, rewrites, or deletes files.
@@ -116,6 +120,11 @@ def inspect_journal_recovery(
     writers. A valid pending file is evidence only, never an auto-selected
     recovery source.
     """
+    try:
+        require_runtime_lease(lifecycle_lease, data_directory)
+    except RuntimeLeaseRequired as exc:
+        raise JournalPersistenceError(str(exc)) from exc
+
     target = Path(path).expanduser()
     parent = target.parent
     _reject_reparse_components(parent)
@@ -197,6 +206,8 @@ def write_journal_atomic(
     path: str | os.PathLike[str],
     record: Mapping[str, Any],
     *,
+    data_directory: str | os.PathLike[str],
+    lifecycle_lease: RuntimeProcessLock,
     schema_path: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
     """Validate and atomically publish one journal generation.
@@ -204,6 +215,11 @@ def write_journal_atomic(
     A failed write intentionally leaves its temporary file for inspection.
     The caller must hold the updater lifecycle lease across this entire call.
     """
+    try:
+        require_runtime_lease(lifecycle_lease, data_directory)
+    except RuntimeLeaseRequired as exc:
+        raise JournalPersistenceError(str(exc)) from exc
+
     target = Path(path).expanduser()
     parent = target.parent
     _reject_reparse_components(parent)

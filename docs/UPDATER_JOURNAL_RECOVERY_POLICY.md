@@ -43,3 +43,10 @@ Any future recovery implementation must be a separate reviewed operation and mus
 ## Validation boundary
 
 Automated tests simulate process-level interruption, truncated writes, failed flush, failed replace, and post-replace verification failure. They do not prove physical power-loss durability on NTFS. Windows/filesystem power-interruption qualification remains a release gate.
+
+
+## Enforced lease boundary (2026-12-19)
+
+The journal persistence and read-only inspection APIs require both the configured `data_directory` and the live `RuntimeProcessLock` object acquired for that exact canonical directory. Calls with a missing, released, or mismatched lease fail closed before inspecting or changing journal evidence. A persistent lock file or PID text cannot satisfy this contract.
+
+This is API-boundary enforcement, not a complete updater transaction. A future updater coordinator must acquire one lease and retain the same object continuously across journal inspection, preflight, backup/staging verification, activation, health check, and commit/rollback. No updater or long-lived Runtime Host exists yet, and this change does not create one.
