@@ -87,7 +87,7 @@ foreach ($node in $chain) {
             $entry = [pscustomobject]@{
                 Path = $node.FullName
                 Owner = $acl.Owner
-                OwnerSid = (try { ([System.Security.Principal.NTAccount]$acl.Owner).Translate([System.Security.Principal.SecurityIdentifier]).Value } catch { $null })
+                OwnerSid = (Convert-ToSidString -Identity ([System.Security.Principal.NTAccount]$acl.Owner))
                 AreAccessRulesProtected = [bool]$acl.AreAccessRulesProtected
                 AreAccessRulesCanonical = [bool]$acl.AreAccessRulesCanonical
                 Identity = [string]$ace.IdentityReference
