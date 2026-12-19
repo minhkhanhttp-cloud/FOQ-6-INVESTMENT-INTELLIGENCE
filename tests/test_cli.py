@@ -72,6 +72,35 @@ class LocalCliTests(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertEqual(destination.read_bytes(), b"keep this")
 
+    def test_recovery_temp_audit_is_read_only_and_review_only(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            candidate = root / ".foq6.sqlite3.abcd1234.tmp"
+            candidate.write_bytes(b"preserve this staging file")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                code = main([
+                    "storage", "audit-recovery-temp", "--directory", str(root),
+                    "--minimum-age-seconds", "0",
+                ])
+            result = json.loads(output.getvalue())
+            self.assertEqual(code, 0)
+            self.assertEqual(result["state"], "REVIEW_ONLY")
+            self.assertFalse(result["automatic_cleanup"])
+            self.assertEqual(result["candidate_count"], 1)
+            self.assertEqual(candidate.read_bytes(), b"preserve this staging file")
+
+    def test_recovery_temp_audit_rejects_negative_age(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                code = main([
+                    "storage", "audit-recovery-temp", "--directory", folder,
+                    "--minimum-age-seconds", "-1",
+                ])
+            self.assertEqual(code, 2)
+            self.assertIn("minimum_age_seconds", json.loads(output.getvalue())["message"])
+
     def test_cli_backup_and_restore_round_trip(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

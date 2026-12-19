@@ -66,7 +66,8 @@ class SQLiteObservationStore:
 
     def _initialize(self, set_schema_version: bool = False):
         with closing(self.connect()) as connection:
-            connection.execute("PRAGMA journal_mode=DELETE")
+            if set_schema_version:
+                connection.execute("PRAGMA journal_mode=DELETE")
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS observations (
                     observation_id TEXT PRIMARY KEY,
