@@ -449,3 +449,28 @@ This matters because the current updater journal writer uses same-directory `os.
 **Revised candidate:** use `FILE_SHARE_READ` only for every ancestor component; use `FILE_SHARE_READ | FILE_SHARE_WRITE` (still no delete sharing) for the data leaf so atomic journal/backup operations can work. The data leaf then needs a persistent lock-file handle opened relative to its pinned handle with no delete sharing. That lock file should keep the directory non-empty and resist deletion; the next test must verify that this prevents `FSCTL_SET_REPARSE_POINT` on the data leaf while preserving atomic replace, hard-link backup publication, SQLite WAL, and byte-range locking. This is a hypothesis until that integrated test passes.
 
 Run: [Windows Smoke Test #226](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50459244417). The dedicated path-based HPR-02 test remains red as expected; artifact [#226](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50459244417/artifacts/17297667654). Both Windows API matrix jobs passed 13/13; full regression selected 292 tests; Quality Checks #393 passed.
+
+### Windows Smoke Test #228 – split-share data-leaf candidate passed
+
+The revised candidate was tested end-to-end on both Windows runner families:
+
+- Volume root is the trust anchor.
+- Every mutable ancestor through `tenant` is opened relative to its retained parent using `OBJ_DONT_REPARSE` and `FILE_SHARE_READ` only.
+- The `data` leaf is opened relative to `tenant` with `OBJ_DONT_REPARSE` and `FILE_SHARE_READ | FILE_SHARE_WRITE`, omitting `FILE_SHARE_DELETE`.
+- A persistent `.foq6.runtime.lock` is opened relative to the data handle with `OBJ_DONT_REPARSE` and share READ|WRITE but no DELETE; the handle is retained and byte-range locked.
+- The lock file could not be unlinked while held (WinError 32).
+- A second write-capable handle to the data directory could open, but `FSCTL_SET_REPARSE_POINT` failed with WinError 145 / `ERROR_DIR_NOT_EMPTY` because the persistent lock file kept the directory non-empty. The data handle remained non-reparse.
+- Actor rename attempts for `data`, `tenant`, and `anchor` were all blocked with WinError 32; identities remained unchanged.
+- Updater journal-style same-directory `os.replace` passed.
+- SQLite backup-style `os.link` followed by temp unlink passed.
+- SQLite WAL create/write/commit/close/reopen/readback passed.
+- Runtime-style one-byte `msvcrt.locking` passed.
+- External target received no lock; sentinel hash unchanged.
+
+Result: `PASS_LEAF_WRITE_SHARE_PERSISTENT_LOCK`. This combines the path-protection share mode on ancestors with the write-sharing needed by updater/backup operations on the data leaf.
+
+Cross-version API matrix: 14/14 tests passed on Windows 2022 and 14/14 on Windows latest. Full Windows selected regression: 293 tests passed. Dedicated path-based HPR-02 remains `FAIL_REDIRECTED_ACQUISITION`; Quality Checks #395 passed. Lifecycle preflight/bootstrap/upgrade guard remained skipped by repository variable gate.
+
+Run: [Windows Smoke Test #228](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50459441005). HPR-02 red-fixture artifact: [#228](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50459441005/artifacts/17298267449).
+
+**Leading remediation candidate (still test-only):** pin ancestors with READ-only sharing; open the data leaf with READ|WRITE but no DELETE; open and retain the lock file relative to the data handle with READ|WRITE but no DELETE. The persistent lock file keeps the leaf non-empty, blocking the tested mount-point reparse mutation, while the parent chain blocks rename/replacement. The exact supported Windows/filesystem matrix, root-anchor policy, ACL/ownership policy, and independent review remain mandatory before production implementation.
