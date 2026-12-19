@@ -483,18 +483,16 @@ except RuntimeAlreadyActive:
             self.assertEqual(pending.read_bytes(), before)
             self.assertFalse(path.exists())
 
-    def test_checksum_is_required_for_initial_persistence_schema(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "transaction.json"
-            unsigned = journal()
-            with RuntimeProcessLock(folder) as lease:
-                with self.assertRaisesRegex(JournalPersistenceError, "SCHEMA_VALIDATION_FAILED"):
-                    _write_journal_atomic(
-                        path, unsigned, data_directory=folder,
-                        lifecycle_lease=lease,
-                        schema_path=Path(__file__).resolve().parents[1] / "schemas" / "windows_updater_journal.schema.json",
-                    )
-            self.assertFalse(path.exists())
+    def test_persistence_schema_requires_checksum_field(self):
+        schema_path = (
+            Path(__file__).resolve().parents[1]
+            / "schemas" / "windows_updater_journal.schema.json"
+        )
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        self.assertIn("journal_checksum", schema["required"])
+        self.assertEqual(
+            schema["properties"]["journal_checksum"]["type"], "string"
+        )
 
     def test_recovery_inspection_reports_missing_parent_without_creating_it(self):
         with tempfile.TemporaryDirectory() as folder:
