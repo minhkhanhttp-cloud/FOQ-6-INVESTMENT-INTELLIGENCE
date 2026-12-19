@@ -162,6 +162,30 @@ class HPR02ProvisioningRecordCandidateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "non-JSON numeric constant"):
             load_candidate_record(b'{"value":NaN}')
 
+    def test_missing_required_field_is_rejected(self):
+        record = valid_candidate_record()
+        del record["volume"]["root_file_id"]
+        with self.assertRaisesRegex(ValueError, "schema validation failed"):
+            load_candidate_record(json.dumps(record).encode("utf-8"))
+
+    def test_non_fixed_volume_is_rejected(self):
+        record = valid_candidate_record()
+        record["volume"]["drive_type"] = 2
+        with self.assertRaisesRegex(ValueError, "schema validation failed"):
+            load_candidate_record(json.dumps(record).encode("utf-8"))
+
+    def test_non_ntfs_filesystem_is_rejected(self):
+        record = valid_candidate_record()
+        record["volume"]["filesystem"] = "ReFS"
+        with self.assertRaisesRegex(ValueError, "schema validation failed"):
+            load_candidate_record(json.dumps(record).encode("utf-8"))
+
+    def test_wrong_root_file_id_breaks_first_parent_binding(self):
+        record = valid_candidate_record()
+        record["volume"]["root_file_id"] = "E" * 32
+        with self.assertRaisesRegex(ValueError, "parent identity chain mismatch"):
+            load_candidate_record(json.dumps(record).encode("utf-8"))
+
     def test_unknown_schema_version_is_rejected(self):
         record = valid_candidate_record()
         record["schema_version"] = "9.9"
