@@ -113,7 +113,7 @@ def valid_candidate_record() -> dict:
             "operator_sid": sid,
         },
         "volume": {
-            "volume_guid_path": r"\\?\Volume{12345678-1234-5678-9abc-1234567890ab}\",
+            "volume_guid_path": "\\\\?\\Volume{12345678-1234-5678-9abc-1234567890ab}\\",
             "drive_type": 3,
             "filesystem": "NTFS",
             "win32_volume_serial": "1234ABCD",
