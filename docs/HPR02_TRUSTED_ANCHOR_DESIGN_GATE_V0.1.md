@@ -120,3 +120,22 @@ The test seam now:
 - tests the parent handle binding, required create-option flags, reparse rejection, directory rejection, and close-on-rejection behavior.
 
 **Boundary:** this is test-only seam hardening. It is not a production patch, does not prove every Windows filesystem/OS combination, and does not replace the need for per-component parent-chain reparse checks. The new Windows tests require an exact-head Windows CI run before their result can be called PASS.
+
+
+## 9. Exact-head Windows CI results — 2026-12-19
+
+Commit `49657d734f560a0a4424d80793d1c2d6c3ace476` was tested by:
+- Quality Checks run `50471368107` (#520): **PASS**.
+- Windows Smoke Test run `50471368095` (#353): **FAIL** overall.
+
+Windows Smoke job breakdown:
+- Windows Python 3.12 storage/recovery job: **FAIL** only because the dedicated production parent-junction race still reports `FAIL_REDIRECTED_ACQUISITION`; the regression/recovery suite in the same job passed (`Ran 366 tests`, `OK`).
+- HPR-02 API probe on `windows-2022`: **PASS**.
+- HPR-02 API probe on `windows-latest`: **PASS**.
+- The native seam tests, including parent-handle binding, required create-option flags, reparse-leaf rejection, and directory-leaf rejection, passed in both API-probe jobs.
+
+The API-probe successes qualify isolated native capabilities and test contracts only. They do not override the production race failure. The run preserved the race fixture and traversal-boundary evidence as CI artifacts.
+
+A further real-filesystem test is being added to create an existing symlink leaf, open it through the relative API, require rejection of the reparse handle, and verify the external target bytes remain unchanged. That new test is not covered by run #353 and must be qualified on a later exact-head Windows run.
+
+**Gate remains:** HPR-02 production FAIL/BLOCKED; no change to `process_lock.py`; no updater/provisioner production rollout; PR remains Draft and unmerged.
