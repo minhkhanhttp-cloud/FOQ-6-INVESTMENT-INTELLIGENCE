@@ -153,3 +153,23 @@ This rules out only the simple hypothesis that Win32 error 87 was caused solely 
 The API documentation states that `RootDirectory` may be a directory handle for a relative name and that the filename length is in bytes; error 87 alone is insufficient to claim the documented form is unsupported. A next diagnostic should capture exact FILE_RENAME_INFO buffer bytes/offsets and call-level inputs, then if needed use debugger/API tracing to observe the lower-level NTSTATUS. Do not change production runtime based on this one-host observation.
 
 Run: [Windows Smoke Test #167](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50454358709). Artifact: [HPR-02 evidence #167](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50454358709/artifacts/17296022641). HPR-02 remained **FAIL_REDIRECTED_ACQUISITION** and the artifact uploaded successfully.
+
+### Windows Smoke Test #172 – independent test execution
+
+The workflow was refined so independent checks continue after the dedicated HPR-02 failure, but only when dependency installation succeeded. The HPR-02 artifact-upload step remains unconditional. The general regression runner excludes only `test_windows_hpr02_race`, which is executed separately as the dedicated red gate.
+
+Verified on Windows Server 2025 build 26100 / Python 3.12.10 x64:
+
+- HPR-02: **FAIL_REDIRECTED_ACQUISITION**. Evidence reports `external_lock_exists=true` and `external_lock_exists_after_release=true`; sentinel bytes remain unchanged. Artifact [#172](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50454622183/artifacts/17295344670).
+- General regression: **279 tests passed**; exactly one HPR-02 test was excluded and run separately. No HPR-02 assertion was weakened.
+- Synthetic SQLite footprint: step passed.
+- Read-only ACL inventory: step passed.
+- Native AccessCheck prototype: step executed, but report status remains **UNKNOWN / NOT QUALIFIED**. It is not a production access gate.
+- P0: relative `NtCreateFile` open, identity query, flush, and native relative rename passed on the disposable runner. Win32 relative rename remained UNKNOWN/error 87 with both `CreateFileW` and `NtCreateFile` directory handles; absolute Win32 rename passed.
+- NTFS: file flush, same-volume atomic replace, process-termination-before/after-replace recovery, committed SQLite WAL recovery, and directory-entry flush reported PASS. Actual power-loss durability remains **UNKNOWN**; process termination is not a power-loss test.
+- Lifecycle preflight/bootstrap/upgrade-guard tests were skipped because the repository variable gate was not enabled.
+- Quality Checks #339 passed. The Windows job remains failed because the dedicated HPR-02 test correctly preserves the reproduced runtime defect.
+
+### Next Win32 diagnostic
+
+The P0 probe now adds a `RootDirectory=NULL` + simple relative leaf control while the process current directory is temporarily set to the disposable fixture directory. This distinguishes whether Win32 rejects relative leaf names generally or specifically rejects the non-null `RootDirectory` form. On every Win32 failure it records the raw `FILE_RENAME_INFO` bytes, field offsets, buffer length, filename byte length, replace flag, and directory handle value. The working directory is restored in a `finally` block. This remains a diagnostic-only fixture; it does not change production code or introduce a path-based fallback.
