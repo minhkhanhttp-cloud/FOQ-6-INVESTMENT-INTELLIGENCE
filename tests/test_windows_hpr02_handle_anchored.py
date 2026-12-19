@@ -178,7 +178,7 @@ def _nt_open_directory(ntdll, path: Path):
         FILE_ATTRIBUTE_NORMAL,
         FILE_SHARE_ALL,
         FILE_OPEN,
-        FILE_DIRECTORY_FILE | FILE_OPEN_REPARSE_POINT | FILE_SYNCHRONOUS_IO_NONALERT,
+        FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
         None,
         0,
     )
