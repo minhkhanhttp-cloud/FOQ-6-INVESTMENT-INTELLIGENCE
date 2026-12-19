@@ -163,6 +163,7 @@ jobs:
         run: ./scripts/test_windows_effective_access_probe.ps1
 
       - name: "P0: Probe native Windows handle-relative open, identity, and rename"
+        if: always()
         shell: pwsh
         run: python scripts/probe_windows_handle_api.py
 
