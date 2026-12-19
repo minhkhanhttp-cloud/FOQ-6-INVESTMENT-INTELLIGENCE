@@ -2701,5 +2701,336 @@ class HPR02AtomicPublishShareModeTests(unittest.TestCase):
                 print("HPR02_ATOMIC_PUBLISH_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
 
 
+class HPR02LeafWriteSharePersistentLockTests(unittest.TestCase):
+    def test_read_only_ancestors_write_shared_leaf_persistent_lock_preserves_atomic_publish(self):
+        if os.name != "nt":
+            self.skipTest("Windows leaf write-share/persistent-lock test requires Windows")
+        import msvcrt
+        import sqlite3
+        import struct
+
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-leaf-write-share-"))
+        anchor = root / "anchor"
+        tenant = anchor / "tenant"
+        data = tenant / "data"
+        external = root / "external-target"
+        data.mkdir(parents=True)
+        external.mkdir()
+        sentinel = external / "sentinel.bin"
+        sentinel_bytes = b"HPR02_LEAF_WRITE_SHARE_SENTINEL\x00" * 8
+        sentinel.write_bytes(sentinel_bytes)
+        sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
+
+        ready = root / "ancestor-ready.signal"
+        done = root / "ancestor-actor.done"
+        actor = subprocess.Popen(
+            [sys.executable, "-c", _ANCESTOR_ACTOR, str(root)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        handles = []
+        write_handle = None
+        lock_fd = None
+        succeeded = False
+        evidence = {
+            "test": "Read-only ancestors, write-shared data leaf, persistent no-delete lock handle",
+            "root": str(root),
+            "sentinel_sha256_before": sentinel_hash,
+        }
+
+        try:
+            ntdll = ctypes.WinDLL("ntdll")
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.CreateFileW.argtypes = [
+                wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+                ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD,
+                wintypes.HANDLE,
+            ]
+            kernel32.CreateFileW.restype = wintypes.HANDLE
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
+            kernel32.DeviceIoControl.argtypes = [
+                wintypes.HANDLE, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD,
+                ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD),
+                ctypes.c_void_p,
+            ]
+            kernel32.DeviceIoControl.restype = wintypes.BOOL
+            kernel32.GetFileInformationByHandleEx.argtypes = [
+                wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+            ]
+            kernel32.GetFileInformationByHandleEx.restype = wintypes.BOOL
+
+            class FILE_ATTRIBUTE_TAG_INFO(ctypes.Structure):
+                _fields_ = [
+                    ("FileAttributes", wintypes.DWORD),
+                    ("ReparseTag", wintypes.DWORD),
+                ]
+
+            # The volume root is the trusted anchor. Every mutable ancestor
+            # is pinned with FILE_SHARE_READ only; the data leaf retains write
+            # sharing for same-directory atomic journal/backup operations.
+            parent = _nt_open_directory(ntdll, Path(root.anchor))
+            handles.append(parent)
+
+            def open_relative_directory(parent_handle, leaf: str, share_access: int):
+                name, name_buffer = _nt_unicode(leaf)
+                attrs = OBJECT_ATTRIBUTES(
+                    Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+                    RootDirectory=parent_handle,
+                    ObjectName=ctypes.pointer(name),
+                    Attributes=OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+                    SecurityDescriptor=None,
+                    SecurityQualityOfService=None,
+                )
+                io_status = IO_STATUS_BLOCK()
+                handle = wintypes.HANDLE()
+                status = ntdll.NtCreateFile(
+                    ctypes.byref(handle),
+                    FILE_LIST_DIRECTORY | FILE_ADD_FILE | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                    ctypes.byref(attrs),
+                    ctypes.byref(io_status),
+                    None,
+                    FILE_ATTRIBUTE_NORMAL,
+                    share_access,
+                    FILE_OPEN,
+                    FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+                    None,
+                    0,
+                )
+                _ = name_buffer
+                return status & 0xFFFFFFFF, handle
+
+            components = list(root.parts[1:]) + ["anchor", "tenant"]
+            for component in components:
+                status, child = open_relative_directory(parent, component, FILE_SHARE_READ)
+                self.assertEqual(
+                    status, 0,
+                    "Failed to pin read-only ancestor {}: 0x{:08X}".format(component, status),
+                )
+                handles.append(child)
+                parent = child
+
+            data_status, data_handle = open_relative_directory(
+                parent, "data", FILE_SHARE_READ | FILE_SHARE_WRITE
+            )
+            evidence["data_leaf_open_status"] = "0x{:08X}".format(data_status)
+            self.assertEqual(data_status, 0, evidence["data_leaf_open_status"])
+            handles.append(data_handle)
+
+            # Open/create the persistent lock file relative to the pinned data
+            # handle. It denies delete sharing and keeps the data directory
+            # non-empty for the entire protected lifetime.
+            lock_name, lock_name_buffer = _nt_unicode(".foq6.runtime.lock")
+            lock_attrs = OBJECT_ATTRIBUTES(
+                Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+                RootDirectory=data_handle,
+                ObjectName=ctypes.pointer(lock_name),
+                Attributes=OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+                SecurityDescriptor=None,
+                SecurityQualityOfService=None,
+            )
+            lock_io = IO_STATUS_BLOCK()
+            lock_handle = wintypes.HANDLE()
+            lock_status = ntdll.NtCreateFile(
+                ctypes.byref(lock_handle),
+                GENERIC_READ | GENERIC_WRITE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                ctypes.byref(lock_attrs),
+                ctypes.byref(lock_io),
+                None,
+                FILE_ATTRIBUTE_NORMAL,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                FILE_OPEN_IF,
+                FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+                None,
+                0,
+            )
+            evidence["relative_lock_open_status"] = "0x{:08X}".format(lock_status & 0xFFFFFFFF)
+            self.assertEqual(lock_status, 0, evidence["relative_lock_open_status"])
+            _ = lock_name_buffer
+            lock_fd = msvcrt.open_osfhandle(
+                lock_handle.value, os.O_RDWR | os.O_BINARY
+            )
+            lock_handle = None  # ownership transferred to the CRT descriptor
+            lock_file = os.fdopen(lock_fd, "r+b", buffering=0)
+            lock_fd = None
+
+            try:
+                lock_file.seek(0, os.SEEK_END)
+                if lock_file.tell() == 0:
+                    lock_file.write(b"\x00")
+                    lock_file.flush()
+                lock_file.seek(0)
+                msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+                evidence["runtime_byte_range_lock"] = "PASS"
+
+                # Actor tries to rename data, tenant, and anchor while the
+                # corresponding parent handles deny write/delete sharing.
+                ready.write_text("LEAF_LOCK_OPEN_AND_ANCESTORS_PINNED", encoding="ascii")
+                deadline = time.monotonic() + 15
+                while not done.exists():
+                    if actor.poll() is not None:
+                        out, err = actor.communicate(timeout=2)
+                        raise AssertionError(
+                            "HPR02_LEAF_WRITE_SHARE_ACTOR_EXITED: "
+                            + json.dumps({"stdout": out, "stderr": err})
+                        )
+                    if time.monotonic() > deadline:
+                        raise AssertionError("HPR02_LEAF_WRITE_SHARE_ACTOR_TIMEOUT")
+                    time.sleep(0.005)
+                actor_out, actor_err = actor.communicate(timeout=12)
+                self.assertEqual(actor.returncode, 0, actor_out + actor_err)
+                actor_results = json.loads(done.read_text(encoding="utf-8"))
+                evidence["actor_results"] = actor_results
+                for item in actor_results:
+                    self.assertEqual(item["status"], "RENAME_BLOCKED", json.dumps(item))
+                    self.assertEqual(item.get("winerror"), 32, json.dumps(item))
+
+                # The persistent lock file itself cannot be removed while its
+                # handle omits FILE_SHARE_DELETE.
+                try:
+                    (data / ".foq6.runtime.lock").unlink()
+                    evidence["lock_file_delete"] = "UNEXPECTEDLY_SUCCEEDED"
+                except OSError as exc:
+                    evidence["lock_file_delete"] = "BLOCKED"
+                    evidence["lock_file_delete_winerror"] = getattr(exc, "winerror", None)
+                self.assertEqual(evidence["lock_file_delete"], "BLOCKED")
+                self.assertEqual(evidence["lock_file_delete_winerror"], 32)
+
+                # A write-capable second directory handle is allowed by the
+                # data-leaf share mask, but FSCTL_SET_REPARSE_POINT must fail
+                # because the persistent lock file keeps the directory non-empty.
+                write_handle = kernel32.CreateFileW(
+                    str(data),
+                    GENERIC_WRITE,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                    None,
+                    OPEN_EXISTING,
+                    FILE_FLAG_BACKUP_SEMANTICS,
+                    None,
+                )
+                if write_handle == INVALID_HANDLE_VALUE:
+                    raise ctypes.WinError(ctypes.get_last_error())
+                substitute = ("\\??\\" + str(external)).encode("utf-16-le")
+                printable = str(external).encode("utf-16-le")
+                path_buffer = substitute + b"\x00\x00" + printable + b"\x00\x00"
+                reparse_data_length = 8 + len(path_buffer)
+                reparse_header = struct.pack(
+                    "<IHHHHHH", 0xA0000003, reparse_data_length, 0,
+                    0, len(substitute), len(substitute) + 2, len(printable),
+                )
+                reparse_buffer = ctypes.create_string_buffer(reparse_header + path_buffer)
+                bytes_returned = wintypes.DWORD()
+                set_ok = kernel32.DeviceIoControl(
+                    write_handle, 0x000900A4,
+                    reparse_buffer, len(reparse_header) + len(path_buffer),
+                    None, 0, ctypes.byref(bytes_returned), None,
+                )
+                evidence["fsctl_set_reparse_point_succeeded"] = bool(set_ok)
+                evidence["fsctl_set_reparse_point_winerror"] = (
+                    0 if set_ok else ctypes.get_last_error()
+                )
+                self.assertFalse(set_ok)
+                self.assertEqual(evidence["fsctl_set_reparse_point_winerror"], 145)
+                tag_info = FILE_ATTRIBUTE_TAG_INFO()
+                if not kernel32.GetFileInformationByHandleEx(
+                    data_handle, 9, ctypes.byref(tag_info), ctypes.sizeof(tag_info)
+                ):
+                    raise ctypes.WinError(ctypes.get_last_error())
+                evidence["data_leaf_is_reparse_after_attempt"] = bool(
+                    tag_info.FileAttributes & 0x00000400
+                )
+                self.assertFalse(evidence["data_leaf_is_reparse_after_attempt"])
+                kernel32.CloseHandle(write_handle)
+                write_handle = None
+
+                # The data leaf permits the current updater's atomic replace
+                # and backup hard-link publication while ancestors stay pinned.
+                pending_fd, pending_name = tempfile.mkstemp(
+                    prefix=".journal.", suffix=".pending", dir=data
+                )
+                pending = Path(pending_name)
+                with os.fdopen(pending_fd, "wb") as stream:
+                    stream.write(b'{"generation":1}')
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                journal = data / "journal.json"
+                journal.write_bytes(b'{"generation":0}')
+                os.replace(pending, journal)
+                evidence["journal_atomic_replace"] = "PASS"
+                self.assertEqual(journal.read_bytes(), b'{"generation":1}')
+
+                backup_temp = data / "backup.tmp"
+                backup_target = data / "backup.db"
+                backup_temp.write_bytes(b"backup-generation")
+                os.link(backup_temp, backup_target)
+                backup_temp.unlink()
+                evidence["backup_hardlink_publish"] = "PASS"
+                self.assertEqual(backup_target.read_bytes(), b"backup-generation")
+
+                database_path = data / "probe.sqlite3"
+                connection = sqlite3.connect(str(database_path))
+                try:
+                    journal_mode = connection.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+                    connection.execute("CREATE TABLE probe (value TEXT NOT NULL)")
+                    connection.execute("INSERT INTO probe(value) VALUES (?)", ("leaf-write-share",))
+                    connection.commit()
+                    row_count = connection.execute("SELECT COUNT(*) FROM probe").fetchone()[0]
+                finally:
+                    connection.close()
+                verify_connection = sqlite3.connect(str(database_path))
+                try:
+                    verified_value = verify_connection.execute(
+                        "SELECT value FROM probe"
+                    ).fetchone()[0]
+                finally:
+                    verify_connection.close()
+                evidence["sqlite_journal_mode"] = journal_mode
+                evidence["sqlite_row_count"] = row_count
+                evidence["sqlite_reopen_value"] = verified_value
+                self.assertEqual(journal_mode.lower(), "wal")
+                self.assertEqual(row_count, 1)
+                self.assertEqual(verified_value, "leaf-write-share")
+
+                evidence["external_lock_exists"] = (external / ".foq6.runtime.lock").exists()
+                evidence["sentinel_bytes_unchanged"] = sentinel.read_bytes() == sentinel_bytes
+                evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
+                self.assertFalse(evidence["external_lock_exists"])
+                self.assertTrue(evidence["sentinel_bytes_unchanged"])
+                self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
+                evidence["result"] = "PASS_LEAF_WRITE_SHARE_PERSISTENT_LOCK"
+                (root / "HPR02_LEAF_WRITE_SHARE_EVIDENCE.json").write_text(
+                    json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                )
+                print("HPR02_LEAF_WRITE_SHARE_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
+                succeeded = True
+            finally:
+                try:
+                    msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+                except OSError:
+                    pass
+                lock_file.close()
+        finally:
+            if actor.poll() is None:
+                actor.kill()
+                actor.wait(timeout=5)
+            if write_handle:
+                kernel32.CloseHandle(write_handle)
+            if lock_fd is not None:
+                os.close(lock_fd)
+            for handle in reversed(handles):
+                kernel32.CloseHandle(handle)
+            if succeeded:
+                shutil.rmtree(root)
+            else:
+                try:
+                    (root / "HPR02_LEAF_WRITE_SHARE_EVIDENCE.json").write_text(
+                        json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                    )
+                except OSError:
+                    pass
+                print("HPR02_LEAF_WRITE_SHARE_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
