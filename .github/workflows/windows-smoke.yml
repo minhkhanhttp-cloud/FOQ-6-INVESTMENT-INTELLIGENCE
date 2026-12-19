@@ -362,6 +362,16 @@ jobs:
           include-hidden-files: true
           retention-days: 14
 
+      - name: Preserve handle lifecycle probe evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hpr02-handle-lifecycle-${{ matrix.os }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/hpr02-handle-lifecycle/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
+
       - name: Preserve failed prototype fixtures
         if: always()
         uses: actions/upload-artifact@v4
