@@ -500,3 +500,21 @@ The candidate now has separate HPR-01-style hard-link controls:
 Both Windows 2022 and Windows latest API matrix jobs passed 16/16 tests. Full Windows selected regression passed 295 tests. The dedicated path-based HPR-02 test remains `FAIL_REDIRECTED_ACQUISITION`; artifact [#232](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50459877418/artifacts/17298222142). Quality Checks #399 passed. Lifecycle preflight/bootstrap/upgrade guard remained skipped by repository variable gate.
 
 **Required production lock-leaf checks:** open relative to the pinned data handle; reject reparse points; query the opened handle's `FILE_STANDARD_INFO` and require `NumberOfLinks == 1` before writing PID metadata; retain the handle without delete sharing; acquire the byte-range lock on that same handle. The existing path-based `RuntimeProcessLock` has not yet been changed.
+
+### OBJ_DONT_REPARSE documentation review – behavior confirmed, supported contract still unresolved
+
+A fresh review of Microsoft sources narrows the discrepancy but does not eliminate it:
+
+- The general Microsoft `OBJECT_ATTRIBUTES` page lists `OBJ_DONT_REPARSE` and says that any reparse encountered while parsing the associated object name must fail with `STATUS_REPARSE_POINT_ENCOUNTERED`.
+- The Windows SDK `winternl.h` definition is `OBJ_DONT_REPARSE = 0x00001000`; `OBJ_VALID_ATTRIBUTES = 0x00001FF2` includes that bit.
+- The user-mode `NtCreateFile` page still describes `Attributes` as zero or `OBJ_CASE_INSENSITIVE`, without listing `OBJ_DONT_REPARSE`.
+- A Microsoft Q&A External Staff Moderator reported testing user-mode `NtCreateFile` with a directory `RootDirectory` and one relative component on Windows 11 build 26200/local NTFS, confirming `OBJ_DONT_REPARSE | OBJ_CASE_INSENSITIVE` returned `STATUS_REPARSE_POINT_ENCOUNTERED`. The moderator also explicitly noted that the relative-name case and version/filesystem conditions are not expressly documented.
+- A separate Microsoft Q&A answer states that Q&A responses cannot establish a supported contract or be referred to the Windows product/documentation team through that thread.
+
+References:
+- [OBJECT_ATTRIBUTES – Microsoft Learn](https://learn.microsoft.com/en-us/windows/win32/api/ntdef/ns-ntdef-_object_attributes)
+- [NtCreateFile – Microsoft Learn](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntcreatefile)
+- [Microsoft Q&A: directory-relative OBJ_DONT_REPARSE test report](https://learn.microsoft.com/en-us/answers/questions/6001857/)
+- [Microsoft Q&A: documentation/support-contract limits](https://learn.microsoft.com/en-us/answers/questions/6042974/)
+
+**Status:** the behavior is now independently reproduced by this repository's tests on Windows Server 2022 and Windows latest, in addition to the moderator's Windows 11 test. The general structure/header definitions support the flag, but the function-specific documentation and absence of an authoritative product-team confirmation mean the supported contract remains a release gate. Do not describe it as a guaranteed, version-independent contract.
