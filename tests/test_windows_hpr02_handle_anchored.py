@@ -691,6 +691,17 @@ class HPR02AncestorHandlePinningTests(unittest.TestCase):
             # Keep a handle to every mutable component from the trusted
             # test anchor down to the data directory. Deliberately omit
             # FILE_SHARE_DELETE on each handle.
+            class FILE_ATTRIBUTE_TAG_INFO(ctypes.Structure):
+                _fields_ = [
+                    ("FileAttributes", wintypes.DWORD),
+                    ("ReparseTag", wintypes.DWORD),
+                ]
+
+            kernel32.GetFileInformationByHandleEx.argtypes = [
+                wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+            ]
+            kernel32.GetFileInformationByHandleEx.restype = wintypes.BOOL
+
             for label, path in (("anchor", anchor), ("tenant", tenant), ("data", data)):
                 handle = kernel32.CreateFileW(
                     str(path),
@@ -703,6 +714,21 @@ class HPR02AncestorHandlePinningTests(unittest.TestCase):
                 )
                 if handle == INVALID_HANDLE_VALUE:
                     raise ctypes.WinError(ctypes.get_last_error())
+                tag_info = FILE_ATTRIBUTE_TAG_INFO()
+                if not kernel32.GetFileInformationByHandleEx(
+                    handle, 9, ctypes.byref(tag_info), ctypes.sizeof(tag_info)
+                ):
+                    kernel32.CloseHandle(handle)
+                    raise ctypes.WinError(ctypes.get_last_error())
+                evidence.setdefault("pinned_component_attributes", {})[label] = {
+                    "file_attributes": int(tag_info.FileAttributes),
+                    "reparse_tag": int(tag_info.ReparseTag),
+                }
+                if tag_info.FileAttributes & 0x00000400:
+                    kernel32.CloseHandle(handle)
+                    raise AssertionError(
+                        "HPR02_ANCESTOR_REPARSE_COMPONENT_REJECTED: " + label
+                    )
                 handles.append((label, handle))
 
             ready.write_text("ALL_COMPONENTS_PINNED", encoding="ascii")
@@ -794,6 +820,110 @@ class HPR02AncestorHandlePinningTests(unittest.TestCase):
                 except OSError:
                     pass
                 print("HPR02_ANCESTOR_PIN_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
+
+
+class HPR02ReparsePointInspectionTests(unittest.TestCase):
+    def test_open_reparse_point_inspects_junction_without_following_it(self):
+        if os.name != "nt":
+            self.skipTest("Win32 reparse-point inspection requires Windows")
+
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-reparse-inspect-"))
+        anchor = root / "anchor"
+        external = root / "external-target"
+        junction = anchor / "tenant"
+        anchor.mkdir()
+        external.mkdir()
+        sentinel = external / "sentinel.bin"
+        sentinel_bytes = b"HPR02_REPARSE_SENTINEL\x00" * 8
+        sentinel.write_bytes(sentinel_bytes)
+        evidence = {
+            "test": "Win32 FILE_FLAG_OPEN_REPARSE_POINT junction inspection",
+            "root": str(root),
+        }
+        handle = None
+        succeeded = False
+        try:
+            env = os.environ.copy()
+            env["HPR02_LINK_PATH"] = str(junction)
+            env["HPR02_TARGET_PATH"] = str(external)
+            result = subprocess.run(
+                [
+                    "pwsh", "-NoProfile", "-Command",
+                    "New-Item -ItemType Junction -Path $env:HPR02_LINK_PATH "
+                    "-Target $env:HPR02_TARGET_PATH | Out-Null",
+                ],
+                capture_output=True, text=True, timeout=10, env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertTrue(os.path.samefile(junction, external))
+
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+            class FILE_ATTRIBUTE_TAG_INFO(ctypes.Structure):
+                _fields_ = [
+                    ("FileAttributes", wintypes.DWORD),
+                    ("ReparseTag", wintypes.DWORD),
+                ]
+
+            kernel32.CreateFileW.argtypes = [
+                wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+                ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD,
+                wintypes.HANDLE,
+            ]
+            kernel32.CreateFileW.restype = wintypes.HANDLE
+            kernel32.GetFileInformationByHandleEx.argtypes = [
+                wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+            ]
+            kernel32.GetFileInformationByHandleEx.restype = wintypes.BOOL
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
+
+            # Open the final path component itself, not its junction target.
+            handle = kernel32.CreateFileW(
+                str(junction),
+                FILE_READ_ATTRIBUTES | FILE_TRAVERSE,
+                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                None,
+                OPEN_EXISTING,
+                FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+                None,
+            )
+            if handle == INVALID_HANDLE_VALUE:
+                raise ctypes.WinError(ctypes.get_last_error())
+
+            tag_info = FILE_ATTRIBUTE_TAG_INFO()
+            if not kernel32.GetFileInformationByHandleEx(
+                handle, 9, ctypes.byref(tag_info), ctypes.sizeof(tag_info)
+            ):
+                raise ctypes.WinError(ctypes.get_last_error())
+
+            evidence["file_attributes"] = int(tag_info.FileAttributes)
+            evidence["reparse_tag"] = int(tag_info.ReparseTag)
+            evidence["is_reparse_point"] = bool(tag_info.FileAttributes & 0x00000400)
+            evidence["is_mount_point_junction"] = tag_info.ReparseTag == 0xA0000003
+            self.assertTrue(evidence["is_reparse_point"])
+            self.assertTrue(evidence["is_mount_point_junction"])
+            self.assertEqual(sentinel.read_bytes(), sentinel_bytes)
+            evidence["result"] = "PASS_OPEN_REPARSE_POINT_DETECTED_JUNCTION"
+            (root / "HPR02_REPARSE_INSPECTION_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print("HPR02_REPARSE_INSPECTION_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
+            succeeded = True
+        finally:
+            if handle:
+                kernel32.CloseHandle(handle)
+            if succeeded:
+                os.rmdir(junction)
+                shutil.rmtree(root)
+            else:
+                try:
+                    (root / "HPR02_REPARSE_INSPECTION_EVIDENCE.json").write_text(
+                        json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                    )
+                except OSError:
+                    pass
+                print("HPR02_REPARSE_INSPECTION_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
 
 
 if __name__ == "__main__":
