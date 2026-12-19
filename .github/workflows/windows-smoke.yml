@@ -46,6 +46,25 @@ jobs:
         shell: pwsh
         run: python scripts/benchmark_local_storage.py --rows 5000 --batch-size 250
 
+      - name: Exercise read-only Windows ACL inventory
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $aclRoot = Join-Path $env:TEMP "foq6-acl-readonly-smoke"
+          New-Item -ItemType Directory -Force -Path $aclRoot | Out-Null
+          $sentinel = Join-Path $aclRoot "preserve-me.txt"
+          Set-Content -LiteralPath $sentinel -Value "acl-inventory-must-not-modify-files"
+          $beforeHash = (Get-FileHash -Algorithm SHA256 $sentinel).Hash
+          $trustedSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          $reportText = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $aclRoot -ExpectedTrustedSid $trustedSid
+          if ($LASTEXITCODE -ne 0) { throw "ACL inventory script failed." }
+          $report = $reportText | ConvertFrom-Json
+          if ($report.status -notin @("BLOCKED", "UNKNOWN")) { throw "Read-only inventory must not claim PASS." }
+          if ($report.assessment -ne "READ_ONLY_ACL_INVENTORY_NOT_EFFECTIVE_ACCESS") { throw "Unexpected ACL assessment type." }
+          $afterHash = (Get-FileHash -Algorithm SHA256 $sentinel).Hash
+          if ($beforeHash -ne $afterHash) { throw "ACL inventory modified its sentinel file." }
+          if (-not (Test-Path -LiteralPath $sentinel -PathType Leaf)) { throw "ACL inventory removed its sentinel file." }
+
       - name: Run local environment preflight
         shell: pwsh
         run: python scripts/check_local_environment.py --data-directory "$env:TEMP\foq6-windows-smoke" --minimum-free-mb 0
