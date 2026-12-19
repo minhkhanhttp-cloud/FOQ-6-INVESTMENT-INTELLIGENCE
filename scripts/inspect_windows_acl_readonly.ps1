@@ -47,9 +47,7 @@ $writeMask = [int](
     [System.Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles -bor
     [System.Security.AccessControl.FileSystemRights]::ChangePermissions -bor
     [System.Security.AccessControl.FileSystemRights]::TakeOwnership -bor
-    [System.Security.AccessControl.FileSystemRights]::Write -bor
-    [System.Security.AccessControl.FileSystemRights]::Modify -bor
-    [System.Security.AccessControl.FileSystemRights]::FullControl
+    [System.Security.AccessControl.FileSystemRights]::Write
 )
 
 $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
