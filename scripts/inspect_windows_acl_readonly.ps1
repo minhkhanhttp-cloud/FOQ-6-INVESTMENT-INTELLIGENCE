@@ -78,6 +78,8 @@ foreach ($group in $identity.Groups) {
         $currentGroupSids += $groupSid
     }
 }
+$currentIdentitySid = $null
+if ($null -ne $identity.User) { $currentIdentitySid = $identity.User.Value }
 $requested = [System.IO.Path]::GetFullPath($Path)
 try {
     $item = Get-Item -LiteralPath $requested -Force -ErrorAction Stop
@@ -90,7 +92,7 @@ try {
         inspected_paths = @()
         expected_trusted_sid = $trustedSid
         current_identity_name = $identity.Name
-        current_identity_sid = if ($null -ne $identity.User) { $identity.User.Value } else { $null }
+        current_identity_sid = $currentIdentitySid
         current_group_sids = @($currentGroupSids)
         entries = @()
         blocking_findings = @()
@@ -175,7 +177,7 @@ if ($issues.Count -gt 0 -and $status -ne "BLOCKED") {
     inspected_paths = @($chain | ForEach-Object { $_.FullName })
     expected_trusted_sid = $trustedSid
     current_identity_name = $identity.Name
-    current_identity_sid = $identity.User.Value
+    current_identity_sid = $currentIdentitySid
     current_group_sids = @($currentGroupSids)
     approved_builtin_sids = $trustedBuiltins
     entries = @($entries)
