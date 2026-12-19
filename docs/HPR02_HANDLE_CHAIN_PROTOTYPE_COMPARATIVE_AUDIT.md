@@ -81,3 +81,25 @@ A volume GUID, volume serial, file ID, fixed-drive check, NTFS check, or success
 - Do not treat prototype PASS, API-probe PASS, or schema/regression PASS as production HPR-02 PASS.
 - Do not merge PR #56 or authorize rollout.
 - HPR-02 remains **FAIL / BLOCKED** until the production-path hostile race passes on the declared supported platform matrix and all independent trust/API/ACL gates are closed.
+
+## 7. Follow-up evidence — dual-Windows integrated lock leaf and PID metadata (Smoke Test #379)
+
+Reviewed head: `b43a96c24a2d622e9176ebe5d87eb412bceb7b1e`.
+
+The integrated test-only chain has now been exercised on both `windows-latest` and `windows-2022` in [Windows Smoke Test #379](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50495254964). Both API-probe jobs passed. The full retained chain is opened from the volume root through each parent-relative component with `FILE_SHARE_READ`; the final lock leaf is created relative to the retained final data-directory handle.
+
+The integrated lock test reports `PASS_INTEGRATED_CHAIN_LOCK_LEAF_ANCHORED` and now also proves:
+- The intended `data` directory was parked while the retained handle remained usable; the visible `data` name resolves to the actor's junction target.
+- The lock leaf exists in the parked original data directory; no lock leaf exists in the external target.
+- Byte-range lock acquisition succeeds on the lock leaf handle.
+- PID metadata is written after the lock byte using the same CRT/native handle; handle volume/File ID identity is identical before and after metadata I/O.
+- The exact lock bytes match the expected initial lock byte plus PID record; `number_of_links=1`, `directory=false`, and `delete_pending=false`.
+- The external sentinel hash is unchanged.
+
+The initial follow-up run exposed a test-only unlock-position bug: metadata writing moved the CRT file position, so `LK_UNLCK` was attempted at the wrong offset. The test now seeks back to byte zero before releasing the exact range acquired. This is a test correctness fix, not a relaxed assertion. Both Windows API-probe runners subsequently passed the integrated test.
+
+**Important qualification boundary:** this result materially strengthens HC-01/HC-03 prototype evidence and closes the prior test-only gap for PID metadata on the same lock handle. It does not prove authenticated provisioning, initial-root trust, effective deployment ACLs, full API supportability, or production integration. The separate production `RuntimeProcessLock` race in the same Windows run still fails with `FAIL_REDIRECTED_ACQUISITION`; the Windows workflow is therefore overall FAIL while Quality Checks and the regression/recovery step pass.
+
+**Decision unchanged:** no production implementation change, no pathname fallback, no relaxation of race tests, no merge/rollout. HPR-02 remains **FAIL / BLOCKED**.
+
+Quality Checks: [#50495254986](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50495254986).
