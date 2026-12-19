@@ -21,6 +21,20 @@ if (Test-Path $backup) {
     throw "Backup destination already exists. Choose a new, empty backup filename; existing backups are never overwritten."
 }
 
+# An uninitialized installation has no user database to back up. Still refuse
+# to proceed if a FOQ-6 runtime currently holds the lifecycle lease.
+if (-not (Test-Path $database -PathType Leaf)) {
+    & $launcher storage assert-runtime-stopped --data-directory $data
+    if ($LASTEXITCODE -eq 3) {
+        throw "FOQ-6 runtime is active. Close it and retry; no upgrade preparation was performed."
+    }
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not verify that the FOQ-6 runtime is stopped."
+    }
+    Write-Host "No initialized database exists; no backup was created and no data files were changed."
+    return
+}
+
 # One process holds the OS lifecycle lease for path validation, health checks,
 # backup creation and independent backup verification. No check-then-backup gap.
 & $launcher storage prepare-upgrade --database $database --data-directory $data --backup $backup --repository $repositoryRoot
