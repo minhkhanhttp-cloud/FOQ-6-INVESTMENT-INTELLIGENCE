@@ -85,6 +85,23 @@ sys.exit(0)
                 RuntimeProcessLock(folder).acquire()
             self.assertTrue(lock_path.is_dir())
 
+
+    def test_hard_link_lock_path_is_rejected_without_modifying_target(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            data = root / "data"
+            data.mkdir()
+            external = root / "external.txt"
+            external.write_text("preserve-hardlink-target", encoding="utf-8")
+            lock_path = data / ".foq6.runtime.lock"
+            try:
+                os.link(external, lock_path)
+            except (OSError, NotImplementedError):
+                self.skipTest("Hard links are not available in this environment")
+            with self.assertRaises(UnsafeRuntimeLockPath):
+                RuntimeProcessLock(data).acquire()
+            self.assertEqual(external.read_text(encoding="utf-8"), "preserve-hardlink-target")
+
     def test_same_object_acquire_is_idempotent(self):
         with tempfile.TemporaryDirectory() as folder:
             lock = RuntimeProcessLock(folder)
