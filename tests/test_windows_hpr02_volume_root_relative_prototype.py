@@ -722,6 +722,10 @@ except BaseException as exc:
                 evidence["lock_identity_after_metadata"] = lock_identity_after_metadata
                 self.assertEqual(lock_identity_after_metadata, lock_identity_before_metadata)
                 evidence["pid_metadata_same_handle"] = True
+                # msvcrt.locking unlocks from the current file position; the
+                # metadata write moved it past byte zero, so return to the
+                # exact byte range acquired above before releasing the lock.
+                lock_file.seek(0)
                 msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
 
             parked_lock = parked / ".foq6.runtime.lock"
