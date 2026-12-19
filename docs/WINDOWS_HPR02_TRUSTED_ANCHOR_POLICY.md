@@ -166,6 +166,19 @@ The qualification suite must include:
 
 Every test must use a unique disposable fixture, bounded actor synchronization, and preserved evidence on failure. No test may accept an arbitrary production path or mutate real user data.
 
+## 8A. Volume-root provenance inventory probe (test-only; CI pending)
+
+A read-only probe has been added to `tests/test_windows_hpr02_volume_root_relative_prototype.py` to record, on each Windows API-probe runner:
+- the mount path returned for the actual runner temp directory;
+- the corresponding volume GUID path;
+- `GetDriveTypeW` classification;
+- filesystem type and the Win32 volume serial from `GetVolumeInformationW`;
+- volume-root handle identity from `GetFileInformationByHandleEx(FileIdInfo)` and the legacy handle serial cross-check.
+
+The probe requires a fixed drive, NTFS, a volume-GUID path, and agreement between the documented 32-bit serial from `GetVolumeInformationW` and `BY_HANDLE_FILE_INFORMATION`. It writes `HPR02_VOLUME_PROVENANCE_EVIDENCE.json` into the existing traversal artifact directory.
+
+**Strict boundary:** this is only an inventory of the GitHub runner's current volume. It does not authenticate the selected volume against a protected provisioning record, prove that the mapping is immutable, qualify a production trusted anchor, or simulate a genuinely different physical volume. A successful run must not be reported as trusted-volume provenance PASS. Wrong-volume and changed-identity rejection remain open.
+
 ## 9. Current evidence versus remaining gaps
 
 ### Evidence available in Windows Smoke Tests #286 and #288
