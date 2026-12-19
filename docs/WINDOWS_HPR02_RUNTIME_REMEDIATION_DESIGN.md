@@ -565,3 +565,43 @@ The split-share candidate now queries the opened lock handle itself before conve
 `FileAttributeTagInfo` also confirmed the opened lock leaf is not a reparse point. The separate pre-existing hard-link test returned `NumberOfLinks = 2` for the external sentinel hard link. Thus the handle-level metadata distinguishes the expected single-link lock leaf from the HPR-01 hard-link condition. Production must enforce these checks before any PID metadata write.
 
 Windows 2022 and latest API matrix: 17/17 tests each. Full Windows selected regression: 296 tests. Dedicated path-based HPR-02 remains `FAIL_REDIRECTED_ACQUISITION`; artifact [#241](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50460697952/artifacts/17298756617). Quality Checks #408 passed. Lifecycle preflight/bootstrap/upgrade guard remain skipped.
+
+
+### Independent audit of the volume-root traversal prototype (run #244) — qualification gap found
+
+A source-level review of `tests/test_windows_hpr02_handle_anchored.py::HPR02VolumeRootTraversalTests` found that the test name and earlier summary overstate what the prototype proves.
+
+The test currently:
+
+- Builds absolute path prefixes from `Path(parts[0])` down to the temporary `data` directory.
+- Opens **each prefix independently by absolute path** with `CreateFileW(str(path), ...)`; it does not open each child relative to the previously retained parent handle.
+- Uses `FILE_SHARE_READ | FILE_SHARE_WRITE` for these component handles, not the READ-only ancestor share mode described by the leading candidate.
+- After pinning those independent handles, it obtains `nt_data_handle` by calling `_nt_open_directory(ntdll, data)`, which again resolves the full absolute path instead of deriving the final handle from the retained parent handle.
+- Starts the adversarial actor only after all handles have been opened. The actor tests rename attempts, not a reparse/rename swap between validation of a parent and opening its child.
+
+Therefore the PASS result proves only that the tested already-open directory handles resist the actor's later rename attempts and that a separately opened absolute-path data handle supports the relative lock-leaf probe. It does **not** prove race-free, component-by-component traversal from the volume root. In particular, it does not close the interval where an ancestor can be changed after its absolute-prefix inspection but before a deeper absolute path is opened.
+
+This is a test/design qualification gap, not a production fix. The previous statement that the integrated volume-root-to-data chain passed must be read with this limitation; it must not be used as evidence that the chain is safely bound.
+
+#### Required replacement qualification
+
+1. Establish and retain an explicitly identified volume-root handle; document how its identity and DOS/volume mapping are trusted. The exact root-acquisition contract remains open.
+2. Open exactly one child component at a time relative to the retained parent handle; do not re-resolve an absolute descendant path.
+3. Apply the intended ancestor share mode (currently READ-only in the candidate) and no-delete semantics consistently, then query the opened handle's attributes/tag and identity before proceeding.
+4. Add deterministic actors at every traversal boundary: after parent validation but before child open, attempt both parent reparse mutation and rename/replacement. Require fail-closed behavior and prove no child handle or lock leaf is acquired through the substituted path.
+5. Obtain the final data handle from the final relative child-open operation and use that same handle for relative lock-leaf creation. Do not call `_nt_open_directory(data)` by absolute path as a second resolution step.
+6. Repeat on Windows Server 2022 and Windows latest, and preserve fixtures for every injected race. Keep the production runtime unchanged until this test and the Windows API supportability gate are independently reviewed.
+
+#### Documentation contract check
+
+The current Microsoft references support directory-relative naming through `OBJECT_ATTRIBUTES.RootDirectory` and separately define `OBJ_DONT_REPARSE`, but the user-mode `NtCreateFile` page does not expressly list `OBJ_DONT_REPARSE` among the allowed `Attributes` values. A Microsoft Q&A moderator reports measured behavior on Windows 11/local NTFS but explicitly says the relative-name/platform scope is not expressly documented. This remains a release gate, not a guaranteed cross-version contract.
+
+The volume-root handle's provenance is a separate open question: published `NtCreateFile` wording describes `RootDirectory` as a directory handle obtained by a preceding `NtCreateFile` call, while the current test uses `CreateFileW` for its prefix handles and then separately opens the final directory by absolute path. No supportability conclusion should be inferred from the current prototype.
+
+References:
+- [OBJECT_ATTRIBUTES — Microsoft Learn](https://learn.microsoft.com/en-us/windows/win32/api/ntdef/ns-ntdef-_object_attributes)
+- [NtCreateFile (user mode) — Microsoft Learn](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntcreatefile)
+- [Microsoft Q&A: OBJ_DONT_REPARSE with a directory-relative name](https://learn.microsoft.com/en-us/answers/questions/6001857/)
+- [Microsoft Q&A: volume-root handle provenance question](https://learn.microsoft.com/en-us/answers/questions/6074895/)
+
+**Status:** volume-root traversal remains **NOT QUALIFIED**. HPR-02 production remains **FAIL / BLOCKED**. No production runtime changes are authorized by this finding.
