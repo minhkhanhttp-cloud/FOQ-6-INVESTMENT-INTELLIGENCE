@@ -491,6 +491,40 @@ except RuntimeAlreadyActive:
             self.assertFalse(path.exists())
             self.assertEqual(first.read_bytes(), first_before)
             self.assertEqual(second.read_bytes(), second_before)
+    def test_stale_and_newer_foreign_transaction_pending_files_are_never_selected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "transaction.json"
+            write_locked(path, journal())
+            write_locked(path, journal(state="PREFLIGHT_OK", sequence=1, updated_at="2026-12-19T02:01:00Z"))
+            write_locked(path, journal(state="BACKUP_VERIFIED", sequence=2, updated_at="2026-12-19T02:02:00Z"))
+            target_before = path.read_bytes()
+            from foq6.updater_journal_store import _canonical_bytes
+            stale = root / ".transaction.json.stale-foreign.pending"
+            newer = root / ".transaction.json.newer-foreign.pending"
+            stale_record = _with_checksum(journal(
+                state="PREFLIGHT_OK", sequence=1, transaction_id="tx-foreign-stale",
+                updated_at="2026-12-19T02:01:00Z",
+            ))
+            newer_record = _with_checksum(journal(
+                state="PREFLIGHT_OK", sequence=99, transaction_id="tx-foreign-newer",
+                updated_at="2026-12-19T02:03:00Z",
+            ))
+            stale.write_bytes(_canonical_bytes(stale_record))
+            newer.write_bytes(_canonical_bytes(newer_record))
+            stale_before = stale.read_bytes()
+            newer_before = newer.read_bytes()
+
+            result = inspect_locked(path)
+
+            self.assertEqual(result["status"], "PENDING_RECOVERY_REQUIRED")
+            self.assertTrue(result["journal_valid"])
+            self.assertEqual(len(result["pending_files"]), 2)
+            self.assertTrue(all(item["valid_journal"] for item in result["pending_files"]))
+            self.assertIsNone(result["selected_candidate"])
+            self.assertEqual(path.read_bytes(), target_before)
+            self.assertEqual(stale.read_bytes(), stale_before)
+            self.assertEqual(newer.read_bytes(), newer_before)
     def test_recovery_rejects_journal_without_checksum(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
