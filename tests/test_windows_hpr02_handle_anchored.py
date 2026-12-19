@@ -2587,6 +2587,9 @@ class HPR02AtomicPublishShareModeTests(unittest.TestCase):
 
         try:
             ntdll = ctypes.WinDLL("ntdll")
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
             root_handle = _nt_open_directory(ntdll, root)
 
             def open_data_directory(share_access: int):
@@ -2666,7 +2669,7 @@ class HPR02AtomicPublishShareModeTests(unittest.TestCase):
             evidence["read_only_open_status"] = "0x{:08X}".format(status)
             self.assertEqual(status, 0, evidence["read_only_open_status"])
             evidence["read_only_share"] = exercise_publication("readonly")
-            ctypes.WinDLL("kernel32", use_last_error=True).CloseHandle(data_handle)
+            kernel32.CloseHandle(data_handle)
             data_handle = None
 
             # Second: permit write sharing but continue to deny delete sharing.
@@ -2682,9 +2685,6 @@ class HPR02AtomicPublishShareModeTests(unittest.TestCase):
             print("HPR02_ATOMIC_PUBLISH_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
             succeeded = True
         finally:
-            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
-            kernel32.CloseHandle.restype = wintypes.BOOL
             if data_handle:
                 kernel32.CloseHandle(data_handle)
             if root_handle:
