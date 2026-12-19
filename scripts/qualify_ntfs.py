@@ -224,14 +224,16 @@ def main() -> int:
         after_target = test_dir / "crash-after-target.json"
         after_pending = test_dir / "crash-after-target.pending"
         after_target.write_text("old-generation", encoding="utf-8")
+        new_generation = repr(b'{"generation":"new"}')
         child_after = (
             "import os,sys; "
+            f"payload={new_generation}; "
             "fd=os.open(sys.argv[2],os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600); "
-            "os.write(fd,b'{\\"generation\\":\\"new\\"}'); os.fsync(fd); os.close(fd); "
+            "os.write(fd,payload); os.fsync(fd); os.close(fd); "
             "os.replace(sys.argv[2],sys.argv[1]); os._exit(72)"
         )
         proc = subprocess.run([sys.executable, "-c", child_after, str(after_target), str(after_pending)], check=False)
-        if proc.returncode == 72 and after_target.read_text(encoding="utf-8") == "new-generation" and not after_pending.exists():
+        if proc.returncode == 72 and after_target.read_bytes() == b'{"generation":"new"}' and not after_pending.exists():
             checks.append(check("crash_after_replace", "PASS", "Process termination after os.replace left one complete new generation."))
         else:
             checks.append(check("crash_after_replace", "FAIL", f"Unexpected child exit/state: {proc.returncode}."))
@@ -242,7 +244,8 @@ def main() -> int:
             "import os,sqlite3,sys; c=sqlite3.connect(sys.argv[1]); "
             "c.execute('PRAGMA journal_mode=WAL'); c.execute('PRAGMA synchronous=FULL'); "
             "c.execute('CREATE TABLE sample (id INTEGER PRIMARY KEY, value TEXT NOT NULL)'); "
-            "c.execute(\\\"INSERT INTO sample(value) VALUES (?)\\\", (\\\"committed\\\",)); c.commit(); os._exit(73)"
+            "c.execute('INSERT INTO sample(value) VALUES (?)', ('committed',)); "
+            "c.commit(); os._exit(73)"
         )
         proc = subprocess.run([sys.executable, "-c", child_wal, str(wal_db)], check=False)
         try:
