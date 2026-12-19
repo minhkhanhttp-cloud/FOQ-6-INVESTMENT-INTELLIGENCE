@@ -209,4 +209,4 @@ A pass in one gate does not imply a pass in another. A CI runner inventory probe
 - Production runtime integration: **NOT AUTHORIZED**.
 - HPR-02: **FAIL / BLOCKED**.
 
-Next permitted work is a review of this contract and a test-only parser/schema prototype after the record wire format and dependency strategy are approved. No production lock code changes are authorized.
+Next permitted work is independent review of the candidate wire format and test-only parser, followed by CI execution and review of the negative-test results. The format remains unfrozen; no production parser, provisioner, authentication mechanism, or lock-code integration is authorized.
