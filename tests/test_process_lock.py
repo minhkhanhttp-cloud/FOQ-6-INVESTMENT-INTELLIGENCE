@@ -115,3 +115,33 @@ sys.exit(0)
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_release_keeps_persistent_lock_file_and_diagnostic_metadata(self):
+        with tempfile.TemporaryDirectory() as folder:
+            lock = RuntimeProcessLock(folder)
+            lock.acquire()
+            path = lock.path
+            self.assertTrue(lock.acquired)
+            lock.release()
+            self.assertFalse(lock.acquired)
+            self.assertTrue(path.is_file())
+            self.assertIn("pid=", path.read_text(encoding="ascii"))
+
+    def test_another_process_can_acquire_after_owner_releases(self):
+        with tempfile.TemporaryDirectory() as folder:
+            parent = RuntimeProcessLock(folder).acquire()
+            parent.release()
+            code = """
+import sys
+from foq6.process_lock import RuntimeProcessLock
+with RuntimeProcessLock(sys.argv[1]):
+    print("LOCK_ACQUIRED")
+"""
+            child = subprocess.run(
+                [sys.executable, "-c", code, folder],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(child.returncode, 0, child.stdout + child.stderr)
+            self.assertIn("LOCK_ACQUIRED", child.stdout)
+            self.assertTrue((Path(folder) / ".foq6.runtime.lock").is_file())
