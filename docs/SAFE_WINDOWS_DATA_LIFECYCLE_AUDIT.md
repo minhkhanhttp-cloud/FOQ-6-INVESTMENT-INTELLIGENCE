@@ -67,4 +67,5 @@ The Windows CI suite exercises the setup/launcher, pre-upgrade guard, synthetic 
 - The recovery audit reports only old files matching the application's private temporary-file naming pattern. The default review age is one hour.
 - Reports are explicitly marked `REVIEW_ONLY`. A matching name and age do not prove that a file is abandoned; an operator must first confirm no FOQ-6 process is active.
 - The audit never opens file contents, deletes, renames, truncates, or modifies candidates. Symlinks and unrelated files are excluded.
+- Run `python -m foq6 storage audit-recovery-temp --directory ` followed by the data directory path to display candidates. The command returns `REVIEW_ONLY` and `automatic_cleanup: false`; it never changes candidate files.
 - Automatic cleanup is intentionally out of scope until process-liveness and ownership checks can be proven safe on supported Windows versions.
