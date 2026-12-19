@@ -182,3 +182,29 @@ Interpretation and remaining gates:
 
 No production runtime file was changed, no security assertion was weakened,
 and PR #54 remains Draft/Open and unmerged.
+
+
+## Follow-up evidence: Windows Smoke Test #319 — native seam
+
+Commit `40346d45c3203480ad20a1d28069d49468db6f17`; run
+[Windows Smoke Test #319](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50467774379)
+and [Quality Checks #486](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50467774451).
+
+Observed results:
+
+- Quality Checks #486: PASS.
+- Both isolated API-probe jobs passed on `windows-2022` and `windows-latest`.
+- The new test-only injectable native Windows API seam suite passed on both runners. It exercises real relative `NtCreateFile`, `GetFileInformationByHandleEx(FileIdInfo)`, and `CloseHandle` operations on disposable NTFS fixtures, with injected failures at the adapter boundary.
+- The native seam suite is not kernel fault injection, not an integrated production lock implementation, and not proof that production has no pathname fallback.
+- The dedicated production-path HPR-02 test still failed:
+  `test_parent_junction_swap_before_path_open_fails_closed`.
+  The runner reported: `RuntimeProcessLock acquired through the parent junction`.
+- The independent Windows regression/recovery command completed 339 tests successfully.
+- Volume-root parent-relative traversal prototype emitted a successful component identity chain, but remains a separate test-only prototype.
+- PR #54 remains Draft/Open. `foq6/process_lock.py` was not changed; no assertion was weakened.
+
+### Interpretation
+
+The new native seam evidence improves confidence that the selected native calls can be invoked and that adapter-level error paths can be exercised on both tested Windows runners. It does not close the demonstrated production gap. The failing race is still caused by path-based acquisition: `RuntimeProcessLock.acquire()` calls `open(self.path, "a+b")` after a leaf-path validation, so a replaced parent junction is followed during the open. Subsequent leaf `lstat` and handle `fstat` can agree on the redirected target and therefore do not authenticate the intended parent directory.
+
+The next work remains test/design-only: preserve the failing assertion, document a single integrated retained-handle chain from a trusted test root through the final data-directory handle, then open the lock leaf relative to that exact handle. Add negative tests for partial traversal cleanup, metadata/identity failures, and the explicit absence of any pathname fallback. Do not change `foq6/process_lock.py` until the trusted-anchor provenance, native API supportability, share-mode policy, and integrated race contract have been independently reviewed.
