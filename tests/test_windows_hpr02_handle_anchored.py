@@ -960,6 +960,13 @@ class HPR02VolumeRootTraversalTests(unittest.TestCase):
 
         ready = root / "ancestor-ready.signal"
         done = root / "ancestor-actor.done"
+        boundary_control_root = root / ".boundary-controls"
+        boundary_control_root.mkdir()
+        components = list(root.parts[1:]) + ["anchor", "tenant", "data"]
+        boundary_components = {root.name, "anchor", "tenant", "data"}
+        for boundary_index, boundary_component in enumerate(components):
+            if boundary_component in boundary_components:
+                (boundary_control_root / ("step-{}".format(boundary_index))).mkdir()
         actor = subprocess.Popen(
             [sys.executable, "-c", _ANCESTOR_ACTOR, str(root)],
             stdout=subprocess.PIPE,
