@@ -158,3 +158,17 @@ Results on this exact head:
 - NTFS file-flush/replace/crash-recovery smoke checks passed, but overall target qualification remains UNKNOWN and power-loss durability is not tested.
 
 **Disposition unchanged:** API supportability OPEN; trusted-anchor and effective-access qualification OPEN; production race FAIL; HPR-02 BLOCKED. Do not modify production lock code, add pathname fallback, weaken the race, merge, or roll out.
+
+## 9. CI evidence update — exact commit 6d91feb / Windows Smoke Test #402
+
+**Windows Smoke Test:** [50496443734](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496443734) — **FAILURE**  
+**Quality Checks:** [50496443710](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496443710) — **SUCCESS**
+
+- Both API-probe runners passed; 389 Windows regression/recovery tests passed.
+- Production parent-junction race remains FAIL_REDIRECTED_ACQUISITION; the external lock leaf existed during acquisition and after release. The sentinel was unchanged and evidence retained.
+- Expanded test-only root-relative handle-chain, per-boundary junction race, reparse rejection, lock-leaf same-handle metadata, byte-range locking, process contention and storage compatibility probes passed.
+- Token qualification remains UNKNOWN (no thread token in the real runner context; process primary token observation only; fail-closed seams tested).
+- Native AccessCheck remains UNKNOWN / NOT QUALIFIED; owner SID and full token/ACL/Authz requirements remain incomplete.
+- NTFS durability smoke overall status is UNKNOWN; power-loss durability is not simulated.
+
+**Disposition:** This empirical evidence does not qualify the native API contract or trusted-anchor provisioning, and it does not fix production RuntimeProcessLock. HPR-02 remains FAIL / BLOCKED; no production integration, pathname fallback, test relaxation, merge or rollout.
