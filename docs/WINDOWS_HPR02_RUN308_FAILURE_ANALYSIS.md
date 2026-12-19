@@ -93,3 +93,35 @@ Any future production proposal must specify and test all of the following before
 - Do not mark HPR-02 qualified, remove Draft status, or merge PR #54.
 
 **Current disposition: HPR-02 FAIL / BLOCKED.**
+
+## Follow-up evidence: Windows Smoke Test #311
+
+Commit `6c67f33521959abdd024acc3ebefbe067995a538` adds the test-only
+`test_mid_chain_open_failure_closes_every_previously_acquired_handle`.
+
+Observed on the Windows 2025 runner (Python 3.12.10):
+
+- The integrated volume-root-to-data retained-handle lock-leaf prototype passed.
+- The new mid-chain failure cleanup test passed. The deliberately missing child
+  returned `STATUS_OBJECT_NAME_NOT_FOUND` (`0xC0000034`); all previously
+  acquired parent handles and the volume-root handle were closed, and
+  `GetHandleInformation` confirmed they were no longer valid.
+- The parent-relative race-boundary tests and volume-root traversal prototype
+  passed.
+- The Windows regression runner completed 322 tests successfully.
+- Both isolated API-probe jobs (`windows-2022` and `windows-latest`) passed.
+- Quality Checks #478 passed.
+- The dedicated production-path HPR-02 assertion still reported
+  `FAIL_REDIRECTED_ACQUISITION`; Windows Smoke Test #311 therefore remains
+  failed by design as a security gate.
+
+Run references:
+- Windows Smoke Test #311:
+  https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50466709527
+- Quality Checks #478:
+  https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50466709577
+
+This follow-up is test evidence only. It does not establish authenticated
+production anchor provenance, a supported production API contract, or HPR-02
+qualification. No production runtime file was changed, no assertion was
+weakened, and PR #54 remains Draft/Open.
