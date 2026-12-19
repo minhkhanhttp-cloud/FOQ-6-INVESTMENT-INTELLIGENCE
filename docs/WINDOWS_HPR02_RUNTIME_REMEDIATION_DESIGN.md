@@ -104,3 +104,17 @@ References:
 - [FILE_RENAME_INFORMATION (WDK)](https://learn.microsoft.com/windows-hardware/drivers/ddi/ntifs/ns-ntifs-_file_rename_information)
 
 **Decision:** retain native relative open as a research candidate, not a production implementation decision. Before any runtime edit, separately qualify (1) safe initial directory acquisition and ancestor traversal, (2) no-reparse behavior for each component, (3) directory handle granted rights/share modes and rename/delete resistance, (4) Win32 rename structure behavior, (5) OS/filesystem matrix, and (6) a deterministic HPR-02 regression against the eventual implementation. No runtime changes are authorized by this result.
+
+### Win32 rename A/B probe (Windows Smoke Test #161)
+
+A controlled A/B was added to separate the Win32 structure from the relative-root behavior:
+
+- Win32 `SetFileInformationByHandle(FileRenameInfo=3)` with `RootDirectory=NULL` and an absolute disposable target path: **PASS**; reopened target File ID matched the source.
+- Same Win32 API with a non-null retained directory handle and a simple relative target name: **UNKNOWN**, `ERROR_INVALID_PARAMETER (87)`.
+- Native `NtSetInformationFile(FileRenameInformation=10)` with the same retained directory handle: **PASS**; target File ID matched source.
+
+The absolute-path success makes a general malformed-buffer or missing source DELETE-access explanation less likely, but does not prove the precise cause of error 87. Microsoft’s Win32 `FILE_RENAME_INFO` documentation explicitly allows a non-null `RootDirectory` handle when `FileName` is relative, and `SetFileInformationByHandle` is a documented Win32 API. The relative-call failure therefore remains an unresolved implementation/handle/parameter discrepancy, not a documented prohibition.
+
+The next isolated probe removes target replacement as a variable by using a nonexistent relative target and `ReplaceIfExists=FALSE`. If it still fails, test a directory handle opened through `NtCreateFile` (rather than `CreateFileW`) and capture the exact handle access/share flags and buffer bytes. Do not adopt a path-based fallback as a remediation.
+
+Reference: [Win32 FILE_RENAME_INFO](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info) and [SetFileInformationByHandle](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-setfileinformationbyhandle).
