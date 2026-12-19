@@ -442,3 +442,19 @@ This improves test-only evidence for handle-chain + restrictive share + same-han
 Run links:
 - [Windows Smoke Test #50495702102](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50495702102)
 - [Quality Checks #50495702150](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50495702150)
+
+
+## 9.14 CI evidence update — exact commit e3cbf3e6 / Windows Smoke Test #382 (2026-12-19)
+
+The exact-head workflow pair for `e3cbf3e6a68118bce6b00c36e2b5313a3c5101ee` completed:
+
+- [Windows Smoke Test #50496064045](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496064045): **FAILURE**.
+- [Quality Checks #50496064055](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496064055): **SUCCESS**.
+- Both isolated HPR-02 API probe jobs (windows-latest and windows-2022) passed.
+- The unchanged production test `test_parent_junction_swap_before_path_open_fails_closed` failed with `FAIL_REDIRECTED_ACQUISITION`. Evidence shows the junction resolved to the external target, the external lock existed both during acquisition and after release, and the runtime acquired through the substituted parent. The sentinel content/hash remained unchanged.
+- The token probe remains test-only; its report explicitly leaves AccessCheck and token metadata qualification open. The injected thread-token access-denied case returned UNKNOWN without process-token fallback.
+- The native AccessCheck spike remains `NATIVE_ACCESSCHECK_SPIKE_NOT_QUALIFIED` / UNKNOWN; required token-group, restricted-SID, integrity, privilege and Authz comparison evidence is incomplete.
+
+The workflow's subsequent regression/recovery and other qualification steps do not supersede the failed mandatory production race. No assertion was weakened, and the failing test remains in the required Windows gate.
+
+**Decision unchanged:** TA-01 OPEN; HC-01 prototype evidence only; native API supportability OPEN; production integration BLOCKED. No edits to `foq6/process_lock.py`, no pathname fallback, no merge, and no rollout. PR #54 and PR #56 remain Draft/Open.
