@@ -455,7 +455,9 @@ except RuntimeAlreadyActive:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             missing_parent = root / "not-created"
-            result = inspect_locked(missing_parent / "transaction.json")
+            result = inspect_locked(
+                missing_parent / "transaction.json", data_directory=root
+            )
             self.assertEqual(result["status"], "JOURNAL_DIRECTORY_MISSING")
             self.assertFalse(missing_parent.exists())
 
