@@ -375,6 +375,8 @@ def run_probe() -> dict:
             ("win32-native-minimal-target-source.bin", "win32-native-minimal-target-leaf.bin"),
             ("win32-ex-minimal-target-source.bin", "win32-ex-minimal-target-leaf.bin"),
             ("native-minimal-target-source.bin", "native-minimal-target-leaf.bin"),
+            ("win32-ex-absolute-source.bin", "win32-ex-absolute-target.bin"),
+            ("win32-createfile-source.bin", "win32-createfile-target.bin"),
         ]
         for source_name, target_name in fixtures:
             (root / source_name).write_bytes((source_name + "-PAYLOAD").encode("ascii"))
@@ -392,6 +394,8 @@ def run_probe() -> dict:
                 "win32-native-minimal-target-source.bin",
                 "win32-ex-minimal-target-source.bin",
                 "native-minimal-target-source.bin",
+                "win32-ex-absolute-source.bin",
+                "win32-createfile-source.bin",
             }:
                 (root / target_name).write_bytes((target_name + "-OLD").encode("ascii"))
 
@@ -847,6 +851,83 @@ def run_probe() -> dict:
             })
         _LAST_CHECKS = list(checks)
 
+        # Control for FileRenameInfoEx itself: RootDirectory=NULL and an
+        # absolute target path. This separates class-22 availability from the
+        # non-null RootDirectory behavior tested above.
+        ex_absolute_source = open_relative(
+            ntdll, directory_handle, fixtures[13][0]
+        )
+        opened_handles.append(ex_absolute_source)
+        ex_absolute_source_id = file_identity(kernel32, ex_absolute_source)
+        ex_absolute_buffer = build_rename_buffer(
+            None, str(root / fixtures[13][1]), False
+        )
+        if kernel32.SetFileInformationByHandle(
+            ex_absolute_source,
+            FILE_RENAME_INFO_EX_CLASS,
+            ctypes.cast(ex_absolute_buffer, ctypes.c_void_p),
+            len(ex_absolute_buffer),
+        ):
+            ex_absolute_target = open_relative(
+                ntdll, directory_handle, fixtures[13][1]
+            )
+            opened_handles.append(ex_absolute_target)
+            if file_identity(kernel32, ex_absolute_target) != ex_absolute_source_id:
+                raise RuntimeError("WIN32_RENAME_INFO_EX_ABSOLUTE_IDENTITY_MISMATCH")
+            checks.append({
+                "name": "win32_file_rename_info_ex_absolute_root_null",
+                "status": "PASS",
+                "detail": "Win32 FileRenameInfoEx class 22 succeeded with RootDirectory=NULL and an absolute disposable target.",
+                "flags": 0,
+            })
+        else:
+            code = ctypes.get_last_error()
+            checks.append({
+                "name": "win32_file_rename_info_ex_absolute_root_null",
+                "status": "UNKNOWN",
+                "detail": f"[Errno {code}] FileRenameInfoEx absolute control failed: {ctypes.FormatError(code)}",
+                "win32_error": code,
+                "flags": 0,
+            })
+        _LAST_CHECKS = list(checks)
+
+        # Source-handle control: use a Win32 CreateFileW handle with only
+        # DELETE | READ_ATTRIBUTES, then perform a cross-directory rename
+        # against the minimal RootDirectory handle.
+        createfile_source_path = root / fixtures[14][0]
+        createfile_source_handle = kernel32.CreateFileW(
+            str(createfile_source_path),
+            DELETE | FILE_READ_ATTRIBUTES,
+            FILE_SHARE_ALL, None, OPEN_EXISTING, 0, None,
+        )
+        if createfile_source_handle == INVALID_HANDLE_VALUE:
+            raise win_error("CreateFileW(minimal DELETE source)")
+        opened_handles.append(createfile_source_handle)
+        createfile_source_id = file_identity(kernel32, createfile_source_handle)
+        try:
+            rename_relative_win32(
+                kernel32, createfile_source_handle,
+                minimal_target_directory_handle, fixtures[14][1], False
+            )
+            createfile_target = open_relative(
+                ntdll, target_directory_handle, fixtures[14][1]
+            )
+            opened_handles.append(createfile_target)
+            if file_identity(kernel32, createfile_target) != createfile_source_id:
+                raise RuntimeError("WIN32_CREATEFILE_SOURCE_CROSS_DIRECTORY_IDENTITY_MISMATCH")
+            checks.append({
+                "name": "win32_file_rename_info_cross_directory_createfile_delete_source",
+                "status": "PASS",
+                "detail": "Win32 FileRenameInfo succeeded with a CreateFileW source handle opened with DELETE | READ_ATTRIBUTES and a minimal target-directory handle.",
+            })
+        except Exception as exc:
+            checks.append({
+                "name": "win32_file_rename_info_cross_directory_createfile_delete_source",
+                "status": "UNKNOWN",
+                "detail": str(exc),
+            })
+        _LAST_CHECKS = list(checks)
+
         native_pass = any(
             item["name"] in {
                 "native_nt_set_information_file_relative_rename",
@@ -865,6 +946,8 @@ def run_probe() -> dict:
                 "win32_file_rename_info_cross_directory_minimal_createfile_handle",
                 "win32_file_rename_info_cross_directory_minimal_ntcreatefile_handle",
                 "win32_file_rename_info_ex_cross_directory_minimal_handle",
+                "win32_file_rename_info_ex_absolute_root_null",
+                "win32_file_rename_info_cross_directory_createfile_delete_source",
             }
             and item["status"] == "PASS" for item in checks
         )
