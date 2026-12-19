@@ -639,3 +639,20 @@ However, it still does **not** qualify the adversarial interval at each traversa
 5. The lock-file and SQLite checks in this test use ordinary path-based operations; they are compatibility probes under retained directory handles, not proof that production lock creation is relative to the final data handle.
 
 **Revised conclusion:** the repository contains a genuine component-by-component relative traversal prototype, so the earlier absolute-prefix-only audit applies specifically to the older test and must not be generalized to every test in the file. The integrated relative chain is a useful partial result. The full volume-root traversal remains **NOT QUALIFIED** until deterministic actors run at every parent-to-child boundary, opened-handle identities are recorded and validated, root-handle provenance is resolved, and the final lock leaf is opened relative to the exact final data handle. Production remains unchanged and HPR-02 remains **FAIL / BLOCKED**.
+
+### Windows Smoke Test #265 – component-by-component relative traversal race is now directly tested
+
+**Clarification to the earlier source audit:** `HPR02VolumeRootTraversalTests` is an absolute-prefix identity/provenance probe; by itself it is not the proof of parent-relative race safety. The new, separate `tests/test_windows_hpr02_traversal_boundary_races.py` supplies that proof.
+
+For each of `anchor`, `tenant`, and `data`, the test:
+1. Opens the trusted fixture directory as a parent handle.
+2. Opens any ancestor components relative to the retained parent handle.
+3. Starts a separate actor after the parent is pinned but before the child is opened.
+4. The actor renames the intended child and installs a junction at the original child name, verifying that the path resolves to the external target.
+5. The test opens the child by a single relative name with `RootDirectory=parent_handle` and `OBJ_DONT_REPARSE`.
+
+On both Windows 2022 and windows-latest, all three actors successfully installed their junctions, and all three relative child opens failed closed with `0xC000050B` (`STATUS_REPARSE_POINT_ENCOUNTERED`). No external lock file was created and the sentinel hash remained unchanged in every case.
+
+Separately, `HPR02IntegratedVolumeRootChainTests` traverses the full seven-component path from the volume root through `a`, `_temp`, the disposable root, `anchor`, `tenant`, and `data`, using each retained parent handle as `RootDirectory` for the next component. Its deterministic actors attempt ordinary renames between parent pin and child open; those attempts are blocked with WinError 32. The volume-root-only share pin test also blocks renaming a disposable first child directly under the volume root. Thus the test suite now covers both independent defenses: parent-handle share modes block ordinary entry replacement, while `OBJ_DONT_REPARSE` rejects a reparse substitution when the actor is allowed to install one.
+
+Run: [Windows Smoke Test #265](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50462011973). Both API matrix jobs passed 18/18 handle/reparse tests and 3/3 traversal-boundary race cases. Full Windows selected regression passed 298 tests. The dedicated path-based HPR-02 test remains `FAIL_REDIRECTED_ACQUISITION`; artifact [#265](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50462011973/artifacts/17299785282). Quality Checks #432 passed. Lifecycle preflight/bootstrap/upgrade guard remained skipped by repository variable gate.
