@@ -14,9 +14,26 @@ $ErrorActionPreference = "Stop"
 function Convert-ToSidString {
     param([System.Security.Principal.IdentityReference]$Identity)
     try {
+        if ($Identity -is [System.Security.Principal.SecurityIdentifier]) {
+            return $Identity.Value
+        }
         return $Identity.Translate([System.Security.Principal.SecurityIdentifier]).Value
     } catch {
         return $null
+    }
+}
+
+function Convert-OwnerToSidString {
+    param([string]$Owner)
+    if ([string]::IsNullOrWhiteSpace($Owner)) { return $null }
+    try {
+        return ([System.Security.Principal.SecurityIdentifier]$Owner).Value
+    } catch {
+        try {
+            return ([System.Security.Principal.NTAccount]$Owner).Translate([System.Security.Principal.SecurityIdentifier]).Value
+        } catch {
+            return $null
+        }
     }
 }
 
@@ -52,12 +69,36 @@ $writeMask = [int](
 
 $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
 $currentGroupSids = @()
+$tokenGroupIssues = New-Object System.Collections.Generic.List[string]
 foreach ($group in $identity.Groups) {
-    try { $currentGroupSids += $group.Translate([System.Security.Principal.SecurityIdentifier]).Value }
-    catch { $currentGroupSids += $null }
+    $groupSid = Convert-ToSidString -Identity $group
+    if ($null -eq $groupSid) {
+        $tokenGroupIssues.Add("TOKEN_GROUP_SID_UNRESOLVED:$([string]$group)")
+    } else {
+        $currentGroupSids += $groupSid
+    }
 }
 $requested = [System.IO.Path]::GetFullPath($Path)
-$item = Get-Item -LiteralPath $requested -Force
+try {
+    $item = Get-Item -LiteralPath $requested -Force -ErrorAction Stop
+} catch {
+    [pscustomobject]@{
+        schema_version = "0.2"
+        status = "UNKNOWN"
+        assessment = "READ_ONLY_ACL_INVENTORY_NOT_EFFECTIVE_ACCESS"
+        requested_path = $requested
+        inspected_paths = @()
+        expected_trusted_sid = $trustedSid
+        current_identity_name = $identity.Name
+        current_identity_sid = if ($null -ne $identity.User) { $identity.User.Value } else { $null }
+        current_group_sids = @($currentGroupSids)
+        entries = @()
+        blocking_findings = @()
+        unknown_findings = @("TARGET_PATH_UNAVAILABLE:$($_.Exception.Message)") + @($tokenGroupIssues)
+        limitations = @("Target path could not be opened for inspection; no PASS is possible.")
+    } | ConvertTo-Json -Depth 8
+    return
+}
 $chain = New-Object System.Collections.Generic.List[System.IO.FileSystemInfo]
 $current = $item
 while ($null -ne $current) {
@@ -69,6 +110,7 @@ while ($null -ne $current) {
 
 $entries = New-Object System.Collections.Generic.List[object]
 $issues = New-Object System.Collections.Generic.List[string]
+foreach ($tokenIssue in $tokenGroupIssues) { $issues.Add($tokenIssue) }
 $blocking = New-Object System.Collections.Generic.List[string]
 
 foreach ($node in $chain) {
@@ -85,7 +127,7 @@ foreach ($node in $chain) {
             $entry = [pscustomobject]@{
                 Path = $node.FullName
                 Owner = $acl.Owner
-                OwnerSid = (Convert-ToSidString -Identity ([System.Security.Principal.NTAccount]$acl.Owner))
+                OwnerSid = (Convert-OwnerToSidString -Owner ([string]$acl.Owner))
                 AreAccessRulesProtected = [bool]$acl.AreAccessRulesProtected
                 AreAccessRulesCanonical = [bool]$acl.AreAccessRulesCanonical
                 Identity = [string]$ace.IdentityReference
@@ -126,7 +168,7 @@ if ($issues.Count -gt 0 -and $status -ne "BLOCKED") {
 }
 
 [pscustomobject]@{
-    schema_version = "0.1"
+    schema_version = "0.2"
     status = $status
     assessment = "READ_ONLY_ACL_INVENTORY_NOT_EFFECTIVE_ACCESS"
     requested_path = $requested
