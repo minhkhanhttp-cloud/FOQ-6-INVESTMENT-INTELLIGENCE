@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -41,7 +42,7 @@ class SchemaVersionGateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "new.sqlite3"
             store = SQLiteObservationStore(path, StoragePolicy(min_free_disk_bytes=0))
-            with sqlite3.connect(path) as connection:
+            with closing(sqlite3.connect(path)) as connection:
                 version = connection.execute("PRAGMA user_version").fetchone()[0]
             self.assertEqual(version, 1)
             self.assertEqual(store.verify_integrity()["schema_version"], 1)
@@ -55,7 +56,7 @@ class SchemaVersionGateTests(unittest.TestCase):
             self.assertEqual(
                 store.query("VIB", "2026-12-18", "2026-12-18")[0]["value"], 13000
             )
-            with sqlite3.connect(path) as connection:
+            with closing(sqlite3.connect(path)) as connection:
                 self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 0)
             self.assertEqual(path.read_bytes(), before)
 
