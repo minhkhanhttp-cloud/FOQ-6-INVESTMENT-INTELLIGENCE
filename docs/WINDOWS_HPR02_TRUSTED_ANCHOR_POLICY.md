@@ -187,13 +187,22 @@ The FileIdInfo upgrade was exercised by both Windows API-probe jobs in run #288.
 ### Not yet qualified
 
 - **Trusted volume-root provenance:** the test opens the volume root from a drive-root path. It does not yet prove that the drive/volume mapping was independently selected, authenticated, and matched against a protected provisioning record.
-- **Complete reparse-race coverage:** junction substitution is proven at `anchor`, `tenant`, and `data`. A new fixture-root boundary race test has now been added at the current PR head; its Windows CI execution is pending. The first system path components under the volume root are not renamed in CI because they are shared runner infrastructure; they are opened and identity-checked in the chain test.
+- **Complete reparse-race coverage:** Windows Smoke Test #291 executed the new fixture-root boundary race on both API-probe runners. The race actor replaced the disposable fixture-root name with a junction while the test retained the TEMP parent handle; the parent-relative open returned `0xC000050B` (`STATUS_REPARSE_POINT_ENCOUNTERED`), the parked original identity matched the pre-race child identity, the external target identity differed, no external lock leaf appeared, and the sentinel SHA-256 was unchanged. The earlier `anchor`, `tenant`, and `data` boundary races also passed. The first system path components under the volume root are shared runner infrastructure and are opened/identity-checked, not renamed.
 - **Provisioning trust:** no production provisioning-record authentication, stale-record rejection, wrong-volume rejection, or identity-change rejection has been implemented and qualified.
 - **ACL enforcement:** runner tests do not establish the target machine's owner/DACL policy or prevent unauthorized principals from modifying provisioned ancestors.
 - **API supportability:** the Windows SDK/header evidence and two-runner behavior support the observed native-call behavior, but the formal user-mode supported contract for the exact `NtCreateFile` + `OBJ_DONT_REPARSE` pattern remains a release gate. Do not infer version-independent support from CI success.
 - **Filesystem/OS scope:** only the tested GitHub Windows runner configurations and their local NTFS temp volumes are covered. Other Windows builds, architectures, volume layouts, and filesystems remain unqualified.
 - **Production integration:** `RuntimeProcessLock.acquire()` remains path-based and demonstrably vulnerable. No production code change is authorized.
 - **Lifecycle gates:** local environment preflight, bootstrap, and upgrade smoke tests remain skipped by the repository-variable gate in the cited run.
+
+### Windows Smoke Test #291 – fixture-root race verified
+
+- Tested PR head: `bda5f5e178e4dc10bb4bef0e39837aea34e31597` (workflow merge checkout `c18119f76b16b67b46b52d940bd29b05640071b6`).
+- Both HPR-02 API-probe jobs (`windows-2022` and `windows-latest`) completed successfully, including the volume-root traversal prototype and fixture-root boundary race.
+- Fixture-root evidence: `PASS_FIXTURE_ROOT_FAIL_CLOSED`; relative-open NTSTATUS `0xC000050B`; original and parked 128-bit file IDs matched; external target file ID differed; `external_lock_exists=false`; sentinel hashes matched.
+- The selected Windows regression suite passed 302 tests. The separate legacy production-path HPR-02 test failed as expected with `FAIL_REDIRECTED_ACQUISITION`: `RuntimeProcessLock` acquired through the parent junction and the external lock file existed. This is a production vulnerability, not a false-positive prototype failure.
+- Quality Checks #458 passed. Windows Smoke Test #291 overall remains failed because the intentionally red production-path gate failed.
+- Evidence: [Windows Smoke Test #291](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50464487597); [Quality Checks #458](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50464487658).
 
 Therefore the prototype has materially improved the test evidence, but this policy does not change HPR-02 status: **FAIL / BLOCKED**.
 
