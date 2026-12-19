@@ -115,6 +115,62 @@ class JournalPersistenceTests(unittest.TestCase):
                 write_journal_atomic(link, journal())
             self.assertEqual(real.read_text(encoding="utf-8"), "preserve")
 
+
+    def test_file_fsync_failure_preserves_old_journal_and_pending_evidence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "transaction.json"
+            write_journal_atomic(path, journal())
+            before = path.read_bytes()
+            with patch("foq6.updater_journal_store.os.fsync",
+                       side_effect=OSError("simulated flush failure")):
+                with self.assertRaisesRegex(JournalPersistenceError, "ATOMIC_PUBLISH_FAILED"):
+                    write_journal_atomic(path, journal(
+                        state="PREFLIGHT_OK", sequence=1,
+                        updated_at="2026-12-19T02:01:00Z",
+                    ))
+            self.assertEqual(path.read_bytes(), before)
+            pending = list(Path(folder).glob(".transaction.json.*.pending"))
+            self.assertEqual(len(pending), 1)
+            self.assertTrue(pending[0].exists())
+
+    def test_post_replace_verification_failure_never_rolls_back_or_deletes_evidence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "transaction.json"
+            write_journal_atomic(path, journal())
+            from foq6 import updater_journal_store
+            original = updater_journal_store._load_and_validate
+            calls = {"count": 0}
+
+            def fail_after_temp_verification(raw, validator):
+                calls["count"] += 1
+                if calls["count"] == 2:
+                    raise JournalPersistenceError("SIMULATED_POST_REPLACE_READ_FAILURE")
+                return original(raw, validator)
+
+            with patch("foq6.updater_journal_store._load_and_validate",
+                       side_effect=fail_after_temp_verification):
+                with self.assertRaisesRegex(JournalPersistenceError, "POST_REPLACE"):
+                    write_journal_atomic(path, journal(
+                        state="PREFLIGHT_OK", sequence=1,
+                        updated_at="2026-12-19T02:01:00Z",
+                    ))
+            self.assertEqual(json.loads(path.read_text())["state"], "PREFLIGHT_OK")
+            self.assertEqual(list(Path(folder).glob(".transaction.json.*.pending")), [])
+
+    def test_reparse_point_in_parent_path_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            actual = root / "actual"
+            actual.mkdir()
+            alias = root / "alias"
+            try:
+                alias.symlink_to(actual, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlink creation is not available")
+            with self.assertRaisesRegex(JournalPersistenceError, "REPARSE_POINT"):
+                write_journal_atomic(alias / "transaction.json", journal())
+            self.assertFalse((actual / "transaction.json").exists())
+
     def test_non_initial_state_cannot_create_first_journal(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "transaction.json"
