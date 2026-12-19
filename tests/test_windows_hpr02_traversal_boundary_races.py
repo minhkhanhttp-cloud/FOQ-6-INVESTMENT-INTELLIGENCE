@@ -145,7 +145,7 @@ class HPR02TraversalBoundaryRaceTests(unittest.TestCase):
                 case_ok = False
                 try:
                     parent = _nt_open_directory(
-                        ntdll, Path(fixture.anchor), share_access=FILE_SHARE_READ
+                        ntdll, Path(fixture.anchor)
                     )
                     handles.append(parent)
                     for ancestor in ancestors:
