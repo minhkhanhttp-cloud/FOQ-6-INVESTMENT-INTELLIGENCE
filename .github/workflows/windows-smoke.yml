@@ -56,14 +56,17 @@ jobs:
           retention-days: 14
 
       - name: Run regression and Windows file recovery tests
+        if: always()
         shell: pwsh
         run: python -m unittest discover -s tests -p "test_*.py" -v
 
       - name: Measure synthetic SQLite footprint
+        if: always()
         shell: pwsh
         run: python scripts/benchmark_local_storage.py --rows 5000 --batch-size 250
 
       - name: Exercise read-only Windows ACL inventory
+        if: always()
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -159,6 +162,7 @@ jobs:
           if ($null -eq $unsafeAce -or -not $unsafeAce.WriteCapableMask) { throw "Explicit broad write ACE was not identified." }
 
       - name: Exercise native Windows AccessCheck prototype on disposable fixtures
+        if: always()
         shell: pwsh
         run: ./scripts/test_windows_effective_access_probe.ps1
 
@@ -168,11 +172,12 @@ jobs:
         run: python scripts/probe_windows_handle_api.py
 
       - name: Qualify NTFS flush, replace, and crash recovery on disposable runner storage
+        if: always()
         shell: pwsh
         run: python scripts/qualify_ntfs.py --test-root "$env:TEMP" --confirm-disposable-root --confirm-not-synced --ci-smoke
 
       - name: Run local environment preflight
-        if: ${{ vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
+        if: ${{ always() && vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
         shell: pwsh
         run: python scripts/check_local_environment.py --data-directory "$env:TEMP\foq6-windows-smoke" --minimum-free-mb 0
 
