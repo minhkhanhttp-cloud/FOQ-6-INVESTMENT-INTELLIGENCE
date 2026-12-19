@@ -111,7 +111,7 @@ class JournalPersistenceTests(unittest.TestCase):
                 link.symlink_to(real)
             except (OSError, NotImplementedError):
                 self.skipTest("Symlink creation is not available in this environment")
-            with self.assertRaisesRegex(JournalPersistenceError, "SYMLINK"):
+            with self.assertRaisesRegex(JournalPersistenceError, "REPARSE_POINT"):
                 write_journal_atomic(link, journal())
             self.assertEqual(real.read_text(encoding="utf-8"), "preserve")
 
