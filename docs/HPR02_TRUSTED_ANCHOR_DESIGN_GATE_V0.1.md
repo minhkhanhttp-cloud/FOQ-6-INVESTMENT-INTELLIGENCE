@@ -154,3 +154,28 @@ The full native API probe jobs passed on both Windows versions. The Windows stor
 **Interpretation:** the no-follow leaf-open contract now has both injected seam coverage and a real Windows symlink-leaf test on two runner versions. This closes that narrow leaf-level test gap only. It does not fix the production parent-path race, authenticate the trusted anchor, qualify ACL authorization, or establish a production-ready handle-relative lock implementation.
 
 **Gate remains:** HPR-02 production FAIL/BLOCKED; no change to `process_lock.py`; no automatic updater recovery or production rollout; PR #54 remains Draft and unmerged.
+
+
+## 8. CI qualification observations — Windows Smoke Test #359 (2026-12-19)
+
+Evidence is tied to PR #55 head `97492c2d3021e776dd6061ec2722d45cca1ed152`, merge checkout `1706b155a8e589bc5dcf22de70c3c600726cfde0`, and run [50490348169](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50490348169).
+
+- Production HPR-02 parent-junction race: **FAIL** in job `155791439096`, test `test_parent_junction_swap_before_path_open_fails_closed`.
+- Evidence: `external_lock_exists=true`, `external_lock_exists_after_release=true`, `result=FAIL_REDIRECTED_ACQUISITION`; the assertion states that `RuntimeProcessLock` acquired through the parent junction.
+- The external sentinel hash was unchanged. This confirms the sentinel payload was preserved, but does not mitigate the unauthorized lock-leaf creation.
+- Separate HPR-02 API/prototype job passed on both `windows-2022` and `windows-latest` (`155791438716`, `155791439075`). Those steps include native API seam, traversal race and volume-root parent-relative traversal experiments. They remain test-only evidence.
+- Test-only Windows token acquisition v0.2 and native AccessCheck prototype steps passed in the storage job. These are not authenticated provisioning-record verification and do not qualify production impersonation-token handling.
+- Quality Checks #526 passed. This is independent of the failing Windows production race gate.
+
+### Decision
+
+HPR-02 remains **FAIL / BLOCKED**. PR #54 and PR #55 must remain Draft and unmerged. `foq6/process_lock.py` must remain unchanged until a separately reviewed production candidate exists.
+
+The provisioning-record candidate schema explicitly fixes `authentication.status` to `NOT_QUALIFIED`; its parser rejects malformed structure but does not authenticate record bytes or protect storage against replacement/rollback. ACL `PASS` values in test fixtures are assertions in synthetic data, not observed deployment evidence. Therefore neither the record nor the fixture may authorize a trusted anchor.
+
+### Next admissible engineering work
+
+1. Complete the provisioning trust design before writing a production record consumer: issuer identity, protected record storage, authenticity/integrity, anti-rollback, key protection/rotation/recovery, and explicit re-provisioning behavior.
+2. Define a deployment ACL evaluator and collect evidence from the actual supported installation layout and runtime identity; do not treat temporary CI fixture ACLs as representative.
+3. Review volume-root handle acquisition and native API supportability against the declared Windows support matrix.
+4. Only after those gates are approved, implement an isolated candidate adapter and make the existing production race test invoke that candidate directly. Keep production `RuntimeProcessLock` unchanged until exact-head Windows CI demonstrates fail-closed behavior.
