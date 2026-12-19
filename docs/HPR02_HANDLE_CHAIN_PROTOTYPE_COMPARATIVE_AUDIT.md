@@ -103,3 +103,27 @@ The initial follow-up run exposed a test-only unlock-position bug: metadata writ
 **Decision unchanged:** no production implementation change, no pathname fallback, no relaxation of race tests, no merge/rollout. HPR-02 remains **FAIL / BLOCKED**.
 
 Quality Checks: [#50495254986](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50495254986).
+
+
+## 8. Follow-up CI evidence — Windows Smoke Test #404
+
+Reviewed head: 8ed2ce8b0270198602864de8dcb942684ec08b1f.
+
+- [Quality Checks #571](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496695368) completed successfully.
+- [Windows Smoke Test #404](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496695387) completed FAIL at the unchanged production-path parent-junction race. The evidence is FAIL_REDIRECTED_ACQUISITION, external_lock_exists=true, and external_lock_exists_after_release=true. The external sentinel bytes/hash remained unchanged; that does not make the unauthorized lock-leaf creation acceptable. The fixture was preserved.
+- The separate Windows regression/recovery suite completed 389 tests: OK. Both API-probe runners and the test-only traversal/handle-chain prototype steps passed. These results do not qualify the production RuntimeProcessLock.acquire() path.
+- Test-only token acquisition remains UNKNOWN: the thread-token open returned error 1008, process-token acquisition succeeded, and token/AccessCheck qualification remains open. The native AccessCheck spike remains UNKNOWN / NOT_QUALIFIED. Durability remains UNKNOWN for actual power-loss behavior; process termination is not a power-loss simulation.
+
+### 8.1 Narrow next test-only gap: one combined volume-root share policy
+
+Source review found that the existing evidence is strong but still split across test cases:
+
+- The combined restrictive-ancestor + write-shared-data + relative lock-leaf + byte-lock + same-handle PID metadata + storage-consumer test opens the volume-root handle through _nt_open_directory(ntdll, Path(root.anchor)) using that helper's default FILE_SHARE_ALL.
+- A separate volume-root test uses FILE_SHARE_READ and proves a first-component rename attempt is denied, but it does not run the complete lock/PID/storage workflow under that exact root-handle policy.
+- Other tests separately cover child-directory replacement when the parent omits write sharing, and per-component ancestor pinning. Those separate PASS results must not be silently composed into a claim that the single combined configuration has already been exercised.
+
+**Next permitted experiment:** extend or add a test-only integrated case that opens the volume-root handle with FILE_SHARE_READ only, opens every subsequent mutable ancestor relative to its retained parent with the selected restrictive share mode, and then executes the existing relative lock-leaf validation, byte-range lock, same-handle PID metadata/identity recheck, and supported journal/SQLite/updater operations without changing handles or broadening shares. While the volume-root handle is held, a deterministic actor must attempt to rename/replace the first path component; preserve its raw Win32 result and require denial. Retain the existing separate junction and ordinary-replacement actors. A failure must remain a failed qualification result; do not work around it with pathname access or broader sharing.
+
+This is a test-only evidence gap, not authorization to edit foq6/process_lock.py. The production-path #404 failure remains independently dispositive.
+
+**Decision:** HPR-02 remains FAIL / BLOCKED. PR #54 and PR #56 remain Draft/Open; no merge or rollout is authorized.
