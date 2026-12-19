@@ -281,6 +281,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install updater-journal schema dependency
+        run: python -m pip install jsonschema
+
       - name: Run isolated HPR-02 handle and reparse API probes
         shell: pwsh
         env:
