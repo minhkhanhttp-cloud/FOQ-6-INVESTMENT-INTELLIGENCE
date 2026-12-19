@@ -195,3 +195,11 @@ This isolates the observed difference to the non-null `RootDirectory` field in t
 The control changes only the disposable process current directory and restores it in `finally`. It does not provide a secure remediation because current-directory-relative path resolution is mutable and not handle-anchored.
 
 Run: [Windows Smoke Test #174](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50454845021). HPR-02 still reported `FAIL_REDIRECTED_ACQUISITION`; artifact [#174](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50454845021/artifacts/17296540929). General regression passed 279 tests with only the separately executed HPR-02 module excluded. Quality Checks #341 passed.
+
+### Next public Win32 API candidate: FileRenameInfoEx
+
+Microsoft documents `FileRenameInfoEx` as a `FILE_INFO_BY_HANDLE_CLASS` value and states that the `Flags` union member of `FILE_RENAME_INFO` is used for that class. The same structure documentation allows a non-null `RootDirectory` when `FileName` is relative. This is a public Win32 API candidate distinct from the native `NtSetInformationFile` research path:
+- [FILE_INFO_BY_HANDLE_CLASS](https://learn.microsoft.com/en-us/windows/win32/api/minwinbase/ne-minwinbase-file_info_by_handle_class)
+- [FILE_RENAME_INFO](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info)
+
+The P0 probe now tests `SetFileInformationByHandle(FileRenameInfoEx=22)` with flags=0, a non-null directory handle, and an absent simple relative target. It records the exact buffer on failure and verifies the renamed target by File ID on success. This is diagnostic only; no runtime path is changed until the result and supported-OS behavior are reviewed.
