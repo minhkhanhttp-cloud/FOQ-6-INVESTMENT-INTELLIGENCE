@@ -186,3 +186,48 @@ Results on this exact head:
 - NTFS durability overall is UNKNOWN; power-loss durability is not simulated.
 
 **Disposition:** This run does not close the API, anchor, effective-access, durability or production-race gates. HPR-02 remains FAIL / BLOCKED. No production integration, pathname fallback, test relaxation, merge or rollout.
+
+## 11. Reassessment: native handle-relative rename contract
+
+The native rename result needs a more precise supportability classification than simply calling it an undocumented API.
+
+### 11.1 What Microsoft documents
+
+Microsoft publishes an `NtSetInformationFile` reference in the Windows driver DDI documentation. It identifies `FileRenameInformation (10)`, describes the source file handle, information buffer and information class, and states that the caller must hold DELETE access on the source file for this operation. Its remarks explicitly say that when the call occurs in user mode, the `NtSetInformationFile` name is used rather than `ZwSetInformationFile`.
+
+Microsoft's `FILE_RENAME_INFORMATION` reference documents the target `RootDirectory` handle, the relative target-name form, and the required source DELETE access plus appropriate access to create the target entry. It also describes same-volume constraints and replacement behavior. It recommends opening the target `RootDirectory` with only TRAVERSE | READ_ATTRIBUTES to avoid a sharing conflict with the internal target open.
+
+Sources:
+- https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-ntsetinformationfile
+- https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/ns-ntifs-_file_rename_information
+
+The Win32 counterpart is separately documented: `SetFileInformationByHandle` accepts `FILE_RENAME_INFO`, and the Win32 structure reference permits a non-NULL `RootDirectory` for relative target resolution:
+- https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-setfileinformationbyhandle
+- https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info
+
+### 11.2 What the current evidence does not establish
+
+The native DDI documentation is stronger than an undocumented-structure inference: it explicitly describes the native operation and its user-mode `Nt` naming convention. However, the page is published as a driver DDI, lists WDK/kernel-oriented header and library requirements, and does not provide a complete user-mode application support statement or a version/filesystem compatibility guarantee for a Python process resolving the export from `ntdll.dll`.
+
+Accordingly, the evidence classifications are now:
+
+| Claim | Evidence | Status |
+|---|---|---|
+| Native rename class 10 and `FILE_RENAME_INFORMATION` layout/semantics are documented | Microsoft `NtSetInformationFile` and `FILE_RENAME_INFORMATION` references | DOCUMENTED NATIVE CONTRACT |
+| The documentation contemplates a user-mode caller using the `Nt` name | `NtSetInformationFile` remarks | DOCUMENTED USER-MODE NAMING |
+| A supported, version-stable user-mode application contract for dynamically calling `NtSetInformationFile` through `ntdll.dll` is established | No explicit application API support matrix or user-mode compatibility guarantee in the cited references | NOT QUALIFIED |
+| The probe's same-directory and cross-directory operations work on tested hosted Windows images | Disposable CI evidence; target reopened by handle and file identity matched | EMPIRICAL ONLY |
+| Native rename is safe under hostile target-directory replacement, ACL changes, process interruption, and production updater lifecycle | No complete adversarial or production integration qualification | NOT QUALIFIED |
+
+This distinction matters: the probe's success is not evidence that the operation is wholly undocumented, but neither does the DDI page alone approve this user-mode production dependency. Do not silently promote the empirical probe to a supported application API.
+
+### 11.3 Required follow-up before selecting a publication backend
+
+1. Obtain a Microsoft support statement or other authoritative clarification specifically covering user-mode application use of `NtSetInformationFile` via `ntdll.dll`, the supported Windows builds, and filesystem scope; alternatively select a fully documented Win32 route.
+2. Keep the source handle opened with the documented DELETE right and qualify the exact target-directory access mask and share mode against updater staging, replace, rollback, backup and recovery.
+3. Test destination-exists behavior for both replace and no-replace modes, including open destination handles, read-only files, directories, hard links, and reparse points.
+4. Verify the returned NTSTATUS and `IO_STATUS_BLOCK.Status`, then reopen the published leaf relative to the retained target handle and compare volume + file ID with the original source handle.
+5. Test same-volume rejection, cross-directory publication, interruption before/after rename, and deterministic replacement of the visible target pathname while the target directory handle remains retained.
+6. Preserve the independent `NtCreateFile` + `OBJ_DONT_REPARSE` supportability question. Resolving rename semantics does not resolve the directory traversal API contract or trusted-anchor authentication.
+
+**Decision:** Native handle-relative rename is a documented-semantic candidate with an unresolved user-mode supportability gate. It remains test-only. No production updater or `RuntimeProcessLock` integration is authorized.
