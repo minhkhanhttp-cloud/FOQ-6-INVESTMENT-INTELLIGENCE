@@ -107,7 +107,7 @@ Before implementation, prove on Windows 10/11 and supported filesystem(s):
 
 1. Keep the current process lock primitive and maintenance commands as-is until the host boundary is designed.
 2. Add a dedicated runtime-host abstraction that acquires the lease once and owns it for the full runtime lifecycle.
-3. Add journal schema plus pure state-transition validator and exhaustive transition tests.
+3. Add journal schema, pure state-transition validator, atomic journal persistence, and read-only recovery inventory. Keep pending-file promotion and destructive recovery out of scope until independently reviewed.
 4. Add staging/package verification independently of activation.
 5. Add Windows-only switch/rollback adapter behind an explicit feature gate.
 6. Add crash-injection tests at every journal and filesystem boundary.
@@ -115,6 +115,6 @@ Before implementation, prove on Windows 10/11 and supported filesystem(s):
 
 ## Current acceptance status
 
-- **Implemented:** OS-backed lock primitive; lease used by selected maintenance operations; backup preparation and restore hold the lease for their own operation; Windows CI exercises lock behavior.
-- **Not implemented:** full-lifetime runtime-host lease; updater lease spanning app replacement; staging/switch/rollback; transaction journal; post-update health check.
-- **Release gate:** do not advertise unattended safe upgrades or enable application replacement until every implementation gate and minimum test above passes on Windows.
+- **Implemented:** OS-backed lock primitive; lease used by selected maintenance operations; backup preparation and restore hold the lease for their own operation; journal v0.1 schema and transition validator; checksum-protected atomic journal publication; read-only recovery inventory; fail-closed handling of orphaned pending files; reparse-point checks for journal and lock paths; Windows CI process-crash and recovery tests.
+- **Not implemented:** full-lifetime runtime-host lease; updater lease spanning app replacement; staging/switch/rollback; health-check-driven activation; explicit recovery/promotion operation; physical power-loss qualification on supported Windows filesystems.
+- **Release gate:** do not advertise unattended safe upgrades or enable application replacement until the runtime-host/updater lease integration, staging/switch/rollback, explicit recovery design, and every Windows/filesystem qualification gate above passes.
