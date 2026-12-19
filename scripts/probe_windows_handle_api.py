@@ -242,7 +242,10 @@ def run_probe() -> dict:
         ]
         for source_name, target_name in fixtures:
             (root / source_name).write_bytes((source_name + "-PAYLOAD").encode("ascii"))
-            (root / target_name).write_bytes((target_name + "-OLD").encode("ascii"))
+            # Keep the Win32 relative-rename target absent to isolate the
+            # RootDirectory case from replacement semantics.
+            if source_name != "win32-relative-source.bin":
+                (root / target_name).write_bytes((target_name + "-OLD").encode("ascii"))
 
         directory_handle = open_directory(kernel32, root)
         source_handle = open_relative(ntdll, directory_handle, fixtures[0][0])
@@ -287,7 +290,7 @@ def run_probe() -> dict:
         relative_source_id = file_identity(kernel32, relative_source)
         try:
             rename_relative_win32(
-                kernel32, relative_source, directory_handle, fixtures[1][1], True
+                kernel32, relative_source, directory_handle, fixtures[1][1], False
             )
             win32_relative_target = open_relative(ntdll, directory_handle, fixtures[1][1])
             opened_handles.append(win32_relative_target)
