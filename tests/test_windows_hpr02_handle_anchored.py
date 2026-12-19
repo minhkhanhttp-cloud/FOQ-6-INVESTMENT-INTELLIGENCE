@@ -1878,6 +1878,11 @@ class HPR02PinnedDirectoryReparseMutationTests(unittest.TestCase):
                 "0x{:08X}".format(relative_status & 0xFFFFFFFF)
             )
             _ = child_buffer
+            self.assertEqual(
+                relative_status & 0xFFFFFFFF,
+                0xC0000280,  # STATUS_REPARSE_POINT_NOT_RESOLVED
+                "Relative open through a mutated pinned directory did not fail with the expected reparse status.",
+            )
             if relative_status == 0:
                 external_handle = kernel32.CreateFileW(
                     str(sentinel),
