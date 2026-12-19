@@ -169,12 +169,17 @@ if ($issues.Count -gt 0 -and $status -ne "BLOCKED") {
     $status = "UNKNOWN"
 }
 
+$inspectedPaths = New-Object System.Collections.Generic.List[string]
+foreach ($chainNode in $chain) {
+    [void]$inspectedPaths.Add([string]$chainNode.FullName)
+}
+
 [pscustomobject]@{
     schema_version = "0.2"
     status = $status
     assessment = "READ_ONLY_ACL_INVENTORY_NOT_EFFECTIVE_ACCESS"
     requested_path = $requested
-    inspected_paths = @($chain | ForEach-Object { $_.FullName })
+    inspected_paths = @($inspectedPaths.ToArray())
     expected_trusted_sid = $trustedSid
     current_identity_name = $identity.Name
     current_identity_sid = $currentIdentitySid
