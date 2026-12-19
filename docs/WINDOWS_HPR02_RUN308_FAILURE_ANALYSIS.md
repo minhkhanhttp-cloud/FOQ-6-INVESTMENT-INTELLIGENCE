@@ -125,3 +125,60 @@ This follow-up is test evidence only. It does not establish authenticated
 production anchor provenance, a supported production API contract, or HPR-02
 qualification. No production runtime file was changed, no assertion was
 weakened, and PR #54 remains Draft/Open.
+
+## Follow-up evidence: Windows Smoke Test #314
+
+Commit `58ece1ee2fefd377641f0530c875d94a7d6a6978`; run
+[Windows Smoke Test #314](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50467139758).
+
+Observed results:
+
+- The dedicated production-path test
+  `test_parent_junction_swap_before_path_open_fails_closed` still fails with
+  the explicit assertion that `RuntimeProcessLock` acquired through the
+  substituted parent junction. The fixture was preserved. This is the
+  expected unresolved HPR-02 security finding, not a regression-suite failure.
+- The independent Windows regression command completed **328 tests, all
+  passing**. It excludes only the separately executed path-based HPR-02 race
+  module. All six tests in
+  `test_hpr02_lock_leaf_failure_injection.py` executed and passed on Windows.
+  These remain Python contract/failure-injection tests; they do not constitute
+  a native Windows API adapter integration test.
+- The volume-root-to-data parent-relative chain recorded each component's
+  parent/child file ID, volume serial, and reparse status. The integrated
+  prototype created the lock leaf relative to the retained final data handle,
+  obtained a byte-range lock, and kept the external target untouched.
+- The integrated read-share-only directory-chain test passed SQLite WAL
+  creation/reopen and byte-range locking. Its separate atomic-publication
+  characterization showed that a read-only share policy blocks
+  `os.replace` and hard-link publication, whereas the tested write-shared
+  configuration permits those operations. This is compatibility evidence
+  from disposable fixtures only; it does not select a production share-mode
+  policy.
+- Both isolated API probe jobs (`windows-2022` and `windows-latest`) passed,
+  including traversal-boundary race probes.
+
+Artifact/run references:
+- Windows Smoke Test #314:
+  https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50467139758
+- Run #314 job logs: Windows Python 3.12 storage and recovery tests
+  (job ID `155719723131`).
+
+Interpretation and remaining gates:
+
+1. The integrated handle-relative prototype is stronger evidence for the
+   test-only chain and lock-leaf operation, but the production path remains
+   vulnerable and HPR-02 remains **FAIL / BLOCKED**.
+2. The share-mode results expose a real design trade-off: rename/reparse
+   resistance must be evaluated together with journal, backup, atomic replace,
+   SQLite WAL, and cross-process lock compatibility. No share-mode policy is
+   approved by this test.
+3. The six failure-injection tests validate the abstract Python adapter
+   contract only. A native API seam with injected failures and explicit
+   proof of no pathname fallback/write/lock before validation remains future
+   test-only work.
+4. Trusted-root provenance, production-supported API contracts, and
+   production-path adversarial qualification remain unresolved.
+
+No production runtime file was changed, no security assertion was weakened,
+and PR #54 remains Draft/Open and unmerged.
