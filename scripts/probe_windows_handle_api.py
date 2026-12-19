@@ -133,7 +133,7 @@ def open_directory(kernel32: ctypes.WinDLL, path: Path) -> wintypes.HANDLE:
 def open_directory_native(ntdll: ctypes.WinDLL, path: Path) -> tuple[wintypes.HANDLE, str]:
     # Open the disposable directory by its absolute NT path, then retain the
     # returned handle for a separate Win32 RootDirectory-relative rename test.
-    nt_path = "\\\\??\\\\" + str(path)
+    nt_path = "\\??\\" + str(path)
     encoded = nt_path.encode("utf-16-le")
     name_buffer = ctypes.create_unicode_buffer(nt_path)
     name = UNICODE_STRING(
