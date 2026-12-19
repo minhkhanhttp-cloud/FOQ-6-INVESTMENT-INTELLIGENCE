@@ -113,10 +113,6 @@ sys.exit(0)
             lock.release()
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_release_keeps_persistent_lock_file_and_diagnostic_metadata(self):
         with tempfile.TemporaryDirectory() as folder:
             lock = RuntimeProcessLock(folder)
@@ -145,3 +141,8 @@ with RuntimeProcessLock(sys.argv[1]):
             self.assertEqual(child.returncode, 0, child.stdout + child.stderr)
             self.assertIn("LOCK_ACQUIRED", child.stdout)
             self.assertTrue((Path(folder) / ".foq6.runtime.lock").is_file())
+
+
+
+if __name__ == "__main__":
+    unittest.main()
