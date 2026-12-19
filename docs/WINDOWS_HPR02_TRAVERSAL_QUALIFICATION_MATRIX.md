@@ -22,7 +22,7 @@ This is a test-evidence inventory for review. It is not production qualification
 
 ## 2. Current runner evidence
 
-Run: [Windows Smoke Test #265](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50462392162)
+Run: [Windows Smoke Test #275](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50462854409) — commit `7451f57f6139216100ea63a6e9a012b8f9514bf4`.
 
 | Runner / gate | Observed result | Interpretation |
 |---|---|---|
@@ -49,7 +49,7 @@ The dedicated reparse-substitution test injects a junction after pinning the par
 
 | Boundary | Parent handle pinned before actor? | Actor proves junction points to external fixture? | Relative child open | Result |
 |---|---:|---:|---|---|
-| runner temp root -> disposable fixture root | Yes | Yes | `OBJ_DONT_REPARSE` | Earlier test version PASS both runners; refined version awaiting rerun |
+| runner temp root -> disposable fixture root | Yes | Yes | `OBJ_DONT_REPARSE` | PASS both runners; refined marker-isolation version |
 | fixture root -> `anchor` | Yes | Yes | `OBJ_DONT_REPARSE` | PASS / fail closed |
 | `anchor` -> `tenant` | Yes | Yes | `OBJ_DONT_REPARSE` | PASS / fail closed |
 | `tenant` -> `data` | Yes | Yes | `OBJ_DONT_REPARSE` | PASS / fail closed |
@@ -62,7 +62,7 @@ For each injected boundary, evidence includes:
 - absence of external lock leaf;
 - unchanged external sentinel hash.
 
-The observed fail-closed NTSTATUS on both runners was `0xC000050B` (`STATUS_REPARSE_POINT_ENCOUNTERED`).
+The observed fail-closed NTSTATUS on both runners was `0xC000050B` (`STATUS_REPARSE_POINT_ENCOUNTERED`). The root-edge evidence also confirms `external_lock_exists = false` and identical before/after sentinel SHA-256 values. The workflow's traversal-evidence upload step warned that its dedicated artifact directory was empty; the structured evidence remains visible in the two API-probe job logs, so do not treat this as a preserved downloadable artifact.
 
 ## 4. Integrated handle identity chain
 
@@ -86,7 +86,7 @@ It also records volume GUID path, filesystem type, volume serial cross-check, an
 | Case | Current evidence | Required next evidence |
 |---|---|---|
 | Junction substitution at anchor/tenant/data | PASS, both runners | Preserve exact test and runner evidence |
-| Junction substitution at runner temp-root -> disposable fixture root | New test added; earlier CI run PASS on both runners; evidence-print/marker-isolation refinements pending rerun | Retain parent handle, move child, install junction, record actor identities and relative-open status |
+| Junction substitution at runner temp-root -> disposable fixture root | PASS on both runners in run #275; marker files are outside the renamed fixture | Run #275 records original/parked identity equality, distinct external target identity, `0xC000050B`, no external lock leaf, and unchanged sentinel hash |
 | Junction substitution at each remaining component boundary | Not complete | Deterministic actor, parent identity, parked/target identity, relative-open status |
 | Ordinary directory replacement at each boundary | Selected rename attempts PASS | Explicit boundary-by-boundary matrix; distinguish rename-blocking from reparse rejection |
 | Per-handle identity | Integrated chain records volume serial + file ID | Correlate identity of parent, original child, parked child and target in the same race record |
