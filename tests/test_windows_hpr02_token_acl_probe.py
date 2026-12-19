@@ -96,6 +96,9 @@ def _sid_string(advapi32, sid):
 
 
 def _access_check(advapi32, security_descriptor, token, desired_access):
+    descriptor_ptr = security_descriptor.value if isinstance(security_descriptor, ctypes.c_void_p) else security_descriptor
+    if not advapi32.IsValidSecurityDescriptor(descriptor_ptr):
+        raise OSError('ConvertStringSecurityDescriptorToSecurityDescriptorW returned an invalid descriptor')
     kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
     # AccessCheck requires an impersonation token. DuplicateToken creates a
     # disposable SecurityImpersonation token without changing thread identity.
@@ -109,7 +112,7 @@ def _access_check(advapi32, security_descriptor, token, desired_access):
         access_status = wintypes.BOOL()
         mapping = GENERIC_MAPPING(0x00120089, 0x00120116, 0x001200A0, 0x001F01FF)
         if not advapi32.AccessCheck(
-            security_descriptor, impersonation, desired_access,
+            descriptor_ptr, impersonation, desired_access,
             ctypes.byref(mapping), privilege_buffer, ctypes.byref(privilege_length),
             ctypes.byref(granted), ctypes.byref(access_status)
         ):
@@ -152,6 +155,8 @@ class HPR02EffectiveTokenAclProbe(unittest.TestCase):
         advapi32.SetFileSecurityW.restype = wintypes.BOOL
         advapi32.AccessCheck.argtypes = [ctypes.c_void_p, wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(GENERIC_MAPPING), ctypes.c_void_p, ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(wintypes.BOOL)]
         advapi32.AccessCheck.restype = wintypes.BOOL
+        advapi32.IsValidSecurityDescriptor.argtypes = [ctypes.c_void_p]
+        advapi32.IsValidSecurityDescriptor.restype = wintypes.BOOL
 
         token, token_source = _effective_token(kernel32, advapi32)
         fixture = Path(tempfile.mkdtemp(prefix="foq6-hpr02-token-acl-"))
