@@ -550,3 +550,7 @@ This confirms that the candidate native relative-open handle interoperates with 
 Both API matrix jobs passed 17/17 tests; full Windows selected regression passed 296 tests. Dedicated path-based HPR-02 remains `FAIL_REDIRECTED_ACQUISITION`; Quality Checks #405 passed. Lifecycle preflight/bootstrap/upgrade guard remained skipped by repository variable gate.
 
 Run: [Windows Smoke Test #238](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50460391204). HPR-02 red-fixture artifact: [#238](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50460391204/artifacts/17298282036).
+
+### HPR-01 regression retained in the latest HPR-02 branch
+
+The full regression log for Windows Smoke Test #238 explicitly ran `test_lock_leaf_hardlink_swap_after_validation_fails_closed` from `test_windows_hpr01_race.HPR01DeterministicRaceTests`; it passed. The newly added handle-relative hard-link probes also passed in the two-version matrix. Thus the HPR-02 work has not silently dropped the existing HPR-01 race regression.
