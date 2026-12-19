@@ -1439,6 +1439,11 @@ class HPR02ObjDontReparseRaceTests(unittest.TestCase):
             evidence["actor"] = actor_evidence
             self.assertEqual(actor_evidence["status"], "JUNCTION_INSTALLED")
             self.assertTrue(actor_evidence["junction_resolves_to_external"])
+            self.assertEqual(
+                actor_evidence["original_identity"],
+                actor_evidence["parked_identity"],
+                "The actor's parked directory identity must match the original child.",
+            )
 
             # The parent handle is pinned, but the child entry was still
             # replaceable before its own handle was acquired. OBJ_DONT_REPARSE
