@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:foq6:schemas:windows-updater-journal:0.1",
+  "title": "FOQ-6 Windows Updater Transaction Journal",
+  "description": "Fail-closed transaction record for a future Windows updater. This schema does not imply that an updater is implemented.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "transaction_id", "state", "source_version",
+    "target_version", "previous_active_path", "candidate_active_path",
+    "created_at", "updated_at", "sequence"
+  ],
+  "properties": {
+    "schema_version": { "const": "0.1" },
+    "transaction_id": { "type": "string", "minLength": 1, "pattern": ".*\\S.*" },
+    "state": {
+      "enum": [
+        "LEASED", "PREFLIGHT_OK", "BACKUP_VERIFIED", "STAGED",
+        "STAGE_VERIFIED", "SWITCH_PENDING", "SWITCHED",
+        "HEALTHCHECK_OK", "COMMITTED", "ROLLED_BACK", "BLOCKED"
+      ]
+    },
+    "source_version": { "type": "string", "minLength": 1, "pattern": ".*\\S.*" },
+    "target_version": { "type": "string", "minLength": 1, "pattern": ".*\\S.*" },
+    "previous_active_path": { "type": "string", "minLength": 1, "pattern": ".*\\S.*" },
+    "candidate_active_path": { "type": "string", "minLength": 1, "pattern": ".*\\S.*" },
+    "created_at": { "type": "string", "format": "date-time", "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|[+-](?:[01]\\d|2[0-3]):[0-5]\\d)$" },
+    "updated_at": { "type": "string", "format": "date-time", "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|[+-](?:[01]\\d|2[0-3]):[0-5]\\d)$" },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "package_sha256": { "type": ["string", "null"], "pattern": "^[a-fA-F0-9]{64}$" },
+    "journal_checksum": { "type": ["string", "null"], "pattern": "^[a-fA-F0-9]{64}$" },
+    "failure_code": { "type": ["string", "null"], "minLength": 1, "pattern": ".*\\S.*" },
+    "notes": { "type": "array", "items": { "type": "string" } }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "state": { "const": "BLOCKED" } }, "required": ["state"] },
+      "then": { "required": ["failure_code"], "properties": { "failure_code": { "type": "string", "minLength": 1, "pattern": ".*\\S.*" } } },
+      "else": { "properties": { "failure_code": { "type": "null" } } }
+    }
+  ]
+}

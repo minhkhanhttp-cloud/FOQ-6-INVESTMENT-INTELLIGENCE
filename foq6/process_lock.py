@@ -7,12 +7,37 @@ or crash. PID text is diagnostic only and is never used to break a lock.
 from __future__ import annotations
 
 import os
+import stat
 from pathlib import Path
 from typing import BinaryIO
 
 
 class RuntimeAlreadyActive(RuntimeError):
     """Raised when another process owns the FOQ-6 runtime lease."""
+
+
+class UnsafeRuntimeLockPath(RuntimeError):
+    """Raised when the lock path is a reparse point or not a regular file."""
+
+
+def _file_identity(info):
+    return (getattr(info, "st_dev", None), getattr(info, "st_ino", None))
+
+
+def _reject_unsafe_lock_path(path: Path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    attributes = getattr(info, "st_file_attributes", 0)
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    if stat.S_ISLNK(info.st_mode) or (attributes & reparse_flag):
+        raise UnsafeRuntimeLockPath(f"Runtime lock path is a reparse point: {path}")
+    if not stat.S_ISREG(info.st_mode):
+        raise UnsafeRuntimeLockPath(f"Runtime lock path is not a regular file: {path}")
+    if getattr(info, "st_nlink", 1) > 1:
+        raise UnsafeRuntimeLockPath(f"Runtime lock path has multiple hard links: {path}")
+    return info
 
 
 class RuntimeProcessLock:
@@ -25,8 +50,17 @@ class RuntimeProcessLock:
         if self._file is not None:
             return self
         self.data_directory.mkdir(parents=True, exist_ok=True)
+        before = _reject_unsafe_lock_path(self.path)
         handle = open(self.path, "a+b")
         try:
+            after = _reject_unsafe_lock_path(self.path)
+            opened = os.fstat(handle.fileno())
+            if not stat.S_ISREG(opened.st_mode) or after is None:
+                raise UnsafeRuntimeLockPath(f"Runtime lock handle is not a regular file: {self.path}")
+            if _file_identity(opened) != _file_identity(after):
+                raise UnsafeRuntimeLockPath(f"Runtime lock path changed while opening: {self.path}")
+            if before is not None and _file_identity(before) != _file_identity(opened):
+                raise UnsafeRuntimeLockPath(f"Runtime lock path changed before acquisition: {self.path}")
             handle.seek(0, os.SEEK_END)
             if handle.tell() == 0:
                 handle.write(b"\0")
