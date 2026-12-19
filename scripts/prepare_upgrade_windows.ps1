@@ -12,6 +12,23 @@ $launcher = Join-Path $PSScriptRoot "run_foq6.ps1"
 $database = [System.IO.Path]::GetFullPath($DatabasePath)
 $backup = [System.IO.Path]::GetFullPath($BackupPath)
 $data = [System.IO.Path]::GetFullPath($DataDirectory)
+$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
+
+function Test-PathWithinDirectory {
+    param([string]$Candidate, [string]$Directory)
+    $candidateFull = [System.IO.Path]::GetFullPath($Candidate)
+    $directoryFull = [System.IO.Path]::GetFullPath($Directory).TrimEnd([char[]]@([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar))
+    $directoryPrefix = $directoryFull + [System.IO.Path]::DirectorySeparatorChar
+    return $candidateFull.Equals($directoryFull, [System.StringComparison]::OrdinalIgnoreCase) -or
+        $candidateFull.StartsWith($directoryPrefix, [System.StringComparison]::OrdinalIgnoreCase)
+}
+
+if (Test-PathWithinDirectory -Candidate $backup -Directory $repositoryRoot) {
+    throw "Backup destination must be outside the repository folder so replacing application files cannot remove the backup."
+}
+if (Test-PathWithinDirectory -Candidate $backup -Directory $data) {
+    throw "Backup destination must be outside the live data directory."
+}
 
 if (-not (Test-Path $launcher -PathType Leaf)) {
     throw "FOQ-6 launcher not found. Run scripts\setup_windows.ps1 first."
