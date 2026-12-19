@@ -122,3 +122,23 @@ Not permitted:
 - Claim production readiness or merge the qualification PR.
 
 **Current disposition: API supportability OPEN; HPR-02 FAIL / BLOCKED.**
+
+
+## 7. CI evidence update — exact commit e3cbf3e6 / Windows Smoke Test #382
+
+**Commit:** `e3cbf3e6a68118bce6b00c36e2b5313a3c5101ee`  
+**Windows Smoke Test run:** [50496064045](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496064045)  
+**Quality Checks run:** [50496064055](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496064055)
+
+Results on this exact head:
+
+- Quality Checks: **SUCCESS**.
+- HPR-02 API probe on `windows-latest`: **SUCCESS**.
+- HPR-02 API probe on `windows-2022`: **SUCCESS**.
+- Windows Python 3.12 storage/recovery job: **FAILURE**, solely because the mandatory production parent-directory junction race failed.
+- The unchanged production test `test_parent_junction_swap_before_path_open_fails_closed` reported `FAIL_REDIRECTED_ACQUISITION`; the runtime acquired through the substituted parent junction and the external lock leaf existed. The sentinel remained byte-for-byte unchanged. This is a confirmed production-path security failure, not a flaky or infrastructure-only failure.
+- The test-only token acquisition probe completed, but its own report says `TOKEN_ACQUIRED_AND_DUPLICATED; ACCESSCHECK_AND_TOKEN_METADATA_QUALIFICATION_REMAIN_OPEN`. An injected thread-token access-denied case correctly remained `UNKNOWN` and did not fall back to the process token.
+- The native AccessCheck spike reported `NATIVE_ACCESSCHECK_SPIKE_NOT_QUALIFIED` / `UNKNOWN`; owner SID was not obtained, and token groups, restricted SIDs, integrity level, privileges, Authz comparison and race resistance remain unqualified.
+- Other later workflow steps continued after the dedicated race failed, but their success does not override the failed security gate.
+
+**Disposition:** no production implementation change, no pathname fallback, no weakening or skipping of the race, no merge or rollout. HPR-02 remains **FAIL / BLOCKED**. This CI run confirms the native prototype probes execute on both hosted Windows images; it does not resolve the documented supportability ambiguity or establish trusted-anchor / effective-access security.
