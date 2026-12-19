@@ -2079,7 +2079,7 @@ class HPR02NoWriteShareCompatibilityTests(unittest.TestCase):
             with lock_path.open("a+b", buffering=0) as lock_file:
                 lock_file.seek(0, os.SEEK_END)
                 if lock_file.tell() == 0:
-                    lock_file.write(b"\\x00")
+                    lock_file.write(b"\x00")
                     lock_file.flush()
                 lock_file.seek(0)
                 msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
