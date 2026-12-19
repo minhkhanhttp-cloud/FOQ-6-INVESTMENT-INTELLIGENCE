@@ -139,8 +139,10 @@ def _nt_unicode(value: str):
     return name, buffer
 
 
-def _nt_open_directory(ntdll, path: Path):
-    nt_path = "\\??\\" + str(path)
+def _nt_open_directory(
+    ntdll, path: Path, share_access: int = FILE_SHARE_ALL, desired_access: int | None = None
+):
+    nt_path = "\\\\??\\\\" + str(path)
     name, name_buffer = _nt_unicode(nt_path)
     attributes = OBJECT_ATTRIBUTES(
         Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
@@ -166,10 +168,11 @@ def _nt_open_directory(ntdll, path: Path):
         wintypes.ULONG,
     ]
     ntdll.NtCreateFile.restype = ctypes.c_long
-    desired_access = (
-        FILE_LIST_DIRECTORY | FILE_ADD_FILE | FILE_TRAVERSE
-        | FILE_READ_ATTRIBUTES | SYNCHRONIZE
-    )
+    if desired_access is None:
+        desired_access = (
+            FILE_LIST_DIRECTORY | FILE_ADD_FILE | FILE_TRAVERSE
+            | FILE_READ_ATTRIBUTES | SYNCHRONIZE
+        )
     status = ntdll.NtCreateFile(
         ctypes.byref(handle),
         desired_access,
@@ -177,7 +180,7 @@ def _nt_open_directory(ntdll, path: Path):
         ctypes.byref(io_status),
         None,
         FILE_ATTRIBUTE_NORMAL,
-        FILE_SHARE_ALL,
+        share_access,
         FILE_OPEN,
         FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
         None,
@@ -185,8 +188,6 @@ def _nt_open_directory(ntdll, path: Path):
     )
     if status < 0:
         raise OSError(f"NtCreateFile(directory) NTSTATUS=0x{status & 0xFFFFFFFF:08X}")
-    # Keep name_buffer alive through the native call; the handle no longer
-    # depends on the OBJECT_ATTRIBUTES storage after the call returns.
     _ = name_buffer
     return handle
 
@@ -2454,7 +2455,12 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
 
             # Start at the volume root (the explicit trust anchor), then
             # traverse every remaining path component relative to its parent.
-            parent = _nt_open_directory(ntdll, Path(root.anchor))
+            parent = _nt_open_directory(
+                ntdll,
+                Path(root.anchor),
+                share_access=FILE_SHARE_READ,
+                desired_access=FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+            )
             handles.append(parent)
             components = list(root.parts[1:]) + ["anchor", "tenant", "data"]
             opened_components = []
