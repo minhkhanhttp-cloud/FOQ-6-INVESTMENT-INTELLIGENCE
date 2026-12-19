@@ -2377,8 +2377,8 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
             "data": (os.stat(data).st_dev, os.stat(data).st_ino),
         }
 
-        ready = root / "validated.signal"
-        done = root / "actor.done"
+        ready = root / "ancestor-ready.signal"
+        done = root / "ancestor-actor.done"
         actor = subprocess.Popen(
             [sys.executable, "-c", _ANCESTOR_ACTOR, str(root)],
             stdout=subprocess.PIPE,
