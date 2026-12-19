@@ -1,0 +1,83 @@
+# HPR-02 Handle-Chain Prototype Comparative Audit
+
+**Status:** TEST-ONLY DESIGN REVIEW  
+**Reviewed head:** `936ef31bfd96d3fdf0adee2042c738c4369f437b`  
+**Production files changed:** None  
+**Decision:** HPR-02 remains **FAIL / BLOCKED**; PR #56 remains Draft/Open.
+
+## 1. Purpose
+
+This note compares the current production acquisition path with the two test-only handle-relative prototype layers. It records what the prototypes demonstrate, what they do not demonstrate, and the gaps that must be closed before a production implementation can be proposed.
+
+## 2. Production path: confirmed redirection window
+
+`foq6/process_lock.py` currently:
+
+1. Resolves the configured data directory into a pathname in `RuntimeProcessLock.__init__`.
+2. Calls `mkdir`, then checks the lock leaf with `_reject_unsafe_lock_path`.
+3. Opens the lock leaf using pathname-based `open(self.path, "a+b")`.
+4. Checks the pathname again and compares the opened file identity with the post-open pathname identity.
+
+The deterministic test pauses after the first successful leaf check and swaps the parent directory for a junction before the pathname open. The open can therefore create the lock in the junction target. The post-open comparison can agree with that redirected target because it compares two observations made after the redirection. It does not prove that the opened parent is the originally intended directory.
+
+The latest Windows Smoke Test #375 reproduced this behavior: `FAIL_REDIRECTED_ACQUISITION`, `external_lock_exists=true`, and `external_lock_exists_after_release=true`. The sentinel remaining unchanged is not a pass: unauthorized lock-leaf creation itself violates the invariant.
+
+## 3. Prototype layers and what each proves
+
+### 3.1 Volume-root parent-relative prototype
+
+`tests/test_windows_hpr02_volume_root_relative_prototype.py` contains a test-only chain that starts at a runner volume root and opens each child using `NtCreateFile` with the immediately preceding retained handle as `OBJECT_ATTRIBUTES.RootDirectory`. It records volume serials, 128-bit file IDs, reparse attributes, and per-component results.
+
+Its integrated test retains the final data-directory handle, replaces the visible data pathname with a junction, then creates `.foq6.runtime.lock` relative to that retained handle. The expected result is a lock in the parked original directory and no lock in the external target.
+
+Important limitations visible in this implementation:
+
+- The starting volume root is opened from a runner-derived drive-root pathname. This is a capability demonstration, not authenticated provisioning or proof that the root belongs to the intended FOQ-6 installation.
+- The basic `_open_relative` helper requests `FILE_SHARE_ALL`. That permits concurrent rename/delete sharing and does not itself establish the stronger ancestor-pinning policy needed against ordinary directory substitution.
+- The integrated test is intentionally a junction-redirection experiment. It does not by itself qualify all ordinary rename/replacement races, deployment ACLs, token authorization, or supported user-mode native API contracts.
+- The test bypasses the production `RuntimeProcessLock.acquire()` implementation. A passing prototype must not be represented as a production HPR-02 pass.
+
+### 3.2 Handle-anchored and split-share prototype
+
+`tests/test_windows_hpr02_handle_anchored.py` adds broader experiments:
+
+- It explicitly tests the limitation that `OBJ_DONT_REPARSE` does not reject ordinary directory substitution. Therefore no-reparse flags alone are insufficient.
+- It tests ancestor handles opened without write/delete sharing to block tested rename/replacement attempts.
+- It tests a split-share arrangement: restrictive sharing on ancestors, while preserving the sharing needed by the data leaf and storage operations.
+- It exercises lock-leaf checks (reparse state, hard-link count, delete-pending/directory state), byte-range locking, and selected journal/SQLite operations using a test-only handle-anchored lease.
+
+This is materially stronger evidence than the simpler `FILE_SHARE_ALL` chain, but remains a prototype. The exact share-mode policy must be reconciled with all real FOQ-6 consumers and supported Windows/filesystem combinations. A share-mode test that blocks one rename actor does not prove every mutation or lifecycle race is covered.
+
+## 4. Required design separation
+
+The next implementation design must keep these independent gates explicit:
+
+| Gate | Required proof | Current status |
+|---|---|---|
+| TA-01 trusted anchor | Authenticated enrollment authority, protected record, product/install binding, migration/recovery and ACL policy | OPEN |
+| HC-01 initial chain | Start from TA-01-approved anchor; open each child relative to its retained parent; inspect each opened handle | Prototype evidence only |
+| HC-02 ancestor pinning | Explicit share policy blocks unauthorized rename/delete/substitution while retaining required application compatibility | Partial prototype evidence |
+| HC-03 lock leaf | Relative create/open; validate opened handle; hard-link/reparse/type checks; retain same handle for byte lock; no pathname fallback | Prototype evidence only |
+| API supportability | Authoritative compatibility decision for native calls, structures, flags, OS and filesystem matrix | OPEN |
+| Production integration | Actual production acquisition uses qualified chain and passes unchanged hostile race | BLOCKED |
+
+A volume GUID, volume serial, file ID, fixed-drive check, NTFS check, or successful CI run is an identifier/observation, not an authentication credential. Handle-relative traversal protects object binding after a trusted handle exists; it does not decide whether that initial handle is authorized.
+
+## 5. Required next experiments before implementation
+
+1. Add or retain a dedicated negative test for ordinary directory rename/replacement at every ancestor boundary, separate from junction/reparse substitution.
+2. Compare `FILE_SHARE_ALL` against the restrictive ancestor share policy using the same deterministic actor and preserve raw actor outcomes.
+3. Test each supported storage consumer while ancestor handles remain open under the restrictive policy: journal atomic replace, SQLite WAL/checkpoint/backup, updater publish/rollback, diagnostics, and cleanup.
+4. Verify cleanup on every failed intermediate open: every acquired handle is closed exactly once; no path-based cleanup is used.
+5. Keep leaf validation and byte-range lock on the same native handle; test pre-existing hard links, post-open replacement, contention, process termination, and error paths.
+6. Resolve the native API supportability question independently. Do not infer a supported public user-mode contract solely from successful hosted-runner observations.
+7. Keep trusted provisioning/authentication and effective ACL/AccessCheck qualification separate from HC-01/HC-03.
+
+## 6. Non-negotiable boundaries
+
+- Do not change `foq6/process_lock.py` in this qualification-only audit.
+- Do not replace or weaken `test_parent_junction_swap_before_path_open_fails_closed`.
+- Do not add a pathname fallback if a relative native open fails.
+- Do not treat prototype PASS, API-probe PASS, or schema/regression PASS as production HPR-02 PASS.
+- Do not merge PR #56 or authorize rollout.
+- HPR-02 remains **FAIL / BLOCKED** until the production-path hostile race passes on the declared supported platform matrix and all independent trust/API/ACL gates are closed.
