@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import re
 import tempfile
 import unittest
 from ctypes import wintypes
@@ -171,6 +172,12 @@ class NativeLeafAcquirer:
             raise OSError("NtCreateFile succeeded with an invalid handle")
         try:
             identity = self.api.query_file_identity(handle)
+            if (
+                not isinstance(identity, dict)
+                or not re.fullmatch(r"[0-9A-F]{16}", str(identity.get("volume_serial", "")))
+                or not re.fullmatch(r"[0-9A-F]{32}", str(identity.get("file_id", "")))
+            ):
+                raise OSError("GetFileInformationByHandleEx returned invalid file identity")
         except BaseException:
             self.api.close(handle)
             raise
@@ -278,6 +285,53 @@ class HPR02NativeApiSeamTests(unittest.TestCase):
         self.assertFalse(self.kernel32.GetHandleInformation(
             wintypes.HANDLE(created["handle"]), ctypes.byref(flags)
         ))
+
+    def test_metadata_query_is_bound_to_the_exact_handle_returned_by_create(self):
+        real_create = self.api._nt_create_file
+        real_query = self.api._get_file_info_ex
+        created = {}
+        queried = {}
+
+        def tracked_create(out_handle, *args):
+            status = real_create(out_handle, *args)
+            created["handle"] = ctypes.cast(
+                out_handle, ctypes.POINTER(wintypes.HANDLE)
+            ).contents.value
+            return status
+
+        def tracked_query(handle, *args):
+            queried["handle"] = int(handle)
+            return real_query(handle, *args)
+
+        api = NativeWindowsApiSeam(
+            nt_create_file=tracked_create, get_file_info_ex=tracked_query
+        )
+        handle, identity = NativeLeafAcquirer(api).acquire(
+            self.parent_handle, "same-handle-identity.lock"
+        )
+        try:
+            self.assertEqual(int(handle), int(created["handle"]))
+            self.assertEqual(queried["handle"], int(created["handle"]))
+            self.assertEqual(len(identity["file_id"]), 32)
+        finally:
+            api.close(handle)
+
+    def test_malformed_identity_fails_closed_and_closes_created_handle(self):
+        events = []
+        real_close = self.api._close_handle
+
+        def tracked_close(handle):
+            events.append("CloseHandle")
+            return real_close(handle)
+
+        api = NativeWindowsApiSeam(close_handle=tracked_close)
+        api.query_file_identity = lambda _handle: {
+            "volume_serial": "",
+            "file_id": "not-a-file-id",
+        }
+        with self.assertRaisesRegex(OSError, "invalid file identity"):
+            NativeLeafAcquirer(api).acquire(self.parent_handle, "bad-identity.lock")
+        self.assertEqual(events, ["CloseHandle"])
 
     def test_closehandle_failure_is_not_silently_ignored(self):
         real_close = self.api._close_handle
