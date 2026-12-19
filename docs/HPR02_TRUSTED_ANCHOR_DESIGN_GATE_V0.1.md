@@ -139,3 +139,18 @@ The API-probe successes qualify isolated native capabilities and test contracts 
 A further real-filesystem test is being added to create an existing symlink leaf, open it through the relative API, require rejection of the reparse handle, and verify the external target bytes remain unchanged. That new test is not covered by run #353 and must be qualified on a later exact-head Windows run.
 
 **Gate remains:** HPR-02 production FAIL/BLOCKED; no change to `process_lock.py`; no updater/provisioner production rollout; PR remains Draft and unmerged.
+
+
+## 10. Real symlink-leaf test and latest Windows CI — 2026-12-19
+
+Commit `f524f20b64bd4a8f6388022dd35ad511eae6926e` was tested by:
+- Quality Checks run `50471547381` (#522): **PASS**.
+- Windows Smoke Test run `50471547386` (#355): **FAIL** overall.
+
+The new real-filesystem test `test_existing_symlink_leaf_is_opened_as_reparse_and_never_follows_target` passed on both `windows-2022` and `windows-latest`. It creates an actual symlink leaf to an external sentinel file, opens the leaf through the relative native API, requires reparse-point rejection, and verifies that the symlink remains and the target bytes are unchanged.
+
+The full native API probe jobs passed on both Windows versions. The Windows storage/recovery job's regression suite passed (`Ran 367 tests`), but the dedicated production parent-junction race again reported `FAIL_REDIRECTED_ACQUISITION`. The external target and fixture were preserved; this does not reduce the severity of the redirected lock acquisition.
+
+**Interpretation:** the no-follow leaf-open contract now has both injected seam coverage and a real Windows symlink-leaf test on two runner versions. This closes that narrow leaf-level test gap only. It does not fix the production parent-path race, authenticate the trusted anchor, qualify ACL authorization, or establish a production-ready handle-relative lock implementation.
+
+**Gate remains:** HPR-02 production FAIL/BLOCKED; no change to `process_lock.py`; no automatic updater recovery or production rollout; PR #54 remains Draft and unmerged.
