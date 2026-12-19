@@ -108,6 +108,19 @@ jobs:
           if (($unknownReport.unknown_findings -join "|") -notmatch "UNRESOLVED_SID") { throw "Unresolved SID finding was not preserved." }
           $readOnlyAce = @($unknownReport.entries | Where-Object { $_.Sid -eq $unknownSid.Value }) | Select-Object -First 1
           if ($null -eq $readOnlyAce -or -not $readOnlyAce.ReadCapableMask -or $readOnlyAce.WriteCapableMask) { throw "Read-only ACE was not distinguished from write-capable access." }
+          # Disposable explicit broad write ACE: diagnostic must flag it as BLOCKED.
+          $unsafeRoot = Join-Path $aclRoot "explicit-broad-write"
+          New-Item -ItemType Directory -Path $unsafeRoot | Out-Null
+          $unsafeAcl = Get-Acl -LiteralPath $unsafeRoot
+          $everyoneSid = New-Object System.Security.Principal.SecurityIdentifier("S-1-1-0")
+          $writeRule = New-Object System.Security.AccessControl.FileSystemAccessRule($everyoneSid, [System.Security.AccessControl.FileSystemRights]::WriteData, [System.Security.AccessControl.AccessControlType]::Allow)
+          $unsafeAcl.AddAccessRule($writeRule)
+          Set-Acl -LiteralPath $unsafeRoot -AclObject $unsafeAcl
+          $unsafeText = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $unsafeRoot -ExpectedTrustedSid $trustedSid
+          $unsafeReport = $unsafeText | ConvertFrom-Json
+          if ($unsafeReport.status -ne "BLOCKED") { throw "Explicit broad write ACE must produce BLOCKED." }
+          $unsafeAce = @($unsafeReport.entries | Where-Object { $_.Path -eq $unsafeRoot -and $_.Sid -eq "S-1-1-0" -and $_.Type -eq "Allow" -and -not $_.IsInherited }) | Select-Object -First 1
+          if ($null -eq $unsafeAce -or -not $unsafeAce.WriteCapableMask) { throw "Explicit broad write ACE was not identified." }
 
       - name: Run local environment preflight
         shell: pwsh
