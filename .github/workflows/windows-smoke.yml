@@ -38,6 +38,10 @@ jobs:
         run: |
           python -c "import json; from pathlib import Path; from jsonschema import Draft202012Validator; [Draft202012Validator.check_schema(json.loads(p.read_text(encoding='utf-8'))) for p in Path('schemas').glob('*.schema.json')]; print('All JSON schemas valid')"
 
+      - name: Run HPR-02 parent-directory junction race qualification
+        shell: pwsh
+        run: python -m unittest discover -s tests -p "test_windows_hpr02_race.py" -v
+
       - name: Run regression and Windows file recovery tests
         shell: pwsh
         run: python -m unittest discover -s tests -p "test_*.py" -v
