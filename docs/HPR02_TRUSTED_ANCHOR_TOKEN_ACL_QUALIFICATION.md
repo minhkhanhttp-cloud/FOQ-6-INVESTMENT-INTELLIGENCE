@@ -1,0 +1,84 @@
+# HPR-02 Trusted-Anchor and Token/ACL Qualification Gate
+
+Status: **NOT QUALIFIED / BLOCKED**
+Scope: test-only qualification planning for PR #57. This document does not authorize production changes, rollout, or a change to the existing production race test.
+
+## Evidence already available
+
+The Windows qualification runs have demonstrated that a retained volume-root handle can be used as the starting point for parent-relative traversal, with per-component handle identity and reparse checks. The integrated test-only prototype also creates the lock leaf relative to the retained final data-directory handle.
+
+The existing tests demonstrate useful sharing behavior:
+- mutable ancestors are opened without FILE_SHARE_DELETE, preventing rename/replacement while retained;
+- the data directory retains write sharing needed by same-directory journal/backup operations;
+- the lock leaf is opened without delete sharing and remains tied to the handle used for byte-range locking and PID metadata;
+- journal atomic replacement, backup hard-link publication, and SQLite WAL/backup checks pass in the prototype.
+
+These results establish a viable experiment, not a production trust decision. In particular, the volume root is currently the Windows runner's volume root. It is not an authenticated FOQ-6 installation anchor.
+
+## Gate A — trusted anchor provenance
+
+Before any production adapter is considered, define and test how the installation/data root becomes trusted.
+
+Required evidence:
+1. An explicit provisioning source identifies the expected installation root. The root must not be inferred solely from the process current directory, an environment variable, or a caller-controlled path.
+2. Provisioning records the expected volume identity and root-directory file identity (volume serial plus 128-bit file ID where supported).
+3. At runtime, the implementation opens the volume root and walks every component relative to the preceding retained handle. Each component is checked for expected identity where provisioned, directory type, and reparse status.
+4. Mount-point and volume-boundary behavior is explicit. A path crossing to another volume must either be rejected or validated against an independently provisioned volume identity; it must not be silently accepted.
+5. Provisioning replacement, reinstall, relocation, backup/restore, and legitimate data-directory migration have documented re-enrollment rules.
+6. If the platform/filesystem cannot provide the required identity guarantees, fail closed with a documented diagnostic rather than silently falling back to pathname-based open.
+
+Acceptance tests:
+- Replace each path component with a junction/symlink between discovery and open; the retained-handle walk must either remain bound to the originally validated object or fail closed.
+- Substitute a different volume or mount point at every supported boundary; assert the configured policy.
+- Recreate a directory with the same name but a different file ID; reject it unless a deliberate re-provisioning operation updates the trusted identity.
+- Exercise legitimate relocation/re-provisioning and verify that trust changes only through the explicit provisioning path.
+- Preserve forensic evidence and fixtures on failure; cleanup must never traverse a substituted junction.
+
+## Gate B — effective token and ACL qualification
+
+The current HPR-02 prototype does not yet prove effective access under the actual process/thread security token. Add a separate Windows-only, test-only probe before relying on the handle chain in production.
+
+Required evidence:
+1. Capture whether the thread is impersonating. Resolve the effective token using the thread token when present, otherwise the process token; record token type, impersonation level, user SID, enabled groups, restricted SIDs, integrity level, and relevant privileges. Do not log secrets or token handles.
+2. Build controlled temporary directory ACL fixtures with explicit allow and deny cases for the effective user/group and a restricted token.
+3. Evaluate requested directory and lock-leaf access using Windows access-check APIs against the effective token and actual security descriptor. Compare the result with the native open result; explain expected differences caused by mandatory integrity, privileges, share modes, or filesystem semantics.
+4. Exercise an impersonated thread and a non-impersonated thread. Verify that a helper does not accidentally open with the process token when the operation is intended to honor the thread's effective token.
+5. Test least-privilege desired-access masks for ancestor directories, data directory, and lock leaf. Avoid requesting broad rights merely because a prototype happened to succeed.
+6. Test ACL changes while handles are retained and document intended semantics: existing handles retain granted access, while new opens are evaluated against the updated security descriptor.
+7. Treat unsupported token information classes, API errors, and ambiguous access decisions as a qualification failure, not as an allow.
+
+Acceptance tests:
+- User allowed / group denied; user denied / group allowed; explicit deny overriding allow; inherited ACE; restricted-token SID; low-integrity token where supported.
+- Process token versus impersonation token, including impersonation disabled and reverted.
+- ACL changed between preflight and open; the actual open must be authoritative and must not rely on a stale preflight AccessCheck.
+- AccessCheck prediction and native open outcomes are captured side-by-side with exact desired-access and share-access masks.
+- Run on Windows latest and Windows Server 2022; keep OS/API behavior distinct from test-harness assertions.
+
+## Gate C — native API and filesystem supportability
+
+The prototype currently uses NtCreateFile with OBJECT_ATTRIBUTES.RootDirectory and OBJ_DONT_REPARSE. Before production use:
+- document supported Windows versions and filesystem types;
+- verify status handling, handle ownership, cancellation, and cleanup on every failure boundary;
+- test whether the chosen API surface is supportable for the project's deployment and maintenance policy;
+- provide a documented fail-closed path when a required primitive is unavailable;
+- do not replace native relative-open behavior with a path-based fallback.
+
+## Gate D — production integration entry criteria
+
+No production adapter or change to foq6/process_lock.py until Gates A–C have reviewable evidence. When integration is authorized, it must preserve:
+- the existing production parent-directory junction-race test unchanged;
+- persistent lock and byte-range locking semantics;
+- PID metadata on the same opened file identity;
+- updater journal atomic replace, backup publication, and SQLite behavior;
+- cleanup and handle-lifecycle guarantees.
+
+## Current decision
+
+- Production parent-directory junction race: **FAIL**.
+- HPR-02: **FAIL / BLOCKED**.
+- Test-only volume-root/relative-handle prototype: **PASS in recorded Windows CI runs**, but uses a runner-volume anchor and is not trusted provisioning.
+- Effective token / ACL qualification: **NOT YET IMPLEMENTED**.
+- Production code: **NO CHANGE**.
+- Merge / rollout: **NOT AUTHORIZED**.
+
+Next work item: implement a dedicated test-only token/ACL probe and run it on both Windows CI runners. Keep trusted-anchor provisioning as a separate gate; do not treat an ACL probe as proof that the anchor itself is trusted.
