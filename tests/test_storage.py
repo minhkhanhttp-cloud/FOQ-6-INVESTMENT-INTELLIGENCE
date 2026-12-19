@@ -340,8 +340,8 @@ class StorageTests(unittest.TestCase):
             capture_output=True, text=True, check=False,
         )
         if result.returncode != 0:
-            self.skipTest(
-                "Windows junction creation unavailable in this runner: "
+            raise AssertionError(
+                "Windows runner must support junction creation for this qualification: "
                 + (result.stderr or result.stdout).strip()
             )
 
