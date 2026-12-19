@@ -64,22 +64,21 @@ For each injected boundary, evidence includes:
 
 The observed fail-closed NTSTATUS on both runners was `0xC000050B` (`STATUS_REPARSE_POINT_ENCOUNTERED`). Run #276 independently reconfirmed the root-edge case on both runners: original and parked identities matched, target identity differed, no external lock was created, and the sentinel SHA-256 was unchanged. The root-edge evidence also confirms `external_lock_exists = false` and identical before/after sentinel SHA-256 values. The workflow's traversal-evidence upload step warned that its dedicated artifact directory was empty; the structured evidence remains visible in the two API-probe job logs, so do not treat this as a preserved downloadable artifact.
 
-## 4. Integrated handle identity chain
+## 4. Absolute-prefix pinning prototype — not a parent-relative chain
 
-The integrated prototype test opens the volume root and traverses the disposable path by retained parent handles. It records a volume serial and 128-bit file ID for each opened component, verifies the expected anchor/tenant/data identities, and records reparse attributes/tags.
+A source audit of `HPR02VolumeRootTraversalTests.test_pin_every_absolute_path_component_from_volume_root_before_relative_lock_open` found that the test does **not** traverse the path by opening each child relative to the retained parent handle. It separately opens each absolute prefix with `CreateFileW(..., FILE_FLAG_OPEN_REPARSE_POINT)`, retains those handles, and then obtains the final `data` handle with `_nt_open_directory(ntdll, data)` using the absolute path. Only the lock-leaf open is relative to that final data handle.
 
-The observed chain includes:
-1. volume root;
-2. drive-root child `a`;
-3. `_temp`;
-4. generated disposable fixture root;
-5. `anchor`;
-6. `tenant`;
-7. `data`.
+The test therefore establishes narrower facts:
+- the listed absolute prefixes were individually opened and their reparse attributes/tags inspected;
+- selected rename attempts against fixture directories were blocked while handles were retained;
+- the lock leaf can be opened relative to the final data handle in this disposable fixture;
+- `anchor`, `tenant`, and `data` identities are sampled with `os.stat()` before and after the actor, not read as stable IDs from every retained handle.
 
-It also records volume GUID path, filesystem type, volume serial cross-check, and selected rename-blocking attempts. The test demonstrates that the prototype can retain a complete relative chain in the disposable CI fixture.
+It does **not** establish a trusted volume-root-to-data handle-relative traversal, a per-handle 128-bit file-ID chain, or an identity correlation for every prefix. The test name and earlier summaries must not be interpreted as evidence of those stronger properties. A new test must open each next component relative to the immediately retained parent handle, query identity and reparse metadata from that returned handle, and record parent/child IDs before this gate can be marked complete.
 
-**Important limitation:** the dedicated junction-installation race does not yet inject a junction at every one of these seven edges. The integrated test's selected rename attempts are not equivalent to successful reparse-substitution attempts. The first edges under the volume root and the generated fixture-root edge remain to be covered by an explicit adversarial matrix or justified as outside the attacker-controlled boundary by a separately reviewed trust policy.
+The dedicated junction-installation race still covers only its explicitly tested boundaries; the separate temp-root -> disposable fixture-root race is a genuine relative-open race for that one boundary, not proof of a complete volume-root chain.
+
+**Important limitation:** the dedicated junction-installation race does not yet inject a junction at every component edge. Selected rename-blocking attempts are not equivalent to successful reparse-substitution attempts. Trusted root provenance and complete relative traversal remain unqualified.
 
 ## 5. Remaining adversarial cases
 
