@@ -216,6 +216,11 @@ class HPR02ParentDirectoryJunctionRaceTests(unittest.TestCase):
                 (root / "HPR02_EVIDENCE.json").write_text(
                     json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
                 )
+                print(
+                    "HPR02_EVIDENCE_JSON="
+                    + json.dumps(evidence, indent=2, sort_keys=True),
+                    file=sys.stderr,
+                )
                 self.fail(
                     "HPR-02 FAIL: RuntimeProcessLock acquired through the parent "
                     "junction. External target and fixture preserved at {}".format(root)
