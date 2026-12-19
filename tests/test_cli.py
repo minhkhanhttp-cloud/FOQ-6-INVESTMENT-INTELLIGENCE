@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from foq6.cli import main
+from foq6.process_lock import RuntimeProcessLock
 from foq6.storage import SQLiteObservationStore
 
 
@@ -285,6 +286,53 @@ class LocalCliTests(unittest.TestCase):
                     child.stdin.flush()
                     child.wait(timeout=10)
 
+
+    def test_successful_restore_releases_lifecycle_lease(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            data = root / "data"
+            data.mkdir()
+            source = root / "verified-backup.sqlite3"
+            SQLiteObservationStore(source)
+            destination = root / "restored.sqlite3"
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                code = main([
+                    "storage", "restore", "--source", str(source),
+                    "--destination", str(destination), "--data-directory", str(data),
+                    "--min-free-mib", "0",
+                ])
+            self.assertEqual(code, 0, output.getvalue())
+            self.assertTrue(destination.is_file())
+            # A subsequent maintenance operation must be able to acquire the
+            # lease; this catches a leaked descriptor after the restore returns.
+            with RuntimeProcessLock(data):
+                pass
+
+    def test_failed_prepare_upgrade_releases_lifecycle_lease(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            data = root / "data"
+            repository = root / "repo"
+            external = root / "external"
+            data.mkdir()
+            repository.mkdir()
+            external.mkdir()
+            database = data / "foq6.sqlite3"
+            SQLiteObservationStore(database)
+            existing_backup = external / "already-exists.sqlite3"
+            existing_backup.write_bytes(b"preserve")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                code = main([
+                    "storage", "prepare-upgrade", "--database", str(database),
+                    "--data-directory", str(data), "--backup", str(existing_backup),
+                    "--repository", str(repository), "--min-free-mib", "0",
+                ])
+            self.assertEqual(code, 2)
+            self.assertEqual(existing_backup.read_bytes(), b"preserve")
+            with RuntimeProcessLock(data):
+                pass
 
 
 if __name__ == "__main__":
