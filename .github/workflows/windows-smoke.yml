@@ -145,6 +145,10 @@ jobs:
         shell: pwsh
         run: ./scripts/test_windows_effective_access_probe.ps1
 
+      - name: Qualify NTFS flush, replace, and crash recovery on disposable runner storage
+        shell: pwsh
+        run: python scripts/qualify_ntfs.py --test-root "$env:TEMP" --confirm-disposable-root --confirm-not-synced --ci-smoke
+
       - name: Run local environment preflight
         if: ${{ vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
         shell: pwsh
