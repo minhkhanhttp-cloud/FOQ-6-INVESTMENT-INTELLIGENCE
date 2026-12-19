@@ -215,7 +215,7 @@ class HPR02VolumeRootRelativePrototype(unittest.TestCase):
                     root_meta["legacy_volume_serial"] == f"{int(volume_serial.value):08X}",
                 "scope": "Runner-volume observation only; does not authenticate provisioning or establish production trust.",
             }
-            self.assertTrue(volume_guid_buf.value.startswith("\\\\\\\\?\\\\Volume{"),
+            self.assertTrue(volume_guid_buf.value.startswith(chr(92) * 2 + "?" + chr(92) + "Volume{"),
                             json.dumps(evidence, sort_keys=True))
             self.assertTrue(evidence["drive_type_fixed"], json.dumps(evidence, sort_keys=True))
             self.assertEqual(fs_name_buf.value.upper(), "NTFS", json.dumps(evidence, sort_keys=True))
