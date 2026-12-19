@@ -9,7 +9,6 @@ from __future__ import annotations
 import ctypes
 import hashlib
 import json
-import msvcrt
 import os
 import shutil
 import subprocess
@@ -227,6 +226,7 @@ class HPR02HandleAnchoredAcquisitionTests(unittest.TestCase):
     def test_pinned_directory_handle_keeps_lock_creation_out_of_replaced_junction(self):
         if os.name != "nt":
             self.skipTest("HPR-02 handle-anchored prototype requires Windows")
+        import msvcrt
 
         root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-"))
         data = root / "data"
