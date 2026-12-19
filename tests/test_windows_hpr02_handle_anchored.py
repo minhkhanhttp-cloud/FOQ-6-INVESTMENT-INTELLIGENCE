@@ -368,5 +368,213 @@ class HPR02HandleAnchoredAcquisitionTests(unittest.TestCase):
                 print("HPR02_ANCHORED_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
 
 
+_BLOCKED_ACTOR = r"""
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+root = Path(sys.argv[1])
+data = root / "data"
+parked = root / "data.original.parked"
+target = root / "external-target"
+ready = root / "validated.signal"
+done = root / "actor.done"
+started = root / "actor.started"
+started.write_text("STARTED", encoding="ascii")
+deadline = time.monotonic() + 12
+while not ready.exists():
+    if time.monotonic() > deadline:
+        raise RuntimeError("HPR02_SHARE_DELETE_ACTOR_TIMEOUT")
+    time.sleep(0.005)
+try:
+    os.replace(data, parked)
+except OSError as exc:
+    payload = {
+        "status": "RENAME_BLOCKED",
+        "exception_type": type(exc).__name__,
+        "errno": getattr(exc, "errno", None),
+        "winerror": getattr(exc, "winerror", None),
+        "message": str(exc),
+    }
+else:
+    env = os.environ.copy()
+    env["HPR02_LINK_PATH"] = str(data)
+    env["HPR02_TARGET_PATH"] = str(target)
+    result = subprocess.run(
+        [
+            "pwsh", "-NoProfile", "-Command",
+            "New-Item -ItemType Junction -Path $env:HPR02_LINK_PATH "
+            "-Target $env:HPR02_TARGET_PATH | Out-Null",
+        ],
+        capture_output=True, text=True, timeout=10, env=env,
+    )
+    payload = {
+        "status": "RENAMED_AND_JUNCTIONED" if result.returncode == 0 else "RENAMED_JUNCTION_FAILED",
+        "returncode": result.returncode,
+        "stderr": result.stderr,
+    }
+done.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
+"""
+
+
+class HPR02ShareDeleteProtectionTests(unittest.TestCase):
+    def test_directory_handle_without_share_delete_blocks_parent_junction_swap(self):
+        if os.name != "nt":
+            self.skipTest("Windows directory share-mode test requires Windows")
+        import msvcrt
+
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-share-"))
+        data = root / "data"
+        parked = root / "data.original.parked"
+        target = root / "external-target"
+        data.mkdir()
+        target.mkdir()
+        sentinel = target / "external-sentinel.bin"
+        sentinel_bytes = b"HPR02_SHARE_DELETE_SENTINEL\x00" * 8
+        sentinel.write_bytes(sentinel_bytes)
+        sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
+        original_identity = (os.stat(data).st_dev, os.stat(data).st_ino)
+
+        ready = root / "validated.signal"
+        done = root / "actor.done"
+        actor = subprocess.Popen(
+            [sys.executable, "-c", _BLOCKED_ACTOR, str(root)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        directory_handle = None
+        lock_handle = None
+        succeeded = False
+        evidence = {
+            "test": "HPR-02 no-share-delete directory pin prototype",
+            "root": str(root),
+            "original_data_identity": list(original_identity),
+        }
+
+        try:
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            ntdll = ctypes.WinDLL("ntdll")
+            kernel32.CreateFileW.argtypes = [
+                wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+                ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD,
+                wintypes.HANDLE,
+            ]
+            kernel32.CreateFileW.restype = wintypes.HANDLE
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
+            ntdll.NtCreateFile.argtypes = [
+                ctypes.POINTER(wintypes.HANDLE),
+                wintypes.ULONG,
+                ctypes.POINTER(OBJECT_ATTRIBUTES),
+                ctypes.POINTER(IO_STATUS_BLOCK),
+                ctypes.c_void_p,
+                wintypes.ULONG,
+                wintypes.ULONG,
+                wintypes.ULONG,
+                wintypes.ULONG,
+                ctypes.c_void_p,
+                wintypes.ULONG,
+            ]
+            ntdll.NtCreateFile.restype = ctypes.c_long
+
+            # Do not grant FILE_SHARE_DELETE. The directory object remains
+            # open while the actor attempts to rename it and install a junction.
+            directory_handle = kernel32.CreateFileW(
+                str(data),
+                FILE_TRAVERSE | FILE_READ_ATTRIBUTES,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                None,
+                OPEN_EXISTING,
+                FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+                None,
+            )
+            if directory_handle == INVALID_HANDLE_VALUE:
+                raise ctypes.WinError(ctypes.get_last_error())
+
+            ready.write_text("PINNED_NO_SHARE_DELETE", encoding="ascii")
+            deadline = time.monotonic() + 15
+            while not done.exists():
+                if actor.poll() is not None:
+                    out, err = actor.communicate(timeout=2)
+                    raise AssertionError(
+                        "HPR02_SHARE_DELETE_ACTOR_EXITED: "
+                        + json.dumps({"stdout": out, "stderr": err})
+                    )
+                if time.monotonic() > deadline:
+                    raise AssertionError("HPR02_SHARE_DELETE_ACTOR_TIMEOUT")
+                time.sleep(0.005)
+
+            actor_out, actor_err = actor.communicate(timeout=12)
+            self.assertEqual(actor.returncode, 0, actor_out + actor_err)
+            actor_evidence = json.loads(done.read_text(encoding="utf-8"))
+            evidence["actor"] = actor_evidence
+            self.assertEqual(
+                actor_evidence["status"], "RENAME_BLOCKED",
+                "The actor renamed the directory despite the pinned handle omitting FILE_SHARE_DELETE.",
+            )
+            self.assertEqual(
+                (os.stat(data).st_dev, os.stat(data).st_ino),
+                original_identity,
+                "The configured data path no longer identifies the pinned directory.",
+            )
+            self.assertFalse(parked.exists())
+            self.assertFalse(os.path.samefile(data, target))
+
+            lock_handle, create_information = _nt_create_lock_relative(
+                ntdll, directory_handle, ".foq6.runtime.lock"
+            )
+            evidence["nt_create_file_information"] = create_information
+            fd = msvcrt.open_osfhandle(lock_handle.value, os.O_RDWR | os.O_BINARY)
+            lock_handle = None
+            with os.fdopen(fd, "r+b", buffering=0) as lock_file:
+                lock_file.seek(0, os.SEEK_END)
+                if lock_file.tell() == 0:
+                    lock_file.write(b"\x00")
+                    lock_file.flush()
+                lock_file.seek(0)
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                evidence["byte_range_lock"] = "PASS"
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+
+            lock_path = data / ".foq6.runtime.lock"
+            external_lock = target / ".foq6.runtime.lock"
+            evidence["lock_exists_in_data"] = lock_path.exists()
+            evidence["external_lock_exists"] = external_lock.exists()
+            evidence["sentinel_bytes_unchanged"] = sentinel.read_bytes() == sentinel_bytes
+            evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
+            self.assertTrue(lock_path.exists())
+            self.assertFalse(external_lock.exists())
+            self.assertTrue(evidence["sentinel_bytes_unchanged"])
+            self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
+            evidence["result"] = "PASS_SHARE_DELETE_DENIED_BLOCKS_PARENT_SWAP"
+            (root / "HPR02_SHARE_DELETE_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print("HPR02_SHARE_DELETE_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
+            succeeded = True
+        finally:
+            if actor.poll() is None:
+                actor.kill()
+                actor.wait(timeout=5)
+            if lock_handle:
+                kernel32.CloseHandle(lock_handle)
+            if directory_handle:
+                kernel32.CloseHandle(directory_handle)
+            if succeeded:
+                shutil.rmtree(root)
+            else:
+                try:
+                    (root / "HPR02_SHARE_DELETE_EVIDENCE.json").write_text(
+                        json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                    )
+                except OSError:
+                    pass
+                print("HPR02_SHARE_DELETE_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
