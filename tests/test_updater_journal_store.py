@@ -171,6 +171,35 @@ class JournalPersistenceTests(unittest.TestCase):
                 write_journal_atomic(alias / "transaction.json", journal())
             self.assertFalse((actual / "transaction.json").exists())
 
+
+    def test_truncated_orphan_pending_file_blocks_without_auto_promotion(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "transaction.json"
+            orphan = root / ".transaction.json.crash.pending"
+            orphan.write_bytes(b'{"schema_version":')
+            before = orphan.read_bytes()
+            with self.assertRaisesRegex(JournalPersistenceError, "PENDING_RECOVERY_REQUIRED"):
+                write_journal_atomic(path, journal())
+            self.assertFalse(path.exists())
+            self.assertEqual(orphan.read_bytes(), before)
+
+    def test_orphan_pending_file_blocks_advancing_existing_journal(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "transaction.json"
+            write_journal_atomic(path, journal())
+            before = path.read_bytes()
+            orphan = root / ".transaction.json.older.pending"
+            orphan.write_bytes(b"partial")
+            with self.assertRaisesRegex(JournalPersistenceError, "PENDING_RECOVERY_REQUIRED"):
+                write_journal_atomic(path, journal(
+                    state="PREFLIGHT_OK", sequence=1,
+                    updated_at="2026-12-19T02:01:00Z",
+                ))
+            self.assertEqual(path.read_bytes(), before)
+            self.assertEqual(orphan.read_bytes(), b"partial")
+
     def test_non_initial_state_cannot_create_first_journal(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "transaction.json"
