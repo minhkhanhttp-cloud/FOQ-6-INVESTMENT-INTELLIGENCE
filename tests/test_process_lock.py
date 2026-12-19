@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from foq6 import process_lock
 from foq6.process_lock import RuntimeAlreadyActive, RuntimeProcessLock, UnsafeRuntimeLockPath
 
 
@@ -166,16 +167,16 @@ except RuntimeAlreadyActive:
                 self.skipTest("Hard links are not available in this environment")
 
             lock_path = data / ".foq6.runtime.lock"
-            original_open = open
+            original_open = process_lock._open_lock_file
             injected = {"value": False}
 
-            def replace_before_open(file, *args, **kwargs):
+            def replace_before_open(file):
                 if Path(file) == lock_path and not injected["value"]:
                     os.link(external, lock_path)
                     injected["value"] = True
-                return original_open(file, *args, **kwargs)
+                return original_open(file)
 
-            with patch("foq6.process_lock.open", side_effect=replace_before_open, create=True):
+            with patch("foq6.process_lock._open_lock_file", side_effect=replace_before_open):
                 with self.assertRaises(UnsafeRuntimeLockPath):
                     RuntimeProcessLock(data).acquire()
             self.assertTrue(injected["value"])

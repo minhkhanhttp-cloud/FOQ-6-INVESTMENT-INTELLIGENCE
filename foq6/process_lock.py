@@ -40,6 +40,11 @@ def _reject_unsafe_lock_path(path: Path):
     return info
 
 
+def _open_lock_file(path: Path) -> BinaryIO:
+    """Open the lock leaf; kept separate for deterministic TOCTOU testing."""
+    return open(path, "a+b")
+
+
 class RuntimeProcessLock:
     def __init__(self, data_directory: str | Path):
         self.data_directory = Path(data_directory).expanduser().resolve()
@@ -51,7 +56,7 @@ class RuntimeProcessLock:
             return self
         self.data_directory.mkdir(parents=True, exist_ok=True)
         before = _reject_unsafe_lock_path(self.path)
-        handle = open(self.path, "a+b")
+        handle = _open_lock_file(self.path)
         try:
             after = _reject_unsafe_lock_path(self.path)
             opened = os.fstat(handle.fileno())
