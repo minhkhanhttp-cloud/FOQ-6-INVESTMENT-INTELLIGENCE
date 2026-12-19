@@ -94,6 +94,7 @@ try {
         current_identity_name = $identity.Name
         current_identity_sid = $currentIdentitySid
         current_group_sids = @($currentGroupSids)
+        path_records = @()
         entries = @()
         blocking_findings = @()
         unknown_findings = @("TARGET_PATH_UNAVAILABLE:$($_.Exception.Message)") + $tokenGroupIssues.ToArray()
