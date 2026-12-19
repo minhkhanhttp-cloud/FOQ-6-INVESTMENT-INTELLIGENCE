@@ -63,6 +63,15 @@ class BY_HANDLE_FILE_INFORMATION(ctypes.Structure):
 class FILE_ATTRIBUTE_TAG_INFO(ctypes.Structure):
     _fields_ = [("FileAttributes", wintypes.DWORD), ("ReparseTag", wintypes.DWORD)]
 
+class FILE_ID_INFO(ctypes.Structure):
+    _fields_ = [
+        ("VolumeSerialNumber", ctypes.c_ulonglong),
+        ("FileId", ctypes.c_ubyte * 16),
+    ]
+
+FILE_ID_INFO_CLASS = 18
+FILE_ATTRIBUTE_TAG_INFO_CLASS = 9
+
 _ACTOR = r"""
 import json, os, subprocess, sys, time
 from pathlib import Path
@@ -115,13 +124,24 @@ def _handle_metadata(kernel32, handle):
     basic = BY_HANDLE_FILE_INFORMATION()
     if not kernel32.GetFileInformationByHandle(handle, ctypes.byref(basic)):
         raise ctypes.WinError(ctypes.get_last_error())
-    tag = FILE_ATTRIBUTE_TAG_INFO()
-    if not kernel32.GetFileInformationByHandleEx(handle, 9, ctypes.byref(tag), ctypes.sizeof(tag)):
+    identity = FILE_ID_INFO()
+    if not kernel32.GetFileInformationByHandleEx(
+        handle, FILE_ID_INFO_CLASS, ctypes.byref(identity), ctypes.sizeof(identity)
+    ):
         raise ctypes.WinError(ctypes.get_last_error())
-    file_id = (int(basic.nFileIndexHigh) << 32) | int(basic.nFileIndexLow)
+    tag = FILE_ATTRIBUTE_TAG_INFO()
+    if not kernel32.GetFileInformationByHandleEx(
+        handle, FILE_ATTRIBUTE_TAG_INFO_CLASS, ctypes.byref(tag), ctypes.sizeof(tag)
+    ):
+        raise ctypes.WinError(ctypes.get_last_error())
+    legacy_file_id = (int(basic.nFileIndexHigh) << 32) | int(basic.nFileIndexLow)
     return {
-        "volume_serial": f"{int(basic.dwVolumeSerialNumber):08X}",
-        "file_id": f"{file_id:016X}",
+        # Prefer the modern 128-bit FileIdInfo identity for comparisons.
+        "volume_serial": f"{int(identity.VolumeSerialNumber):016X}",
+        "file_id": bytes(identity.FileId).hex().upper(),
+        # Retain the legacy 64-bit index as a cross-check in the evidence.
+        "legacy_volume_serial": f"{int(basic.dwVolumeSerialNumber):08X}",
+        "legacy_file_id": f"{legacy_file_id:016X}",
         "file_attributes": int(tag.FileAttributes),
         "reparse_tag": f"0x{int(tag.ReparseTag):08X}",
         "is_reparse_point": bool(tag.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT),
