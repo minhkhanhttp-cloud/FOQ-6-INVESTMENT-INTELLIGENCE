@@ -44,6 +44,7 @@ STATUS_SUCCESS = 0x00000000
 STATUS_OBJECT_NAME_COLLISION = 0xC0000035
 STATUS_OBJECT_NAME_EXISTS = 0x40000000
 COLLISION_STATUSES = {STATUS_OBJECT_NAME_COLLISION, STATUS_OBJECT_NAME_EXISTS}
+IO_STATUS_SENTINEL = 0xBAADF00D
 INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
 
 
@@ -253,14 +254,24 @@ def _rename_buffer(parent, leaf: str, replace: bool):
 
 def _native_rename(ntdll, source, target_directory, leaf: str, replace: bool):
     buffer = _rename_buffer(target_directory, leaf, replace)
+    # A sentinel distinguishes a completion status written by the I/O path
+    # from a synchronous failure that returns before updating the IOSB.
     iosb = IO_STATUS_BLOCK()
+    iosb.Status = IO_STATUS_SENTINEL
+    iosb.Information = IO_STATUS_SENTINEL
     status = ntdll.NtSetInformationFile(
         source, ctypes.byref(iosb), ctypes.cast(buffer, ctypes.c_void_p),
         len(buffer), FILE_RENAME_INFORMATION_CLASS,
     )
-    return int(status) & 0xFFFFFFFF, (
-        int(iosb.Status or 0) & 0xFFFFFFFF
-    ), int(iosb.Information)
+    iosb_status = int(iosb.Status or 0) & 0xFFFFFFFF
+    information = int(iosb.Information)
+    return (
+        int(status) & 0xFFFFFFFF,
+        iosb_status,
+        information,
+        iosb_status != IO_STATUS_SENTINEL,
+        information != IO_STATUS_SENTINEL,
+    )
 
 
 def _wait_for_actor(actor, root: Path):
@@ -331,13 +342,16 @@ class HPR02PublicationHandleProbe(unittest.TestCase):
             self.assertTrue(evidence["actor"]["parked_exists"])
             self.assertTrue(evidence["actor"]["junction_resolves_to_external"])
 
-            status, iosb_status, information = _native_rename(
+            status, iosb_status, information, iosb_status_written, iosb_information_written = _native_rename(
                 ntdll, source_duplicate, target_handle, "published.bin", False
             )
             evidence["rename_ntstatus"] = f"0x{status:08X}"
             evidence["rename_iosb_status"] = f"0x{iosb_status:08X}"
             evidence["rename_iosb_information"] = information
+            evidence["rename_iosb_status_written"] = iosb_status_written
+            evidence["rename_iosb_information_written"] = iosb_information_written
             self.assertEqual(status, STATUS_SUCCESS, json.dumps(evidence, sort_keys=True))
+            self.assertTrue(iosb_status_written, json.dumps(evidence, sort_keys=True))
             self.assertEqual(iosb_status, STATUS_SUCCESS, json.dumps(evidence, sort_keys=True))
 
             published_handle = _open_relative_file(ntdll, target_handle, "published.bin")
@@ -378,7 +392,8 @@ class HPR02PublicationHandleProbe(unittest.TestCase):
                 if handle:
                     _close(kernel32, handle)
             if succeeded:
-                if publish.exists() and os.path.islink(publish):
+                is_junction = getattr(os.path, "isjunction", lambda value: False)(publish)
+                if os.path.islink(publish) or is_junction:
                     os.rmdir(publish)
                 import shutil
                 shutil.rmtree(root, ignore_errors=True)
@@ -408,20 +423,30 @@ class HPR02PublicationHandleProbe(unittest.TestCase):
             collision_duplicate = _duplicate(kernel32, collision_original)
             _close(kernel32, collision_original)
             handles.append(collision_duplicate)
-            status, iosb_status, information = _native_rename(
+            status, iosb_status, information, iosb_status_written, iosb_information_written = _native_rename(
                 ntdll, collision_duplicate, target_handle, "claimed.bin", False
             )
             evidence["existing_destination"] = {
                 "ntstatus": f"0x{status:08X}",
                 "iosb_status": f"0x{iosb_status:08X}",
                 "iosb_information": information,
+                "iosb_status_written": iosb_status_written,
+                "iosb_information_written": iosb_information_written,
+                "iosb_disposition": (
+                    "COMPLETION_STATUS_WRITTEN"
+                    if iosb_status_written else "IOSB_UNCHANGED_ON_SYNCHRONOUS_FAILURE"
+                ),
                 "expected_collision_statuses": [f"0x{x:08X}" for x in sorted(COLLISION_STATUSES)],
                 "destination_bytes_preserved": (target / "claimed.bin").read_bytes() == b"existing-destination-must-survive",
                 "source_identity_preserved": _identity(kernel32, collision_duplicate) == collision_id,
                 "source_leaf_still_exists": (stage / "collision-source.bin").exists(),
             }
             self.assertIn(status, COLLISION_STATUSES, json.dumps(evidence, sort_keys=True))
-            self.assertEqual(iosb_status, status, json.dumps(evidence, sort_keys=True))
+            if iosb_status_written:
+                self.assertEqual(iosb_status, status, json.dumps(evidence, sort_keys=True))
+            else:
+                self.assertEqual(iosb_status, IO_STATUS_SENTINEL, json.dumps(evidence, sort_keys=True))
+                self.assertFalse(iosb_information_written, json.dumps(evidence, sort_keys=True))
             self.assertTrue(evidence["existing_destination"]["destination_bytes_preserved"])
             self.assertTrue(evidence["existing_destination"]["source_identity_preserved"])
             self.assertTrue(evidence["existing_destination"]["source_leaf_still_exists"])
@@ -450,6 +475,8 @@ class HPR02PublicationHandleProbe(unittest.TestCase):
                         "ntstatus": f"0x{result[0]:08X}",
                         "iosb_status": f"0x{result[1]:08X}",
                         "iosb_information": result[2],
+                        "iosb_status_written": result[3],
+                        "iosb_information_written": result[4],
                     }
 
             threads = [
@@ -464,6 +491,18 @@ class HPR02PublicationHandleProbe(unittest.TestCase):
             self.assertEqual(len(outcomes), 2, json.dumps(outcomes, sort_keys=True))
             successes = [leaf for leaf, result in outcomes.items() if result["ntstatus"] == "0x00000000"]
             collisions = [leaf for leaf, result in outcomes.items() if int(result["ntstatus"], 16) in COLLISION_STATUSES]
+            for leaf, result in outcomes.items():
+                returned = int(result["ntstatus"], 16)
+                iosb = int(result["iosb_status"], 16)
+                if returned == STATUS_SUCCESS:
+                    self.assertTrue(result["iosb_status_written"], json.dumps(outcomes, sort_keys=True))
+                    self.assertEqual(iosb, STATUS_SUCCESS, json.dumps(outcomes, sort_keys=True))
+                elif returned in COLLISION_STATUSES:
+                    if result["iosb_status_written"]:
+                        self.assertEqual(iosb, returned, json.dumps(outcomes, sort_keys=True))
+                    else:
+                        self.assertEqual(iosb, IO_STATUS_SENTINEL, json.dumps(outcomes, sort_keys=True))
+                        self.assertFalse(result["iosb_information_written"], json.dumps(outcomes, sort_keys=True))
             evidence["concurrent_publishers"] = {
                 "outcomes": outcomes,
                 "successes": successes,
