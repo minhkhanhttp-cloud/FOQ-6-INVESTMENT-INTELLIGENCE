@@ -130,6 +130,33 @@ class LocalCliTests(unittest.TestCase):
                 13000,
             )
 
+    def test_runtime_lock_check_reports_available_when_no_process_holds_lease(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                code = main(["storage", "assert-runtime-stopped", "--data-directory", folder])
+            self.assertEqual(code, 0)
+            result = json.loads(output.getvalue())
+            self.assertEqual(result["state"], "AVAILABLE")
+
+    def test_runtime_lock_check_blocks_when_another_process_holds_lease(self):
+        import subprocess
+        import sys
+        from foq6.process_lock import RuntimeProcessLock
+
+        with tempfile.TemporaryDirectory() as folder:
+            lease = RuntimeProcessLock(folder).acquire()
+            output = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(output):
+                    code = main(["storage", "assert-runtime-stopped", "--data-directory", folder])
+                self.assertEqual(code, 3)
+                result = json.loads(output.getvalue())
+                self.assertEqual(result["state"], "BLOCKED")
+                self.assertEqual(result["reason"], "RUNTIME_LOCK_HELD")
+            finally:
+                lease.release()
+
 
 if __name__ == "__main__":
     unittest.main()
