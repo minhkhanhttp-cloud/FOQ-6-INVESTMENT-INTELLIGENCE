@@ -177,7 +177,7 @@ def file_identity(kernel32: ctypes.WinDLL, handle: wintypes.HANDLE) -> tuple[str
     )
 
 
-def build_rename_buffer(parent: wintypes.HANDLE, target_leaf: str, replace: bool):
+def build_rename_buffer(parent: wintypes.HANDLE | None, target_leaf: str, replace: bool):
     name_bytes = target_leaf.encode("utf-16-le")
     offset = FILE_RENAME_INFO.FileName.offset
     buffer = ctypes.create_string_buffer(offset + len(name_bytes) + ctypes.sizeof(wintypes.WCHAR))
@@ -192,7 +192,7 @@ def build_rename_buffer(parent: wintypes.HANDLE, target_leaf: str, replace: bool
 def rename_relative_win32(
     kernel32: ctypes.WinDLL,
     source: wintypes.HANDLE,
-    parent: wintypes.HANDLE,
+    parent: wintypes.HANDLE | None,
     target_leaf: str,
     replace: bool,
 ) -> None:
@@ -236,7 +236,8 @@ def run_probe() -> dict:
         # Fixture creation is path-based only inside this self-created root.
         # All tested opens and rename operations below are handle-relative.
         fixtures = [
-            ("win32-source.bin", "win32-target.bin"),
+            ("win32-absolute-source.bin", "win32-absolute-target.bin"),
+            ("win32-relative-source.bin", "win32-relative-target.bin"),
             ("native-source.bin", "native-target.bin"),
         ]
         for source_name, target_name in fixtures:
@@ -258,17 +259,40 @@ def run_probe() -> dict:
         })
         _LAST_CHECKS = list(checks)
 
-        # Win32 class 3 path is recorded independently; its failure does not
-        # silently select a path-string operation.
+        # Controlled Win32 A/B: absolute target with RootDirectory=NULL first,
+        # then a separate relative target using the retained directory handle.
         try:
             rename_relative_win32(
-                kernel32, source_handle, directory_handle, fixtures[0][1], True
+                kernel32, source_handle, None, str(root / fixtures[0][1]), True
             )
-            win32_target = open_relative(ntdll, directory_handle, fixtures[0][1])
-            opened_handles.append(win32_target)
-            win32_id = file_identity(kernel32, win32_target)
-            if win32_id != source_id:
-                raise RuntimeError("WIN32_RENAME_IDENTITY_MISMATCH")
+            win32_absolute_target = open_relative(ntdll, directory_handle, fixtures[0][1])
+            opened_handles.append(win32_absolute_target)
+            if file_identity(kernel32, win32_absolute_target) != source_id:
+                raise RuntimeError("WIN32_ABSOLUTE_RENAME_IDENTITY_MISMATCH")
+            checks.append({
+                "name": "win32_set_file_information_by_handle_absolute_rename_root_null",
+                "status": "PASS",
+                "detail": "Win32 FileRenameInfo class 3 succeeded with RootDirectory=NULL and an absolute disposable target path.",
+            })
+        except Exception as exc:
+            checks.append({
+                "name": "win32_set_file_information_by_handle_absolute_rename_root_null",
+                "status": "UNKNOWN",
+                "detail": str(exc),
+            })
+        _LAST_CHECKS = list(checks)
+
+        relative_source = open_relative(ntdll, directory_handle, fixtures[1][0])
+        opened_handles.append(relative_source)
+        relative_source_id = file_identity(kernel32, relative_source)
+        try:
+            rename_relative_win32(
+                kernel32, relative_source, directory_handle, fixtures[1][1], True
+            )
+            win32_relative_target = open_relative(ntdll, directory_handle, fixtures[1][1])
+            opened_handles.append(win32_relative_target)
+            if file_identity(kernel32, win32_relative_target) != relative_source_id:
+                raise RuntimeError("WIN32_RELATIVE_RENAME_IDENTITY_MISMATCH")
             checks.append({
                 "name": "win32_set_file_information_by_handle_relative_rename",
                 "status": "PASS",
@@ -282,11 +306,11 @@ def run_probe() -> dict:
             })
         _LAST_CHECKS = list(checks)
 
-        native_source = open_relative(ntdll, directory_handle, fixtures[1][0])
+        native_source = open_relative(ntdll, directory_handle, fixtures[2][0])
         opened_handles.append(native_source)
         native_source_id = file_identity(kernel32, native_source)
         native_status = rename_relative_native(
-            ntdll, native_source, directory_handle, fixtures[1][1], True
+            ntdll, native_source, directory_handle, fixtures[2][1], True
         )
         if native_status != "0x00000000":
             checks.append({
@@ -296,7 +320,7 @@ def run_probe() -> dict:
                 "ntstatus": native_status,
             })
         else:
-            native_target = open_relative(ntdll, directory_handle, fixtures[1][1])
+            native_target = open_relative(ntdll, directory_handle, fixtures[2][1])
             opened_handles.append(native_target)
             native_target_id = file_identity(kernel32, native_target)
             if native_target_id != native_source_id:
