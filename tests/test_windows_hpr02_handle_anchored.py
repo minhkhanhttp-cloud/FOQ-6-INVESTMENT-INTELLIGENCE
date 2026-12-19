@@ -1,0 +1,363 @@
+"""HPR-02 prototype: open the lock leaf relative to a pinned directory handle.
+
+This test does not modify production code. It demonstrates whether a retained
+Windows directory handle can anchor lock-file creation after the original
+directory path has been replaced by a junction.
+"""
+from __future__ import annotations
+
+import ctypes
+import hashlib
+import json
+import msvcrt
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from ctypes import wintypes
+
+
+FILE_LIST_DIRECTORY = 0x0001
+FILE_ADD_FILE = 0x0002
+FILE_TRAVERSE = 0x0020
+FILE_READ_ATTRIBUTES = 0x0080
+DELETE = 0x00010000
+SYNCHRONIZE = 0x00100000
+GENERIC_READ = 0x80000000
+GENERIC_WRITE = 0x40000000
+FILE_SHARE_READ = 0x00000001
+FILE_SHARE_WRITE = 0x00000002
+FILE_SHARE_DELETE = 0x00000004
+FILE_SHARE_ALL = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE
+FILE_OPEN = 1
+FILE_OPEN_IF = 3
+FILE_DIRECTORY_FILE = 0x00000001
+FILE_NON_DIRECTORY_FILE = 0x00000040
+FILE_OPEN_REPARSE_POINT = 0x00200000
+FILE_SYNCHRONOUS_IO_NONALERT = 0x00000020
+FILE_ATTRIBUTE_NORMAL = 0x00000080
+OBJ_CASE_INSENSITIVE = 0x00000040
+OPEN_EXISTING = 3
+FILE_FLAG_BACKUP_SEMANTICS = 0x02000000
+FILE_FLAG_OPEN_REPARSE_POINT = 0x00200000
+INVALID_HANDLE_VALUE = wintypes.HANDLE(-1).value
+
+
+class UNICODE_STRING(ctypes.Structure):
+    _fields_ = [
+        ("Length", wintypes.USHORT),
+        ("MaximumLength", wintypes.USHORT),
+        ("Buffer", wintypes.LPWSTR),
+    ]
+
+
+class OBJECT_ATTRIBUTES(ctypes.Structure):
+    _fields_ = [
+        ("Length", wintypes.ULONG),
+        ("RootDirectory", wintypes.HANDLE),
+        ("ObjectName", ctypes.POINTER(UNICODE_STRING)),
+        ("Attributes", wintypes.ULONG),
+        ("SecurityDescriptor", ctypes.c_void_p),
+        ("SecurityQualityOfService", ctypes.c_void_p),
+    ]
+
+
+class IO_STATUS_BLOCK(ctypes.Structure):
+    _fields_ = [
+        ("Status", ctypes.c_void_p),
+        ("Information", ctypes.c_size_t),
+    ]
+
+
+_ACTOR = r"""
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+root = Path(sys.argv[1])
+ready = root / "validated.signal"
+done = root / "actor.done"
+data = root / "data"
+parked = root / "data.original.parked"
+target = root / "external-target"
+started = root / "actor.started"
+error_file = root / "actor.error"
+started.write_text("STARTED", encoding="ascii")
+try:
+    deadline = time.monotonic() + 12
+    while not ready.exists():
+        if time.monotonic() > deadline:
+            raise RuntimeError("HPR02_ANCHORED_ACTOR_TIMEOUT")
+        time.sleep(0.005)
+    original_identity = [os.stat(data).st_dev, os.stat(data).st_ino]
+    os.replace(data, parked)
+    env = os.environ.copy()
+    env["HPR02_LINK_PATH"] = str(data)
+    env["HPR02_TARGET_PATH"] = str(target)
+    result = subprocess.run(
+        [
+            "pwsh", "-NoProfile", "-Command",
+            "New-Item -ItemType Junction -Path $env:HPR02_LINK_PATH "
+            "-Target $env:HPR02_TARGET_PATH | Out-Null",
+        ],
+        capture_output=True, text=True, timeout=10, env=env,
+    )
+    if result.returncode != 0:
+        raise RuntimeError("HPR02_ANCHORED_JUNCTION_CREATE_FAILED: " + result.stderr)
+    if not os.path.samefile(data, target):
+        raise RuntimeError("HPR02_ANCHORED_JUNCTION_IDENTITY_FAILED")
+    done.write_text(
+        json.dumps({
+            "original_identity": original_identity,
+            "parked_identity": [os.stat(parked).st_dev, os.stat(parked).st_ino],
+            "target_identity": [os.stat(target).st_dev, os.stat(target).st_ino],
+            "junction_resolves_to_target": os.path.samefile(data, target),
+        }, sort_keys=True),
+        encoding="utf-8",
+    )
+except BaseException as exc:
+    error_file.write_text(type(exc).__name__ + ": " + str(exc), encoding="utf-8")
+    raise
+"""
+
+
+def _nt_unicode(value: str):
+    buffer = ctypes.create_unicode_buffer(value)
+    encoded_length = len(value.encode("utf-16-le"))
+    name = UNICODE_STRING(
+        Length=encoded_length,
+        MaximumLength=encoded_length + 2,
+        Buffer=ctypes.cast(buffer, wintypes.LPWSTR),
+    )
+    return name, buffer
+
+
+def _nt_open_directory(ntdll, path: Path):
+    nt_path = "\\??\\" + str(path)
+    name, name_buffer = _nt_unicode(nt_path)
+    attributes = OBJECT_ATTRIBUTES(
+        Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+        RootDirectory=None,
+        ObjectName=ctypes.pointer(name),
+        Attributes=OBJ_CASE_INSENSITIVE,
+        SecurityDescriptor=None,
+        SecurityQualityOfService=None,
+    )
+    io_status = IO_STATUS_BLOCK()
+    handle = wintypes.HANDLE()
+    ntdll.NtCreateFile.argtypes = [
+        ctypes.POINTER(wintypes.HANDLE),
+        wintypes.ULONG,
+        ctypes.POINTER(OBJECT_ATTRIBUTES),
+        ctypes.POINTER(IO_STATUS_BLOCK),
+        ctypes.c_void_p,
+        wintypes.ULONG,
+        wintypes.ULONG,
+        wintypes.ULONG,
+        wintypes.ULONG,
+        ctypes.c_void_p,
+        wintypes.ULONG,
+    ]
+    ntdll.NtCreateFile.restype = ctypes.c_long
+    desired_access = (
+        FILE_LIST_DIRECTORY | FILE_ADD_FILE | FILE_TRAVERSE
+        | FILE_READ_ATTRIBUTES | SYNCHRONIZE
+    )
+    status = ntdll.NtCreateFile(
+        ctypes.byref(handle),
+        desired_access,
+        ctypes.byref(attributes),
+        ctypes.byref(io_status),
+        None,
+        FILE_ATTRIBUTE_NORMAL,
+        FILE_SHARE_ALL,
+        FILE_OPEN,
+        FILE_DIRECTORY_FILE | FILE_OPEN_REPARSE_POINT | FILE_SYNCHRONOUS_IO_NONALERT,
+        None,
+        0,
+    )
+    if status < 0:
+        raise OSError(f"NtCreateFile(directory) NTSTATUS=0x{status & 0xFFFFFFFF:08X}")
+    # Keep name_buffer alive through the native call; the handle no longer
+    # depends on the OBJECT_ATTRIBUTES storage after the call returns.
+    _ = name_buffer
+    return handle
+
+
+def _nt_create_lock_relative(ntdll, directory_handle, leaf: str):
+    name, name_buffer = _nt_unicode(leaf)
+    attributes = OBJECT_ATTRIBUTES(
+        Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+        RootDirectory=directory_handle,
+        ObjectName=ctypes.pointer(name),
+        Attributes=OBJ_CASE_INSENSITIVE,
+        SecurityDescriptor=None,
+        SecurityQualityOfService=None,
+    )
+    io_status = IO_STATUS_BLOCK()
+    handle = wintypes.HANDLE()
+    desired_access = GENERIC_READ | GENERIC_WRITE | DELETE | FILE_READ_ATTRIBUTES | SYNCHRONIZE
+    status = ntdll.NtCreateFile(
+        ctypes.byref(handle),
+        desired_access,
+        ctypes.byref(attributes),
+        ctypes.byref(io_status),
+        None,
+        FILE_ATTRIBUTE_NORMAL,
+        FILE_SHARE_ALL,
+        FILE_OPEN_IF,
+        FILE_NON_DIRECTORY_FILE | FILE_OPEN_REPARSE_POINT | FILE_SYNCHRONOUS_IO_NONALERT,
+        None,
+        0,
+    )
+    if status < 0:
+        raise OSError(f"NtCreateFile(relative lock leaf) NTSTATUS=0x{status & 0xFFFFFFFF:08X}")
+    _ = name_buffer
+    return handle, int(io_status.Information)
+
+
+class HPR02HandleAnchoredAcquisitionTests(unittest.TestCase):
+    def test_pinned_directory_handle_keeps_lock_creation_out_of_replaced_junction(self):
+        if os.name != "nt":
+            self.skipTest("HPR-02 handle-anchored prototype requires Windows")
+
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-"))
+        data = root / "data"
+        parked = root / "data.original.parked"
+        target = root / "external-target"
+        data.mkdir()
+        target.mkdir()
+        sentinel = target / "external-sentinel.bin"
+        sentinel_bytes = b"HPR02_ANCHORED_EXTERNAL_TARGET_MUST_NOT_BE_TOUCHED\x00" * 8
+        sentinel.write_bytes(sentinel_bytes)
+        sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
+        original_identity = (os.stat(data).st_dev, os.stat(data).st_ino)
+
+        ready = root / "validated.signal"
+        done = root / "actor.done"
+        actor = subprocess.Popen(
+            [sys.executable, "-c", _ACTOR, str(root)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        directory_handle = None
+        lock_handle = None
+        succeeded = False
+        evidence = {
+            "test": "HPR-02 handle-anchored relative lock leaf prototype",
+            "root": str(root),
+            "original_data_identity": list(original_identity),
+            "sentinel_sha256_before": sentinel_hash,
+        }
+
+        try:
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            ntdll = ctypes.WinDLL("ntdll")
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
+
+            # Pin the intended directory object before the actor changes its path.
+            directory_handle = _nt_open_directory(ntdll, data)
+            ready.write_text("PINNED_AND_READY", encoding="ascii")
+
+            deadline = time.monotonic() + 15
+            while not done.exists():
+                if actor.poll() is not None:
+                    out, err = actor.communicate(timeout=2)
+                    raise AssertionError(
+                        "HPR02_ANCHORED_ACTOR_EXITED: "
+                        + json.dumps({
+                            "returncode": actor.returncode,
+                            "stdout": out,
+                            "stderr": err,
+                            "actor_error": (root / "actor.error").read_text(encoding="utf-8")
+                            if (root / "actor.error").exists() else None,
+                        })
+                    )
+                if time.monotonic() > deadline:
+                    raise AssertionError("HPR02_ANCHORED_ACTOR_TIMEOUT")
+                time.sleep(0.005)
+
+            actor_out, actor_err = actor.communicate(timeout=12)
+            self.assertEqual(actor.returncode, 0, actor_out + actor_err)
+            actor_evidence = json.loads(done.read_text(encoding="utf-8"))
+            evidence["actor"] = actor_evidence
+            self.assertEqual(tuple(actor_evidence["original_identity"]), original_identity)
+            self.assertEqual(
+                actor_evidence["parked_identity"],
+                actor_evidence["original_identity"],
+            )
+            self.assertTrue(actor_evidence["junction_resolves_to_target"])
+            self.assertTrue(os.path.samefile(data, target))
+
+            lock_handle, create_information = _nt_create_lock_relative(
+                ntdll, directory_handle, ".foq6.runtime.lock"
+            )
+            evidence["nt_create_file_information"] = create_information
+            evidence["relative_lock_open_status"] = "PASS"
+
+            # Exercise the same Windows byte-range locking primitive used by
+            # RuntimeProcessLock, but without modifying production code.
+            fd = msvcrt.open_osfhandle(
+                lock_handle.value, os.O_RDWR | os.O_BINARY
+            )
+            lock_handle = None  # ownership transferred to the CRT descriptor
+            with os.fdopen(fd, "r+b", buffering=0) as lock_file:
+                lock_file.seek(0, os.SEEK_END)
+                if lock_file.tell() == 0:
+                    lock_file.write(b"\x00")
+                    lock_file.flush()
+                lock_file.seek(0)
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                evidence["byte_range_lock"] = "PASS"
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+
+            parked_lock = parked / ".foq6.runtime.lock"
+            external_lock = target / ".foq6.runtime.lock"
+            evidence["parked_lock_exists"] = parked_lock.exists()
+            evidence["external_lock_exists"] = external_lock.exists()
+            evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
+            evidence["sentinel_bytes_unchanged"] = sentinel.read_bytes() == sentinel_bytes
+
+            self.assertTrue(parked_lock.exists(), "Lock leaf was not created in the pinned original directory.")
+            self.assertFalse(external_lock.exists(), "Lock leaf was redirected into the external target.")
+            self.assertTrue(evidence["sentinel_bytes_unchanged"])
+            self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
+            evidence["result"] = "PASS_HANDLE_ANCHORED_ACQUISITION"
+            (root / "HPR02_ANCHORED_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print("HPR02_ANCHORED_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
+            succeeded = True
+        finally:
+            if actor.poll() is None:
+                actor.kill()
+                actor.wait(timeout=5)
+            if lock_handle:
+                kernel32.CloseHandle(lock_handle)
+            if directory_handle:
+                kernel32.CloseHandle(directory_handle)
+            if succeeded:
+                if data.exists() and os.path.samefile(data, target):
+                    os.rmdir(data)
+                shutil.rmtree(root)
+            else:
+                try:
+                    (root / "HPR02_ANCHORED_EVIDENCE.json").write_text(
+                        json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                    )
+                except OSError:
+                    pass
+                print("HPR02_ANCHORED_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
