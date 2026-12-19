@@ -3140,6 +3140,25 @@ class HPR02LeafWriteSharePersistentLockTests(unittest.TestCase):
             )
             self.assertFalse(evidence["lock_file_is_reparse_point"])
 
+            class FILE_ID_INFO(ctypes.Structure):
+                _fields_ = [
+                    ("VolumeSerialNumber", ctypes.c_ulonglong),
+                    ("FileId", ctypes.c_ubyte * 16),
+                ]
+
+            def lock_handle_identity(native_handle):
+                identity = FILE_ID_INFO()
+                if not kernel32.GetFileInformationByHandleEx(
+                    native_handle, 18, ctypes.byref(identity), ctypes.sizeof(identity)
+                ):
+                    raise ctypes.WinError(ctypes.get_last_error())
+                return (
+                    int(identity.VolumeSerialNumber),
+                    bytes(identity.FileId).hex().upper(),
+                )
+
+            lock_identity_before_metadata = lock_handle_identity(lock_handle)
+
             lock_fd = msvcrt.open_osfhandle(
                 lock_handle.value, os.O_RDWR | os.O_BINARY
             )
@@ -3155,6 +3174,37 @@ class HPR02LeafWriteSharePersistentLockTests(unittest.TestCase):
                 lock_file.seek(0)
                 msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
                 evidence["runtime_byte_range_lock"] = "PASS"
+
+                # Qualify diagnostic metadata under this exact restrictive
+                # ancestor/data/leaf share policy, without changing handles.
+                lock_file.seek(1)
+                lock_file.truncate()
+                pid_record = f"pid={os.getpid()}\n".encode("ascii")
+                lock_file.write(pid_record)
+                lock_file.flush()
+                os.fsync(lock_file.fileno())
+                lock_identity_after_metadata = lock_handle_identity(
+                    msvcrt.get_osfhandle(lock_file.fileno())
+                )
+                evidence["lock_identity_before_metadata"] = [
+                    lock_identity_before_metadata[0], lock_identity_before_metadata[1]
+                ]
+                evidence["lock_identity_after_metadata"] = [
+                    lock_identity_after_metadata[0], lock_identity_after_metadata[1]
+                ]
+                evidence["pid_metadata_same_handle"] = (
+                    lock_identity_after_metadata == lock_identity_before_metadata
+                )
+                self.assertEqual(
+                    lock_identity_after_metadata, lock_identity_before_metadata,
+                    "Lock leaf identity changed during same-handle PID metadata write",
+                )
+                lock_file.seek(0)
+                evidence["pid_metadata_bytes_match"] = (
+                    lock_file.read() == b"\x00" + pid_record
+                )
+                self.assertTrue(evidence["pid_metadata_bytes_match"])
+                lock_file.seek(0)
 
                 # Reuse the actual RuntimeProcessLock lease contract with the
                 # already-open, handle-relative lock file. This deliberately
