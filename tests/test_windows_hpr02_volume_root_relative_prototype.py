@@ -472,5 +472,238 @@ class HPR02VolumeRootRelativePrototype(unittest.TestCase):
             shutil.rmtree(target, ignore_errors=True)
             shutil.rmtree(control, ignore_errors=True)
 
+
+    def test_integrated_volume_root_chain_creates_lock_from_retained_final_data_handle(self):
+        """Join the test-only root-to-data chain to relative lock creation.
+
+        The runner volume root is only a test anchor, not authenticated
+        production provisioning. The actor replaces the data pathname after
+        the final directory handle is retained; the lock must be created in
+        that retained directory, never through the substituted junction.
+        """
+        if os.name != "nt":
+            self.skipTest("Windows-only integrated handle-chain prototype")
+        import msvcrt
+
+        kernel32, ntdll = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("ntdll")
+        _configure(kernel32, ntdll)
+        temp = Path(tempfile.gettempdir())
+        volume_root = temp.drive + "\\\\"
+        fixture_name = "foq6-hpr02-integrated-" + os.urandom(5).hex()
+        fixture = temp / fixture_name
+        anchor, tenant, data = fixture / "anchor", fixture / "anchor" / "tenant", fixture / "anchor" / "tenant" / "data"
+        target = fixture / "external-target"
+        data.mkdir(parents=True)
+        target.mkdir()
+        parked = tenant / "data.original.parked"
+        sentinel = target / "external-sentinel.bin"
+        sentinel_bytes = b"HPR02_INTEGRATED_EXTERNAL_SENTINEL\\x00" * 8
+        sentinel.write_bytes(sentinel_bytes)
+        sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
+        ready, done, error = fixture / "actor.ready", fixture / "actor.done", fixture / "actor.error"
+        actor_source = r"""
+import json, os, subprocess, sys, time
+from pathlib import Path
+child, parked, target, ready, done, error = map(Path, sys.argv[1:])
+try:
+    deadline = time.monotonic() + 20
+    while not ready.exists():
+        if time.monotonic() > deadline:
+            raise RuntimeError("integrated actor timed out waiting for retained data handle")
+        time.sleep(.005)
+    original = [os.stat(child).st_dev, os.stat(child).st_ino]
+    os.replace(child, parked)
+    env = os.environ.copy()
+    env["HPR02_LINK_PATH"] = str(child)
+    env["HPR02_TARGET_PATH"] = str(target)
+    result = subprocess.run(
+        ["pwsh", "-NoProfile", "-Command",
+         "New-Item -ItemType Junction -Path $env:HPR02_LINK_PATH -Target $env:HPR02_TARGET_PATH | Out-Null"],
+        capture_output=True, text=True, timeout=12, env=env,
+    )
+    if result.returncode:
+        raise RuntimeError("junction creation failed: " + result.stderr)
+    if not os.path.samefile(child, target):
+        raise RuntimeError("junction does not resolve to external target")
+    done.write_text(json.dumps({
+        "original_identity": original,
+        "parked_identity": [os.stat(parked).st_dev, os.stat(parked).st_ino],
+        "target_identity": [os.stat(target).st_dev, os.stat(target).st_ino],
+        "junction_resolves_to_target": os.path.samefile(child, target),
+    }), encoding="utf-8")
+except BaseException as exc:
+    error.write_text(type(exc).__name__ + ": " + str(exc), encoding="utf-8")
+    raise
+"""
+        root_handle = None
+        handles = []
+        actor = None
+        lock_handle = None
+        success = False
+        evidence = {
+            "test": "integrated volume-root -> data handle -> relative lock leaf",
+            "scope": "Test-only runner-volume anchor; not authenticated production provisioning.",
+            "fixture": str(fixture),
+            "sentinel_sha256_before": sentinel_hash,
+            "components": [],
+        }
+        try:
+            root_handle = _win32_open_dir(kernel32, volume_root)
+            root_meta = _assert_handle(kernel32, root_handle, "integrated volume root")
+            evidence["volume_root"] = root_meta
+            parent = root_handle
+            parent_meta = root_meta
+            components = list(temp.parts[1:]) + [fixture_name, "anchor", "tenant", "data"]
+            for component in components:
+                status, child_handle = _open_relative(ntdll, parent, component)
+                self.assertEqual(status, 0, f"{component}: NTSTATUS=0x{status:08X}")
+                handles.append(child_handle)
+                child_meta = _assert_handle(kernel32, child_handle, component)
+                self.assertEqual(child_meta["volume_serial"], root_meta["volume_serial"])
+                self.assertFalse(child_meta["is_reparse_point"], f"{component} is a reparse point")
+                evidence["components"].append({
+                    "name": component,
+                    "parent_file_id": parent_meta["file_id"],
+                    "child": child_meta,
+                    "relative_open_status": f"0x{status:08X}",
+                })
+                parent, parent_meta = child_handle, child_meta
+
+            final_data_handle = handles[-1]
+            evidence["final_data_handle"] = parent_meta
+            actor = subprocess.Popen(
+                [sys.executable, "-c", actor_source, str(data), str(parked), str(target),
+                 str(ready), str(done), str(error)],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            ready.write_text("FINAL_DATA_HANDLE_RETAINED", encoding="ascii")
+            deadline = time.monotonic() + 25
+            while not done.exists() and not error.exists():
+                if actor.poll() is not None or time.monotonic() > deadline:
+                    out, err = actor.communicate(timeout=3)
+                    raise AssertionError(
+                        "integrated actor failed: "
+                        + (error.read_text(encoding="utf-8") if error.exists() else "")
+                        + out + err
+                    )
+                time.sleep(.005)
+            actor_out, actor_err = actor.communicate(timeout=5)
+            self.assertEqual(actor.returncode, 0, actor_out + actor_err)
+            actor_evidence = json.loads(done.read_text(encoding="utf-8"))
+            evidence["actor"] = actor_evidence
+            self.assertEqual(actor_evidence["original_identity"], actor_evidence["parked_identity"])
+            self.assertNotEqual(actor_evidence["parked_identity"], actor_evidence["target_identity"])
+            self.assertTrue(actor_evidence["junction_resolves_to_target"])
+            self.assertTrue(os.path.samefile(data, target))
+
+            # Create the leaf relative to the exact final handle from the chain.
+            # OBJ_DONT_REPARSE is retained; the leaf handle is inspected before
+            # any byte write and then used for the byte-range lock.
+            leaf_name, leaf_keepalive = _unicode(".foq6.runtime.lock")
+            leaf_attributes = OBJECT_ATTRIBUTES(
+                ctypes.sizeof(OBJECT_ATTRIBUTES), final_data_handle,
+                ctypes.pointer(leaf_name), OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+                None, None,
+            )
+            io_status, lock_handle = IO_STATUS_BLOCK(), wintypes.HANDLE()
+            generic_read, generic_write = 0x80000000, 0x40000000
+            file_open_if, file_non_directory = 3, 0x40
+            status = ntdll.NtCreateFile(
+                ctypes.byref(lock_handle),
+                generic_read | generic_write | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                ctypes.byref(leaf_attributes), ctypes.byref(io_status), None,
+                FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                file_open_if, file_non_directory | FILE_SYNCHRONOUS_IO_NONALERT,
+                None, 0,
+            )
+            evidence["relative_lock_open_status"] = f"0x{status & 0xFFFFFFFF:08X}"
+            self.assertGreaterEqual(status, 0, evidence["relative_lock_open_status"])
+            _ = leaf_keepalive
+
+            lock_meta = _assert_handle(kernel32, lock_handle, "relative lock leaf")
+            evidence["lock_leaf_handle"] = lock_meta
+            self.assertEqual(lock_meta["volume_serial"], root_meta["volume_serial"])
+            self.assertFalse(lock_meta["is_reparse_point"])
+
+            class FILE_STANDARD_INFO(ctypes.Structure):
+                _fields_ = [
+                    ("AllocationSize", ctypes.c_longlong),
+                    ("EndOfFile", ctypes.c_longlong),
+                    ("NumberOfLinks", wintypes.DWORD),
+                    ("DeletePending", wintypes.BOOLEAN),
+                    ("Directory", wintypes.BOOLEAN),
+                ]
+
+            standard = FILE_STANDARD_INFO()
+            self.assertTrue(kernel32.GetFileInformationByHandleEx(
+                lock_handle, 1, ctypes.byref(standard), ctypes.sizeof(standard)
+            ), ctypes.WinError(ctypes.get_last_error()))
+            evidence["lock_leaf_standard_info"] = {
+                "number_of_links": int(standard.NumberOfLinks),
+                "delete_pending": bool(standard.DeletePending),
+                "directory": bool(standard.Directory),
+            }
+            self.assertEqual(int(standard.NumberOfLinks), 1)
+            self.assertFalse(bool(standard.DeletePending))
+            self.assertFalse(bool(standard.Directory))
+
+            fd = msvcrt.open_osfhandle(lock_handle.value, os.O_RDWR | os.O_BINARY)
+            lock_handle = None  # CRT descriptor now owns the native handle.
+            with os.fdopen(fd, "r+b", buffering=0) as lock_file:
+                lock_file.seek(0, os.SEEK_END)
+                if lock_file.tell() == 0:
+                    lock_file.write(b"\\x00")
+                    lock_file.flush()
+                lock_file.seek(0)
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                evidence["byte_range_lock"] = "PASS"
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+
+            parked_lock = parked / ".foq6.runtime.lock"
+            external_lock = target / ".foq6.runtime.lock"
+            evidence["parked_lock_exists"] = parked_lock.exists()
+            evidence["external_lock_exists"] = external_lock.exists()
+            evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
+            evidence["sentinel_bytes_unchanged"] = sentinel.read_bytes() == sentinel_bytes
+            self.assertTrue(parked_lock.exists())
+            self.assertFalse(external_lock.exists())
+            self.assertTrue(evidence["sentinel_bytes_unchanged"])
+            self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
+            evidence["result"] = "PASS_INTEGRATED_CHAIN_LOCK_LEAF_ANCHORED"
+            artifact_dir = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "hpr02-traversal-boundary"
+            artifact_dir.mkdir(parents=True, exist_ok=True)
+            (artifact_dir / "HPR02_INTEGRATED_CHAIN_LOCK_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print("HPR02_INTEGRATED_CHAIN_LOCK_EVIDENCE=" + json.dumps(evidence, sort_keys=True))
+            success = True
+        except BaseException:
+            evidence["result"] = "FAIL_INTEGRATED_CHAIN_LOCK_LEAF"
+            try:
+                (fixture / "HPR02_INTEGRATED_CHAIN_LOCK_FAILURE.json").write_text(
+                    json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                )
+            except OSError:
+                pass
+            raise
+        finally:
+            if actor is not None and actor.poll() is None:
+                actor.kill()
+                actor.wait(timeout=5)
+            if lock_handle:
+                kernel32.CloseHandle(lock_handle)
+            for handle in reversed(handles):
+                kernel32.CloseHandle(handle)
+            if root_handle:
+                kernel32.CloseHandle(root_handle)
+            if success:
+                # Remove the junction itself, never recurse through it.
+                if data.exists() and os.path.samefile(data, target):
+                    os.rmdir(data)
+                shutil.rmtree(fixture, ignore_errors=True)
+            else:
+                print("HPR02_INTEGRATED_CHAIN_LOCK_FIXTURE_PRESERVED=" + str(fixture), file=sys.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
