@@ -95,10 +95,25 @@ def _sid_string(advapi32, sid):
         kernel32.LocalFree(out)
 
 
+def _absolute_dacl_descriptor(advapi32, relative_descriptor):
+    relative_ptr = relative_descriptor.value if isinstance(relative_descriptor, ctypes.c_void_p) else relative_descriptor
+    present = wintypes.BOOL()
+    defaulted = wintypes.BOOL()
+    dacl = ctypes.c_void_p()
+    if not advapi32.GetSecurityDescriptorDacl(relative_ptr, ctypes.byref(present), ctypes.byref(dacl), ctypes.byref(defaulted)):
+        raise _win_error()
+    absolute_buffer = ctypes.create_string_buffer(1024)
+    if not advapi32.InitializeSecurityDescriptor(absolute_buffer, 1):
+        raise _win_error()
+    if not advapi32.SetSecurityDescriptorDacl(absolute_buffer, present, dacl, defaulted):
+        raise _win_error()
+    if not advapi32.IsValidSecurityDescriptor(absolute_buffer):
+        raise OSError('Absolute security descriptor construction failed')
+    return absolute_buffer
+
+
 def _access_check(advapi32, security_descriptor, token, desired_access):
-    descriptor_ptr = security_descriptor.value if isinstance(security_descriptor, ctypes.c_void_p) else security_descriptor
-    if not advapi32.IsValidSecurityDescriptor(descriptor_ptr):
-        raise OSError('ConvertStringSecurityDescriptorToSecurityDescriptorW returned an invalid descriptor')
+    descriptor_ptr = security_descriptor
     kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
     # AccessCheck requires an impersonation token. DuplicateToken creates a
     # disposable SecurityImpersonation token without changing thread identity.
@@ -157,6 +172,12 @@ class HPR02EffectiveTokenAclProbe(unittest.TestCase):
         advapi32.AccessCheck.restype = wintypes.BOOL
         advapi32.IsValidSecurityDescriptor.argtypes = [ctypes.c_void_p]
         advapi32.IsValidSecurityDescriptor.restype = wintypes.BOOL
+        advapi32.GetSecurityDescriptorDacl.argtypes = [ctypes.c_void_p, ctypes.POINTER(wintypes.BOOL), ctypes.POINTER(ctypes.c_void_p), ctypes.POINTER(wintypes.BOOL)]
+        advapi32.GetSecurityDescriptorDacl.restype = wintypes.BOOL
+        advapi32.InitializeSecurityDescriptor.argtypes = [ctypes.c_void_p, wintypes.DWORD]
+        advapi32.InitializeSecurityDescriptor.restype = wintypes.BOOL
+        advapi32.SetSecurityDescriptorDacl.argtypes = [ctypes.c_void_p, wintypes.BOOL, ctypes.c_void_p, wintypes.BOOL]
+        advapi32.SetSecurityDescriptorDacl.restype = wintypes.BOOL
 
         token, token_source = _effective_token(kernel32, advapi32)
         fixture = Path(tempfile.mkdtemp(prefix="foq6-hpr02-token-acl-"))
@@ -187,11 +208,12 @@ class HPR02EffectiveTokenAclProbe(unittest.TestCase):
                 raise _win_error()
 
             read_mask = FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE
+            absolute_descriptor = _absolute_dacl_descriptor(advapi32, security_descriptor)
             read_allowed, read_granted = _access_check(
-                advapi32, security_descriptor, token, read_mask
+                advapi32, absolute_descriptor, token, read_mask
             )
             add_allowed, add_granted = _access_check(
-                advapi32, security_descriptor, token, FILE_ADD_FILE
+                advapi32, absolute_descriptor, token, FILE_ADD_FILE
             )
             self.assertTrue(read_allowed, f"AccessCheck denied read mask: 0x{read_granted:08X}")
             self.assertFalse(add_allowed, f"AccessCheck unexpectedly granted FILE_ADD_FILE: 0x{add_granted:08X}")
