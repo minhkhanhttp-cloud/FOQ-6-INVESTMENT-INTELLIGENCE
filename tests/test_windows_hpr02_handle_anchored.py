@@ -2898,6 +2898,38 @@ class HPR02LeafWriteSharePersistentLockTests(unittest.TestCase):
             evidence["relative_lock_open_status"] = "0x{:08X}".format(lock_status & 0xFFFFFFFF)
             self.assertEqual(lock_status, 0, evidence["relative_lock_open_status"])
             _ = lock_name_buffer
+
+            class FILE_STANDARD_INFO(ctypes.Structure):
+                _fields_ = [
+                    ("AllocationSize", ctypes.c_longlong),
+                    ("EndOfFile", ctypes.c_longlong),
+                    ("NumberOfLinks", wintypes.DWORD),
+                    ("DeletePending", wintypes.BOOLEAN),
+                    ("Directory", wintypes.BOOLEAN),
+                ]
+
+            standard_info = FILE_STANDARD_INFO()
+            if not kernel32.GetFileInformationByHandleEx(
+                lock_handle, 1, ctypes.byref(standard_info), ctypes.sizeof(standard_info)
+            ):
+                raise ctypes.WinError(ctypes.get_last_error())
+            evidence["lock_file_number_of_links"] = int(standard_info.NumberOfLinks)
+            evidence["lock_file_delete_pending"] = bool(standard_info.DeletePending)
+            evidence["lock_file_is_directory"] = bool(standard_info.Directory)
+            self.assertEqual(evidence["lock_file_number_of_links"], 1)
+            self.assertFalse(evidence["lock_file_delete_pending"])
+            self.assertFalse(evidence["lock_file_is_directory"])
+
+            lock_tag_info = FILE_ATTRIBUTE_TAG_INFO()
+            if not kernel32.GetFileInformationByHandleEx(
+                lock_handle, 9, ctypes.byref(lock_tag_info), ctypes.sizeof(lock_tag_info)
+            ):
+                raise ctypes.WinError(ctypes.get_last_error())
+            evidence["lock_file_is_reparse_point"] = bool(
+                lock_tag_info.FileAttributes & 0x00000400
+            )
+            self.assertFalse(evidence["lock_file_is_reparse_point"])
+
             lock_fd = msvcrt.open_osfhandle(
                 lock_handle.value, os.O_RDWR | os.O_BINARY
             )
