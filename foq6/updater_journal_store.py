@@ -9,6 +9,7 @@ import hashlib
 import hmac
 import json
 import os
+import stat
 import tempfile
 from pathlib import Path
 from typing import Any, Mapping
@@ -67,6 +68,26 @@ def _load_and_validate(raw: bytes, schema_validator: Draft202012Validator) -> di
     return validated
 
 
+def _reject_reparse_components(path: Path) -> None:
+    """Reject symlink/junction/reparse components in the journal path.
+
+    This is a fail-closed guard against a configured journal path escaping its
+    intended tree. It is not a substitute for ACLs or a held lifecycle lock.
+    """
+    absolute = Path(os.path.abspath(path))
+    current = Path(absolute.anchor)
+    for part in absolute.parts[1:]:
+        current = current / part
+        try:
+            info = current.lstat()
+        except FileNotFoundError:
+            continue
+        attrs = getattr(info, "st_file_attributes", 0)
+        reparse = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+        if stat.S_ISLNK(info.st_mode) or (attrs & reparse):
+            raise JournalPersistenceError("JOURNAL_PATH_CONTAINS_REPARSE_POINT")
+
+
 def _fsync_directory(directory: Path) -> None:
     """Persist directory-entry changes where directory fsync is supported."""
     if os.name == "nt":
@@ -96,12 +117,10 @@ def write_journal_atomic(
     """
     target = Path(path).expanduser()
     parent = target.parent
+    _reject_reparse_components(parent)
+    _reject_reparse_components(target)
     if not parent.is_dir():
         raise JournalPersistenceError("JOURNAL_PARENT_DIRECTORY_MISSING")
-    if target.is_symlink():
-        raise JournalPersistenceError("JOURNAL_TARGET_IS_SYMLINK")
-    if not target.exists() and target.is_symlink():
-        raise JournalPersistenceError("JOURNAL_TARGET_IS_SYMLINK")
     if schema_path is None:
         schema_file = Path(__file__).resolve().parents[1] / "schemas" / "windows_updater_journal.schema.json"
     else:
