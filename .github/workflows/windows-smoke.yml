@@ -64,6 +64,39 @@ jobs:
           $afterHash = (Get-FileHash -Algorithm SHA256 $sentinel).Hash
           if ($beforeHash -ne $afterHash) { throw "ACL inventory modified its sentinel file." }
           if (-not (Test-Path -LiteralPath $sentinel -PathType Leaf)) { throw "ACL inventory removed its sentinel file." }
+          if ($report.current_identity_sid -ne $trustedSid) { throw "Current identity SID was not reported accurately." }
+          if ($null -eq $report.current_group_sids) { throw "Current token group SIDs were not reported." }
+          $aclBefore = (Get-Acl -LiteralPath $aclRoot).Sddl
+          $sentinelAclBefore = (Get-Acl -LiteralPath $sentinel).Sddl
+          $reportText2 = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $sentinel -ExpectedTrustedSid $trustedSid
+          $report2 = $reportText2 | ConvertFrom-Json
+          if ($report2.status -notin @("BLOCKED", "UNKNOWN")) { throw "File ACL inventory must remain fail-closed." }
+          if ((Get-Acl -LiteralPath $aclRoot).Sddl -ne $aclBefore) { throw "ACL inventory changed the directory ACL." }
+          if ((Get-Acl -LiteralPath $sentinel).Sddl -ne $sentinelAclBefore) { throw "ACL inventory changed the file ACL." }
+
+          # Isolated CI fixture: explicitly disable inheritance only on a disposable temp directory.
+          $protectedRoot = Join-Path $aclRoot "inheritance-disabled"
+          New-Item -ItemType Directory -Path $protectedRoot | Out-Null
+          $protectedAcl = Get-Acl -LiteralPath $protectedRoot
+          $protectedAcl.SetAccessRuleProtection($true, $false)
+          Set-Acl -LiteralPath $protectedRoot -AclObject $protectedAcl
+          $protectedReportText = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $protectedRoot -ExpectedTrustedSid $trustedSid
+          $protectedReport = $protectedReportText | ConvertFrom-Json
+          if ($protectedReport.entries[0].AreAccessRulesProtected -ne $true) { throw "Disabled inheritance was not identified." }
+          if ($protectedReport.status -eq "PASS") { throw "Protected-DACL fixture must not produce PASS." }
+
+          # Isolated CI fixture: an intentionally unresolvable SID must remain visible as UNKNOWN.
+          $unknownRoot = Join-Path $aclRoot "unknown-sid"
+          New-Item -ItemType Directory -Path $unknownRoot | Out-Null
+          $unknownAcl = Get-Acl -LiteralPath $unknownRoot
+          $unknownSid = New-Object System.Security.Principal.SecurityIdentifier("S-1-5-21-111111111-222222222-333333333-4444")
+          $unknownRule = New-Object System.Security.AccessControl.FileSystemAccessRule($unknownSid, [System.Security.AccessControl.FileSystemRights]::ReadAndExecute, [System.Security.AccessControl.AccessControlType]::Allow)
+          $unknownAcl.AddAccessRule($unknownRule)
+          Set-Acl -LiteralPath $unknownRoot -AclObject $unknownAcl
+          $unknownReportText = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $unknownRoot -ExpectedTrustedSid $trustedSid
+          $unknownReport = $unknownReportText | ConvertFrom-Json
+          if ($unknownReport.status -ne "UNKNOWN") { throw "Unresolved SID fixture must produce UNKNOWN." }
+          if (($unknownReport.unknown_findings -join "|") -notmatch "UNRESOLVED_SID") { throw "Unresolved SID finding was not preserved." }
 
       - name: Run local environment preflight
         shell: pwsh
