@@ -408,3 +408,21 @@ Run links:
 - [Quality Checks #50494797111](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50494797111)
 
 **Updated decision:** production HPR-02 remains **FAIL / BLOCKED**. Quality/regression checks PASS within scope; isolated API probes and integrated test-only lock-leaf chain PASS within scope; PID-metadata-on-same-handle follow-up is pending CI; production pathname race FAIL; trusted-anchor provenance, effective ACL authorization, token qualification, and production handle ownership remain OPEN / UNKNOWN. PR #54 and PR #56 remain Draft/Open. No production runtime change is authorized.
+
+### 9.12 CI evidence update — Windows Smoke Test #50495254964 / Quality Checks #50495254986 (2026-12-19)
+
+Head commit `b43a96c24a2d622e9176ebe5d87eb412bceb7b1e` corrects the test-only byte-range unlock position after PID metadata I/O. The `msvcrt.locking` unlock call is now preceded by `seek(0)`, matching the byte offset originally locked; it is not skipped and the lock remains held through metadata write, flush, and identity revalidation.
+
+- **Quality Checks #50495254986: SUCCESS.**
+- **Windows Smoke Test #50495254964: FAILURE overall**, solely because the independent production HPR-02 parent-junction race remains exploitable. The race test still reports `FAIL_REDIRECTED_ACQUISITION`: `RuntimeProcessLock` acquires via the swapped parent junction. This is the expected unresolved security blocker, not a reason to weaken the race assertion.
+- Both isolated API-probe jobs (`windows-latest` and `windows-2022`) completed **SUCCESS**. In both, `test_integrated_volume_root_chain_creates_lock_from_retained_final_data_handle` completed successfully with `PASS_INTEGRATED_CHAIN_LOCK_LEAF_ANCHORED`.
+- The integrated evidence now verifies the retained volume-root → `a` → `_temp` → fixture → `anchor` → `tenant` → `data` chain; lock leaf opened relative to the retained final data handle; byte-range lock; PID metadata write on the same CRT/native handle; equal lock File ID/volume identity before and after metadata; `pid_metadata_bytes_match=true`; one hard link; non-directory and not delete-pending; no external lock; unchanged sentinel.
+- Windows regression/recovery step completed **SUCCESS** (389 tests), as did read-only ACL inventory, test-only token acquisition v0.2, native AccessCheck disposable fixture probe, P0 native handle-relative open/identity/rename probe, and NTFS flush/replace/crash-recovery qualification. The overall Windows job remains failed because the production race step is a separate mandatory gate.
+- The earlier prototype test error `PermissionError` during unlock was caused by the file pointer having advanced during metadata write. The correction restores the pointer to byte zero before unlocking the exact acquired range. This correction is covered by both Windows API-probe runners; no test was removed or relaxed.
+- These successful tests establish runner-volume prototype behavior only. They do not authenticate the trusted volume, prove provisioning-record authenticity/anti-rollback, establish deployment ACL correctness, or demonstrate production `RuntimeProcessLock` uses the retained handle chain.
+
+Run links:
+- [Windows Smoke Test #50495254964](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50495254964)
+- [Quality Checks #50495254986](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50495254986)
+
+**Updated decision:** production HPR-02 remains **FAIL / BLOCKED**. Test-only integrated handle-chain and same-handle PID metadata checks are now **PASS on windows-latest and windows-2022**; regression/recovery and Quality Checks are **PASS**; production pathname race remains **FAIL**. No production runtime change is authorized. PR #54 and PR #56 remain Draft/Open.
