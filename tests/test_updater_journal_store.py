@@ -11,6 +11,8 @@ from foq6.updater_journal_store import (
     JournalPersistenceError,
     inspect_journal_recovery as _inspect_journal_recovery,
     write_journal_atomic as _write_journal_atomic,
+    _verify_checksum,
+    _with_checksum,
 )
 
 
@@ -452,6 +454,20 @@ except RuntimeAlreadyActive:
             self.assertEqual(pending.read_bytes(), pending_before)
 
 
+    def test_checksum_detects_payload_change_without_checksum_recalculation(self):
+        record = _with_checksum(journal())
+        record["target_version"] = "9.9.9"
+        with self.assertRaisesRegex(JournalPersistenceError, "CHECKSUM_MISMATCH"):
+            _verify_checksum(record)
+
+    def test_checksum_is_not_authentication_when_writer_can_recompute_it(self):
+        # Unkeyed SHA-256 detects accidental changes, but cannot authenticate
+        # a writer that can rewrite the record and recompute the checksum.
+        record = _with_checksum(journal())
+        record["target_version"] = "9.9.9"
+        recomputed = _with_checksum(record)
+        _verify_checksum(recomputed)
+        self.assertEqual(recomputed["target_version"], "9.9.9")
     def test_recovery_rejects_journal_without_checksum(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
