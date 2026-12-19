@@ -142,3 +142,19 @@ Results on this exact head:
 - Other later workflow steps continued after the dedicated race failed, but their success does not override the failed security gate.
 
 **Disposition:** no production implementation change, no pathname fallback, no weakening or skipping of the race, no merge or rollout. HPR-02 remains **FAIL / BLOCKED**. This CI run confirms the native prototype probes execute on both hosted Windows images; it does not resolve the documented supportability ambiguity or establish trusted-anchor / effective-access security.
+
+
+## 8. CI evidence update — exact commit 35f63970 / Windows Smoke Test #401
+
+**Commit:** 35f63970abf4359b8fbb4fbd7c46b16fb4118486  
+**Windows Smoke Test:** [50496222657](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496222657) — **FAILURE**  
+**Quality Checks:** [50496222694](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496222694) — **SUCCESS**
+
+- Both isolated API-probe jobs passed, and the 389-test regression/recovery suite passed.
+- The mandatory production parent-junction race still failed as FAIL_REDIRECTED_ACQUISITION; no API-probe or regression result changes that outcome.
+- The integrated relative-open chain and same-handle lock metadata prototype passed on the hosted runner. This remains empirical test-only evidence and does not qualify trusted-anchor provisioning or production use.
+- Native cross-directory rename evidence is mixed: native NtSetInformationFile(FileRenameInformation) with a distinct target directory handle passed, while tested Win32 relative/cross-directory SetFileInformationByHandle layouts returned WinError 87 / UNKNOWN. This does not yet establish a documented, supported Win32 replacement.
+- Token acquisition and native AccessCheck remain UNKNOWN / incomplete. The AccessCheck probe did not obtain owner SID and has not qualified group attributes, restricted SIDs, integrity, privileges or Authz equivalence.
+- NTFS file-flush/replace/crash-recovery smoke checks passed, but overall target qualification remains UNKNOWN and power-loss durability is not tested.
+
+**Disposition unchanged:** API supportability OPEN; trusted-anchor and effective-access qualification OPEN; production race FAIL; HPR-02 BLOCKED. Do not modify production lock code, add pathname fallback, weaken the race, merge, or roll out.
