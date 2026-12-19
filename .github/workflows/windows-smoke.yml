@@ -56,7 +56,14 @@ jobs:
           Set-Content -LiteralPath $sentinel -Value "acl-inventory-must-not-modify-files"
           $beforeHash = (Get-FileHash -Algorithm SHA256 $sentinel).Hash
           $trustedSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-          $reportText = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $aclRoot -ExpectedTrustedSid $trustedSid
+          try {
+            $reportText = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $aclRoot -ExpectedTrustedSid $trustedSid
+          } catch {
+            Write-Host "ACL inventory exception type: $($_.Exception.GetType().FullName)"
+            Write-Host "ACL inventory exception: $($_.Exception.ToString())"
+            Write-Host "ACL inventory script stack: $($_.ScriptStackTrace)"
+            throw
+          }
           if (-not $?) { throw "ACL inventory script failed." }
           $report = $reportText | ConvertFrom-Json
           if ($report.status -notin @("BLOCKED", "UNKNOWN")) { throw "Read-only inventory must not claim PASS." }
