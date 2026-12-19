@@ -94,7 +94,8 @@ class StorageTests(unittest.TestCase):
             store = SQLiteObservationStore(
                 live_path, StoragePolicy(min_free_disk_bytes=0)
             )
-            with sqlite3.connect(live_path) as writer:
+            writer = sqlite3.connect(live_path)
+            try:
                 mode = writer.execute("PRAGMA journal_mode=WAL").fetchone()[0]
                 self.assertEqual(mode.lower(), "wal")
                 writer.execute(
@@ -107,22 +108,26 @@ class StorageTests(unittest.TestCase):
                 self.assertTrue(wal_path.exists())
                 self.assertGreater(wal_path.stat().st_size, 0)
 
-            backup_path = root / "wal-backup.sqlite3"
-            report = store.backup(backup_path)
-            self.assertEqual(report["integrity"], "ok")
-            restored = SQLiteObservationStore.restore(
-                backup_path, root / "wal-restored.sqlite3",
-                StoragePolicy(min_free_disk_bytes=0),
-            )
-            self.assertEqual(
-                restored.query("VIB", "2026-12-18", "2026-12-18")[0]["value"],
-                13000,
-            )
-            self.assertEqual(
-                SQLiteObservationStore(live_path, StoragePolicy(min_free_disk_bytes=0))
-                .query("VIB", "2026-12-18", "2026-12-18")[0]["value"],
-                13000,
-            )
+                backup_path = root / "wal-backup.sqlite3"
+                report = store.backup(backup_path)
+                self.assertEqual(report["integrity"], "ok")
+                restored = SQLiteObservationStore.restore(
+                    backup_path, root / "wal-restored.sqlite3",
+                    StoragePolicy(min_free_disk_bytes=0),
+                )
+                self.assertEqual(
+                    restored.query("VIB", "2026-12-18", "2026-12-18")[0]["value"],
+                    13000,
+                )
+                reopened = SQLiteObservationStore(
+                    live_path, StoragePolicy(min_free_disk_bytes=0)
+                )
+                self.assertEqual(
+                    reopened.query("VIB", "2026-12-18", "2026-12-18")[0]["value"],
+                    13000,
+                )
+            finally:
+                writer.close()
 
     def test_restore_rejects_corrupt_backup(self):
         with tempfile.TemporaryDirectory() as folder:
