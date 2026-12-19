@@ -2353,5 +2353,224 @@ class HPR02NoWriteShareChildReplacementTests(unittest.TestCase):
                 print("HPR02_NO_WRITE_CHILD_RACE_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
 
 
+class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
+    def test_volume_root_to_data_relative_chain_uses_read_share_only_and_preserves_storage_ops(self):
+        if os.name != "nt":
+            self.skipTest("Windows integrated volume-root handle chain requires Windows")
+        import msvcrt
+        import sqlite3
+
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-integrated-chain-"))
+        anchor = root / "anchor"
+        tenant = anchor / "tenant"
+        data = tenant / "data"
+        external = root / "external-target"
+        data.mkdir(parents=True)
+        external.mkdir()
+        sentinel = external / "sentinel.bin"
+        sentinel_bytes = b"HPR02_INTEGRATED_CHAIN_SENTINEL\x00" * 8
+        sentinel.write_bytes(sentinel_bytes)
+        sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
+        original_ids = {
+            "anchor": (os.stat(anchor).st_dev, os.stat(anchor).st_ino),
+            "tenant": (os.stat(tenant).st_dev, os.stat(tenant).st_ino),
+            "data": (os.stat(data).st_dev, os.stat(data).st_ino),
+        }
+
+        ready = root / "validated.signal"
+        done = root / "actor.done"
+        actor = subprocess.Popen(
+            [sys.executable, "-c", _ANCESTOR_ACTOR, str(root)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        handles = []
+        lock_file_open = False
+        succeeded = False
+        evidence = {
+            "test": "Integrated volume-root to data handle-relative chain with FILE_SHARE_READ only",
+            "root": str(root),
+            "sentinel_sha256_before": sentinel_hash,
+        }
+
+        try:
+            ntdll = ctypes.WinDLL("ntdll")
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
+            kernel32.GetFileInformationByHandleEx.argtypes = [
+                wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+            ]
+            kernel32.GetFileInformationByHandleEx.restype = wintypes.BOOL
+
+            class FILE_ATTRIBUTE_TAG_INFO(ctypes.Structure):
+                _fields_ = [
+                    ("FileAttributes", wintypes.DWORD),
+                    ("ReparseTag", wintypes.DWORD),
+                ]
+
+            # Start at the volume root (the explicit trust anchor), then
+            # traverse every remaining path component relative to its parent.
+            parent = _nt_open_directory(ntdll, Path(root.anchor))
+            handles.append(parent)
+            components = list(root.parts[1:]) + ["anchor", "tenant", "data"]
+            opened_components = []
+
+            for index, component in enumerate(components):
+                name, name_buffer = _nt_unicode(component)
+                attrs = OBJECT_ATTRIBUTES(
+                    Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+                    RootDirectory=parent,
+                    ObjectName=ctypes.pointer(name),
+                    Attributes=OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+                    SecurityDescriptor=None,
+                    SecurityQualityOfService=None,
+                )
+                io_status = IO_STATUS_BLOCK()
+                child = wintypes.HANDLE()
+                status = ntdll.NtCreateFile(
+                    ctypes.byref(child),
+                    FILE_LIST_DIRECTORY | FILE_ADD_FILE | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                    ctypes.byref(attrs),
+                    ctypes.byref(io_status),
+                    None,
+                    FILE_ATTRIBUTE_NORMAL,
+                    FILE_SHARE_READ,
+                    FILE_OPEN,
+                    FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+                    None,
+                    0,
+                )
+                evidence_status = "0x{:08X}".format(status & 0xFFFFFFFF)
+                self.assertEqual(
+                    status, 0,
+                    "Failed to open relative component {}: {}".format(component, evidence_status),
+                )
+                tag_info = FILE_ATTRIBUTE_TAG_INFO()
+                if not kernel32.GetFileInformationByHandleEx(
+                    child, 9, ctypes.byref(tag_info), ctypes.sizeof(tag_info)
+                ):
+                    kernel32.CloseHandle(child)
+                    raise ctypes.WinError(ctypes.get_last_error())
+                component_info = {
+                    "index": index,
+                    "component": component,
+                    "open_status": evidence_status,
+                    "file_attributes": int(tag_info.FileAttributes),
+                    "reparse_tag": int(tag_info.ReparseTag),
+                    "share_access": "FILE_SHARE_READ",
+                }
+                opened_components.append(component_info)
+                self.assertFalse(
+                    tag_info.FileAttributes & 0x00000400,
+                    "Unexpected reparse component: " + json.dumps(component_info),
+                )
+                handles.append(child)
+                parent = child
+                _ = name_buffer
+
+            evidence["opened_components"] = opened_components
+            evidence["pinned_component_count"] = len(opened_components)
+            ready.write_text("FULL_CHAIN_PINNED", encoding="ascii")
+
+            deadline = time.monotonic() + 15
+            while not done.exists():
+                if actor.poll() is not None:
+                    out, err = actor.communicate(timeout=2)
+                    raise AssertionError(
+                        "HPR02_INTEGRATED_CHAIN_ACTOR_EXITED: "
+                        + json.dumps({"stdout": out, "stderr": err})
+                    )
+                if time.monotonic() > deadline:
+                    raise AssertionError("HPR02_INTEGRATED_CHAIN_ACTOR_TIMEOUT")
+                time.sleep(0.005)
+
+            actor_out, actor_err = actor.communicate(timeout=12)
+            self.assertEqual(actor.returncode, 0, actor_out + actor_err)
+            actor_results = json.loads(done.read_text(encoding="utf-8"))
+            evidence["actor_results"] = actor_results
+            for item in actor_results:
+                self.assertEqual(item["status"], "RENAME_BLOCKED", json.dumps(item))
+                self.assertEqual(item.get("winerror"), 32, json.dumps(item))
+
+            current_ids = {
+                "anchor": (os.stat(anchor).st_dev, os.stat(anchor).st_ino),
+                "tenant": (os.stat(tenant).st_dev, os.stat(tenant).st_ino),
+                "data": (os.stat(data).st_dev, os.stat(data).st_ino),
+            }
+            evidence["original_ids"] = {k: list(v) for k, v in original_ids.items()}
+            evidence["current_ids"] = {k: list(v) for k, v in current_ids.items()}
+            self.assertEqual(current_ids, original_ids)
+
+            # RuntimeProcessLock-style path open and one-byte Windows lock.
+            lock_path = data / ".foq6.runtime.lock"
+            with lock_path.open("a+b", buffering=0) as lock_file:
+                lock_file_open = True
+                lock_file.seek(0, os.SEEK_END)
+                if lock_file.tell() == 0:
+                    lock_file.write(b"\x00")
+                    lock_file.flush()
+                lock_file.seek(0)
+                msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+                evidence["runtime_style_byte_range_lock"] = "PASS"
+                msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+
+            # SQLite WAL path-based storage while every directory component
+            # is retained with FILE_SHARE_READ only.
+            database_path = data / "integrated-probe.sqlite3"
+            connection = sqlite3.connect(str(database_path))
+            try:
+                journal_mode = connection.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+                connection.execute("CREATE TABLE probe (value TEXT NOT NULL)")
+                connection.execute("INSERT INTO probe(value) VALUES (?)", ("integrated-chain",))
+                connection.commit()
+                row_count = connection.execute("SELECT COUNT(*) FROM probe").fetchone()[0]
+            finally:
+                connection.close()
+            verify_connection = sqlite3.connect(str(database_path))
+            try:
+                verified_value = verify_connection.execute(
+                    "SELECT value FROM probe"
+                ).fetchone()[0]
+            finally:
+                verify_connection.close()
+
+            evidence["sqlite_journal_mode"] = journal_mode
+            evidence["sqlite_row_count"] = row_count
+            evidence["sqlite_reopen_value"] = verified_value
+            self.assertEqual(journal_mode.lower(), "wal")
+            self.assertEqual(row_count, 1)
+            self.assertEqual(verified_value, "integrated-chain")
+            evidence["external_lock_exists"] = (external / ".foq6.runtime.lock").exists()
+            evidence["sentinel_bytes_unchanged"] = sentinel.read_bytes() == sentinel_bytes
+            evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
+            self.assertFalse(evidence["external_lock_exists"])
+            self.assertTrue(evidence["sentinel_bytes_unchanged"])
+            self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
+            evidence["result"] = "PASS_INTEGRATED_VOLUME_ROOT_TO_DATA_READ_SHARE_CHAIN"
+            (root / "HPR02_INTEGRATED_CHAIN_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print("HPR02_INTEGRATED_CHAIN_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
+            succeeded = True
+        finally:
+            if actor.poll() is None:
+                actor.kill()
+                actor.wait(timeout=5)
+            for handle in reversed(handles):
+                kernel32.CloseHandle(handle)
+            if succeeded:
+                shutil.rmtree(root)
+            else:
+                try:
+                    (root / "HPR02_INTEGRATED_CHAIN_EVIDENCE.json").write_text(
+                        json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                    )
+                except OSError:
+                    pass
+                print("HPR02_INTEGRATED_CHAIN_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
