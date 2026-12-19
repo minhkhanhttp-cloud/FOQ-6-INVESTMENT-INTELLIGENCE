@@ -118,7 +118,8 @@ class LocalCliTests(unittest.TestCase):
                 ["storage", "backup", "--database", str(database),
                  "--destination", str(backup), "--min-free-mib", "0"],
                 ["storage", "restore", "--source", str(backup),
-                 "--destination", str(restored), "--min-free-mib", "0"],
+                 "--destination", str(restored), "--data-directory", str(root / "maintenance"),
+                 "--min-free-mib", "0"],
             ):
                 output = io.StringIO()
                 with contextlib.redirect_stdout(output):
@@ -242,6 +243,45 @@ class LocalCliTests(unittest.TestCase):
             finally:
                 if child.poll() is None:
                     child.stdin.write("\n")
+                    child.stdin.flush()
+                    child.wait(timeout=10)
+
+    def test_restore_is_blocked_when_runtime_lease_is_held(self):
+        import subprocess
+        import sys
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            data = root / "data"
+            data.mkdir()
+            source = root / "verified-backup.sqlite3"
+            SQLiteObservationStore(source)
+            destination = root / "restored.sqlite3"
+            code = (
+                "import sys; from foq6.process_lock import RuntimeProcessLock; "
+                "lock=RuntimeProcessLock(sys.argv[1]).acquire(); "
+                "print('READY', flush=True); sys.stdin.readline(); lock.release()"
+            )
+            child = subprocess.Popen(
+                [sys.executable, "-c", code, str(data)],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, text=True,
+            )
+            try:
+                self.assertEqual(child.stdout.readline().strip(), "READY")
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    result = main([
+                        "storage", "restore", "--source", str(source),
+                        "--destination", str(destination), "--data-directory", str(data),
+                        "--min-free-mib", "0",
+                    ])
+                self.assertEqual(result, 3)
+                self.assertEqual(json.loads(output.getvalue())["state"], "BLOCKED")
+                self.assertFalse(destination.exists())
+            finally:
+                if child.poll() is None:
+                    child.stdin.write("\\n")
                     child.stdin.flush()
                     child.wait(timeout=10)
 
