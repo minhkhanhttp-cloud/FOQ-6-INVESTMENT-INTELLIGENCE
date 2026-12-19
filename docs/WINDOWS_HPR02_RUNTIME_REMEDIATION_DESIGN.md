@@ -554,3 +554,14 @@ Run: [Windows Smoke Test #238](https://github.com/minhkhanhttp-cloud/FOQ-6-INVES
 ### HPR-01 regression retained in the latest HPR-02 branch
 
 The full regression log for Windows Smoke Test #238 explicitly ran `test_lock_leaf_hardlink_swap_after_validation_fails_closed` from `test_windows_hpr01_race.HPR01DeterministicRaceTests`; it passed. The newly added handle-relative hard-link probes also passed in the two-version matrix. Thus the HPR-02 work has not silently dropped the existing HPR-01 race regression.
+
+### Opened lock-leaf identity metadata verified before use (Windows Smoke Test #241)
+
+The split-share candidate now queries the opened lock handle itself before converting it to a CRT descriptor or writing/locking it. `GetFileInformationByHandleEx(FileStandardInfo)` returned:
+- `NumberOfLinks = 1`
+- `DeletePending = false`
+- `Directory = false`
+
+`FileAttributeTagInfo` also confirmed the opened lock leaf is not a reparse point. The separate pre-existing hard-link test returned `NumberOfLinks = 2` for the external sentinel hard link. Thus the handle-level metadata distinguishes the expected single-link lock leaf from the HPR-01 hard-link condition. Production must enforce these checks before any PID metadata write.
+
+Windows 2022 and latest API matrix: 17/17 tests each. Full Windows selected regression: 296 tests. Dedicated path-based HPR-02 remains `FAIL_REDIRECTED_ACQUISITION`; artifact [#241](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50460697952/artifacts/17298756617). Quality Checks #408 passed. Lifecycle preflight/bootstrap/upgrade guard remain skipped.
