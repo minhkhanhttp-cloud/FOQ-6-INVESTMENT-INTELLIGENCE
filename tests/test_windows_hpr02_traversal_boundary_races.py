@@ -226,6 +226,13 @@ class HPR02TraversalBoundaryRaceTests(unittest.TestCase):
                             )
                         except OSError:
                             pass
+                runner_temp = os.environ.get("RUNNER_TEMP")
+                if runner_temp:
+                    artifact_dir = Path(runner_temp) / "hpr02-traversal-boundary"
+                    artifact_dir.mkdir(parents=True, exist_ok=True)
+                    (artifact_dir / "HPR02_TRAVERSAL_BOUNDARY_EVIDENCE.json").write_text(
+                        json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                    )
 
 
 if __name__ == "__main__":
