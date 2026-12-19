@@ -930,6 +930,7 @@ class HPR02VolumeRootTraversalTests(unittest.TestCase):
     def test_pin_every_absolute_path_component_from_volume_root_before_relative_lock_open(self):
         if os.name != "nt":
             self.skipTest("Windows volume-root traversal test requires Windows")
+        import msvcrt
 
         root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-volume-root-"))
         anchor = root / "anchor"
