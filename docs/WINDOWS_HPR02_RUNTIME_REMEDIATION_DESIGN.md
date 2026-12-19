@@ -173,3 +173,25 @@ Verified on Windows Server 2025 build 26100 / Python 3.12.10 x64:
 ### Next Win32 diagnostic
 
 The P0 probe now adds a `RootDirectory=NULL` + simple relative leaf control while the process current directory is temporarily set to the disposable fixture directory. This distinguishes whether Win32 rejects relative leaf names generally or specifically rejects the non-null `RootDirectory` form. On every Win32 failure it records the raw `FILE_RENAME_INFO` bytes, field offsets, buffer length, filename byte length, replace flag, and directory handle value. The working directory is restored in a `finally` block. This remains a diagnostic-only fixture; it does not change production code or introduce a path-based fallback.
+
+### Windows Smoke Test #174 – Win32 RootDirectory isolated
+
+The added current-directory control produced the decisive diagnostic split on Windows Server 2025 build 26100 / Python 3.12.10 x64:
+
+- Win32 `RootDirectory=NULL` + absolute target: **PASS**.
+- Win32 `RootDirectory=NULL` + simple relative leaf while CWD was temporarily the disposable fixture directory: **PASS**.
+- Win32 non-null `RootDirectory` + the same simple relative-leaf form: **UNKNOWN**, `ERROR_INVALID_PARAMETER (87)`, for both a `CreateFileW`-opened and an `NtCreateFile`-opened directory handle.
+- Native `NtSetInformationFile(FileRenameInformation=10)` + non-null directory handle + relative leaf: **PASS**, file identity preserved.
+
+The failing Win32 call now records raw buffer evidence. Example from #174:
+- `RootDirectory` offset 8, value 628 (`0x274`) for the first relative test.
+- `FileNameLength` offset 16, value 50 bytes.
+- `FileName` offset 20.
+- `FILE_RENAME_INFO` structure size 24 bytes; submitted buffer size 72 bytes, including the UTF-16 terminator.
+- The raw bytes show the non-null handle in the expected field and the expected UTF-16 simple leaf. The second directory-handle provenance test independently had the same error 87.
+
+This isolates the observed difference to the non-null `RootDirectory` field in the Win32 call path on this runner. It does **not** prove that Windows generally rejects the documented form: Microsoft's Win32 documentation explicitly permits a directory handle for relative names. It also does not reveal which lower-level parameter/status is responsible. Keep this result **UNKNOWN**, not an API-contract conclusion. Native relative rename remains a research candidate only; no production code change is authorized.
+
+The control changes only the disposable process current directory and restores it in `finally`. It does not provide a secure remediation because current-directory-relative path resolution is mutable and not handle-anchored.
+
+Run: [Windows Smoke Test #174](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50454845021). HPR-02 still reported `FAIL_REDIRECTED_ACQUISITION`; artifact [#174](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50454845021/artifacts/17296540929). General regression passed 279 tests with only the separately executed HPR-02 module excluded. Quality Checks #341 passed.
