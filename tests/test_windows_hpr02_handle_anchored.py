@@ -576,5 +576,225 @@ class HPR02ShareDeleteProtectionTests(unittest.TestCase):
                 print("HPR02_SHARE_DELETE_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
 
 
+_ANCESTOR_ACTOR = r"""
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+root = Path(sys.argv[1])
+ready = root / "ancestor-ready.signal"
+done = root / "ancestor-actor.done"
+external = root / "external-target"
+started = root / "ancestor-actor.started"
+started.write_text("STARTED", encoding="ascii")
+deadline = time.monotonic() + 12
+while not ready.exists():
+    if time.monotonic() > deadline:
+        raise RuntimeError("HPR02_ANCESTOR_ACTOR_TIMEOUT")
+    time.sleep(0.005)
+
+results = []
+for label, path in (
+    ("data", root / "anchor" / "tenant" / "data"),
+    ("tenant", root / "anchor" / "tenant"),
+    ("anchor", root / "anchor"),
+):
+    parked = path.with_name(path.name + ".parked")
+    try:
+        os.replace(path, parked)
+    except OSError as exc:
+        results.append({
+            "component": label,
+            "status": "RENAME_BLOCKED",
+            "winerror": getattr(exc, "winerror", None),
+            "errno": getattr(exc, "errno", None),
+            "message": str(exc),
+        })
+    else:
+        env = os.environ.copy()
+        env["HPR02_LINK_PATH"] = str(path)
+        env["HPR02_TARGET_PATH"] = str(external)
+        link = subprocess.run(
+            [
+                "pwsh", "-NoProfile", "-Command",
+                "New-Item -ItemType Junction -Path $env:HPR02_LINK_PATH "
+                "-Target $env:HPR02_TARGET_PATH | Out-Null",
+            ],
+            capture_output=True, text=True, timeout=10, env=env,
+        )
+        results.append({
+            "component": label,
+            "status": "RENAMED_AND_JUNCTIONED" if link.returncode == 0 else "RENAMED_JUNCTION_FAILED",
+            "returncode": link.returncode,
+            "stderr": link.stderr,
+        })
+done.write_text(json.dumps(results, sort_keys=True), encoding="utf-8")
+"""
+
+
+class HPR02AncestorHandlePinningTests(unittest.TestCase):
+    def test_each_pinned_path_component_rejects_rename_and_junction_replacement(self):
+        if os.name != "nt":
+            self.skipTest("Windows ancestor handle pinning requires Windows")
+        import msvcrt
+
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-ancestor-pins-"))
+        anchor = root / "anchor"
+        tenant = anchor / "tenant"
+        data = tenant / "data"
+        external = root / "external-target"
+        data.mkdir(parents=True)
+        external.mkdir()
+        sentinel = external / "external-sentinel.bin"
+        sentinel_bytes = b"HPR02_ANCESTOR_PIN_SENTINEL\x00" * 8
+        sentinel.write_bytes(sentinel_bytes)
+        sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
+        identities = {
+            "anchor": (os.stat(anchor).st_dev, os.stat(anchor).st_ino),
+            "tenant": (os.stat(tenant).st_dev, os.stat(tenant).st_ino),
+            "data": (os.stat(data).st_dev, os.stat(data).st_ino),
+        }
+
+        ready = root / "ancestor-ready.signal"
+        done = root / "ancestor-actor.done"
+        actor = subprocess.Popen(
+            [sys.executable, "-c", _ANCESTOR_ACTOR, str(root)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        handles = []
+        lock_handle = None
+        succeeded = False
+        evidence = {
+            "test": "HPR-02 component-by-component no-share-delete pinning",
+            "root": str(root),
+            "identities_before": {k: list(v) for k, v in identities.items()},
+            "sentinel_sha256_before": sentinel_hash,
+        }
+
+        try:
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            ntdll = ctypes.WinDLL("ntdll")
+            kernel32.CreateFileW.argtypes = [
+                wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+                ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD,
+                wintypes.HANDLE,
+            ]
+            kernel32.CreateFileW.restype = wintypes.HANDLE
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
+
+            # Keep a handle to every mutable component from the trusted
+            # test anchor down to the data directory. Deliberately omit
+            # FILE_SHARE_DELETE on each handle.
+            for label, path in (("anchor", anchor), ("tenant", tenant), ("data", data)):
+                handle = kernel32.CreateFileW(
+                    str(path),
+                    FILE_TRAVERSE | FILE_READ_ATTRIBUTES,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE,
+                    None,
+                    OPEN_EXISTING,
+                    FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+                    None,
+                )
+                if handle == INVALID_HANDLE_VALUE:
+                    raise ctypes.WinError(ctypes.get_last_error())
+                handles.append((label, handle))
+
+            ready.write_text("ALL_COMPONENTS_PINNED", encoding="ascii")
+            deadline = time.monotonic() + 15
+            while not done.exists():
+                if actor.poll() is not None:
+                    out, err = actor.communicate(timeout=2)
+                    raise AssertionError(
+                        "HPR02_ANCESTOR_ACTOR_EXITED: "
+                        + json.dumps({"stdout": out, "stderr": err})
+                    )
+                if time.monotonic() > deadline:
+                    raise AssertionError("HPR02_ANCESTOR_ACTOR_TIMEOUT")
+                time.sleep(0.005)
+
+            actor_out, actor_err = actor.communicate(timeout=12)
+            self.assertEqual(actor.returncode, 0, actor_out + actor_err)
+            actor_results = json.loads(done.read_text(encoding="utf-8"))
+            evidence["actor_results"] = actor_results
+            self.assertEqual(
+                [item["component"] for item in actor_results],
+                ["data", "tenant", "anchor"],
+            )
+            for item in actor_results:
+                self.assertEqual(
+                    item["status"], "RENAME_BLOCKED",
+                    "An opened path component was renamed/replaced: " + json.dumps(item),
+                )
+                self.assertEqual(item.get("winerror"), 32, json.dumps(item))
+
+            current = {
+                "anchor": (os.stat(anchor).st_dev, os.stat(anchor).st_ino),
+                "tenant": (os.stat(tenant).st_dev, os.stat(tenant).st_ino),
+                "data": (os.stat(data).st_dev, os.stat(data).st_ino),
+            }
+            evidence["identities_after"] = {k: list(v) for k, v in current.items()}
+            self.assertEqual(current, identities)
+            self.assertFalse((root / "anchor.parked").exists())
+            self.assertFalse((anchor / "tenant.parked").exists())
+            self.assertFalse((tenant / "data.parked").exists())
+            self.assertFalse(os.path.samefile(data, external))
+
+            # Use the already-pinned data-directory handle as RootDirectory.
+            lock_handle, create_information = _nt_create_lock_relative(
+                ntdll, handles[-1][1], ".foq6.runtime.lock"
+            )
+            evidence["nt_create_file_information"] = create_information
+            fd = msvcrt.open_osfhandle(lock_handle.value, os.O_RDWR | os.O_BINARY)
+            lock_handle = None
+            with os.fdopen(fd, "r+b", buffering=0) as lock_file:
+                lock_file.seek(0, os.SEEK_END)
+                if lock_file.tell() == 0:
+                    lock_file.write(b"\x00")
+                    lock_file.flush()
+                lock_file.seek(0)
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                evidence["byte_range_lock"] = "PASS"
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+
+            evidence["lock_exists_in_original_data"] = (data / ".foq6.runtime.lock").exists()
+            evidence["external_lock_exists"] = (external / ".foq6.runtime.lock").exists()
+            evidence["sentinel_bytes_unchanged"] = sentinel.read_bytes() == sentinel_bytes
+            evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
+            self.assertTrue(evidence["lock_exists_in_original_data"])
+            self.assertFalse(evidence["external_lock_exists"])
+            self.assertTrue(evidence["sentinel_bytes_unchanged"])
+            self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
+            evidence["result"] = "PASS_ALL_PINNED_COMPONENTS_REJECT_RENAME"
+            (root / "HPR02_ANCESTOR_PIN_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print("HPR02_ANCESTOR_PIN_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
+            succeeded = True
+        finally:
+            if actor.poll() is None:
+                actor.kill()
+                actor.wait(timeout=5)
+            if lock_handle:
+                kernel32.CloseHandle(lock_handle)
+            for _label, handle in reversed(handles):
+                kernel32.CloseHandle(handle)
+            if succeeded:
+                shutil.rmtree(root)
+            else:
+                try:
+                    (root / "HPR02_ANCESTOR_PIN_EVIDENCE.json").write_text(
+                        json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                    )
+                except OSError:
+                    pass
+                print("HPR02_ANCESTOR_PIN_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
