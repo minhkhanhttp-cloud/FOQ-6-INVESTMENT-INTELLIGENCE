@@ -52,15 +52,26 @@ try:
     original_identity = (os.stat(data).st_dev, os.stat(data).st_ino)
     os.replace(data, parked)
     progress.write_text("ORIGINAL_DIRECTORY_PARKED", encoding="ascii")
-    command = 'mklink /J "{}" "{}"'.format(data, target)
+    # Use PowerShell's native Junction provider instead of cmd.exe /c;
+    # nested quote parsing in cmd.exe is error-prone for absolute paths.
+    junction_env = os.environ.copy()
+    junction_env["HPR02_LINK_PATH"] = str(data)
+    junction_env["HPR02_TARGET_PATH"] = str(target)
     result = subprocess.run(
-        ["cmd.exe", "/d", "/c", command],
+        [
+            "pwsh",
+            "-NoProfile",
+            "-Command",
+            "New-Item -ItemType Junction -Path $env:HPR02_LINK_PATH "
+            "-Target $env:HPR02_TARGET_PATH | Out-Null",
+        ],
         capture_output=True,
         text=True,
         timeout=10,
+        env=junction_env,
     )
     progress.write_text(
-        "MKLINK_EXIT={} STDOUT={!r} STDERR={!r}".format(
+        "JUNCTION_CREATE_EXIT={} STDOUT={!r} STDERR={!r}".format(
             result.returncode, result.stdout, result.stderr
         ),
         encoding="utf-8",
@@ -75,7 +86,7 @@ try:
         "parked_identity": [os.stat(parked).st_dev, os.stat(parked).st_ino],
         "target_identity": [os.stat(target).st_dev, os.stat(target).st_ino],
         "junction_resolves_to_target": os.path.samefile(data, target),
-        "mklink_stdout": result.stdout.strip(),
+        "junction_create_stdout": result.stdout.strip(),
     }
     done.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
     print("HPR02_PARENT_DIRECTORY_JUNCTION_INSTALLED", flush=True)
