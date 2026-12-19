@@ -219,7 +219,8 @@ path, ready = sys.argv[1], sys.argv[2]
 k = ctypes.WinDLL("kernel32", use_last_error=True)
 k.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
 k.CreateFileW.restype = wintypes.HANDLE
-h = k.CreateFileW(path, 0x80, 0x00000000, None, 3, 0x02000000 | 0x00200000, None)
+# Request directory-list access so the sharing check covers the actual directory handle.
+h = k.CreateFileW(path, 0x00000001, 0x00000000, None, 3, 0x02000000 | 0x00200000, None)
 if h == ctypes.c_void_p(-1).value: raise OSError(ctypes.get_last_error(), "directory handle acquisition failed")
 open(ready, "w").write("directory-handle-open-no-lease")
 while True: time.sleep(1)
@@ -236,11 +237,12 @@ while True: time.sleep(1)
                 if time.monotonic() > deadline:
                     self.fail("directory child acquisition handshake timed out")
                 time.sleep(0.01)
-            contender = k.CreateFileW(str(held), 0x80, FILE_SHARE_ALL, None, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, None)
-            evidence["competing_directory_open_while_child_alive"] = ("UNEXPECTED_SUCCESS" if contender != INVALID_HANDLE_VALUE else f"WINERROR_{ctypes.get_last_error()}")
+            contender = k.CreateFileW(str(held), 0x00000001, FILE_SHARE_ALL, None, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, None)
+            share_error = None if contender != INVALID_HANDLE_VALUE else ctypes.get_last_error()
+            evidence["competing_directory_open_while_child_alive"] = ("UNEXPECTED_SUCCESS" if contender != INVALID_HANDLE_VALUE else f"WINERROR_{share_error}")
             if contender != INVALID_HANDLE_VALUE:
                 _close(k, contender)
-            self.assertEqual(ctypes.get_last_error(), ERROR_SHARING_VIOLATION, evidence)
+            self.assertEqual(share_error, ERROR_SHARING_VIOLATION, evidence)
             child.terminate()
             child.wait(timeout=10)
             evidence["child_exit_code"] = child.returncode
