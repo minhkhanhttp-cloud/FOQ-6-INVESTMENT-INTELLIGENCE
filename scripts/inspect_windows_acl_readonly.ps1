@@ -96,7 +96,7 @@ try {
         current_group_sids = @($currentGroupSids)
         entries = @()
         blocking_findings = @()
-        unknown_findings = @("TARGET_PATH_UNAVAILABLE:$($_.Exception.Message)") + @($tokenGroupIssues)
+        unknown_findings = @("TARGET_PATH_UNAVAILABLE:$($_.Exception.Message)") + $tokenGroupIssues.ToArray()
         limitations = @("Target path could not be opened for inspection; no PASS is possible.")
     } | ConvertTo-Json -Depth 8
     return
@@ -185,9 +185,9 @@ foreach ($chainNode in $chain) {
     current_identity_sid = $currentIdentitySid
     current_group_sids = @($currentGroupSids)
     approved_builtin_sids = $trustedBuiltins
-    entries = @($entries)
-    blocking_findings = @($blocking)
-    unknown_findings = @($issues)
+    entries = $entries.ToArray()
+    blocking_findings = $blocking.ToArray()
+    unknown_findings = $issues.ToArray()
     limitations = @(
         "This is an ACL inventory, not a Windows Authz effective-access calculation.",
         "No PASS result is possible from this script.",
