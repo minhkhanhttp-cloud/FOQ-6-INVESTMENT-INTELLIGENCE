@@ -148,7 +148,7 @@ def open_directory_minimal(kernel32: ctypes.WinDLL, path: Path) -> wintypes.HAND
 def open_directory_native_minimal(
     ntdll: ctypes.WinDLL, path: Path
 ) -> tuple[wintypes.HANDLE, str]:
-    nt_path = "\\\\??\\\\" + str(path)
+    nt_path = "\\??\\" + str(path)
     encoded = nt_path.encode("utf-16-le")
     name_buffer = ctypes.create_unicode_buffer(nt_path)
     name = UNICODE_STRING(
