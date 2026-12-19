@@ -315,3 +315,13 @@ The general Microsoft `OBJECT_ATTRIBUTES` reference explicitly documents `OBJ_DO
 References:
 - [OBJECT_ATTRIBUTES](https://learn.microsoft.com/en-us/windows/win32/api/ntdef/ns-ntdef-_object_attributes)
 - [NtCreateFile (winternl.h)](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntcreatefile)
+
+### Windows Smoke Test #203 – volume-root and OBJ_DONT_REPARSE evidence
+
+The completed run executed 286 selected regression tests successfully. The volume-root prototype pinned seven path components from `D:\\` through `anchor\\tenant\\data`; each handle was non-reparse, and rename attempts for `data`, `tenant`, and `anchor` were blocked with WinError 32. Relative lock creation and byte-range locking passed, the external target remained untouched, and the sentinel hash did not change.
+
+The OBJ_DONT_REPARSE race prototype pinned the path from the volume root through `anchor` using relative `NtCreateFile` calls. The actor then renamed the not-yet-opened `tenant` directory and installed a junction at the original name. Opening `tenant` relative to the pinned parent with `OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE` returned `STATUS_REPARSE_POINT_ENCOUNTERED (0xC000050B)`. The actor's parked File ID equaled the original File ID; the external target received no lock file; the sentinel remained unchanged. Result: `PASS_OBJ_DONT_REPARSE_BLOCKS_RACING_JUNCTION`.
+
+The static controls also passed: normal directory + OBJ_DONT_REPARSE returned success; junction + OBJ_DONT_REPARSE returned 0xC000050B; omitting the flag followed the junction target. The function-specific API-contract caveat above remains open; these are runtime results, not production approval.
+
+Run: [Windows Smoke Test #203](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50457307986). Dedicated HPR-02 remained `FAIL_REDIRECTED_ACQUISITION`; artifact [#203](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50457307986/artifacts/17296613825). Quality Checks #370 passed. Lifecycle preflight/bootstrap/upgrade guard remained skipped by repository variable gate.
