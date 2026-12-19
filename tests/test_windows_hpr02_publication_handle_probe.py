@@ -443,6 +443,100 @@ class HPR02PublicationHandleProbe(unittest.TestCase):
             else:
                 print(f"HPR02_PUBLICATION_HANDLE_EVIDENCE_PRESERVED={root}", file=sys.stderr)
 
+    def test_hard_link_source_alias_identity_during_handle_publication(self):
+        """Record NTFS hard-link behavior when one opened name is renamed by handle."""
+        kernel32, ntdll = _configure()
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-publication-hardlink-"))
+        stage, target = root / "stage", root / "target"
+        stage.mkdir()
+        target.mkdir()
+        source = stage / "source.bin"
+        alias = stage / "source.alias.bin"
+        payload = b"HPR02_HARDLINK_SOURCE_OBJECT\\x00" * 16
+        source.write_bytes(payload)
+        os.link(source, alias)
+        stage_handle = target_handle = source_original = source_duplicate = published = None
+        evidence = {
+            "test": "hard-link source alias identity during handle-relative publication",
+            "root": str(root),
+            "scope": "Disposable NTFS runner fixture only; records observed hard-link semantics.",
+        }
+        succeeded = False
+        try:
+            stage_handle = _open_directory(kernel32, stage)
+            target_handle = _open_directory(kernel32, target)
+            source_original = _open_relative_file(ntdll, stage_handle, "source.bin")
+            source_identity = _identity(kernel32, source_original)
+            alias_identity_before = _identity(
+                kernel32, _open_relative_file(ntdll, stage_handle, "source.alias.bin")
+            )
+            evidence["source_identity_before"] = source_identity
+            evidence["alias_identity_before"] = alias_identity_before
+            self.assertEqual(source_identity, alias_identity_before)
+
+            source_duplicate = _duplicate(kernel32, source_original)
+            _close(kernel32, source_original)
+            source_original = None
+            evidence["duplicate_identity_after_original_close"] = _identity(
+                kernel32, source_duplicate
+            )
+            self.assertEqual(evidence["duplicate_identity_after_original_close"], source_identity)
+
+            status, iosb_status, information, status_written, information_written = _native_rename(
+                ntdll, source_duplicate, target_handle, "published.bin", False
+            )
+            evidence["rename"] = {
+                "ntstatus": f"0x{status:08X}",
+                "iosb_status": f"0x{iosb_status:08X}",
+                "iosb_information": information,
+                "iosb_status_written": status_written,
+                "iosb_information_written": information_written,
+            }
+            self.assertEqual(status, STATUS_SUCCESS, json.dumps(evidence, sort_keys=True))
+            self.assertTrue(status_written, json.dumps(evidence, sort_keys=True))
+            self.assertEqual(iosb_status, STATUS_SUCCESS, json.dumps(evidence, sort_keys=True))
+
+            published = _open_relative_file(ntdll, target_handle, "published.bin")
+            published_identity = _identity(kernel32, published)
+            evidence["published_identity"] = published_identity
+            self.assertEqual(published_identity, source_identity)
+
+            alias_path = stage / "source.alias.bin"
+            evidence["alias_after_publication"] = {
+                "exists": alias_path.exists(),
+                "identity": None,
+                "bytes_match": alias_path.exists() and alias_path.read_bytes() == payload,
+            }
+            if alias_path.exists():
+                alias_handle = _open_relative_file(ntdll, stage_handle, "source.alias.bin")
+                try:
+                    evidence["alias_after_publication"]["identity"] = _identity(
+                        kernel32, alias_handle
+                    )
+                finally:
+                    _close(kernel32, alias_handle)
+            evidence["original_source_leaf_exists"] = source.exists()
+            evidence["published_bytes_match"] = (target / "published.bin").read_bytes() == payload
+            evidence["result"] = "PASS_HARDLINK_HANDLE_PUBLICATION_OBSERVED"
+            succeeded = True
+        finally:
+            artifact_dir = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "hpr02-publication-handle"
+            artifact_dir.mkdir(parents=True, exist_ok=True)
+            evidence_path = artifact_dir / "HPR02_PUBLICATION_HARDLINK_EVIDENCE.json"
+            try:
+                evidence_path.write_text(json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8")
+                print("HPR02_PUBLICATION_HARDLINK_EVIDENCE=" + json.dumps(evidence, sort_keys=True))
+            except OSError:
+                pass
+            for handle in (published, source_original, source_duplicate, target_handle, stage_handle):
+                if handle:
+                    _close(kernel32, handle)
+            if succeeded:
+                import shutil
+                shutil.rmtree(root, ignore_errors=True)
+            else:
+                print(f"HPR02_PUBLICATION_HARDLINK_EVIDENCE_PRESERVED={root}", file=sys.stderr)
+
     def test_no_replace_collision_and_two_publisher_race(self):
         kernel32, ntdll = _configure()
         root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-publication-collision-"))
