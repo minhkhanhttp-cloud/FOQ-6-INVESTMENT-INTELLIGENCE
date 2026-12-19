@@ -332,5 +332,57 @@ class StorageTests(unittest.TestCase):
             self.assertEqual(store.insert_observations([])["inserted"], 0)
 
 
+    def _create_windows_junction(self, alias: Path, target: Path) -> None:
+        if os.name != "nt":
+            self.skipTest("Windows junction qualification runs only on Windows")
+        result = subprocess.run(
+            ["cmd.exe", "/c", "mklink", "/J", str(alias), str(target)],
+            capture_output=True, text=True, check=False,
+        )
+        if result.returncode != 0:
+            self.skipTest(
+                "Windows junction creation unavailable in this runner: "
+                + (result.stderr or result.stdout).strip()
+            )
+
+    def test_backup_rejects_junction_alias_to_live_database(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            live_dir = root / "live"
+            alias = root / "live-junction"
+            live_dir.mkdir()
+            store = SQLiteObservationStore(live_dir / "live.sqlite3")
+            self._create_windows_junction(alias, live_dir)
+            try:
+                with self.assertRaisesRegex(ValueError, "differ"):
+                    store.backup(alias / "live.sqlite3")
+                self.assertEqual(
+                    store.verify_integrity()["integrity"], "ok"
+                )
+            finally:
+                alias.rmdir()
+
+    def test_restore_rejects_junction_alias_to_restore_source(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source_dir = root / "source"
+            alias = root / "source-junction"
+            source_dir.mkdir()
+            source = source_dir / "backup.sqlite3"
+            SQLiteObservationStore(source)
+            self._create_windows_junction(alias, source_dir)
+            try:
+                with self.assertRaisesRegex(ValueError, "differ"):
+                    SQLiteObservationStore.restore(
+                        source, alias / "backup.sqlite3",
+                        StoragePolicy(min_free_disk_bytes=0),
+                    )
+                self.assertTrue(source.is_file())
+                SQLiteObservationStore._integrity_check(source)
+            finally:
+                alias.rmdir()
+
+
+
 if __name__ == "__main__":
     unittest.main()
