@@ -119,3 +119,7 @@ The current implementation uses two deliberately different path strategies. They
 6. Any direct use of restore or updater persistence APIs must hold the shared lifecycle lease for the complete operation. The primitive itself does not imply lease ownership.
 
 No automatic cleanup, overwrite, restore, or path rewriting is authorized by this audit.
+
+## ACL qualification reference
+
+The read-only assessment requirements, trusted-principal model, status semantics, Windows test matrix, and no-permission-mutation rule are specified in [Windows Data-Directory ACL Qualification Plan](WINDOWS_DATA_DIRECTORY_ACL_QUALIFICATION_PLAN.md). Until that plan is implemented and tested on the target installation, ACL status remains `UNKNOWN` and runtime-host/updater activation remains blocked.
