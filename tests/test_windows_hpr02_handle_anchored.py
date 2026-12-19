@@ -1951,5 +1951,164 @@ class HPR02PinnedDirectoryReparseMutationTests(unittest.TestCase):
                 print("HPR02_REPARSE_MUTATION_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
 
 
+class HPR02NoWriteShareCompatibilityTests(unittest.TestCase):
+    def test_no_share_write_blocks_reparse_writer_and_checks_child_create_compatibility(self):
+        if os.name != "nt":
+            self.skipTest("Windows no-share-write compatibility probe requires Windows")
+
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-no-share-write-"))
+        victim = root / "victim"
+        external = root / "external-target"
+        victim.mkdir()
+        external.mkdir()
+        sentinel = external / "sentinel.bin"
+        sentinel_bytes = b"HPR02_NO_SHARE_WRITE_SENTINEL\x00" * 8
+        sentinel.write_bytes(sentinel_bytes)
+        sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
+
+        root_handle = None
+        pinned_handle = None
+        writer_handle = None
+        relative_child_handle = None
+        succeeded = False
+        evidence = {
+            "test": "No FILE_SHARE_WRITE blocks reparse writer and measures child create compatibility",
+            "root": str(root),
+        }
+
+        try:
+            ntdll = ctypes.WinDLL("ntdll")
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.CreateFileW.argtypes = [
+                wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+                ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD,
+                wintypes.HANDLE,
+            ]
+            kernel32.CreateFileW.restype = wintypes.HANDLE
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
+
+            root_handle = _nt_open_directory(ntdll, root)
+            leaf, leaf_buffer = _nt_unicode("victim")
+            attrs = OBJECT_ATTRIBUTES(
+                Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+                RootDirectory=root_handle,
+                ObjectName=ctypes.pointer(leaf),
+                Attributes=OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+                SecurityDescriptor=None,
+                SecurityQualityOfService=None,
+            )
+            io_status = IO_STATUS_BLOCK()
+            pinned_handle = wintypes.HANDLE()
+            status = ntdll.NtCreateFile(
+                ctypes.byref(pinned_handle),
+                FILE_LIST_DIRECTORY | FILE_ADD_FILE | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                ctypes.byref(attrs),
+                ctypes.byref(io_status),
+                None,
+                FILE_ATTRIBUTE_NORMAL,
+                FILE_SHARE_READ,
+                FILE_OPEN,
+                FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+                None,
+                0,
+            )
+            evidence["pinned_directory_open_status"] = "0x{:08X}".format(status & 0xFFFFFFFF)
+            self.assertEqual(status, 0, evidence["pinned_directory_open_status"])
+            _ = leaf_buffer
+
+            writer_handle = kernel32.CreateFileW(
+                str(victim),
+                GENERIC_WRITE,
+                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                None,
+                OPEN_EXISTING,
+                FILE_FLAG_BACKUP_SEMANTICS,
+                None,
+            )
+            evidence["second_write_handle_opened"] = writer_handle != INVALID_HANDLE_VALUE
+            evidence["second_write_handle_winerror"] = (
+                0 if writer_handle != INVALID_HANDLE_VALUE else ctypes.get_last_error()
+            )
+            if writer_handle != INVALID_HANDLE_VALUE:
+                kernel32.CloseHandle(writer_handle)
+                writer_handle = None
+            self.assertFalse(evidence["second_write_handle_opened"])
+            self.assertEqual(evidence["second_write_handle_winerror"], 32)
+
+            # Measure whether ordinary path-based child creation is still
+            # compatible with a directory handle that does not share write.
+            path_child = victim / "path-based-child.txt"
+            try:
+                with path_child.open("xb") as stream:
+                    stream.write(b"path-based-child")
+                evidence["path_based_child_create"] = "PASS"
+            except OSError as exc:
+                evidence["path_based_child_create"] = "FAIL"
+                evidence["path_based_child_create_winerror"] = getattr(exc, "winerror", None)
+                evidence["path_based_child_create_errno"] = getattr(exc, "errno", None)
+
+            # Handle-relative child creation should use the retained directory
+            # handle and its FILE_ADD_FILE access, without reopening the parent.
+            relative_name, relative_buffer = _nt_unicode("relative-child.txt")
+            relative_attrs = OBJECT_ATTRIBUTES(
+                Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+                RootDirectory=pinned_handle,
+                ObjectName=ctypes.pointer(relative_name),
+                Attributes=OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+                SecurityDescriptor=None,
+                SecurityQualityOfService=None,
+            )
+            relative_io = IO_STATUS_BLOCK()
+            relative_child_handle = wintypes.HANDLE()
+            relative_status = ntdll.NtCreateFile(
+                ctypes.byref(relative_child_handle),
+                GENERIC_WRITE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                ctypes.byref(relative_attrs),
+                ctypes.byref(relative_io),
+                None,
+                FILE_ATTRIBUTE_NORMAL,
+                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                2,  # FILE_CREATE
+                FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+                None,
+                0,
+            )
+            evidence["relative_child_create_status"] = "0x{:08X}".format(
+                relative_status & 0xFFFFFFFF
+            )
+            _ = relative_buffer
+            self.assertEqual(relative_status, 0, evidence["relative_child_create_status"])
+            self.assertTrue((victim / "relative-child.txt").exists())
+            self.assertEqual(sentinel.read_bytes(), sentinel_bytes)
+            evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
+            self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
+            evidence["result"] = "PASS_NO_SHARE_WRITE_BLOCKS_WRITER"
+            (root / "HPR02_NO_SHARE_WRITE_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print("HPR02_NO_SHARE_WRITE_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
+            succeeded = True
+        finally:
+            if relative_child_handle:
+                kernel32.CloseHandle(relative_child_handle)
+            if writer_handle:
+                kernel32.CloseHandle(writer_handle)
+            if pinned_handle:
+                kernel32.CloseHandle(pinned_handle)
+            if root_handle:
+                kernel32.CloseHandle(root_handle)
+            if succeeded:
+                shutil.rmtree(root)
+            else:
+                try:
+                    (root / "HPR02_NO_SHARE_WRITE_EVIDENCE.json").write_text(
+                        json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                    )
+                except OSError:
+                    pass
+                print("HPR02_NO_SHARE_WRITE_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
