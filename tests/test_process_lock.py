@@ -1,4 +1,5 @@
 import os
+from unittest.mock import patch
 import subprocess
 import sys
 import tempfile
@@ -102,6 +103,83 @@ sys.exit(0)
             with self.assertRaises(UnsafeRuntimeLockPath):
                 RuntimeProcessLock(data).acquire()
             self.assertEqual(external.read_text(encoding="utf-8"), "preserve-hardlink-target")
+
+
+    def test_two_processes_racing_for_lease_have_exactly_one_winner(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            gate = root / "start.signal"
+            code = """
+import sys
+import time
+from pathlib import Path
+from foq6.process_lock import RuntimeAlreadyActive, RuntimeProcessLock
+root = Path(sys.argv[1])
+gate = root / "start.signal"
+print("READY", flush=True)
+while not gate.exists():
+    time.sleep(0.001)
+try:
+    with RuntimeProcessLock(root):
+        print("ACQUIRED", flush=True)
+        time.sleep(0.4)
+except RuntimeAlreadyActive:
+    print("BLOCKED", flush=True)
+"""
+            first = subprocess.Popen(
+                [sys.executable, "-c", code, folder],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            second = subprocess.Popen(
+                [sys.executable, "-c", code, folder],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            try:
+                self.assertEqual(first.stdout.readline().strip(), "READY")
+                self.assertEqual(second.stdout.readline().strip(), "READY")
+                gate.write_text("go", encoding="ascii")
+                first_out, first_err = first.communicate(timeout=10)
+                second_out, second_err = second.communicate(timeout=10)
+                self.assertEqual(first.returncode, 0, first_err)
+                self.assertEqual(second.returncode, 0, second_err)
+                outcomes = [line for output in (first_out, second_out) for line in output.splitlines()
+                            if line in {"ACQUIRED", "BLOCKED"}]
+                self.assertCountEqual(outcomes, ["ACQUIRED", "BLOCKED"])
+            finally:
+                for child in (first, second):
+                    if child.poll() is None:
+                        child.kill()
+                        child.wait(timeout=10)
+
+    def test_lock_leaf_replacement_between_check_and_open_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            data = root / "data"
+            data.mkdir()
+            external = root / "external.txt"
+            external.write_text("preserve-race-target", encoding="utf-8")
+            probe = root / "hardlink-probe.txt"
+            try:
+                os.link(external, probe)
+                probe.unlink()
+            except (OSError, NotImplementedError):
+                self.skipTest("Hard links are not available in this environment")
+
+            lock_path = data / ".foq6.runtime.lock"
+            original_open = open
+            injected = {"value": False}
+
+            def replace_before_open(file, *args, **kwargs):
+                if Path(file) == lock_path and not injected["value"]:
+                    os.link(external, lock_path)
+                    injected["value"] = True
+                return original_open(file, *args, **kwargs)
+
+            with patch("builtins.open", side_effect=replace_before_open):
+                with self.assertRaises(UnsafeRuntimeLockPath):
+                    RuntimeProcessLock(data).acquire()
+            self.assertTrue(injected["value"])
+            self.assertEqual(external.read_text(encoding="utf-8"), "preserve-race-target")
 
     def test_same_object_acquire_is_idempotent(self):
         with tempfile.TemporaryDirectory() as folder:
