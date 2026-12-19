@@ -290,3 +290,28 @@ Windows Smoke Test #197 results:
 Run: [Windows Smoke Test #197](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50456810867). HPR-02 fixture artifact: [#197](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50456810867/artifacts/17297147413).
 
 **Remaining production boundary:** the test-owned directory path is trusted at initial open. A production implementation still needs a documented, supported way to establish the first trusted anchor and traverse each subsequent component without following reparse points, while keeping all opened ancestors protected for the full lifetime. The current tests do not establish that end-to-end acquisition contract.
+
+### Windows Smoke Test #200 – volume-root component pinning passed
+
+The test pinned all seven absolute path components on the runner from `D:\\` through `D:\\a\\_temp\\<fixture>\\anchor\\tenant\\data`, using Win32 `CreateFileW` with `FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT`, `FILE_SHARE_READ | FILE_SHARE_WRITE` (no `FILE_SHARE_DELETE`), and `GetFileInformationByHandleEx(FileAttributeTagInfo)`. All seven handles were non-reparse. The actor's rename attempts against `data`, `tenant`, and `anchor` all returned WinError 32; identities stayed stable; a lock created relative to an NtCreateFile-opened data handle remained in the original directory; external lock absent; sentinel unchanged. Result: `PASS_VOLUME_ROOT_TO_DATA_COMPONENT_PINNING`. Selected regression: 284 tests PASS. This is local runner evidence; the volume root is the explicit trust anchor and no parent above it exists.
+
+### Windows Smoke Test #202 – OBJ_DONT_REPARSE static and race probes passed
+
+The test used a parent directory handle obtained through `NtCreateFile`, then opened one relative child component with `OBJECT_ATTRIBUTES.Attributes = OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE` and the documented `FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT` CreateOptions combination.
+
+Observed controls:
+- Normal directory + `OBJ_DONT_REPARSE`: `STATUS_SUCCESS` (`0x00000000`).
+- Junction + `OBJ_DONT_REPARSE`: `STATUS_REPARSE_POINT_ENCOUNTERED` (`0xC000050B`).
+- Same junction without `OBJ_DONT_REPARSE`: `STATUS_SUCCESS`, and the returned handle described the resolved target, not a reparse point.
+
+A separate race actor then renamed the not-yet-opened `tenant` directory after its parent handle had been pinned, installed a junction at the original child name, and signaled completion. The subsequent relative `NtCreateFile` with `OBJ_DONT_REPARSE` returned `0xC000050B`; the parked directory identity matched the original identity, the external target received no lock file, and its sentinel hash remained unchanged. Result: `PASS_OBJ_DONT_REPARSE_BLOCKS_RACING_JUNCTION`.
+
+Selected regression: 286 tests PASS. The dedicated path-based HPR-02 qualification remains `FAIL_REDIRECTED_ACQUISITION`; it is not weakened. Quality Checks #370 passed. Run: [Windows Smoke Test #203](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50457307986); HPR-02 artifact [#203](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50457307986/artifacts/17296613825).
+
+### OBJ_DONT_REPARSE API-contract boundary
+
+The general Microsoft `OBJECT_ATTRIBUTES` reference explicitly documents `OBJ_DONT_REPARSE`: no reparse points are followed while parsing the associated object name, and encountering one fails with `STATUS_REPARSE_POINT_ENCOUNTERED`. However, the function-specific `NtCreateFile` page describes its `Attributes` values as zero or `OBJ_CASE_INSENSITIVE` and does not explicitly list `OBJ_DONT_REPARSE`. The runtime behavior above is strong proof-of-concept evidence on the tested Windows runner, but the function-specific documentation mismatch remains unresolved. Do not ship this in production until the supported user-mode contract is confirmed for the target Windows versions/filesystems.
+
+References:
+- [OBJECT_ATTRIBUTES](https://learn.microsoft.com/en-us/windows/win32/api/ntdef/ns-ntdef-_object_attributes)
+- [NtCreateFile (winternl.h)](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntcreatefile)
