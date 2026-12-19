@@ -129,11 +129,26 @@ The existing integrated prototype has demonstrated relative leaf creation, byte-
 |---|---|---|
 | Volume-root relative chain prototype | Each child can be opened relative to the prior retained handle; identities are recorded | Authenticated initial anchor; full race coverage; production use |
 | Integrated lock-leaf prototype | Lock leaf can be created relative to retained final data handle after visible path becomes a junction | Trusted root; restrictive ancestor share policy; production integration |
-| Handle-anchored/share-mode prototypes | Selected restrictive sharing blocks tested rename/replacement actors; selected storage operations work | Unified chain + lock-leaf + complete application compatibility matrix |
+| Handle-anchored/share-mode prototypes | The `test_read_only_ancestors_write_shared_leaf_persistent_lock_preserves_atomic_publish` experiment combines volume-root-relative traversal, read-only ancestor handles, a write-shared data directory, relative lock-leaf creation, byte-range locking, leaf reparse/link-count checks, updater journal, SQLite backup/WAL, atomic replace and hard-link publication. It passed on both Windows runners in Smoke Test #379. | Same-handle PID metadata/identity proof under this exact restrictive-share configuration; integration into `RuntimeProcessLock.acquire()`; complete application compatibility matrix and trusted anchor |
 | API probes | Tested native calls/structures work on the tested Windows runners | Supported public contract, version/filesystem/architecture support policy |
 | Production race | Current production path acquires through substituted parent | Must be fixed in actual production backend and same test must pass |
 
-In particular, do not combine the integrated chain's `FILE_SHARE_ALL` setting with the separate share-mode prototype's passing results and report a single fully qualified backend. The combined configuration itself has not yet been tested end to end.
+In particular, distinguish three experiments: (a) the root-relative leaf/PID metadata experiment uses `FILE_SHARE_ALL` in its traversal helper; (b) the restrictive-share experiment does combine root-relative traversal, a relative lock leaf, byte-range locking and selected storage operations; and (c) the production race still executes the unmodified pathname-based `RuntimeProcessLock.acquire()`. The restrictive-share experiment is meaningful combined evidence, but it does not yet verify PID metadata on the same handle under that exact policy, and it bypasses only `acquire()` by manually assigning the already-open lock stream to `RuntimeProcessLock._file` for downstream lease-contract/storage checks. It is therefore not production integration.
+
+### 6.1 Evidence correction — restrictive-share relative-leaf experiment already exists
+
+Source review of `tests/test_windows_hpr02_handle_anchored.py` found that `test_read_only_ancestors_write_shared_leaf_persistent_lock_preserves_atomic_publish` already joins several layers that must not be treated as separate unrelated tests. In Windows Smoke Test #379, it passed on both `windows-latest` and `windows-2022` with `PASS_LEAF_WRITE_SHARE_PERSISTENT_LOCK`. Its evidence records:
+
+- Volume-root-relative traversal with `FILE_SHARE_READ` on mutable ancestors and `FILE_SHARE_READ | FILE_SHARE_WRITE` on the data directory.
+- Lock leaf opened relative to the retained data handle, with `FILE_SHARE_READ | FILE_SHARE_WRITE` on the lock leaf; opened-handle checks show one link, not a directory, not delete-pending, and not a reparse point.
+- Successful one-byte Windows byte-range lock.
+- Rename attempts against data, tenant and anchor blocked with WinError 32.
+- Updater journal write/inspection, SQLite backup integrity, WAL use, same-directory atomic replace and backup hard-link publication all passed in the disposable fixture.
+- External lock absent and sentinel unchanged.
+
+Remaining gaps are narrower and important: this test does not write PID metadata and revalidate the same leaf identity under this restrictive-share setup; it manually assigns the already-open lock stream to `RuntimeProcessLock._file` to exercise downstream lease consumers, so it deliberately bypasses the production `acquire()` method; its initial volume root is still a test fixture anchor, not authenticated enrollment; and its actor coverage does not replace the separate unchanged production parent-junction race.
+
+Evidence source: [Windows Smoke Test #379](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50495254964), job artifacts/logs for both Windows API-probe runners.
 
 ## 7. Mandatory unified qualification matrix before production implementation
 
