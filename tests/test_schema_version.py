@@ -26,7 +26,7 @@ def make_legacy_database(path: Path) -> None:
             ON observations(ticker, trading_date, metric)
         """)
         connection.execute(
-            "INSERT INTO observations VALUES (?, ?, ?, ?, ?, ?, ?, ?",
+            "INSERT INTO observations VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             ("legacy-1", "VIB", "close", "2026-12-18", "SYNTHETIC_ONLY",
              "2026-12-18T10:00:00+07:00", "UNVERIFIED", "13000"),
         )
