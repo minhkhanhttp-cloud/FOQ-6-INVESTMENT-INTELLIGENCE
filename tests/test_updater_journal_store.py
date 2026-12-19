@@ -451,6 +451,51 @@ except RuntimeAlreadyActive:
             self.assertEqual(path.read_bytes(), target_before)
             self.assertEqual(pending.read_bytes(), pending_before)
 
+
+    def test_recovery_rejects_journal_without_checksum(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "transaction.json"
+            unsigned = journal()
+            path.write_text(json.dumps(unsigned), encoding="utf-8")
+            before = path.read_bytes()
+
+            result = inspect_locked(path)
+
+            self.assertEqual(result["status"], "JOURNAL_INVALID")
+            self.assertFalse(result["journal_valid"])
+            self.assertIn("SCHEMA_VALIDATION_FAILED", result["journal_error"])
+            self.assertEqual(path.read_bytes(), before)
+
+    def test_recovery_rejects_unsigned_pending_without_promoting_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "transaction.json"
+            pending = root / ".transaction.json.unsigned.pending"
+            pending.write_text(json.dumps(journal()), encoding="utf-8")
+            before = pending.read_bytes()
+
+            result = inspect_locked(path)
+
+            self.assertEqual(result["status"], "PENDING_RECOVERY_REQUIRED")
+            self.assertFalse(result["pending_files"][0]["valid_journal"])
+            self.assertIsNone(result["selected_candidate"])
+            self.assertEqual(pending.read_bytes(), before)
+            self.assertFalse(path.exists())
+
+    def test_checksum_is_required_for_initial_persistence_schema(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "transaction.json"
+            unsigned = journal()
+            with RuntimeProcessLock(folder) as lease:
+                with self.assertRaisesRegex(JournalPersistenceError, "SCHEMA_VALIDATION_FAILED"):
+                    _write_journal_atomic(
+                        path, unsigned, data_directory=folder,
+                        lifecycle_lease=lease,
+                        schema_path=Path(__file__).resolve().parents[1] / "schemas" / "windows_updater_journal.schema.json",
+                    )
+            self.assertFalse(path.exists())
+
     def test_recovery_inspection_reports_missing_parent_without_creating_it(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
