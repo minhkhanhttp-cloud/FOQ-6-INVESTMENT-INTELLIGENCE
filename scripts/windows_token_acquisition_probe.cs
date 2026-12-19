@@ -228,7 +228,7 @@ public static class Hpr02TokenAcquisitionProbe
             delegate(IntPtr process, uint access, out IntPtr token) {
                 processCalled = true;
                 token = IntPtr.Zero;
-                Marshal.SetLastWin32Error(5);
+                Marshal.SetLastPInvokeError(5);
                 return false;
             }, new IntPtr(1), new IntPtr(2));
         return JsonSerializer.Serialize(new { report = JsonSerializer.Deserialize<AcquisitionResult>(json), process_fallback_called = processCalled });
