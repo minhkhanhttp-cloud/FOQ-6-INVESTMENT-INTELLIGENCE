@@ -662,6 +662,8 @@ class HPR02AncestorHandlePinningTests(unittest.TestCase):
 
         ready = root / "ancestor-ready.signal"
         done = root / "ancestor-actor.done"
+        boundary_control_root = root / ".boundary-controls"
+        boundary_control_root.mkdir()
         actor = subprocess.Popen(
             [sys.executable, "-c", _ANCESTOR_ACTOR, str(root)],
             stdout=subprocess.PIPE,
@@ -2396,6 +2398,37 @@ class HPR02NoWriteShareChildReplacementTests(unittest.TestCase):
                 print("HPR02_NO_WRITE_CHILD_RACE_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
 
 
+_BOUNDARY_RENAME_ACTOR = r"""
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+child = Path(sys.argv[1])
+parked = Path(sys.argv[2])
+control = Path(sys.argv[3])
+ready = control / "try-rename.signal"
+done = control / "rename-result.json"
+deadline = time.monotonic() + 12
+while not ready.exists():
+    if time.monotonic() > deadline:
+        raise RuntimeError("HPR02_BOUNDARY_ACTOR_TIMEOUT")
+    time.sleep(0.005)
+try:
+    os.replace(child, parked)
+except OSError as exc:
+    payload = {
+        "status": "RENAME_BLOCKED",
+        "winerror": getattr(exc, "winerror", None),
+        "errno": getattr(exc, "errno", None),
+    }
+else:
+    payload = {"status": "RENAMED"}
+done.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
+"""
+
+
 class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
     def test_volume_root_to_data_relative_chain_uses_read_share_only_and_preserves_storage_ops(self):
         if os.name != "nt":
@@ -2464,8 +2497,54 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
             handles.append(parent)
             components = list(root.parts[1:]) + ["anchor", "tenant", "data"]
             opened_components = []
+            boundary_results = []
+            current_path = Path(root.anchor)
+            boundary_components = {root.name, "anchor", "tenant", "data"}
 
             for index, component in enumerate(components):
+                child_path = current_path / component
+                if component in boundary_components:
+                    control = boundary_control_root / ("step-{}".format(index))
+                    control.mkdir()
+                    parked_path = child_path.with_name(child_path.name + ".parked")
+                    boundary_actor = subprocess.Popen(
+                        [
+                            sys.executable, "-c", _BOUNDARY_RENAME_ACTOR,
+                            str(child_path), str(parked_path), str(control),
+                        ],
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,
+                        text=True,
+                    )
+                    (control / "try-rename.signal").write_text("TRY", encoding="ascii")
+                    boundary_done = control / "rename-result.json"
+                    boundary_deadline = time.monotonic() + 15
+                    while not boundary_done.exists():
+                        if boundary_actor.poll() is not None:
+                            out, err = boundary_actor.communicate(timeout=2)
+                            raise AssertionError(
+                                "HPR02_BOUNDARY_ACTOR_EXITED: " + out + err
+                            )
+                        if time.monotonic() > boundary_deadline:
+                            raise AssertionError(
+                                "HPR02_BOUNDARY_ACTOR_TIMEOUT: " + str(child_path)
+                            )
+                        time.sleep(0.005)
+                    boundary_out, boundary_err = boundary_actor.communicate(timeout=12)
+                    self.assertEqual(
+                        boundary_actor.returncode, 0, boundary_out + boundary_err
+                    )
+                    boundary_result = json.loads(
+                        boundary_done.read_text(encoding="utf-8")
+                    )
+                    boundary_result["component"] = component
+                    boundary_results.append(boundary_result)
+                    self.assertEqual(
+                        boundary_result["status"], "RENAME_BLOCKED",
+                        json.dumps(boundary_result),
+                    )
+                    self.assertEqual(boundary_result.get("winerror"), 32)
+
                 name, name_buffer = _nt_unicode(component)
                 attrs = OBJECT_ATTRIBUTES(
                     Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
@@ -2516,8 +2595,10 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
                 )
                 handles.append(child)
                 parent = child
+                current_path = child_path
                 _ = name_buffer
 
+            evidence["boundary_rename_results"] = boundary_results
             evidence["opened_components"] = opened_components
             evidence["pinned_component_count"] = len(opened_components)
             ready.write_text("FULL_CHAIN_PINNED", encoding="ascii")
