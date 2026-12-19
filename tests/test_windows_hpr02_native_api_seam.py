@@ -24,6 +24,7 @@ SYNCHRONIZE = 0x00100000
 FILE_SHARE_ALL = 0x00000007
 FILE_OPEN_IF = 3
 FILE_NON_DIRECTORY_FILE = 0x00000040
+FILE_OPEN_REPARSE_POINT = 0x00200000
 FILE_SYNCHRONOUS_IO_NONALERT = 0x00000020
 FILE_ATTRIBUTE_NORMAL = 0x00000080
 OBJ_CASE_INSENSITIVE = 0x00000040
@@ -131,7 +132,7 @@ class NativeWindowsApiSeam:
             FILE_ADD_FILE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
             ctypes.byref(oa), ctypes.byref(iosb), None,
             FILE_ATTRIBUTE_NORMAL, FILE_SHARE_ALL, FILE_OPEN_IF,
-            FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+            FILE_NON_DIRECTORY_FILE | FILE_OPEN_REPARSE_POINT | FILE_SYNCHRONOUS_IO_NONALERT,
             None, 0,
         )
         # Keep the backing string alive until NtCreateFile has returned.
@@ -214,6 +215,39 @@ class HPR02NativeApiSeamTests(unittest.TestCase):
         if _valid_handle(self.parent_handle):
             self.kernel32.CloseHandle(wintypes.HANDLE(self.parent_handle))
         self.temp.cleanup()
+
+    def test_relative_leaf_open_uses_parent_handle_and_does_not_follow_reparse(self):
+        observed = {}
+        real_create = self.api._nt_create_file
+
+        def inspect_create(out_handle, *args):
+            object_attributes = ctypes.cast(
+                args[1], ctypes.POINTER(OBJECT_ATTRIBUTES)
+            ).contents
+            observed["parent_handle"] = object_attributes.RootDirectory
+            observed["create_options"] = int(args[7])
+            return real_create(out_handle, *args)
+
+        api = NativeWindowsApiSeam(nt_create_file=inspect_create)
+        handle, _identity = NativeLeafAcquirer(api).acquire(
+            self.parent_handle, "reparse-safe-leaf.lock"
+        )
+        try:
+            self.assertEqual(
+                int(observed["parent_handle"]),
+                int(self.parent_handle),
+                "NtCreateFile must be relative to the retained parent handle.",
+            )
+            self.assertTrue(
+                observed["create_options"] & FILE_OPEN_REPARSE_POINT,
+                "Leaf open must request the reparse point itself, not follow it.",
+            )
+            self.assertTrue(
+                observed["create_options"] & FILE_NON_DIRECTORY_FILE,
+                "Leaf open must reject a directory object.",
+            )
+        finally:
+            api.close(handle)
 
     def test_real_relative_create_and_file_identity_query(self):
         handle, identity = NativeLeafAcquirer(self.api).acquire(
