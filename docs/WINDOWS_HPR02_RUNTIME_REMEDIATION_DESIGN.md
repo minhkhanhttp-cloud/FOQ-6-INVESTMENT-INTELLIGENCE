@@ -414,3 +414,23 @@ Both Windows 2022 and Windows latest matrix jobs passed 11/11 tests. The full Wi
 Run: [Windows Smoke Test #220](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50458616276). HPR-02 red-fixture artifact: [#220](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50458616276/artifacts/17298415030).
 
 **Design implication:** a parent directory handle opened with `FILE_SHARE_READ` only appears to block both (a) write-capable handles that could mutate reparse metadata on that directory and (b) rename/replacement of its child directory entries, while preserving the tested SQLite WAL and runtime lock-file operations. This is now the leading candidate share mode for each pinned path component, but it is still a prototype. Full volume-root-to-data traversal using NtCreateFile-relative opens with this share mask remains to be tested as one integrated sequence.
+
+### Windows Smoke Test #223 – integrated volume-root-to-data chain passed
+
+The integrated prototype now performs the full candidate sequence in one test:
+1. Open the volume root as the explicit trust anchor.
+2. Traverse each remaining component (`a`, `_temp`, test root, `anchor`, `tenant`, `data`) one at a time with `NtCreateFile`, using the retained parent handle as `RootDirectory`.
+3. For every child component, set `OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE`, use `FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT`, and share `FILE_SHARE_READ` only (no write/delete sharing).
+4. Retain every component handle and inspect each opened component as non-reparse.
+5. Have the actor attempt to rename `data`, `tenant`, and `anchor`; all three attempts returned WinError 32 / `ERROR_SHARING_VIOLATION`, and all three identities remained unchanged.
+6. Exercise the existing path-based lock-file create/open and one-byte `msvcrt.locking` operation, then SQLite WAL create/write/commit/close/reopen/readback while the entire mutable path chain remains pinned.
+
+Result: `PASS_INTEGRATED_VOLUME_ROOT_TO_DATA_READ_SHARE_CHAIN`. The external target received no lock file and its sentinel hash remained unchanged.
+
+Cross-version matrix: 12/12 isolated tests passed on Windows 2022 and 12/12 on Windows latest. Full Windows selected regression: 291 tests passed. Dedicated path-based HPR-02 remained `FAIL_REDIRECTED_ACQUISITION` (the expected unresolved production bug). Quality Checks #390 passed. Lifecycle preflight/bootstrap/upgrade guard remained skipped by repository variable gate.
+
+Run: [Windows Smoke Test #223](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50458926290). HPR-02 red-fixture artifact: [#223](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50458926290/artifacts/17298136414).
+
+**Current leading remediation candidate (still test-only):** open each mutable directory component relative to its retained parent handle with `OBJ_DONT_REPARSE` and `FILE_SHARE_READ` only; keep every handle alive for the protected lifetime. This combination blocked both reparse traversal and ordinary child-directory rename in the tested races, prevented reparse metadata mutation through a second write handle, and preserved the tested path-based SQLite WAL and runtime lock-file operations on two Windows runner families.
+
+**Remaining production gates:** resolve the `OBJ_DONT_REPARSE` NtCreateFile documentation mismatch; independently qualify the volume-root/trusted-anchor establishment and ACL/ownership policy; broaden compatibility tests beyond hosted local NTFS runners; then obtain independent review before any runtime patch. No production code has changed.
