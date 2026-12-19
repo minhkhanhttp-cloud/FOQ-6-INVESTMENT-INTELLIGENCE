@@ -89,3 +89,33 @@ This is not a complete defense against a hostile process that can concurrently r
 - A path identity check is a defense-in-depth check, not a substitute for directory ACLs.
 - Windows qualification must include a concurrent path-replacement test under the intended ACL model. If the threat model includes an untrusted process with write access to the data directory, replace the portable open path with a native handle-based implementation before enabling the runtime host.
 - The persistent lock file is intentionally retained after release. Its PID text may be stale; only successful acquisition of the OS lock establishes ownership.
+
+## Cross-component path policy audit (2026-12-19)
+
+The current implementation uses two deliberately different path strategies. They must not be described as equivalent:
+
+| Component | Current behavior | Safety meaning / limitation |
+|---|---|---|
+| Runtime lock | `RuntimeProcessLock` resolves the configured data directory, then rejects an unsafe lock-file leaf and checks the opened file identity. | The configured alias is followed to its canonical target. Parent-chain ACLs and concurrent directory-entry replacement are not verified by Python code. |
+| Backup destination preflight | `windows_paths.canonical_path` uses realpath semantics; `validate_backup_destination` compares the resolved destination against repository, data, and live-database roots. | Existing symlink/junction aliases are resolved before containment checks. This prevents a backup alias from bypassing those protected-root comparisons when this validator is called. |
+| SQLite backup/restore primitives | `SQLiteObservationStore.backup/restore` resolve source and destination paths and refuse same-file or existing-destination cases; they do not independently know the repository/data protected roots. | Callers must supply the correct policy context. Direct use of these primitives is not equivalent to the CLI prepare-upgrade preflight. |
+| Journal store | Journal paths reject reparse-point components instead of resolving through them. | This is a stricter policy for transaction-control evidence; it is not the same policy as ordinary backup destination canonicalization. |
+
+### Confirmed integration gaps
+
+- `storage prepare-upgrade` calls `validate_backup_destination` and holds the lifecycle lease while preparing and verifying the backup.
+- The generic `storage backup` command does not call that protected-root validator and has no repository/data-root arguments. It must therefore be treated as a general-purpose backup operation, not as the protected pre-upgrade workflow.
+- The CLI `storage restore` command acquires the lifecycle lease, but the lower-level `SQLiteObservationStore.restore` method does not acquire a lease itself. Direct library callers must provide equivalent external coordination.
+- No code currently verifies Windows ACL entries for the configured data directory, its parent chain, backup destination, or restore destination. ACL safety remains an operator/deployment prerequisite and a Windows qualification test, not a passing automated check.
+- Existing path tests cover directory symlink aliases where the test environment permits creation. They do not establish junction-specific coverage or a hostile concurrent path-replacement guarantee.
+
+### Required policy before enabling Windows runtime/updater
+
+1. Keep canonicalization for backup containment checks: resolve existing aliases, then compare canonical paths against every protected root.
+2. Keep journal evidence fail-closed: reject reparse components rather than silently following them.
+3. Apply one documented trusted-directory rule to the canonical data root and all parents: only the intended FOQ-6 user/service identity and administrators may write. Verify this on the target Windows installation; do not infer it from successful path resolution.
+4. Keep the generic backup command clearly separate from pre-upgrade preparation. A future protected backup mode must receive explicit repository/data roots and validate them before creating directories or files.
+5. Add Windows junction and ACL qualification tests on the target OS. Until then, mark those cases `UNKNOWN` / release-blocking; do not report them as covered by the existing symlink tests.
+6. Any direct use of restore or updater persistence APIs must hold the shared lifecycle lease for the complete operation. The primitive itself does not imply lease ownership.
+
+No automatic cleanup, overwrite, restore, or path rewriting is authorized by this audit.
