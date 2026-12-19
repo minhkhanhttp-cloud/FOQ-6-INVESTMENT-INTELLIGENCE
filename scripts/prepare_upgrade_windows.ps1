@@ -28,6 +28,13 @@ if ($LASTEXITCODE -ne 0) {
     throw "Backup path validation failed. Do not continue with the upgrade."
 }
 
+# This is effective only when every long-lived FOQ-6 runtime entry point
+# acquires the same RuntimeProcessLock lease for its entire lifetime.
+& $launcher storage assert-runtime-stopped --data-directory $data
+if ($LASTEXITCODE -ne 0) {
+    throw "FOQ-6 runtime is active or its process lock cannot be acquired. Close FOQ-6 and retry."
+}
+
 & $launcher doctor --data-directory $data --database $database
 if ($LASTEXITCODE -ne 0) {
     throw "FOQ-6 pre-upgrade health check failed. Do not replace the application files."
