@@ -113,7 +113,7 @@ def _absolute_dacl_descriptor(advapi32, relative_descriptor):
 
 
 def _access_check(advapi32, security_descriptor, token, desired_access):
-    descriptor_ptr = security_descriptor
+    descriptor_ptr = ctypes.cast(security_descriptor, ctypes.c_void_p).value
     kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
     # AccessCheck requires an impersonation token. DuplicateToken creates a
     # disposable SecurityImpersonation token without changing thread identity.
