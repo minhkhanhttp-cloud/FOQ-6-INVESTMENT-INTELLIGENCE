@@ -1687,5 +1687,264 @@ class HPR02OrdinaryReplacementBoundaryTests(unittest.TestCase):
                 print("HPR02_ORDINARY_REPLACEMENT_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
 
 
+class HPR02PinnedDirectoryReparseMutationTests(unittest.TestCase):
+    def test_write_sharing_allows_reparse_mutation_but_relative_handle_does_not_escape(self):
+        if os.name != "nt":
+            self.skipTest("Windows reparse mutation probe requires Windows")
+        import struct
+
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-reparse-mutation-"))
+        victim = root / "victim"
+        external = root / "external-target"
+        victim.mkdir()
+        external.mkdir()
+        sentinel = external / "sentinel.bin"
+        sentinel_bytes = b"HPR02_PINNED_REPARSE_MUTATION_SENTINEL\x00" * 8
+        sentinel.write_bytes(sentinel_bytes)
+        sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
+
+        root_handle = None
+        pinned_handle = None
+        write_handle = None
+        external_handle = None
+        relative_handle = None
+        succeeded = False
+        evidence = {
+            "test": "Pinned directory reparse mutation through a second write-capable handle",
+            "root": str(root),
+            "sentinel_sha256_before": sentinel_hash,
+        }
+
+        try:
+            ntdll = ctypes.WinDLL("ntdll")
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.CreateFileW.argtypes = [
+                wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+                ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD,
+                wintypes.HANDLE,
+            ]
+            kernel32.CreateFileW.restype = wintypes.HANDLE
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
+            kernel32.DeviceIoControl.argtypes = [
+                wintypes.HANDLE, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD,
+                ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD),
+                ctypes.c_void_p,
+            ]
+            kernel32.DeviceIoControl.restype = wintypes.BOOL
+            kernel32.GetFileInformationByHandleEx.argtypes = [
+                wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+            ]
+            kernel32.GetFileInformationByHandleEx.restype = wintypes.BOOL
+
+            class FILE_ATTRIBUTE_TAG_INFO(ctypes.Structure):
+                _fields_ = [
+                    ("FileAttributes", wintypes.DWORD),
+                    ("ReparseTag", wintypes.DWORD),
+                ]
+
+            class FILE_ID_128(ctypes.Structure):
+                _fields_ = [("Identifier", ctypes.c_ubyte * 16)]
+
+            class FILE_ID_INFO(ctypes.Structure):
+                _fields_ = [
+                    ("VolumeSerialNumber", ctypes.c_ulonglong),
+                    ("FileId", FILE_ID_128),
+                ]
+
+            root_handle = _nt_open_directory(ntdll, root)
+
+            # Open the empty victim directory relative to its trusted parent,
+            # retaining the handle while allowing FILE_SHARE_WRITE but not
+            # FILE_SHARE_DELETE.
+            leaf, leaf_buffer = _nt_unicode("victim")
+            attrs = OBJECT_ATTRIBUTES(
+                Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+                RootDirectory=root_handle,
+                ObjectName=ctypes.pointer(leaf),
+                Attributes=OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+                SecurityDescriptor=None,
+                SecurityQualityOfService=None,
+            )
+            io_status = IO_STATUS_BLOCK()
+            pinned_handle = wintypes.HANDLE()
+            status = ntdll.NtCreateFile(
+                ctypes.byref(pinned_handle),
+                FILE_LIST_DIRECTORY | FILE_ADD_FILE | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                ctypes.byref(attrs),
+                ctypes.byref(io_status),
+                None,
+                FILE_ATTRIBUTE_NORMAL,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                FILE_OPEN,
+                FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+                None,
+                0,
+            )
+            evidence["pinned_directory_open_status"] = "0x{:08X}".format(status & 0xFFFFFFFF)
+            self.assertEqual(status, 0, evidence["pinned_directory_open_status"])
+            _ = leaf_buffer
+
+            # A second handle requests write access. This should be compatible
+            # because the pinned directory explicitly shares write access.
+            write_handle = kernel32.CreateFileW(
+                str(victim),
+                GENERIC_WRITE,
+                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                None,
+                OPEN_EXISTING,
+                FILE_FLAG_BACKUP_SEMANTICS,
+                None,
+            )
+            if write_handle == INVALID_HANDLE_VALUE:
+                raise ctypes.WinError(ctypes.get_last_error())
+            evidence["second_write_handle_opened"] = True
+
+            substitute = ("\\??\\" + str(external)).encode("utf-16-le")
+            printable = str(external).encode("utf-16-le")
+            path_buffer = substitute + b"\x00\x00" + printable + b"\x00\x00"
+            reparse_data_length = 8 + len(path_buffer)
+            reparse_header = struct.pack(
+                "<IHHHHHH",
+                0xA0000003,  # IO_REPARSE_TAG_MOUNT_POINT
+                reparse_data_length,
+                0,
+                0,
+                len(substitute),
+                len(substitute) + 2,
+                len(printable),
+            )
+            reparse_buffer = ctypes.create_string_buffer(reparse_header + path_buffer)
+            bytes_returned = wintypes.DWORD()
+            set_reparse_ok = kernel32.DeviceIoControl(
+                write_handle,
+                0x000900A4,  # FSCTL_SET_REPARSE_POINT
+                reparse_buffer,
+                len(reparse_header) + len(path_buffer),
+                None,
+                0,
+                ctypes.byref(bytes_returned),
+                None,
+            )
+            evidence["fsctl_set_reparse_point_succeeded"] = bool(set_reparse_ok)
+            evidence["fsctl_set_reparse_point_winerror"] = (
+                0 if set_reparse_ok else ctypes.get_last_error()
+            )
+            if not set_reparse_ok:
+                raise ctypes.WinError(ctypes.get_last_error())
+
+            self.assertTrue(os.path.samefile(victim, external))
+            tag_info = FILE_ATTRIBUTE_TAG_INFO()
+            if not kernel32.GetFileInformationByHandleEx(
+                pinned_handle, 9, ctypes.byref(tag_info), ctypes.sizeof(tag_info)
+            ):
+                raise ctypes.WinError(ctypes.get_last_error())
+            evidence["pinned_handle_file_attributes_after_mutation"] = int(tag_info.FileAttributes)
+            evidence["pinned_handle_reparse_tag_after_mutation"] = int(tag_info.ReparseTag)
+            evidence["pinned_handle_now_reports_reparse_point"] = bool(
+                tag_info.FileAttributes & 0x00000400
+            )
+            self.assertTrue(evidence["pinned_handle_now_reports_reparse_point"])
+            self.assertEqual(tag_info.ReparseTag, 0xA0000003)
+
+            # Try to open the external sentinel relative to the already-pinned
+            # directory object. Success would indicate the RootDirectory-based
+            # open escaped through the mutated reparse metadata.
+            child_name, child_buffer = _nt_unicode("sentinel.bin")
+            child_attrs = OBJECT_ATTRIBUTES(
+                Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+                RootDirectory=pinned_handle,
+                ObjectName=ctypes.pointer(child_name),
+                Attributes=OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+                SecurityDescriptor=None,
+                SecurityQualityOfService=None,
+            )
+            child_io = IO_STATUS_BLOCK()
+            relative_handle = wintypes.HANDLE()
+            relative_status = ntdll.NtCreateFile(
+                ctypes.byref(relative_handle),
+                GENERIC_READ | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                ctypes.byref(child_attrs),
+                ctypes.byref(child_io),
+                None,
+                FILE_ATTRIBUTE_NORMAL,
+                FILE_SHARE_ALL,
+                FILE_OPEN,
+                FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+                None,
+                0,
+            )
+            evidence["relative_external_sentinel_open_status"] = (
+                "0x{:08X}".format(relative_status & 0xFFFFFFFF)
+            )
+            _ = child_buffer
+            if relative_status == 0:
+                external_handle = kernel32.CreateFileW(
+                    str(sentinel),
+                    GENERIC_READ | FILE_READ_ATTRIBUTES,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                    None,
+                    OPEN_EXISTING,
+                    0,
+                    None,
+                )
+                if external_handle == INVALID_HANDLE_VALUE:
+                    raise ctypes.WinError(ctypes.get_last_error())
+                opened_id = FILE_ID_INFO()
+                external_id = FILE_ID_INFO()
+                if not kernel32.GetFileInformationByHandleEx(
+                    relative_handle, 18, ctypes.byref(opened_id), ctypes.sizeof(opened_id)
+                ):
+                    raise ctypes.WinError(ctypes.get_last_error())
+                if not kernel32.GetFileInformationByHandleEx(
+                    external_handle, 18, ctypes.byref(external_id), ctypes.sizeof(external_id)
+                ):
+                    raise ctypes.WinError(ctypes.get_last_error())
+                evidence["relative_open_matches_external_sentinel"] = (
+                    opened_id.VolumeSerialNumber == external_id.VolumeSerialNumber
+                    and bytes(opened_id.FileId.Identifier) == bytes(external_id.FileId.Identifier)
+                )
+                self.assertFalse(
+                    evidence["relative_open_matches_external_sentinel"],
+                    "Relative RootDirectory open escaped to the external target.",
+                )
+            else:
+                evidence["relative_open_matches_external_sentinel"] = False
+
+            evidence["sentinel_bytes_unchanged"] = sentinel.read_bytes() == sentinel_bytes
+            evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
+            self.assertTrue(evidence["sentinel_bytes_unchanged"])
+            self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
+            evidence["result"] = "PASS_PINNED_HANDLE_REPARSE_MUTATION_BOUNDARY"
+            (root / "HPR02_REPARSE_MUTATION_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print("HPR02_REPARSE_MUTATION_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
+            succeeded = True
+        finally:
+            if relative_handle:
+                kernel32.CloseHandle(relative_handle)
+            if external_handle:
+                kernel32.CloseHandle(external_handle)
+            if write_handle:
+                kernel32.CloseHandle(write_handle)
+            if pinned_handle:
+                kernel32.CloseHandle(pinned_handle)
+            if root_handle:
+                kernel32.CloseHandle(root_handle)
+            if succeeded:
+                if victim.exists():
+                    os.rmdir(victim)
+                shutil.rmtree(root)
+            else:
+                try:
+                    (root / "HPR02_REPARSE_MUTATION_EVIDENCE.json").write_text(
+                        json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                    )
+                except OSError:
+                    pass
+                print("HPR02_REPARSE_MUTATION_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
