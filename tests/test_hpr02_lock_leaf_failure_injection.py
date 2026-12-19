@@ -56,26 +56,41 @@ class HPR02LockLeafFailureInjectionTests(unittest.TestCase):
             calls.append("inspect")
             raise AssertionError("metadata query must not run after create failure")
 
-        def close_handle(_handle):
-            calls.append("close")
-
-        # The adapter exposes no pathname fallback argument or branch.
         with self.assertRaisesRegex(OSError, "0xC0000034"):
-            acquire_leaf_fail_closed(create_relative, inspect_handle, close_handle)
+            acquire_leaf_fail_closed(create_relative, inspect_handle, lambda _h: calls.append("close"))
 
         self.assertEqual(calls, ["create"])
         self.assertEqual(writes_or_locks, [])
         self.assertEqual(fallback_opens, [])
+
+    def test_failed_create_with_unexpected_handle_closes_it(self):
+        calls = []
+        unexpected_handle = object()
+
+        with self.assertRaisesRegex(OSError, "0xC0000034"):
+            acquire_leaf_fail_closed(
+                lambda: (0xC0000034, unexpected_handle),
+                lambda _h: self.fail("metadata must not be queried"),
+                lambda handle: calls.append(("close", handle)),
+            )
+
+        self.assertEqual(calls, [("close", unexpected_handle)])
+
+    def test_success_status_with_invalid_handle_fails_before_metadata(self):
+        for invalid_handle in (None, 0, -1):
+            with self.subTest(invalid_handle=invalid_handle):
+                with self.assertRaisesRegex(OSError, "invalid handle"):
+                    acquire_leaf_fail_closed(
+                        lambda: (0, invalid_handle),
+                        lambda _h: self.fail("metadata must not be queried"),
+                        lambda _h: self.fail("invalid handle must not be closed"),
+                    )
 
     def test_metadata_query_failure_closes_handle_before_any_write_or_lock(self):
         calls = []
         writes_or_locks = []
         fallback_opens = []
         native_handle = object()
-
-        def create_relative():
-            calls.append("create")
-            return 0, native_handle
 
         def inspect_handle(handle):
             self.assertIs(handle, native_handle)
@@ -87,11 +102,25 @@ class HPR02LockLeafFailureInjectionTests(unittest.TestCase):
             calls.append("close")
 
         with self.assertRaisesRegex(OSError, "injected metadata query failure"):
-            acquire_leaf_fail_closed(create_relative, inspect_handle, close_handle)
+            acquire_leaf_fail_closed(lambda: (0, native_handle), inspect_handle, close_handle)
 
-        self.assertEqual(calls, ["create", "inspect", "close"])
+        self.assertEqual(calls, ["inspect", "close"])
         self.assertEqual(writes_or_locks, [])
         self.assertEqual(fallback_opens, [])
+
+    def test_close_failure_during_metadata_error_is_not_silently_ignored(self):
+        native_handle = object()
+
+        def close_handle(handle):
+            self.assertIs(handle, native_handle)
+            raise OSError("injected close failure")
+
+        with self.assertRaisesRegex(OSError, "injected close failure"):
+            acquire_leaf_fail_closed(
+                lambda: (0, native_handle),
+                lambda _h: (_ for _ in ()).throw(OSError("injected metadata query failure")),
+                close_handle,
+            )
 
     def test_success_returns_only_after_metadata_validation(self):
         calls = []
