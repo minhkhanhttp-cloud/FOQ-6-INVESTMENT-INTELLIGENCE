@@ -1,3 +1,5 @@
+import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -39,7 +41,7 @@ class LocalPreflightTests(unittest.TestCase):
             database = data / "foq6.sqlite3"
             from foq6.storage import SQLiteObservationStore, StoragePolicy
             SQLiteObservationStore(database, StoragePolicy(min_free_disk_bytes=0))
-            with sqlite3.connect(database) as connection:
+            with closing(sqlite3.connect(database)) as connection:
                 connection.execute("PRAGMA user_version = 99")
             original = database.read_bytes()
             result = inspect_environment(data, minimum_free_mb=0)
