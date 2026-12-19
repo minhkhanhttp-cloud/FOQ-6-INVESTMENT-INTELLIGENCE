@@ -36,6 +36,10 @@ class UpdaterJournalContractTests(unittest.TestCase):
         with self.assertRaisesRegex(JournalValidationError, "UNKNOWN_FIELDS"):
             validate_journal(record(unreviewed_flag=True))
 
+    def test_unhashable_state_value_fails_closed_without_type_error(self):
+        with self.assertRaisesRegex(JournalValidationError, "STATE_UNKNOWN"):
+            validate_journal(record(state=["LEASED"]))
+
     def test_missing_required_field_fails_closed(self):
         value = record()
         del value["candidate_active_path"]
@@ -69,6 +73,12 @@ class UpdaterJournalContractTests(unittest.TestCase):
         old = record(state="COMMITTED", sequence=7)
         new = record(state="BLOCKED", sequence=8, failure_code="unexpected")
         with self.assertRaisesRegex(JournalValidationError, "TRANSITION_NOT_ALLOWED"):
+            validate_transition(old, new)
+
+    def test_updated_timestamp_cannot_move_backward(self):
+        old = record(state="PREFLIGHT_OK", sequence=1, updated_at="2026-12-19T02:02:00Z")
+        new = record(state="BACKUP_VERIFIED", sequence=2, updated_at="2026-12-19T02:01:00Z")
+        with self.assertRaisesRegex(JournalValidationError, "UPDATED_AT_MOVED_BACKWARD"):
             validate_transition(old, new)
 
     def test_transaction_identity_cannot_change(self):
