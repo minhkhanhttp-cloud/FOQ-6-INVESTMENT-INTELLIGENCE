@@ -67,3 +67,15 @@
 - This PR does not claim to detect every live SQLite connection. SQLite's transaction locks do not reveal an idle connection that is not holding a transaction.
 - A separate application-wide process/connection lock protocol is required before the upgrade guard can reliably prove that FOQ-6 is stopped. Until then, the operator must close FOQ-6 and verify no process is active.
 - Windows CI and synthetic symlink tests do not replace a real-machine test with an actual NTFS junction.
+
+
+## Runtime process lock (advisory lease)
+
+- `foq6.process_lock.RuntimeProcessLock` uses an operating-system-held nonblocking exclusive lock: a one-byte Windows `msvcrt.locking` lock or POSIX `flock`.
+- The persistent `.foq6.runtime.lock` file is not itself evidence of a running process. OS lock ownership is authoritative; stale PID text is diagnostic only and is never used to break a lock.
+- The OS releases the lock when the owning process exits or crashes. The lock file is intentionally not deleted.
+- `storage assert-runtime-stopped` attempts to acquire and immediately release the lease. It returns `BLOCKED` if another process currently holds it. The Windows pre-upgrade guard runs this check before inspecting or backing up the database.
+- **Integration requirement:** every long-lived FOQ-6 application/runtime entry point must acquire this lease once and retain it for the entire runtime lifetime. This repository currently exposes the lock primitive and pre-upgrade check; until the actual long-lived application host is wired to acquire it, an AVAILABLE result is not proof that every possible SQLite client has exited.
+- A check-then-upgrade race remains if a new runtime can start after the preflight releases the lease. The future updater must hold a maintenance lease across the entire replacement operation or disable runtime launch during the update. The current prepare script only creates and verifies a backup; it does not perform application replacement.
+- SQLite connections from external tools that do not participate in this lease are not detected. SQLite busy/locking behavior remains a separate last line of defense, not a substitute for the application lease.
+- The lease tests cover contention between processes, release on process exit, idempotent acquisition, and the distinction between stale lock-file presence and an OS-held lock. Windows CI is required to validate the Windows implementation.
