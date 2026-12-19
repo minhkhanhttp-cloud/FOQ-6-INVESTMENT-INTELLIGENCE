@@ -68,6 +68,45 @@ class RecoveryTempAuditTests(unittest.TestCase):
             self.assertFalse(results[0]["automatic_cleanup"])
             self.assertEqual(staged_file.read_bytes(), original_bytes)
 
+    def test_audits_real_restore_staging_file_left_by_abrupt_process_exit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            live = root / "live.sqlite3"
+            store = SQLiteObservationStore(live, StoragePolicy(min_free_disk_bytes=0))
+            backup = root / "source-backup.sqlite3"
+            store.backup(backup)
+            destination = root / "restored.sqlite3"
+            code = (
+                "import os, sys; "
+                "from foq6.storage import SQLiteObservationStore, StoragePolicy; "
+                "SQLiteObservationStore._publish_new_file = staticmethod(lambda temp, target: os._exit(42)); "
+                "SQLiteObservationStore.restore(sys.argv[1], sys.argv[2], StoragePolicy(min_free_disk_bytes=0))"
+            )
+            child = subprocess.run(
+                [sys.executable, "-c", code, str(backup), str(destination)],
+                check=False,
+            )
+            self.assertEqual(child.returncode, 42)
+            self.assertFalse(destination.exists())
+
+            candidates = list(root.glob(".restored.sqlite3.*.restore"))
+            self.assertEqual(len(candidates), 1)
+            staged_file = candidates[0]
+            original_bytes = staged_file.read_bytes()
+            SQLiteObservationStore._integrity_check(staged_file)
+
+            results = find_recovery_temp_candidates(
+                root,
+                now=staged_file.stat().st_mtime + 3601,
+                minimum_age_seconds=3600,
+            )
+            self.assertEqual(len(results), 1)
+            self.assertEqual(Path(results[0]["path"]).resolve(), staged_file.resolve())
+            self.assertEqual(results[0]["kind"], "restore_temp")
+            self.assertEqual(results[0]["state"], "REVIEW_ONLY")
+            self.assertFalse(results[0]["automatic_cleanup"])
+            self.assertEqual(staged_file.read_bytes(), original_bytes)
+
     def test_missing_directory_returns_empty_list(self):
         with tempfile.TemporaryDirectory() as folder:
             self.assertEqual(find_recovery_temp_candidates(Path(folder) / "missing"), [])
