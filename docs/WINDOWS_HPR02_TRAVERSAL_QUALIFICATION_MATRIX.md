@@ -45,10 +45,11 @@ This is **redirected lock creation**, not sentinel corruption. The unchanged sen
 
 ## 3. Parent-to-child boundary matrix
 
-The dedicated reparse-substitution test currently injects a junction after pinning the parent handle at these three boundaries:
+The dedicated reparse-substitution test injects a junction after pinning the parent handle at anchor, tenant and data. A separate root-edge test now covers the runner temp-root -> disposable fixture-root child entry:
 
-| Boundary | Parent handle pinned before actor? | Actor proves junction points to external fixture? | Relative child open | Result on both runners |
+| Boundary | Parent handle pinned before actor? | Actor proves junction points to external fixture? | Relative child open | Result |
 |---|---:|---:|---|---|
+| runner temp root -> disposable fixture root | Yes | Yes | `OBJ_DONT_REPARSE` | Earlier test version PASS both runners; refined version awaiting rerun |
 | fixture root -> `anchor` | Yes | Yes | `OBJ_DONT_REPARSE` | PASS / fail closed |
 | `anchor` -> `tenant` | Yes | Yes | `OBJ_DONT_REPARSE` | PASS / fail closed |
 | `tenant` -> `data` | Yes | Yes | `OBJ_DONT_REPARSE` | PASS / fail closed |
@@ -85,6 +86,7 @@ It also records volume GUID path, filesystem type, volume serial cross-check, an
 | Case | Current evidence | Required next evidence |
 |---|---|---|
 | Junction substitution at anchor/tenant/data | PASS, both runners | Preserve exact test and runner evidence |
+| Junction substitution at runner temp-root -> disposable fixture root | New test added; earlier CI run PASS on both runners; evidence-print/marker-isolation refinements pending rerun | Retain parent handle, move child, install junction, record actor identities and relative-open status |
 | Junction substitution at each remaining component boundary | Not complete | Deterministic actor, parent identity, parked/target identity, relative-open status |
 | Ordinary directory replacement at each boundary | Selected rename attempts PASS | Explicit boundary-by-boundary matrix; distinguish rename-blocking from reparse rejection |
 | Per-handle identity | Integrated chain records volume serial + file ID | Correlate identity of parent, original child, parked child and target in the same race record |
