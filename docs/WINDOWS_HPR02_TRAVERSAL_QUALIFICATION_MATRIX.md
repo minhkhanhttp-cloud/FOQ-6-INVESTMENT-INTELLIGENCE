@@ -1,0 +1,126 @@
+# HPR-02 Traversal Qualification Matrix v0.1
+
+## Status
+
+This is a test-evidence inventory for review. It is not production qualification.
+
+- PR #54 remains Draft and unmerged.
+- `foq6/process_lock.py` remains unchanged by this work.
+- Production HPR-02 remains **FAIL / BLOCKED**.
+- The Windows API-contract matrix is green on Windows Server 2022 and windows-latest for the tested disposable fixtures.
+- The production race test still demonstrates redirected lock acquisition.
+
+## 1. Evidence sources
+
+| Evidence | Location | What it establishes | What it does not establish |
+|---|---|---|---|
+| Production regression | `tests/test_windows_hpr02_race.py` | Reproduces the current production path-based race | Safe production acquisition |
+| Handle/API prototype | `tests/test_windows_hpr02_handle_anchored.py` | Handle-relative opens, identity queries, selected share-mode and lock-leaf probes | A trusted provisioning/anchor contract |
+| Reparse boundary race | `tests/test_windows_hpr02_traversal_boundary_races.py` | An independently installed junction is rejected on relative open at the tested anchor, tenant and data boundaries | Reparse-race coverage for every prefix component |
+| API probe workflow | `.github/workflows/windows-smoke.yml`, job `hpr02-api-contract` | Executes the two prototype test files on Windows Server 2022 and windows-latest | Target-machine or production qualification |
+| Windows Smoke workflow | `.github/workflows/windows-smoke.yml`, job `windows-python-312` | Runs the production race and separate regression suite | A green overall HPR-02 gate while production race fails |
+
+## 2. Current runner evidence
+
+Run: [Windows Smoke Test #265](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50462392162)
+
+| Runner / gate | Observed result | Interpretation |
+|---|---|---|
+| Windows Server 2022 API contract | PASS | 18 handle/API tests and deterministic traversal-boundary race pass |
+| Windows Latest API contract | PASS | 18 handle/API tests and deterministic traversal-boundary race pass |
+| Windows production race | FAIL | `RuntimeProcessLock` acquires through the installed parent junction |
+| Regression suite | PASS | 298 tests pass; does not override the HPR-02 failure |
+| Quality checks | PASS | Schema and regression checks pass |
+
+### Production failure evidence
+
+The production race actor:
+- renamed the original disposable `data` directory and confirmed the parked identity matched the original;
+- installed a junction at the original `data` path and confirmed it resolved to the external fixture target;
+- observed `external_lock_exists = true` after `RuntimeProcessLock.acquire()`;
+- observed the external lock still existed after release;
+- observed the external sentinel hash unchanged.
+
+This is **redirected lock creation**, not sentinel corruption. The unchanged sentinel does not make the operation safe.
+
+## 3. Parent-to-child boundary matrix
+
+The dedicated reparse-substitution test currently injects a junction after pinning the parent handle at these three boundaries:
+
+| Boundary | Parent handle pinned before actor? | Actor proves junction points to external fixture? | Relative child open | Result on both runners |
+|---|---:|---:|---|---|
+| fixture root -> `anchor` | Yes | Yes | `OBJ_DONT_REPARSE` | PASS / fail closed |
+| `anchor` -> `tenant` | Yes | Yes | `OBJ_DONT_REPARSE` | PASS / fail closed |
+| `tenant` -> `data` | Yes | Yes | `OBJ_DONT_REPARSE` | PASS / fail closed |
+
+For each injected boundary, evidence includes:
+- original directory identity;
+- parked directory identity, equal to original;
+- external target identity;
+- relative-open NTSTATUS;
+- absence of external lock leaf;
+- unchanged external sentinel hash.
+
+The observed fail-closed NTSTATUS on both runners was `0xC000050B` (`STATUS_REPARSE_POINT_ENCOUNTERED`).
+
+## 4. Integrated handle identity chain
+
+The integrated prototype test opens the volume root and traverses the disposable path by retained parent handles. It records a volume serial and 128-bit file ID for each opened component, verifies the expected anchor/tenant/data identities, and records reparse attributes/tags.
+
+The observed chain includes:
+1. volume root;
+2. drive-root child `a`;
+3. `_temp`;
+4. generated disposable fixture root;
+5. `anchor`;
+6. `tenant`;
+7. `data`.
+
+It also records volume GUID path, filesystem type, volume serial cross-check, and selected rename-blocking attempts. The test demonstrates that the prototype can retain a complete relative chain in the disposable CI fixture.
+
+**Important limitation:** the dedicated junction-installation race does not yet inject a junction at every one of these seven edges. The integrated test's selected rename attempts are not equivalent to successful reparse-substitution attempts. The first edges under the volume root and the generated fixture-root edge remain to be covered by an explicit adversarial matrix or justified as outside the attacker-controlled boundary by a separately reviewed trust policy.
+
+## 5. Remaining adversarial cases
+
+| Case | Current evidence | Required next evidence |
+|---|---|---|
+| Junction substitution at anchor/tenant/data | PASS, both runners | Preserve exact test and runner evidence |
+| Junction substitution at each remaining component boundary | Not complete | Deterministic actor, parent identity, parked/target identity, relative-open status |
+| Ordinary directory replacement at each boundary | Selected rename attempts PASS | Explicit boundary-by-boundary matrix; distinguish rename-blocking from reparse rejection |
+| Per-handle identity | Integrated chain records volume serial + file ID | Correlate identity of parent, original child, parked child and target in the same race record |
+| Volume-root provenance | Root handle and metadata cross-check in fixture | Provisioned trusted-volume identity and independent provenance policy |
+| Volume allowlist | Policy proposal only | Runtime-enforced fixed/local/NTFS check and negative fixtures |
+| Unsupported identity API | Not fully tested | Missing/failed FileIdInfo and volume query must hard-fail |
+| Unsupported reparse flag/API | Capability probes only | Deterministic negative test proving no fallback |
+| Wrong volume / changed volume identity | Not complete | Provisioning-record mismatch fixtures |
+| Mount point / nested volume mount | Not complete | Explicit rejection fixtures at every protected-chain boundary |
+| Stale or malformed provisioning record | Policy proposal only | Reject before lease acquisition and before filesystem mutation |
+| Lock leaf hard-link/reparse/delete-pending | Prototype probes exist | Integrate checks with final handle-relative production leaf open |
+| Cleanup on every error path | Partial prototype coverage | Handle-count/cleanup evidence for every negative branch |
+
+## 6. API support and fallback requirements
+
+The current CI probes establish observed behavior on the two GitHub-hosted Windows runner classes only. They do not, by themselves, establish a documented support contract for all supported customer Windows versions.
+
+Before production design approval:
+- document the exact Windows APIs, flags, structure layouts, access masks, share masks, and create dispositions;
+- distinguish documented Win32 contracts from Native API behavior relied upon by the prototype;
+- specify the minimum supported Windows build and architecture;
+- make unavailable or ambiguous API behavior a hard failure;
+- prohibit path-based fallback after any handle-relative operation fails;
+- test the exact production implementation on both runners, not only isolated prototypes.
+
+The `NtCreateFile` / `OBJ_DONT_REPARSE` behavior is promising experimental evidence, not an unconditional portability guarantee.
+
+## 7. Release gates
+
+Do not change `foq6/process_lock.py` until:
+1. trusted-volume provisioning and anchor provenance are reviewed;
+2. all attacker-controlled parent-to-child boundaries have an explicit test or documented exclusion;
+3. per-handle identities are correlated with actor identities in the same race evidence;
+4. unsupported API, wrong-volume, mount-point, reparse, and provisioning-record cases fail closed;
+5. the handle-relative RuntimeProcessLock design specifies leaf creation, identity verification, locking, metadata writes, cleanup, and error mapping;
+6. production HPR-02 and full regression pass on both Windows runner classes;
+7. an independent review confirms there is no mutable-path fallback.
+
+Until every gate is met, HPR-02 remains **FAIL / BLOCKED** and PR #54 remains Draft.
