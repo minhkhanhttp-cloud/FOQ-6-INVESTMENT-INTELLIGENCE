@@ -45,6 +45,7 @@ The journal state machine contains `SWITCH_PENDING`, `SWITCHED`, `HEALTHCHECK_OK
 - A valid target at sequence 2 with stale and apparently newer pending records from different transaction IDs; neither sequence nor timestamp may authorize selection.
 - Target valid plus multiple pending files, including stale and newer sequences.
 - Target invalid plus multiple valid pending files.
+- Pending filename matches the inventory pattern but is a symlink/reparse point to an external file; inspection must reject the link itself without reading or modifying the external target.
 - Duplicate sequence numbers and timestamp ordering conflicts.
 - All cases must preserve bytes, report `PENDING_RECOVERY_REQUIRED`, and return `selected_candidate = null`. Current inspection intentionally reports validity and filenames only; it does not expose sequence/transaction metadata as a selection hint.
 
