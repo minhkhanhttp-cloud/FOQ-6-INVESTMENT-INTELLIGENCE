@@ -68,7 +68,8 @@ def validate_journal(record: Mapping[str, Any]) -> dict[str, Any]:
         raise JournalValidationError("JOURNAL_MISSING_FIELDS")
     if record.get("schema_version") != JOURNAL_SCHEMA_VERSION:
         raise JournalValidationError("JOURNAL_SCHEMA_UNSUPPORTED")
-    if record.get("state") not in STATES:
+    state = record.get("state")
+    if not isinstance(state, str) or state not in STATES:
         raise JournalValidationError("JOURNAL_STATE_UNKNOWN")
     for field in (
         "transaction_id", "source_version", "target_version",
@@ -118,4 +119,8 @@ def validate_transition(current: Mapping[str, Any], next_record: Mapping[str, An
         raise JournalValidationError("JOURNAL_TRANSITION_NOT_ALLOWED")
     if new["created_at"] != old["created_at"]:
         raise JournalValidationError("JOURNAL_CREATED_AT_CHANGED")
+    old_updated = datetime.fromisoformat(old["updated_at"].replace("Z", "+00:00"))
+    new_updated = datetime.fromisoformat(new["updated_at"].replace("Z", "+00:00"))
+    if new_updated < old_updated:
+        raise JournalValidationError("JOURNAL_UPDATED_AT_MOVED_BACKWARD")
     return new
