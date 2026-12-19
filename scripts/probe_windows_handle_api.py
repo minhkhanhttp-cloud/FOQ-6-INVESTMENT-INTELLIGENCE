@@ -245,7 +245,28 @@ def rename_relative_win32(
     if not kernel32.SetFileInformationByHandle(
         source, FILE_RENAME_INFO_CLASS, ctypes.cast(buffer, ctypes.c_void_p), len(buffer)
     ):
-        raise win_error("SetFileInformationByHandle(FileRenameInfo)")
+        code = ctypes.get_last_error()
+        parent_value = getattr(parent, "value", parent) or 0
+        evidence = {
+            "replace_if_exists": bool(replace),
+            "root_directory_handle": int(parent_value),
+            "file_name": target_leaf,
+            "file_name_utf16_hex": target_leaf.encode("utf-16-le").hex(),
+            "file_name_length_bytes": len(target_leaf.encode("utf-16-le")),
+            "file_name_offset": FILE_RENAME_INFO.FileName.offset,
+            "root_directory_offset": FILE_RENAME_INFO.RootDirectory.offset,
+            "file_name_length_offset": FILE_RENAME_INFO.FileNameLength.offset,
+            "structure_size": ctypes.sizeof(FILE_RENAME_INFO),
+            "buffer_size": len(buffer),
+            "buffer_hex": bytes(buffer).hex(),
+        }
+        raise OSError(
+            code,
+            "SetFileInformationByHandle(FileRenameInfo) failed: "
+            + ctypes.FormatError(code)
+            + "; evidence="
+            + json.dumps(evidence, sort_keys=True),
+        )
 
 
 def rename_relative_native(
@@ -286,6 +307,7 @@ def run_probe() -> dict:
             ("win32-relative-source.bin", "win32-relative-target.bin"),
             ("native-source.bin", "native-target.bin"),
             ("win32-native-dirhandle-source.bin", "win32-native-dirhandle-target.bin"),
+            ("win32-cwd-relative-source.bin", "win32-cwd-relative-target.bin"),
         ]
         for source_name, target_name in fixtures:
             (root / source_name).write_bytes((source_name + "-PAYLOAD").encode("ascii"))
@@ -294,6 +316,7 @@ def run_probe() -> dict:
             if source_name not in {
                 "win32-relative-source.bin",
                 "win32-native-dirhandle-source.bin",
+                "win32-cwd-relative-source.bin",
             }:
                 (root / target_name).write_bytes((target_name + "-OLD").encode("ascii"))
 
@@ -357,6 +380,38 @@ def run_probe() -> dict:
                 "status": "UNKNOWN",
                 "detail": str(exc),
             })
+        _LAST_CHECKS = list(checks)
+
+        # Control: RootDirectory=NULL plus a simple relative leaf resolved
+        # against this process's current directory (temporarily set to our
+        # disposable root). This is diagnostic only, not a handle-anchored fix.
+        cwd_source = open_relative(ntdll, directory_handle, fixtures[4][0])
+        opened_handles.append(cwd_source)
+        cwd_source_id = file_identity(kernel32, cwd_source)
+        original_cwd = os.getcwd()
+        try:
+            os.chdir(root)
+            rename_relative_win32(
+                kernel32, cwd_source, None, fixtures[4][1], False
+            )
+        except Exception as exc:
+            checks.append({
+                "name": "win32_relative_rename_root_null_current_directory_control",
+                "status": "UNKNOWN",
+                "detail": str(exc),
+            })
+        else:
+            cwd_target = open_relative(ntdll, directory_handle, fixtures[4][1])
+            opened_handles.append(cwd_target)
+            if file_identity(kernel32, cwd_target) != cwd_source_id:
+                raise RuntimeError("WIN32_CWD_RELATIVE_RENAME_IDENTITY_MISMATCH")
+            checks.append({
+                "name": "win32_relative_rename_root_null_current_directory_control",
+                "status": "PASS",
+                "detail": "Win32 FileRenameInfo accepted a simple relative leaf with RootDirectory=NULL while CWD was the disposable directory.",
+            })
+        finally:
+            os.chdir(original_cwd)
         _LAST_CHECKS = list(checks)
 
         # A/B: obtain the RootDirectory via NtCreateFile rather than CreateFileW.
