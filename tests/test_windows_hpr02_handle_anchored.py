@@ -926,5 +926,201 @@ class HPR02ReparsePointInspectionTests(unittest.TestCase):
                 print("HPR02_REPARSE_INSPECTION_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
 
 
+class HPR02VolumeRootTraversalTests(unittest.TestCase):
+    def test_pin_every_absolute_path_component_from_volume_root_before_relative_lock_open(self):
+        if os.name != "nt":
+            self.skipTest("Windows volume-root traversal test requires Windows")
+
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-volume-root-"))
+        anchor = root / "anchor"
+        tenant = anchor / "tenant"
+        data = tenant / "data"
+        external = root / "external-target"
+        data.mkdir(parents=True)
+        external.mkdir()
+        sentinel = external / "external-sentinel.bin"
+        sentinel_bytes = b"HPR02_VOLUME_ROOT_SENTINEL\x00" * 8
+        sentinel.write_bytes(sentinel_bytes)
+        sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
+        identities = {
+            "anchor": (os.stat(anchor).st_dev, os.stat(anchor).st_ino),
+            "tenant": (os.stat(tenant).st_dev, os.stat(tenant).st_ino),
+            "data": (os.stat(data).st_dev, os.stat(data).st_ino),
+        }
+
+        ready = root / "ancestor-ready.signal"
+        done = root / "ancestor-actor.done"
+        actor = subprocess.Popen(
+            [sys.executable, "-c", _ANCESTOR_ACTOR, str(root)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        pinned_handles = []
+        nt_data_handle = None
+        lock_handle = None
+        succeeded = False
+        evidence = {
+            "test": "HPR-02 absolute path component pinning from volume root",
+            "root": str(root),
+            "sentinel_sha256_before": sentinel_hash,
+        }
+
+        try:
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            ntdll = ctypes.WinDLL("ntdll")
+            kernel32.CreateFileW.argtypes = [
+                wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+                ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD,
+                wintypes.HANDLE,
+            ]
+            kernel32.CreateFileW.restype = wintypes.HANDLE
+            kernel32.GetFileInformationByHandleEx.argtypes = [
+                wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+            ]
+            kernel32.GetFileInformationByHandleEx.restype = wintypes.BOOL
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
+
+            class FILE_ATTRIBUTE_TAG_INFO(ctypes.Structure):
+                _fields_ = [
+                    ("FileAttributes", wintypes.DWORD),
+                    ("ReparseTag", wintypes.DWORD),
+                ]
+
+            # Build every absolute prefix from the volume root to the
+            # disposable data directory. The volume root is the trust anchor
+            # for this runner-only experiment; no parent above it exists.
+            parts = root.parts
+            current = Path(parts[0])
+            prefixes = [current]
+            for part in parts[1:]:
+                current = current / part
+                prefixes.append(current)
+            prefixes.extend([anchor, tenant, data])
+
+            component_evidence = []
+            for index, path in enumerate(prefixes):
+                handle = kernel32.CreateFileW(
+                    str(path),
+                    FILE_TRAVERSE | FILE_READ_ATTRIBUTES,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE,
+                    None,
+                    OPEN_EXISTING,
+                    FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+                    None,
+                )
+                if handle == INVALID_HANDLE_VALUE:
+                    raise ctypes.WinError(ctypes.get_last_error())
+                tag_info = FILE_ATTRIBUTE_TAG_INFO()
+                if not kernel32.GetFileInformationByHandleEx(
+                    handle, 9, ctypes.byref(tag_info), ctypes.sizeof(tag_info)
+                ):
+                    kernel32.CloseHandle(handle)
+                    raise ctypes.WinError(ctypes.get_last_error())
+                item = {
+                    "index": index,
+                    "path": str(path),
+                    "file_attributes": int(tag_info.FileAttributes),
+                    "reparse_tag": int(tag_info.ReparseTag),
+                }
+                component_evidence.append(item)
+                if tag_info.FileAttributes & 0x00000400:
+                    kernel32.CloseHandle(handle)
+                    raise AssertionError(
+                        "HPR02_VOLUME_ROOT_REPARSE_COMPONENT_REJECTED: "
+                        + json.dumps(item, sort_keys=True)
+                    )
+                pinned_handles.append(handle)
+
+            evidence["pinned_path_components"] = component_evidence
+            evidence["pinned_component_count"] = len(pinned_handles)
+
+            # Obtain the directory handle used as NtCreateFile.RootDirectory
+            # through NtCreateFile itself, after every path prefix is pinned.
+            nt_data_handle = _nt_open_directory(ntdll, data)
+            ready.write_text("VOLUME_ROOT_TO_DATA_PINNED", encoding="ascii")
+
+            deadline = time.monotonic() + 15
+            while not done.exists():
+                if actor.poll() is not None:
+                    out, err = actor.communicate(timeout=2)
+                    raise AssertionError(
+                        "HPR02_VOLUME_ROOT_ACTOR_EXITED: "
+                        + json.dumps({"stdout": out, "stderr": err})
+                    )
+                if time.monotonic() > deadline:
+                    raise AssertionError("HPR02_VOLUME_ROOT_ACTOR_TIMEOUT")
+                time.sleep(0.005)
+
+            actor_out, actor_err = actor.communicate(timeout=12)
+            self.assertEqual(actor.returncode, 0, actor_out + actor_err)
+            actor_results = json.loads(done.read_text(encoding="utf-8"))
+            evidence["actor_results"] = actor_results
+            for item in actor_results:
+                self.assertEqual(item["status"], "RENAME_BLOCKED", json.dumps(item))
+                self.assertEqual(item.get("winerror"), 32, json.dumps(item))
+
+            current_identities = {
+                "anchor": (os.stat(anchor).st_dev, os.stat(anchor).st_ino),
+                "tenant": (os.stat(tenant).st_dev, os.stat(tenant).st_ino),
+                "data": (os.stat(data).st_dev, os.stat(data).st_ino),
+            }
+            evidence["identities_before"] = {k: list(v) for k, v in identities.items()}
+            evidence["identities_after"] = {k: list(v) for k, v in current_identities.items()}
+            self.assertEqual(current_identities, identities)
+
+            lock_handle, create_information = _nt_create_lock_relative(
+                ntdll, nt_data_handle, ".foq6.runtime.lock"
+            )
+            evidence["nt_create_file_information"] = create_information
+            fd = msvcrt.open_osfhandle(lock_handle.value, os.O_RDWR | os.O_BINARY)
+            lock_handle = None
+            with os.fdopen(fd, "r+b", buffering=0) as lock_file:
+                lock_file.seek(0, os.SEEK_END)
+                if lock_file.tell() == 0:
+                    lock_file.write(b"\x00")
+                    lock_file.flush()
+                lock_file.seek(0)
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                evidence["byte_range_lock"] = "PASS"
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+
+            evidence["original_lock_exists"] = (data / ".foq6.runtime.lock").exists()
+            evidence["external_lock_exists"] = (external / ".foq6.runtime.lock").exists()
+            evidence["sentinel_bytes_unchanged"] = sentinel.read_bytes() == sentinel_bytes
+            evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
+            self.assertTrue(evidence["original_lock_exists"])
+            self.assertFalse(evidence["external_lock_exists"])
+            self.assertTrue(evidence["sentinel_bytes_unchanged"])
+            self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
+            evidence["result"] = "PASS_VOLUME_ROOT_TO_DATA_COMPONENT_PINNING"
+            (root / "HPR02_VOLUME_ROOT_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print("HPR02_VOLUME_ROOT_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
+            succeeded = True
+        finally:
+            if actor.poll() is None:
+                actor.kill()
+                actor.wait(timeout=5)
+            if lock_handle:
+                kernel32.CloseHandle(lock_handle)
+            if nt_data_handle:
+                kernel32.CloseHandle(nt_data_handle)
+            for handle in reversed(pinned_handles):
+                kernel32.CloseHandle(handle)
+            if succeeded:
+                shutil.rmtree(root)
+            else:
+                try:
+                    (root / "HPR02_VOLUME_ROOT_EVIDENCE.json").write_text(
+                        json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                    )
+                except OSError:
+                    pass
+                print("HPR02_VOLUME_ROOT_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
