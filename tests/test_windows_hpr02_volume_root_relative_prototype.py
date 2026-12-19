@@ -704,12 +704,32 @@ except BaseException as exc:
                 lock_file.seek(0)
                 msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
                 evidence["byte_range_lock"] = "PASS"
+                # Match RuntimeProcessLock metadata semantics while retaining
+                # the exact CRT/native handle used for the byte-range lock.
+                lock_identity_before_metadata = _assert_handle(
+                    kernel32, msvcrt.get_osfhandle(fd), "lock leaf before PID metadata"
+                )
+                pid_record = f"pid={os.getpid()}\\n".encode("ascii")
+                lock_file.seek(1)
+                lock_file.truncate()
+                lock_file.write(pid_record)
+                lock_file.flush()
+                os.fsync(fd)
+                lock_identity_after_metadata = _assert_handle(
+                    kernel32, msvcrt.get_osfhandle(fd), "lock leaf after PID metadata"
+                )
+                evidence["lock_identity_before_metadata"] = lock_identity_before_metadata
+                evidence["lock_identity_after_metadata"] = lock_identity_after_metadata
+                self.assertEqual(lock_identity_after_metadata, lock_identity_before_metadata)
+                evidence["pid_metadata_same_handle"] = True
                 msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
 
             parked_lock = parked / ".foq6.runtime.lock"
             external_lock = target / ".foq6.runtime.lock"
             evidence["parked_lock_exists"] = parked_lock.exists()
             evidence["external_lock_exists"] = external_lock.exists()
+            evidence["pid_metadata_bytes_match"] = parked_lock.read_bytes() == (b"\\x00" + pid_record)
+            self.assertTrue(evidence["pid_metadata_bytes_match"])
             evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
             evidence["sentinel_bytes_unchanged"] = sentinel.read_bytes() == sentinel_bytes
             self.assertTrue(parked_lock.exists())
