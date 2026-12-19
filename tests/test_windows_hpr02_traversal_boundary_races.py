@@ -261,9 +261,11 @@ class HPR02TraversalBoundaryRaceTests(unittest.TestCase):
         fixture = Path(tempfile.mkdtemp(prefix="foq6-hpr02-root-edge-", dir=temp_root))
         external = Path(tempfile.mkdtemp(prefix="foq6-hpr02-root-external-", dir=temp_root))
         parked = temp_root / (fixture.name + ".parked")
-        ready = fixture / "root-edge.ready"
-        done = fixture / "root-edge.done"
-        error = fixture / "root-edge.error"
+        # Keep actor coordination files outside the child being renamed;
+        # otherwise the actor's done/error write would traverse the new junction.
+        ready = temp_root / (fixture.name + ".ready")
+        done = temp_root / (fixture.name + ".done")
+        error = temp_root / (fixture.name + ".error")
         sentinel = external / "sentinel.bin"
         sentinel_bytes = b"HPR02_TEMP_ROOT_EDGE_SENTINEL\\x00" * 8
         sentinel.write_bytes(sentinel_bytes)
@@ -337,6 +339,9 @@ class HPR02TraversalBoundaryRaceTests(unittest.TestCase):
                     shutil.rmtree(parked)
                 if external.exists():
                     shutil.rmtree(external)
+                for marker in (ready, done, error):
+                    if marker.exists():
+                        marker.unlink()
                 if evidence_path.exists():
                     evidence_path.unlink()
 
