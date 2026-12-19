@@ -468,6 +468,29 @@ except RuntimeAlreadyActive:
         recomputed = _with_checksum(record)
         _verify_checksum(recomputed)
         self.assertEqual(recomputed["target_version"], "9.9.9")
+    def test_conflicting_valid_pending_candidates_are_preserved_and_never_selected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "transaction.json"
+            from foq6.updater_journal_store import _canonical_bytes, _with_checksum
+            first = root / ".transaction.json.candidate-a.pending"
+            second = root / ".transaction.json.candidate-b.pending"
+            first_record = journal(state="PREFLIGHT_OK", sequence=1, updated_at="2026-12-19T02:01:00Z")
+            second_record = journal(state="BLOCKED", sequence=1, updated_at="2026-12-19T02:01:00Z", failure_code="TEST_BLOCKED")
+            first.write_bytes(_canonical_bytes(_with_checksum(first_record)))
+            second.write_bytes(_canonical_bytes(_with_checksum(second_record)))
+            first_before = first.read_bytes()
+            second_before = second.read_bytes()
+
+            result = inspect_locked(path)
+
+            self.assertEqual(result["status"], "PENDING_RECOVERY_REQUIRED")
+            self.assertEqual(len(result["pending_files"]), 2)
+            self.assertTrue(all(item["valid_journal"] for item in result["pending_files"]))
+            self.assertIsNone(result["selected_candidate"])
+            self.assertFalse(path.exists())
+            self.assertEqual(first.read_bytes(), first_before)
+            self.assertEqual(second.read_bytes(), second_before)
     def test_recovery_rejects_journal_without_checksum(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
