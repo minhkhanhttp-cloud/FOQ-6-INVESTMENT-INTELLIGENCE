@@ -111,3 +111,27 @@ Results from [run 50499158857](https://github.com/minhkhanhttp-cloud/FOQ-6-INVES
 Quality Checks run [50499158830](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50499158830) succeeded. The overall Windows Smoke Test still concluded FAILURE solely because the unchanged mandatory production parent-directory junction race step failed; the regression/recovery suite and NTFS disposable-runner qualification succeeded.
 
 The user-mode native API supportability gate and all production qualification gates remain open. No production changes, pathname fallback, test relaxation, merge, or rollout.
+
+
+## Second sentinel run: IOSB reporting differs across hosted executions — run 50499310850
+
+The next run repeated the same sentinel-instrumented tests on both matrix images. The no-replace operation's returned NTSTATUS and filesystem effects were consistent, but whether the IOSB fields were written differed:
+
+| Observation | windows-2022 | windows-latest |
+|---|---:|---:|
+| Existing-destination attempts | 8 | 8 |
+| Returned NTSTATUS | `0xC0000035` on all 8 | `0xC0000035` on all 8 |
+| IOSB status written | 0/8 | 8/8 |
+| IOSB status untouched (sentinel remains) | 8/8 | 0/8 |
+| Existing destination preserved | Yes | Yes |
+| Source identity and source entry preserved | Yes | Yes |
+| Two-publisher race | 1 success + 1 collision | 1 success + 1 collision |
+| IOSB on concurrent losing publisher | Untouched | Written as collision |
+
+The previous run 50499158857 had observed 8/8 IOSB writes on both matrix jobs. Thus the windows-2022 result differs between hosted executions; the current evidence does not support assuming that `IO_STATUS_BLOCK` is always populated for this synchronous failure path. It also does not establish why the difference occurs. Possible causes must not be guessed from these observations.
+
+**Required interpretation:** for these synchronous collision calls, the returned `NtSetInformationFile` NTSTATUS consistently reported `STATUS_OBJECT_NAME_COLLISION`, and the destination/source state checks consistently confirmed no publication occurred. IOSB reporting is a separate observed dimension and must retain an explicit `WRITTEN` versus `UNCHANGED` classification. Do not overwrite an untouched IOSB with the returned NTSTATUS or describe it as a completion status written by the I/O path. The test accepts either observed disposition while preserving the evidence.
+
+The two publication tests passed on both matrix jobs in run 50499310850. Quality Checks [50499310817](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50499310817) succeeded. The Windows workflow still concluded FAILURE only because the independent, unchanged production parent-directory junction race step failed; the 391-test regression/recovery suite and disposable NTFS recovery qualification succeeded.
+
+This variability keeps native API behavior and user-mode supportability gates open. It does not change the test-only result for the narrow retained-source/retained-target scenario and does not qualify production.
