@@ -2557,6 +2557,46 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
                 desired_access=FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
             )
             handles.append(parent)
+            volume_root_identity = file_identity(parent)
+            volume_root_path = str(Path(root.anchor))
+            volume_name_buffer = ctypes.create_unicode_buffer(1024)
+            volume_serial = wintypes.DWORD()
+            max_component_length = wintypes.DWORD()
+            filesystem_flags = wintypes.DWORD()
+            filesystem_name_buffer = ctypes.create_unicode_buffer(256)
+            kernel32.GetVolumeNameForVolumeMountPointW.argtypes = [
+                wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD,
+            ]
+            kernel32.GetVolumeNameForVolumeMountPointW.restype = wintypes.BOOL
+            kernel32.GetVolumeInformationW.argtypes = [
+                wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD,
+                ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(wintypes.DWORD),
+                ctypes.POINTER(wintypes.DWORD), wintypes.LPWSTR, wintypes.DWORD,
+            ]
+            kernel32.GetVolumeInformationW.restype = wintypes.BOOL
+            if not kernel32.GetVolumeNameForVolumeMountPointW(
+                volume_root_path, volume_name_buffer, len(volume_name_buffer)
+            ):
+                raise ctypes.WinError(ctypes.get_last_error())
+            if not kernel32.GetVolumeInformationW(
+                volume_root_path, None, 0, ctypes.byref(volume_serial),
+                ctypes.byref(max_component_length), ctypes.byref(filesystem_flags),
+                filesystem_name_buffer, len(filesystem_name_buffer),
+            ):
+                raise ctypes.WinError(ctypes.get_last_error())
+            volume_provenance = {
+                "mount_root": volume_root_path,
+                "volume_guid_path": volume_name_buffer.value,
+                "volume_serial_from_handle": volume_root_identity[0],
+                "volume_serial_from_win32": int(volume_serial.value),
+                "filesystem": filesystem_name_buffer.value,
+                "max_component_length": int(max_component_length.value),
+                "filesystem_flags": int(filesystem_flags.value),
+            }
+            self.assertEqual(
+                volume_root_identity[0], int(volume_serial.value),
+                "Volume-root handle serial does not match Win32 volume metadata",
+            )
             opened_components = []
             boundary_results = []
             current_path = Path(root.anchor)
@@ -2647,7 +2687,14 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
                     "reparse_tag": int(tag_info.ReparseTag),
                     "share_access": "FILE_SHARE_READ",
                 }
-                component_info["handle_identity"] = list(file_identity(child))
+                component_identity = file_identity(child)
+                component_info["handle_identity"] = list(component_identity)
+                self.assertEqual(
+                    component_identity[0], volume_root_identity[0],
+                    "Component {} crossed volume boundary: {}".format(
+                        component, json.dumps(component_info, sort_keys=True)
+                    ),
+                )
                 opened_components.append(component_info)
                 if component in expected_handle_ids:
                     self.assertEqual(
@@ -2665,6 +2712,8 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
                 current_path = child_path
                 _ = name_buffer
 
+            evidence["volume_root_identity"] = list(volume_root_identity)
+            evidence["volume_provenance"] = volume_provenance
             evidence["expected_handle_ids"] = {
                 key: list(value) for key, value in expected_handle_ids.items()
             }
