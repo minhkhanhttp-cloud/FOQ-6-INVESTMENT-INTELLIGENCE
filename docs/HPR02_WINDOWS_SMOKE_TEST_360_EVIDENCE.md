@@ -54,3 +54,28 @@ The workflow log identifies the runner as Windows Server 2025, build 10.0.26100,
 3. Keep HPR-02 at **FAIL / BLOCKED** until the production-path race is eliminated by an independently reviewed handle-anchored implementation and the adversarial test passes.
 4. Before any production candidate, close the separate trusted-anchor gates: issuer/authentication and protected record storage, anti-rollback, deployment ACL evidence, and documented native API supportability.
 5. Treat each prototype, schema, ACL inventory, and storage smoke result as its own evidence class; do not aggregate them into a production PASS.
+
+
+## Follow-up: Windows Smoke Test #361
+
+Run [#361](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50491440058) tested PR #56 head `cd3e6f79ba0b22a536c0fc393064d072b5b53f97` (GitHub Actions merge checkout `02be24e5b74506386514c87c537f3022582beabe`).
+
+| Gate | Result | Interpretation |
+|---|---|---|
+| HPR-02 API probe, windows-2022 | PASS | Test-only probes only. |
+| HPR-02 API probe, windows-latest | PASS | Test-only probes only. |
+| Schema and regression tests | PASS | Includes the expanded candidate-record parser negative tests. |
+| Windows Python 3.12 storage/recovery job | FAIL | Production-path parent-junction race remains exploitable. |
+
+The Windows job log again records:
+- `junction_resolves_to_target: true`.
+- Original and parked directory identities match.
+- `external_lock_exists: true` and `external_lock_exists_after_release: true`.
+- Result: `FAIL_REDIRECTED_ACQUISITION`.
+- Sentinel bytes and SHA-256 are unchanged, which does not negate the unauthorized external lock side effect.
+
+The same Windows job's later disposable NTFS probe reported flush, same-volume replace, process-termination recovery, SQLite WAL recovery, and directory-entry flush as PASS, while `power_loss_durability` remained UNKNOWN. These storage observations are not a mitigation for the parent-junction race and do not qualify real deployment storage.
+
+The successful schema/regression job means the expanded parser tests passed in CI. It does not mean the provisioning record is authenticated or trusted. Freshness/clock-skew and anti-rollback semantics remain intentionally unimplemented because the issuer, protected storage, and freshness policy have not been approved.
+
+**Decision unchanged:** HPR-02 remains **FAIL / BLOCKED**. No production lock code, provisioner, parser consumer, or trusted-anchor adapter is authorized by this evidence.
