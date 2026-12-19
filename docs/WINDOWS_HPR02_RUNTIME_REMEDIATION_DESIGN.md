@@ -620,3 +620,22 @@ Commit `ad259676c4d45e81af64c8eaa291b891e2456fea` triggered both required workfl
 Run: [Windows Smoke Test #246](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50461050759). Quality: [#413](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50461050744).
 
 **Decision:** HPR-02 remains **FAIL / BLOCKED**. The API probes and 297-test regression are supporting evidence only; neither authorizes production changes. The next implementation task is a test-only, genuinely parent-relative component traversal with deterministic mutation actors between each parent validation and child open, followed by the two-runner matrix. Production `foq6/process_lock.py` remains unchanged.
+
+### Follow-up source audit — later integrated relative-chain test narrows, but does not close, the traversal gap
+
+A second pass found a newer test in the same file: `HPR02IntegratedVolumeRootChainTests.test_volume_root_to_data_relative_chain_uses_read_share_only_and_preserves_storage_ops`. This test is materially stronger than the earlier `HPR02VolumeRootTraversalTests` audit target and must be accounted for separately:
+
+- It opens the volume root once, then opens each descendant component with `NtCreateFile` using the previous handle as `OBJECT_ATTRIBUTES.RootDirectory`; it does not re-resolve each descendant by absolute path.
+- It uses `FILE_SHARE_READ` for each traversed component and queries `FileAttributeTagInfo` to reject a reparse component.
+- It retains the resulting handles and checks that later actor rename attempts against the completed chain are blocked.
+- It exercises a path-based byte-range lock and SQLite WAL while the chain handles remain open.
+
+However, it still does **not** qualify the adversarial interval at each traversal boundary:
+
+1. The actor is signalled only after the entire chain has been opened. It does not replace or reparse a child after its parent has been validated but before that child is opened.
+2. The test does not query and record each opened handle's stable file identity (for example, volume serial + file ID) and compare that identity with the intended component identity.
+3. The volume-root handle is still acquired by `_nt_open_directory(ntdll, Path(root.anchor))`; its acquisition/provenance and mapping policy remain a separate trust-anchor gate.
+4. The post-traversal rename actor is useful evidence for share-mode protection after handles are retained, but cannot establish fail-closed behavior when a race wins before a descendant handle is acquired.
+5. The lock-file and SQLite checks in this test use ordinary path-based operations; they are compatibility probes under retained directory handles, not proof that production lock creation is relative to the final data handle.
+
+**Revised conclusion:** the repository contains a genuine component-by-component relative traversal prototype, so the earlier absolute-prefix-only audit applies specifically to the older test and must not be generalized to every test in the file. The integrated relative chain is a useful partial result. The full volume-root traversal remains **NOT QUALIFIED** until deterministic actors run at every parent-to-child boundary, opened-handle identities are recorded and validated, root-handle provenance is resolved, and the final lock leaf is opened relative to the exact final data handle. Production remains unchanged and HPR-02 remains **FAIL / BLOCKED**.
