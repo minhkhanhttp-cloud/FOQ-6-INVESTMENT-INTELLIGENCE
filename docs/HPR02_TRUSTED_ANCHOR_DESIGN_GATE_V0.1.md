@@ -86,3 +86,23 @@ HPR-02 remains **BLOCKED** until all of the following are reviewed:
 - explicit decision on crash/power-loss and storage durability boundaries.
 
 Until then: do not modify `process_lock.py`, do not switch production lock acquisition to the prototype, do not enable automatic updater recovery, and do not merge PR #54.
+
+
+## 7. CI qualification observations — 2026-12-19
+
+Evidence below is tied to commit `b9d34e713a4f474029ec92eeb2c2c9104b242736`, Windows Smoke Test run `50471039842` (run #349), and is a record of capability experiments rather than production authorization.
+
+- **Production race remains reproducibly FAIL:** `RuntimeProcessLock` acquired through the swapped parent junction (`FAIL_REDIRECTED_ACQUISITION`). The external sentinel hash remained unchanged, but the external lock file existed. This is still a security failure because lock acquisition was redirected.
+- **Separate integrated handle-chain prototype PASS:** six components were opened relative to retained parent handles, with volume serial and 128-bit file IDs recorded; no reparse tags were observed; the final relative lock open and byte-range lock succeeded. Attempted rename/replacement of pinned components was blocked by Windows sharing violation (WinError 32). This supports a no-share-delete pinning mechanism on the disposable NTFS runner only; it does not authenticate the root or prove the production call path uses it.
+- **Parent-relative leaf API capability:** `NtCreateFile` relative open, `FileIdInfo`, and `FlushFileBuffers` passed on the disposable runner. In the same probe, the Win32 `SetFileInformationByHandle(FileRenameInfo)` attempt with a non-null `RootDirectory` returned error 87 and was recorded as `UNKNOWN`. The probe's overall capability status must not be read as proof that relative rename works. No implementation may depend on this unqualified rename path.
+- **ACL authorization remains UNKNOWN:** the native AccessCheck spike reported `NATIVE_ACCESSCHECK_SPIKE_NOT_QUALIFIED`, with `owner_sid: null`; its own limitations exclude token group attributes, restricted SIDs, integrity level, privileges, AuthzAccessCheck comparison and full race resistance. Its successful API calls are not an ACL authorization PASS.
+- **Provisioning-record tests remain structural only:** the candidate record explicitly says `authentication.status = NOT_QUALIFIED`. Schema/relationship validation cannot prove who issued a record or whether its contents are current and trusted.
+- **Regression/recovery suite:** passed on this run; this does not override the separate HPR-02 race failure.
+
+### Required follow-up before a production design can rely on these mechanisms
+
+1. Keep the handle-chain prototype isolated; add a dedicated test proving exact handle ownership and cleanup for every failed component open and exception path.
+2. Resolve a supported, documented handle-relative publication/rename strategy. Until then, do not assume a pathname-based `os.replace` remains anchored merely because the parent directory handle is retained.
+3. Define authenticated provisioning-record issuance and verification, including key/identity lifecycle and rollback/reprovision policy; a JSON schema is not authentication.
+4. Qualify owner SID and effective access using a complete token/security-descriptor model, including restricted SIDs, privileges, integrity level and AuthzAccessCheck comparison.
+5. Re-run the production parent-junction race after any separately reviewed production implementation change; require exact-head CI and verify that no external lock was created.
