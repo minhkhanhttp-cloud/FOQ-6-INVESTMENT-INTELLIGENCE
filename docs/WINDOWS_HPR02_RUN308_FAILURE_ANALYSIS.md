@@ -238,3 +238,49 @@ Interpretation:
 4. The production HPR-02 assertion remains mandatory and failing. No production runtime code was changed, no assertion was weakened, and PR #54 remains Draft/Open and unmerged.
 
 Disposition: **HPR-02 FAIL / BLOCKED**. The next step is design review of the trust-anchor and API/share-mode contract against the test-only evidence; it is not yet safe to implement or deploy the production parser/provisioner.
+
+
+## Follow-up evidence: Windows Smoke Test #324 — retained-handle chain and production gate
+
+Tested commit: `5231b39be0746f992914fa344039aa7700fd43ae`.
+
+Run references:
+- [Windows Smoke Test #324](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50468238103) — FAIL.
+- [Quality Checks #491](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50468238107) — PASS.
+
+Observed evidence:
+
+- The independent Windows storage/recovery suite completed **341 tests, all passing**.
+- The integrated test-only volume-root → parent-relative components → final data handle → relative lock-leaf flow passed. The recorded evidence shows a successful byte-range lock, one link on the lock leaf, no delete-pending state, no external-target lock, and unchanged external sentinel.
+- The adversarial actor successfully redirected the mutable directory name to the external target after the handle chain was retained. The lock leaf remained attached to the parked original directory object, not the junction target. This is evidence of handle anchoring in the prototype, not production behavior.
+- Mid-chain failure cleanup passed.
+- Both isolated API-probe jobs passed on `windows-2022` and `windows-latest`; the boundary probes rejected junction/reparse substitutions at the tested parent-child boundaries.
+- Runner-volume inventory observed a fixed NTFS volume and consistent serial observations. Its scope remains the current CI runner only; it is not an authenticated provisioning record or a trusted production anchor.
+
+The dedicated production assertion still fails exactly as before:
+`test_parent_junction_swap_before_path_open_fails_closed` produced
+`FAIL_REDIRECTED_ACQUISITION` and
+`RuntimeProcessLock acquired through the parent junction`.
+The job failed because this release-blocking security assertion remains red; it is not to be skipped or weakened.
+
+### Design-review disposition after #324
+
+| Gate | Evidence/status | Decision |
+|---|---|---|
+| Test-only relative open + identity query | Repeated Windows runner PASS | Useful prototype evidence only |
+| Retained parent/child handle chain | Integrated chain and adversarial rename behavior PASS | Does not authenticate the initial root |
+| Partial traversal cleanup | Mid-chain failure cleanup PASS | Continue negative-path review |
+| Production parent-junction race | Reproduced redirected acquisition | **FAIL / BLOCKED** |
+| Trusted volume/root provenance | Runner inventory only; provisioning authentication and anti-rollback unresolved | **NOT QUALIFIED** |
+| Native API supportability | Runtime behavior observed; user-mode ABI/flag/filesystem support contract not approved | **NOT QUALIFIED** |
+| Share-mode policy | Read-share-only tests demonstrate rename resistance but can constrain atomic publication; no complete compatibility matrix approved | **NOT DECIDED** |
+| Production integration / no fallback | Production still uses path-based acquisition | **NOT IMPLEMENTED** |
+
+### Next test/design work
+
+1. Keep the trust-anchor decision separate from traversal mechanics. A CI volume root is not a deployment trust authority. The record issuer, protected storage, authentication, key lifecycle, and anti-rollback mechanism must be reviewed before the record can authorize a root.
+2. Prepare an API contract matrix by Windows build, filesystem, Python/native architecture, API/flag, status mapping, and documented support level. Explicitly separate documented Win32 contracts from observed user-mode use of native/WDK interfaces.
+3. Run a dedicated share-mode compatibility matrix for directory-chain handles and leaf handles: rename/delete resistance, SQLite WAL create/reopen, backup/read access, atomic replace/publication, cross-process lock contention, and cleanup. Do not infer a universal policy from the current fixture.
+4. Only after those reviews, design the production adapter and its no-fallback contract. Keep the production race assertion as the acceptance gate and run it against the actual production path.
+
+No production runtime file was changed; no assertion was weakened; PR #54 remains Draft/Open and unmerged. HPR-02 remains **FAIL / BLOCKED**.
