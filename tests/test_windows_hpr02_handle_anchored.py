@@ -1955,6 +1955,7 @@ class HPR02NoWriteShareCompatibilityTests(unittest.TestCase):
     def test_no_share_write_blocks_reparse_writer_and_checks_child_create_compatibility(self):
         if os.name != "nt":
             self.skipTest("Windows no-share-write compatibility probe requires Windows")
+        import sqlite3
 
         root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-no-share-write-"))
         victim = root / "victim"
@@ -2047,6 +2048,26 @@ class HPR02NoWriteShareCompatibilityTests(unittest.TestCase):
                 evidence["path_based_child_create"] = "FAIL"
                 evidence["path_based_child_create_winerror"] = getattr(exc, "winerror", None)
                 evidence["path_based_child_create_errno"] = getattr(exc, "errno", None)
+
+            # Exercise the actual SQLite path-based create/write/reopen flow
+            # while the parent directory handle denies write/delete sharing.
+            database_path = victim / "runtime-probe.sqlite3"
+            with sqlite3.connect(str(database_path)) as connection:
+                journal_mode = connection.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+                connection.execute("CREATE TABLE probe (value TEXT NOT NULL)")
+                connection.execute("INSERT INTO probe(value) VALUES (?)", ("handle-pinned",))
+                connection.commit()
+                row_count = connection.execute("SELECT COUNT(*) FROM probe").fetchone()[0]
+            with sqlite3.connect(str(database_path)) as verify_connection:
+                verified_value = verify_connection.execute(
+                    "SELECT value FROM probe"
+                ).fetchone()[0]
+            evidence["sqlite_journal_mode"] = journal_mode
+            evidence["sqlite_row_count"] = row_count
+            evidence["sqlite_reopen_value"] = verified_value
+            self.assertEqual(journal_mode.lower(), "wal")
+            self.assertEqual(row_count, 1)
+            self.assertEqual(verified_value, "handle-pinned")
 
             # Handle-relative child creation should use the retained directory
             # handle and its FILE_ADD_FILE access, without reopening the parent.
