@@ -300,7 +300,11 @@ class HPR02NativeApiSeamTests(unittest.TestCase):
             return status
 
         def handle_value(handle):
-            return handle.value if isinstance(handle, ctypes.c_void_p) else int(handle)
+            if isinstance(handle, ctypes.c_void_p):
+                return handle.value
+            if isinstance(handle, (bytes, bytearray)):
+                return int.from_bytes(handle, byteorder="little", signed=False)
+            return int(handle)
 
         def tracked_query(handle, *args):
             queried["handle"] = handle_value(handle)
