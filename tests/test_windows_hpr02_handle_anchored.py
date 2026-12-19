@@ -2593,9 +2593,13 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
                 "max_component_length": int(max_component_length.value),
                 "filesystem_flags": int(filesystem_flags.value),
             }
+            # FILE_ID_INFO.VolumeSerialNumber is 64-bit; Win32
+            # GetVolumeInformationW exposes the legacy 32-bit serial.
+            # Compare the low 32 bits while preserving both raw values in
+            # the evidence record above.
             self.assertEqual(
-                volume_root_identity[0], int(volume_serial.value),
-                "Volume-root handle serial does not match Win32 volume metadata",
+                volume_root_identity[0] & 0xFFFFFFFF, int(volume_serial.value),
+                "Low 32 bits of FILE_ID_INFO volume serial do not match Win32 volume metadata",
             )
             opened_components = []
             boundary_results = []
