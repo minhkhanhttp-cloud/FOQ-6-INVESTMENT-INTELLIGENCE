@@ -84,7 +84,7 @@ $requested = [System.IO.Path]::GetFullPath($Path)
 try {
     $item = Get-Item -LiteralPath $requested -Force -ErrorAction Stop
 } catch {
-    [pscustomobject]@{
+    [ordered]@{
         schema_version = "0.2"
         status = "UNKNOWN"
         assessment = "READ_ONLY_ACL_INVENTORY_NOT_EFFECTIVE_ACCESS"
@@ -126,7 +126,7 @@ foreach ($node in $chain) {
             $sid = Convert-ToSidString -Identity $ace.IdentityReference
             $rights = [int]$ace.FileSystemRights
             $writeCapable = (($rights -band $writeMask) -ne 0)
-            $entry = [pscustomobject]@{
+            $entry = [ordered]@{
                 Path = $node.FullName
                 Owner = $acl.Owner
                 OwnerSid = (Convert-OwnerToSidString -Owner ([string]$acl.Owner))
@@ -174,7 +174,7 @@ foreach ($chainNode in $chain) {
     [void]$inspectedPaths.Add([string]$chainNode.FullName)
 }
 
-[pscustomobject]@{
+[ordered]@{
     schema_version = "0.2"
     status = $status
     assessment = "READ_ONLY_ACL_INVENTORY_NOT_EFFECTIVE_ACCESS"
