@@ -641,7 +641,7 @@ class HPR02AncestorHandlePinningTests(unittest.TestCase):
             self.skipTest("Windows ancestor handle pinning requires Windows")
         import msvcrt
 
-        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-ancestor-pins-"))
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-ancestor-pins-"))
         anchor = root / "anchor"
         tenant = anchor / "tenant"
         data = tenant / "data"
