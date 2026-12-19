@@ -115,3 +115,37 @@ A successful API call with `accessStatus=false` is a successful denial decision,
 The token-provenance subtest can be called PASS only when all applicable fixtures execute on Windows and prove the exact token handle passed to AccessCheck. Overall ACL qualification remains UNKNOWN until descriptor coverage, complete rights matrix, non-mutation evidence, API contract review and supported-platform qualification also pass.
 
 The HPR-02 production gate remains FAIL/BLOCKED until the production acquisition path no longer creates or retains the lock leaf in an attacker-controlled redirected target under the adversarial race test.
+
+
+## 8. v0.2 test-only implementation status
+
+The isolated helper \`scripts/windows_token_acquisition_probe.cs\` and harness
+\`scripts/test_windows_token_acquisition_probe.ps1\` implement the token-selection
+branch and are wired as a separate Windows Smoke Test step.
+
+Implemented checks:
+- Real current-thread \`OpenThreadToken\` attempt with \`OpenAsSelf=TRUE\`.
+- Process-token fallback only for \`ERROR_NO_TOKEN\`.
+- Unexpected thread-token errors preserve the error and prohibit fallback.
+- Selected token user SID is read from the selected handle; the duplicated token's
+  user SID must match.
+- Token type and impersonation level applicability are recorded.
+- TokenUser, TokenGroups, TokenRestrictedSids, TokenIntegrityLevel,
+  TokenMandatoryPolicy and TokenPrivileges information classes are queried;
+  raw returned buffers are retained as Base64 evidence alongside per-query status.
+- Deterministic injected-delegate seams exercise the unexpected-error and
+  ERROR_NO_TOKEN branches without pretending to create real Windows tokens.
+- Selected and duplicate handles are closed in a finally block.
+
+Explicit limitations:
+- TF-02 (real thread impersonation with a different user SID) is not created by
+  this change; it remains NOT_RUN unless the CI environment can safely supply
+  an isolated identity and logon mechanism.
+- TF-04 (real deny-only/restricted token) remains NOT_RUN.
+- Raw token information buffers are diagnostic evidence; this first harness
+  does not yet decode every group SID/attribute, restricted SID entry, integrity
+  SID/policy, or privilege LUID/attributes into a normalized schema.
+- No AccessCheck decision, ACL qualification, or production authorization claim
+  is made by this helper. Overall status remains UNKNOWN.
+- CI execution must be inspected before calling even the token-acquisition
+  branch tests PASS. Compilation or API failures remain failures, not waivers.
