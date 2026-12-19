@@ -458,3 +458,26 @@ The exact-head workflow pair for `e3cbf3e6a68118bce6b00c36e2b5313a3c5101ee` comp
 The workflow's subsequent regression/recovery and other qualification steps do not supersede the failed mandatory production race. No assertion was weakened, and the failing test remains in the required Windows gate.
 
 **Decision unchanged:** TA-01 OPEN; HC-01 prototype evidence only; native API supportability OPEN; production integration BLOCKED. No edits to `foq6/process_lock.py`, no pathname fallback, no merge, and no rollout. PR #54 and PR #56 remain Draft/Open.
+
+
+### 9.15 CI evidence update — exact commit 35f63970 / Windows Smoke Test #401 (2026-12-19)
+
+**Commit:** 35f63970abf4359b8fbb4fbd7c46b16fb4118486  
+**Windows Smoke Test:** [50496222657](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496222657) — **FAILURE**  
+**Quality Checks:** [50496222694](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496222694) — **SUCCESS**
+
+Exact-head findings:
+
+- Both HPR-02 API probe jobs (windows-latest and windows-2022) completed **SUCCESS**.
+- The dedicated production test test_parent_junction_swap_before_path_open_fails_closed failed with FAIL_REDIRECTED_ACQUISITION; RuntimeProcessLock still acquired through the substituted parent junction. The mandatory race remains a confirmed production-path failure.
+- The independent regression/recovery suite ran 389 tests successfully. This does not override the separate mandatory race failure.
+- Test-only integrated volume-root → retained parent chain → final data handle → relative lock leaf passed, including same-handle PID metadata identity checks and byte-range locking. Scope is explicitly a test-only runner-volume anchor, not authenticated production provisioning.
+- The restrictive-share leaf prototype also passed: ancestor renames were blocked, lock deletion was blocked while held, metadata identity remained stable, SQLite/WAL and updater-journal checks completed. These are prototype results, not production integration.
+- Native rename probing is mixed: a native NtSetInformationFile(FileRenameInformation) cross-directory operation with a distinct target directory handle passed, while several Win32 SetFileInformationByHandle relative/cross-directory layouts returned WinError 87 / UNKNOWN. This is not yet a complete documented Win32 alternative or a security contract.
+- Token probe status remains UNKNOWN: this runner had no thread token (error 1008) and obtained a process primary token; the injected thread-token access-denied seam correctly returned UNKNOWN without process-token fallback. Token metadata / effective-access qualification remains open.
+- Native AccessCheck remains UNKNOWN / NOT QUALIFIED; owner SID was null and group/restricted-SID/integrity/privilege and Authz comparison requirements remain open.
+- NTFS durability smoke reported file flush, atomic replace, crash-before/after-replace, WAL recovery and directory flush as PASS, but overall target qualification remains UNKNOWN; power-loss durability is not simulated.
+
+The three run artifacts preserve the fixture and traversal-boundary evidence. No test was weakened or skipped. These findings refine the prototype/API investigation but do not change the security decision.
+
+**Decision:** production HPR-02 remains **FAIL / BLOCKED**. TA-01 trusted-anchor provenance, native API supportability, effective-access qualification and production integration remain open. No change to foq6/process_lock.py, no pathname fallback, no merge, and no rollout. PR #54 and #56 remain Draft/Open.
