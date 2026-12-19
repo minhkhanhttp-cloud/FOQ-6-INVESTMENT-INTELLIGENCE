@@ -168,24 +168,34 @@ Every test must use a unique disposable fixture, bounded actor synchronization, 
 
 ## 9. Current evidence versus remaining gaps
 
-### Evidence available in the current PR/run
-- The dedicated deterministic reparse-boundary test covers junction substitution at anchor, tenant, and data after the parent handle is pinned and before the child open. The actor proves each replacement junction resolves to the external fixture target; the relative open with OBJ_DONT_REPARSE fails closed on Windows 2022 and windows-latest for those three injected boundaries.
-- The current volume-root prototype separately opens each absolute path prefix with `CreateFileW` and inspects reparse attributes/tags; it does not open each child relative to the previously retained parent handle. It then obtains the final data handle using an absolute-path `_nt_open_directory` call and opens only the lock leaf relative to that handle.
-- The prototype records `anchor`, `tenant`, and `data` identities using `os.stat()` before and after selected ordinary rename attempts. It does not record a stable file ID from every retained prefix handle or correlate all parent/child identities in one relative traversal chain.
-- Selected ordinary rename attempts are blocked while handles are retained. This is useful evidence, but it is not a complete parent-relative traversal or the same as injecting a successful reparse substitution at every component boundary.
-- The separate temp-root -> disposable fixture-root race does use a retained parent handle and a relative child open, but covers only that single fixture boundary.
-- The current API matrix records per-runner test counts and artifacts.
-- The path-based production HPR-02 test still reproduces redirected acquisition.
+### Evidence available in Windows Smoke Test #286
+
+The following results were observed on both `windows-2022` and `windows-latest` for tested commit `e26ded25ebb31f9882aa755dd3f026a4fcb4269d`:
+
+- The new volume-root prototype opened the volume root, then six child components (the runner temp path, disposable fixture root, `anchor`, `tenant`, and `data`) one at a time relative to the immediately preceding retained parent handle.
+- Every opened child was reported as a non-reparse directory on the same volume serial. The evidence correlated each child file ID with its parent file ID and recorded the relative-open NTSTATUS.
+- Separate actors successfully renamed each intended child and installed a junction at the original name for all three tested protected boundaries: `anchor`, `tenant`, and `data`.
+- At all three boundaries, the relative `NtCreateFile` open with `OBJ_DONT_REPARSE` returned `0xC000050B` (`STATUS_REPARSE_POINT_ENCOUNTERED`). The parked original's file ID matched the pre-race child ID; the external target's file ID differed; no external lock leaf appeared; and the sentinel SHA-256 was unchanged.
+- The new prototype's two tests passed on each runner. The full Windows selected regression suite passed 301 tests. Quality Checks #453 passed.
+- The dedicated legacy production-path HPR-02 test still failed with `FAIL_REDIRECTED_ACQUISITION`: the current path-based `RuntimeProcessLock` acquired through the swapped parent junction. This is the expected red security gate and confirms the production vulnerability remains.
+- The evidence artifacts are retained in [Windows Smoke Test #286](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50463578327).
+
+### Evidence hardening after run #286
+
+The follow-up PR-head commit `290cff6acdf63f89a8df44a12676a8356a3e1975` upgrades the prototype's identity query to `GetFileInformationByHandleEx(FileIdInfo)`, recording the 128-bit file ID and 64-bit volume serial while retaining the legacy 64-bit file index as a cross-check. This follow-up commit has not yet been exercised by a Windows Actions run; treat that delta as CI-pending. The run #286 PASS evidence applies to the preceding implementation using the legacy file index.
 
 ### Not yet qualified
-- Trusted volume-root acquisition provenance and the volume allowlist contract.
-- Trusted provenance of the volume-root handle and an independently enforced volume allowlist; the current test obtains the root handle by an absolute root path and cross-checks volume metadata, but does not establish the full provisioning trust contract.
-- Junction/reparse substitution races at every component boundary from the first child under the volume root through the final data directory. The existing dedicated reparse race covers three named boundaries, while the integrated full chain currently tests ordinary rename blocking at selected boundaries.
-- A single evidence record correlating the pinned parent identity, actor's original/parked/target identities, and failed relative child-open result for every injected reparse boundary.
-- Formal user-mode API supportability of selected native calls/flags across the declared support matrix.
-- Production implementation and target-machine ACL qualification.
 
-Therefore this policy does not change HPR-02 status: **FAIL / BLOCKED**.
+- **Trusted volume-root provenance:** the test opens the volume root from a drive-root path. It does not yet prove that the drive/volume mapping was independently selected, authenticated, and matched against a protected provisioning record.
+- **Complete reparse-race coverage:** junction substitution is proven at `anchor`, `tenant`, and `data`; the current new prototype does not inject a junction at every intermediate component used to reach the fixture from the volume root (including the fixture-root boundary).
+- **Provisioning trust:** no production provisioning-record authentication, stale-record rejection, wrong-volume rejection, or identity-change rejection has been implemented and qualified.
+- **ACL enforcement:** runner tests do not establish the target machine's owner/DACL policy or prevent unauthorized principals from modifying provisioned ancestors.
+- **API supportability:** the Windows SDK/header evidence and two-runner behavior support the observed native-call behavior, but the formal user-mode supported contract for the exact `NtCreateFile` + `OBJ_DONT_REPARSE` pattern remains a release gate. Do not infer version-independent support from CI success.
+- **Filesystem/OS scope:** only the tested GitHub Windows runner configurations and their local NTFS temp volumes are covered. Other Windows builds, architectures, volume layouts, and filesystems remain unqualified.
+- **Production integration:** `RuntimeProcessLock.acquire()` remains path-based and demonstrably vulnerable. No production code change is authorized.
+- **Lifecycle gates:** local environment preflight, bootstrap, and upgrade smoke tests remain skipped by the repository-variable gate in the cited run.
+
+Therefore the prototype has materially improved the test evidence, but this policy does not change HPR-02 status: **FAIL / BLOCKED**.
 
 ## 10. Approval gates
 
