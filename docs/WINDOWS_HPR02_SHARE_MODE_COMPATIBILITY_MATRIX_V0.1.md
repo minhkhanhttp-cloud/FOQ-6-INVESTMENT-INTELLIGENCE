@@ -108,7 +108,26 @@ Two Windows-only tests have been added to the share-mode probe module:
 
 **Execution status:** added to the PR branch but not yet verified by Windows CI. Treat both as **PENDING / NOT QUALIFIED** until the new workflow run completes on both Windows runners. These tests are not substitutes for the required handle-relative publication design review, updater-journal recovery tests, or production-path integration audit.
 
-## 7. Current evidence classification
+## 7. CI evidence for publication and backup probes; new leaf probes pending
+
+The two disposable compatibility tests introduced in commit `4327da3` completed successfully in Windows Smoke Test #331 on both Windows runners:
+
+- Same-directory staged-file publication using `os.replace` while a directory handle without `FILE_SHARE_DELETE` remained open: **PASS**.
+- SQLite read-only source, backup API snapshot, restore into a separate database, integrity checks and row verification: **PASS**.
+- The four share-mode tests reported **4 tests passed** on each runner, with no `ResourceWarning` in the captured test output.
+
+Evidence: [Windows Smoke Test #331](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50468887001). Quality Checks #501 also passed: [Quality Checks #501](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50468886919).
+
+These results remain path-based fixture tests. In particular, successful `os.replace` under a retained directory handle does not demonstrate that the application can perform atomic publication relative to a trusted directory handle without a mutable-path fallback.
+
+Commit `42e9838` adds two further Windows-only lock-leaf probes:
+
+- **L-03:** terminate a separate process while it holds the byte-range lock; verify another process can acquire the lock afterward and that the persistent leaf remains intact.
+- **L-04:** verify that an open leaf handle omitting `FILE_SHARE_DELETE` blocks replacement while held, then permits replacement after close.
+
+These two tests are **PENDING / NOT QUALIFIED** until CI completes on both Windows runners.
+
+## 8. Current evidence classification
 
 | Evidence | Status | What it establishes |
 |---|---|---|
