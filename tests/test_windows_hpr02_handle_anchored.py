@@ -2696,8 +2696,11 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
                     "component": component,
                     "open_status": evidence_status,
                     "file_attributes": int(tag_info.FileAttributes),
-                "share_access": ("FILE_SHARE_READ|FILE_SHARE_WRITE" if component == "data" else "FILE_SHARE_READ")eparseTag),
-                    "share_access": "FILE_SHARE_READ",
+                    "reparse_tag": int(tag_info.ReparseTag),
+                    "share_access": (
+                        "FILE_SHARE_READ|FILE_SHARE_WRITE"
+                        if component == "data" else "FILE_SHARE_READ"
+                    ),
                 }
                 component_identity = file_identity(child)
                 component_info["handle_identity"] = list(component_identity)
