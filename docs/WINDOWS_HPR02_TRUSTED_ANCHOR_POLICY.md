@@ -170,8 +170,10 @@ Every test must use a unique disposable fixture, bounded actor synchronization, 
 
 ### Evidence available in the current PR/run
 - The dedicated deterministic reparse-boundary test covers junction substitution at anchor, tenant, and data after the parent handle is pinned and before the child open. The actor proves each replacement junction resolves to the external fixture target; the relative open with OBJ_DONT_REPARSE fails closed on Windows 2022 and windows-latest for those three injected boundaries.
-- A separate integrated volume-root chain test opens seven path components parent-relative, records each opened component's volume serial and 128-bit file ID, checks anchor/tenant/data identities against independently opened disposable-fixture baselines, records reparse tags, and checks the root handle's volume serial against Win32 volume metadata.
-- That integrated chain also exercises deterministic ordinary rename attempts at selected traversal boundaries and records blocked rename results. This is useful evidence, but it is not the same as injecting a successful reparse substitution at every component boundary.
+- The current volume-root prototype separately opens each absolute path prefix with `CreateFileW` and inspects reparse attributes/tags; it does not open each child relative to the previously retained parent handle. It then obtains the final data handle using an absolute-path `_nt_open_directory` call and opens only the lock leaf relative to that handle.
+- The prototype records `anchor`, `tenant`, and `data` identities using `os.stat()` before and after selected ordinary rename attempts. It does not record a stable file ID from every retained prefix handle or correlate all parent/child identities in one relative traversal chain.
+- Selected ordinary rename attempts are blocked while handles are retained. This is useful evidence, but it is not a complete parent-relative traversal or the same as injecting a successful reparse substitution at every component boundary.
+- The separate temp-root -> disposable fixture-root race does use a retained parent handle and a relative child open, but covers only that single fixture boundary.
 - The current API matrix records per-runner test counts and artifacts.
 - The path-based production HPR-02 test still reproduces redirected acquisition.
 
