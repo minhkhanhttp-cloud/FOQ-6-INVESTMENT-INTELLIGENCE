@@ -339,3 +339,31 @@ Both environments independently reproduced the race actor installing a junction 
 Run: [Windows Smoke Test #207](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50457666894). HPR-02 red-fixture artifact: [#207](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50457666894/artifacts/17296429802).
 
 **Interpretation:** the prototype behavior is now reproduced on two Windows runner families, but the API documentation mismatch for `OBJ_DONT_REPARSE` remains a production gate. No production runtime code has been changed.
+
+### Windows Smoke Test #209 – ordinary-directory substitution boundary confirmed
+
+A new negative-boundary test demonstrates what `OBJ_DONT_REPARSE` does **not** guarantee. With the parent handle pinned, the actor renamed the not-yet-opened `tenant` directory and created a new, ordinary directory at the same child name (not a junction). Relative `NtCreateFile` with `OBJ_DONT_REPARSE` returned `STATUS_SUCCESS`; the opened directory had no reparse attribute, and its File ID differed from the parked original directory's File ID. The external sentinel remained unchanged.
+
+This is an expected-pass limitation test: `PASS_EXPECTED_OBJ_DONT_REPARSE_NORMAL_DIRECTORY_LIMITATION`. It proves that a no-reparse flag cannot establish that a child name still refers to the intended directory when an attacker can replace it with an ordinary directory before the child handle is opened.
+
+**Production consequence:** the traversal design must also ensure untrusted principals cannot replace ordinary directory entries. That requires a qualified ACL/ownership policy on every parent component, or an independently trusted expected-identity mechanism. The current AccessCheck prototype intentionally reports `UNKNOWN` and is not sufficient to enforce this policy. Do not treat the successful OBJ_DONT_REPARSE race test as a complete path-integrity solution.
+
+### Windows Smoke Test #209 – regression and cross-version results
+
+- Windows 2022 API matrix: 8/8 isolated tests passed.
+- Windows latest API matrix: 8/8 isolated tests passed.
+- Full Windows selected regression suite: 287 tests passed.
+- Dedicated path-based HPR-02 remained `FAIL_REDIRECTED_ACQUISITION`, as required; it remains the only expected red gate in the main Windows job.
+- Quality Checks #376 passed.
+- Local environment preflight, bootstrap/CLI, and pre-upgrade guard remained skipped by repository variable gate.
+
+Run: [Windows Smoke Test #209](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50457894431). HPR-02 red-fixture artifact: [#209](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50457894431/artifacts/17297655772).
+
+### Remaining qualification gates before any runtime patch
+
+1. Obtain authoritative confirmation for `OBJ_DONT_REPARSE` as an `NtCreateFile` `OBJECT_ATTRIBUTES.Attributes` value across the supported Windows versions and filesystems.
+2. Qualify ACL/ownership policy for every parent component. The AccessCheck probe must remain `UNKNOWN` until token group attributes, restricted SIDs, integrity level, privileges, and independent Authz comparison are addressed.
+3. Test whether an already-open directory can have its reparse metadata changed through a second write-capable handle while the first handle allows `FILE_SHARE_WRITE`; establish the minimum safe share mask without breaking normal storage operations.
+4. Only after these gates, produce an independently reviewed production fix plan and end-to-end race regression.
+
+No production runtime code has been modified.
