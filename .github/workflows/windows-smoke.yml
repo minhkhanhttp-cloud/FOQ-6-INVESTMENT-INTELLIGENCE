@@ -261,3 +261,39 @@ jobs:
           $emptyAfterHash = (Get-FileHash -Algorithm SHA256 $emptyDatabase).Hash
           if ($emptyBeforeHash -ne $emptyAfterHash) { throw "Pre-upgrade guard modified the empty source database." }
           if (Test-Path $emptyBackup) { throw "Pre-upgrade guard created a backup from an empty database." }
+
+  hpr02-api-contract:
+    name: HPR-02 API probe (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - windows-2022
+          - windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run isolated HPR-02 handle and reparse API probes
+        shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: python tests/test_windows_hpr02_handle_anchored.py -v
+
+      - name: Preserve failed prototype fixtures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hpr02-api-probe-${{ matrix.os }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/foq6-hpr02-anchored-*/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
