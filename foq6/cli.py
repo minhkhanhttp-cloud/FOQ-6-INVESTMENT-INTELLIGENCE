@@ -184,6 +184,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     lock_check.add_argument("--data-directory", type=Path, default=default_data_directory())
 
+    prepare = actions.add_parser(
+        "prepare-upgrade",
+        help="hold the runtime lease while validating paths and creating/verifying a pre-upgrade backup",
+    )
+    prepare.add_argument("--database", type=Path, default=default_database_path())
+    prepare.add_argument("--data-directory", type=Path, default=default_data_directory())
+    prepare.add_argument("--backup", type=Path, required=True)
+    prepare.add_argument("--repository", type=Path, required=True)
+    prepare.add_argument("--min-free-mib", type=int, default=512)
+
     path_check = actions.add_parser(
         "validate-backup-path",
         help="reject backup destinations resolving inside repository or live data",
@@ -244,6 +254,55 @@ def main(argv=None) -> int:
                     "message": "No process currently holds the FOQ-6 runtime lease.",
                 })
                 return 0
+
+        if args.storage_command == "prepare-upgrade":
+            lock = RuntimeProcessLock(args.data_directory)
+            try:
+                lock.acquire()
+            except RuntimeAlreadyActive:
+                emit({
+                    "state": "BLOCKED",
+                    "reason": "RUNTIME_LOCK_HELD",
+                    "lock_path": str(lock.path),
+                    "message": "Another FOQ-6 process holds the lifecycle lease; upgrade preparation was not started.",
+                })
+                return 3
+            try:
+                result = validate_backup_destination(
+                    args.backup,
+                    repository=args.repository,
+                    data_directory=args.data_directory,
+                    database=args.database,
+                )
+                if Path(args.backup).expanduser().exists():
+                    raise FileExistsError("Backup destination already exists; refusing overwrite")
+                if not args.database.is_file() or args.database.stat().st_size == 0:
+                    raise FileNotFoundError(f"Database does not exist or is empty: {args.database}")
+                health = doctor(args.data_directory, args.database)
+                if health != 0:
+                    raise RuntimeError("Pre-upgrade health check failed")
+                store = SQLiteObservationStore(
+                    args.database,
+                    StoragePolicy(min_free_disk_bytes=args.min_free_mib * 1024 * 1024),
+                )
+                store.verify_integrity()
+                backup_result = store.backup(args.backup)
+                verified = SQLiteObservationStore(args.backup).verify_integrity()
+                emit({
+                    "state": "BACKUP_VERIFIED",
+                    "lifecycle_lock_held_during_preparation": True,
+                    "backup_path": backup_result["backup_path"],
+                    "backup_bytes": backup_result["backup_bytes"],
+                    "integrity": verified["integrity"],
+                    "schema_version": verified["schema_version"],
+                    "path_validation": result,
+                    "application_files_changed": False,
+                    "live_database_changed": False,
+                    "note": "The lease ends when this command exits. The installer must independently hold the same lease during file replacement.",
+                })
+                return 0
+            finally:
+                lock.release()
 
         if args.storage_command == "validate-backup-path":
             result = validate_backup_destination(
