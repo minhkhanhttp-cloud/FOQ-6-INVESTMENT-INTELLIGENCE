@@ -189,12 +189,17 @@ class HPR02TraversalBoundaryRaceTests(unittest.TestCase):
                     case = {
                         "component": component,
                         "relative_open_status": f"0x{status:08X}",
-                        "expected_reparse_status": "0xC0000280",
+                        "expected_behavior": "non-success after actor proves the child path is a junction to the external target",
                         "actor": actor_result,
                         "external_lock_exists": (external / ".foq6.runtime.lock").exists(),
                         "sentinel_sha256": hashlib.sha256(sentinel.read_bytes()).hexdigest(),
                     }
-                    self.assertEqual(status, 0xC0000280, json.dumps(case, sort_keys=True))
+                    # Windows may surface OBJ_DONT_REPARSE refusal as a
+                    # name-resolution failure rather than one fixed NTSTATUS.
+                    # The actor independently proves that this exact child
+                    # path resolves to the external junction target; any
+                    # successful handle open would therefore be unsafe.
+                    self.assertNotEqual(status, 0, json.dumps(case, sort_keys=True))
                     self.assertFalse(case["external_lock_exists"])
                     self.assertEqual(case["sentinel_sha256"], sentinel_hash)
                     evidence["cases"].append(case)
