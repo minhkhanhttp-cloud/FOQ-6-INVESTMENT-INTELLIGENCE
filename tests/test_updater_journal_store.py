@@ -454,10 +454,18 @@ except RuntimeAlreadyActive:
     def test_recovery_inspection_reports_missing_parent_without_creating_it(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
+            lease_directory = root / "lease"
+            lease_directory.mkdir()
             missing_parent = root / "not-created"
-            result = inspect_locked(
-                missing_parent / "transaction.json", data_directory=root
-            )
+            self.assertFalse(missing_parent.exists())
+
+            with RuntimeProcessLock(lease_directory) as lease:
+                result = _inspect_journal_recovery(
+                    missing_parent / "transaction.json",
+                    data_directory=lease_directory,
+                    lifecycle_lease=lease,
+                )
+
             self.assertEqual(result["status"], "JOURNAL_DIRECTORY_MISSING")
             self.assertFalse(missing_parent.exists())
 
