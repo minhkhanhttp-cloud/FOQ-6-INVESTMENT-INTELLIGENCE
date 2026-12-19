@@ -26,6 +26,7 @@ public static class WindowsEffectiveAccessProbe
     private const uint DACL_SECURITY_INFORMATION = 0x00000004;
     private const uint SE_FILE_OBJECT = 1;
     private const uint TOKEN_QUERY = 0x0008;
+    private const uint TOKEN_DUPLICATE = 0x0002;
     private const int SecurityImpersonation = 2;
     private const uint TokenPrimary = 1;
     private const uint TokenImpersonation = 2;
@@ -227,7 +228,7 @@ public static class WindowsEffectiveAccessProbe
                     return JsonSerializer.Serialize(report);
                 }
 
-                if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, out token))
+                if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY | TOKEN_DUPLICATE, out token))
                 {
                     report.unknown_findings.Add("OPEN_PROCESS_TOKEN_FAILED:" + Marshal.GetLastWin32Error());
                     return JsonSerializer.Serialize(report);
