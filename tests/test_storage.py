@@ -87,6 +87,43 @@ class StorageTests(unittest.TestCase):
             )
             self.assertEqual(restored.query("VIB", "2026-12-18", "2026-12-18")[0]["value"], 13000)
 
+    def test_backup_includes_committed_wal_pages_without_touching_live_database(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            live_path = root / "live-wal.sqlite3"
+            store = SQLiteObservationStore(
+                live_path, StoragePolicy(min_free_disk_bytes=0)
+            )
+            with sqlite3.connect(live_path) as writer:
+                mode = writer.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+                self.assertEqual(mode.lower(), "wal")
+                writer.execute(
+                    "INSERT INTO observations VALUES (?,?,?,?,?,?,?,?)",
+                    ("WAL-1", "VIB", "close", "2026-12-18", "SYNTHETIC_ONLY",
+                     "2026-12-18T10:00:00+07:00", "UNVERIFIED", "13000"),
+                )
+                writer.commit()
+                wal_path = Path(str(live_path) + "-wal")
+                self.assertTrue(wal_path.exists())
+                self.assertGreater(wal_path.stat().st_size, 0)
+
+            backup_path = root / "wal-backup.sqlite3"
+            report = store.backup(backup_path)
+            self.assertEqual(report["integrity"], "ok")
+            restored = SQLiteObservationStore.restore(
+                backup_path, root / "wal-restored.sqlite3",
+                StoragePolicy(min_free_disk_bytes=0),
+            )
+            self.assertEqual(
+                restored.query("VIB", "2026-12-18", "2026-12-18")[0]["value"],
+                13000,
+            )
+            self.assertEqual(
+                SQLiteObservationStore(live_path, StoragePolicy(min_free_disk_bytes=0))
+                .query("VIB", "2026-12-18", "2026-12-18")[0]["value"],
+                13000,
+            )
+
     def test_restore_rejects_corrupt_backup(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
