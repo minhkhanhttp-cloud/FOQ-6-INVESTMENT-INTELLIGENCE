@@ -348,3 +348,27 @@ Run links:
 - [Preserved race fixture artifact](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50492210086/artifacts/17311243676)
 
 **Updated decision:** production HPR-02 remains **FAIL / BLOCKED**. Schema/regression quality PASS; isolated API probes PASS within their limited scope; native relative rename probe PASS but Win32 relative rename variants UNKNOWN; ACL/token prototypes remain non-qualifying; NTFS power-loss durability UNKNOWN; TA-01 OPEN / UNKNOWN; HC-01 test-only prototype evidence only. No production runtime change is authorized. PR #54 and PR #56 remain Draft/Open.
+
+
+
+### 9.9 CI evidence update — Windows Smoke Test #372 / Quality Checks #539 (2026-12-19)
+
+Run #372 was triggered by the documentation-only commit `8ee015dd432a074202fe584b06c5e11f900ff5d4` on `qualification/hpr02-run359-anchor-gate`.
+
+- **Windows Smoke Test #372: FAIL.** The dedicated Windows Python 3.12 job failed at the mandatory production-path parent-directory junction race. The recorded evidence again reports `external_lock_exists=true`, `external_lock_exists_after_release=true`, and `result=FAIL_REDIRECTED_ACQUISITION`. The sentinel bytes and SHA-256 remained unchanged, but this does not mitigate the confirmed redirected lock acquisition. The assertion states that `RuntimeProcessLock` acquired through the parent junction.
+- The separate regression/storage-recovery step passed (380 selected tests; the hostile race test is run separately). This is a scoped regression result, not an overall Windows Smoke Test pass.
+- Both isolated HPR-02 API probe jobs (`windows-2022` and `windows-latest`) completed successfully.
+- The test-only handle-anchored path-swap prototype again reported `PASS_HANDLE_ANCHORED_PATH_SWAP_DETECTED`: the lock existed in the parked original directory, no external lock was created, and byte-range locking passed.
+- Test-only component pinning reported that rename attempts against data, tenant, and anchor were blocked while retained no-delete-share handles were open. The volume-root-to-data chain recorded seven pinned components, stable before/after identities, successful relative lock creation, and no external lock. Parent-to-child reparse-boundary tests failed closed at anchor, tenant, and data boundaries; the disposable fixture's sentinel remained unchanged.
+- Existing-hardlink detection and post-open hardlink-swap blocking passed in the disposable fixtures. These results are prototype evidence only; they do not qualify the initial trusted-anchor provenance, production integration, or the complete supported-platform contract.
+- ACL inventory, test-only token acquisition, AccessCheck prototype, and NTFS durability/recovery workflow steps completed with successful step status. They remain non-qualifying smoke evidence; effective deployment ACL authorization, trusted-token policy, and power-loss durability are still unproven.
+- **Quality Checks #539: SUCCESS** on the same commit. It does not override the Windows HPR-02 failure.
+
+Run links:
+- [Windows Smoke Test #372](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50492615008)
+- [Quality Checks #539](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50492614981)
+- [Preserved Windows race fixture artifact](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50492615008/artifacts/17311039580)
+- [Traversal-boundary artifact — windows-2022](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50492615008/artifacts/17311124515)
+- [Traversal-boundary artifact — windows-latest](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50492615008/artifacts/17312055382)
+
+**Updated decision:** production HPR-02 remains **FAIL / BLOCKED**. Schema/regression quality PASS; Windows API probes and test-only handle-chain prototypes PASS within their limited recorded scope; trusted-anchor provenance and effective ACL authorization remain OPEN / UNKNOWN; HC-01 remains prototype-only. PR #54 and PR #56 remain Draft/Open. No production runtime change is authorized.
