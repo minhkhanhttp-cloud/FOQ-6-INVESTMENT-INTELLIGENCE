@@ -827,7 +827,7 @@ class HPR02ReparsePointInspectionTests(unittest.TestCase):
         if os.name != "nt":
             self.skipTest("Win32 reparse-point inspection requires Windows")
 
-        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-reparse-inspect-"))
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-reparse-inspect-"))
         anchor = root / "anchor"
         external = root / "external-target"
         junction = anchor / "tenant"
