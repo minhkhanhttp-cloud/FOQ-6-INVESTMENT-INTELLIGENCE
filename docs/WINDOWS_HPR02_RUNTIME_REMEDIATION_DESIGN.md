@@ -214,3 +214,29 @@ The P0 probe now adds three cross-directory tests on one disposable NTFS volume:
 - Native `NtSetInformationFile(FileRenameInformation=10)`, target directory handle obtained via `NtCreateFile`.
 
 Each uses a simple relative leaf in a distinct target directory and verifies the resulting target by volume/File ID. This is the more relevant contract test for a non-null `RootDirectory`. Results pending in the next Windows Smoke Test. No runtime change is authorized.
+
+### Windows Smoke Test #189 – two handle-anchored defenses passed
+
+The latest Windows run executed both HPR-02 prototype tests in the general regression suite (281 tests total, all PASS; the separate path-based HPR-02 red test is excluded from that suite and remains a dedicated failure).
+
+1. **Pin + relative-open + detect path swap**
+   - Opened the intended data directory handle before the actor replaced its path with a junction.
+   - The actor successfully moved the directory and installed the junction.
+   - `NtCreateFile` using the retained handle created the lock leaf in the parked original directory; the external target had no lock leaf.
+   - Windows byte-range lock: PASS.
+   - The configured path's post-swap File ID differed from the pinned directory's identity; the prototype explicitly recorded `configured_path_matches_pinned_directory=false`.
+   - Sentinel unchanged.
+   - Result: `PASS_HANDLE_ANCHORED_PATH_SWAP_DETECTED`.
+
+2. **Deny delete/rename sharing on the pinned directory**
+   - Opened the data directory with `CreateFileW` using `FILE_TRAVERSE | FILE_READ_ATTRIBUTES` and `FILE_SHARE_READ | FILE_SHARE_WRITE`, deliberately omitting `FILE_SHARE_DELETE`.
+   - The actor's directory rename was blocked with **WinError 32 / ERROR_SHARING_VIOLATION**; no junction was installed.
+   - Relative lock leaf creation via the retained directory handle and Windows byte-range lock: PASS.
+   - External target lock absent; sentinel unchanged.
+   - Result: `PASS_SHARE_DELETE_DENIED_BLOCKS_PARENT_SWAP`.
+
+Microsoft documents that delete access permits rename and that `FILE_SHARE_DELETE` controls whether later opens may request delete access; the observed sharing violation is consistent with that contract. [CreateFileW documentation](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew).
+
+**Security boundary:** the second prototype blocks renaming the directory object that was opened. It does not by itself prevent an attacker from renaming/replacing an ancestor directory above it. A production design must acquire and retain handles component-by-component from a trusted anchor, reject reparse points at every component, and keep the relevant handles open for the protected lifetime. It must also ensure the configured path still matches the pinned identity before any path-based database access; the safer design is to perform all protected storage opens relative to the retained handles. These tests do not qualify OneDrive/synchronized folders, network filesystems, non-NTFS volumes, or all supported Windows builds.
+
+Run: [Windows Smoke Test #189](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50456110511). HPR-02 path-based acquisition still reported `FAIL_REDIRECTED_ACQUISITION`; fixture artifact [#189](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50456110511/artifacts/17296344210). Quality Checks #356 passed. Lifecycle preflight/bootstrap/upgrade guard remained skipped by repository variable gate.
