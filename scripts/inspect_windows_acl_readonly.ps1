@@ -111,6 +111,7 @@ while ($null -ne $current) {
 }
 
 $entries = New-Object System.Collections.Generic.List[object]
+$pathRecords = New-Object System.Collections.Generic.List[object]
 $issues = New-Object System.Collections.Generic.List[string]
 foreach ($tokenIssue in $tokenGroupIssues) { $issues.Add($tokenIssue) }
 $blocking = New-Object System.Collections.Generic.List[string]
@@ -122,6 +123,14 @@ foreach ($node in $chain) {
     }
     try {
         $acl = Get-Acl -LiteralPath $node.FullName
+        $pathRecords.Add([ordered]@{
+            Path = $node.FullName
+            Owner = $acl.Owner
+            OwnerSid = (Convert-OwnerToSidString -Owner ([string]$acl.Owner))
+            AreAccessRulesProtected = [bool]$acl.AreAccessRulesProtected
+            AreAccessRulesCanonical = [bool]$acl.AreAccessRulesCanonical
+            Sddl = [string]$acl.Sddl
+        })
         foreach ($ace in $acl.Access) {
             $sid = Convert-ToSidString -Identity $ace.IdentityReference
             $rights = [int]$ace.FileSystemRights
@@ -185,6 +194,7 @@ foreach ($chainNode in $chain) {
     current_identity_sid = $currentIdentitySid
     current_group_sids = @($currentGroupSids)
     approved_builtin_sids = $trustedBuiltins
+    path_records = $pathRecords.ToArray()
     entries = $entries.ToArray()
     blocking_findings = $blocking.ToArray()
     unknown_findings = $issues.ToArray()
