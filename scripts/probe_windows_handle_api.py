@@ -649,7 +649,10 @@ def run_probe() -> dict:
         _LAST_CHECKS = list(checks)
 
         native_pass = any(
-            item["name"] == "native_nt_set_information_file_relative_rename"
+            item["name"] in {
+                "native_nt_set_information_file_relative_rename",
+                "native_nt_set_information_file_cross_directory",
+            }
             and item["status"] == "PASS" for item in checks
         )
         win32_pass = any(
