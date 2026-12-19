@@ -40,6 +40,9 @@ jobs:
 
       - name: Run HPR-02 parent-directory junction race qualification
         shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: python -m unittest discover -s tests -p "test_windows_hpr02_race.py" -v
 
       - name: Preserve HPR-02 Windows race fixture and evidence
