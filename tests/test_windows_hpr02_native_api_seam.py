@@ -299,8 +299,11 @@ class HPR02NativeApiSeamTests(unittest.TestCase):
             ).contents.value
             return status
 
+        def handle_value(handle):
+            return handle.value if isinstance(handle, ctypes.c_void_p) else int(handle)
+
         def tracked_query(handle, *args):
-            queried["handle"] = int(handle)
+            queried["handle"] = handle_value(handle)
             return real_query(handle, *args)
 
         api = NativeWindowsApiSeam(
@@ -310,7 +313,7 @@ class HPR02NativeApiSeamTests(unittest.TestCase):
             self.parent_handle, "same-handle-identity.lock"
         )
         try:
-            self.assertEqual(int(handle), int(created["handle"]))
+            self.assertEqual(handle_value(handle), int(created["handle"]))
             self.assertEqual(queried["handle"], int(created["handle"]))
             self.assertEqual(len(identity["file_id"]), 32)
         finally:
