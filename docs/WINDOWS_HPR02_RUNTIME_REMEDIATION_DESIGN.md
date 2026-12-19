@@ -274,3 +274,19 @@ References:
 - [Microsoft Q&A: FILE_DIRECTORY_FILE and FILE_OPEN_REPARSE_POINT compatibility](https://learn.microsoft.com/en-us/answers/questions/6042972/is-file-directory-file-compatible-with-file-open-r)
 
 Run: [Windows Smoke Test #193](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50456553524). HPR-02 path-based acquisition remained `FAIL_REDIRECTED_ACQUISITION`; artifact [#193](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50456553524/artifacts/17297465257). Quality Checks #360 passed. Lifecycle preflight/bootstrap/upgrade guard remained skipped by repository variable gate.
+
+### Windows Smoke Test #197 – reparse inspection and documented directory-open flags passed
+
+The prototype was tightened after the API-contract review: the initial test-owned directory handle now uses `FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT` without `FILE_OPEN_REPARSE_POINT`. This is the documented compatible option set. The test fixture is created by the test itself and no actor runs until after the handle is opened; therefore this test only demonstrates post-open parent replacement resistance, not safe acquisition from an untrusted initial path.
+
+Windows Smoke Test #197 results:
+- 283 selected regression tests passed.
+- Component-by-component pinning test passed: all three rename attempts (data, tenant, anchor) returned WinError 32; identities unchanged; lock created under original data handle; external target untouched.
+- Win32 junction-inspection test passed: `CreateFileW(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)` plus `GetFileInformationByHandleEx(FileAttributeTagInfo)` returned `FILE_ATTRIBUTE_REPARSE_POINT` and mount-point tag `0xA0000003`.
+- The original path-based HPR-02 test still reproduced `FAIL_REDIRECTED_ACQUISITION`; it was not weakened or excluded from its dedicated workflow gate.
+- Quality Checks #364 passed.
+- Local environment preflight, bootstrap/CLI, and pre-upgrade guard were skipped by repository variable gate.
+
+Run: [Windows Smoke Test #197](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50456810867). HPR-02 fixture artifact: [#197](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50456810867/artifacts/17297147413).
+
+**Remaining production boundary:** the test-owned directory path is trusted at initial open. A production implementation still needs a documented, supported way to establish the first trusted anchor and traverse each subsequent component without following reparse points, while keeping all opened ancestors protected for the full lifetime. The current tests do not establish that end-to-end acquisition contract.
