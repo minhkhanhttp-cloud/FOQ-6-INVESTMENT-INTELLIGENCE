@@ -170,6 +170,7 @@ def build_parser() -> argparse.ArgumentParser:
     restore.add_argument("--destination", type=Path, required=True)
     restore.add_argument("--max-db-mib", type=int, default=256)
     restore.add_argument("--min-free-mib", type=int, default=512)
+    restore.add_argument("--data-directory", type=Path, default=default_data_directory())
 
     audit = actions.add_parser(
         "audit-recovery-temp",
@@ -323,17 +324,31 @@ def main(argv=None) -> int:
             return 0
 
         if args.storage_command == "restore":
-            policy = StoragePolicy(
-                max_database_bytes=args.max_db_mib * 1024 * 1024,
-                min_free_disk_bytes=args.min_free_mib * 1024 * 1024,
-            )
-            store = SQLiteObservationStore.restore(args.source, args.destination, policy)
-            emit({
-                "restored": True,
-                "database_path": str(store.path),
-                "integrity": store.verify_integrity()["integrity"],
-            })
-            return 0
+            lock = RuntimeProcessLock(args.data_directory)
+            try:
+                lock.acquire()
+            except RuntimeAlreadyActive:
+                emit({
+                    "state": "BLOCKED",
+                    "reason": "RUNTIME_LOCK_HELD",
+                    "message": "A FOQ-6 runtime process holds the lifecycle lease; restore was not started.",
+                })
+                return 3
+            try:
+                policy = StoragePolicy(
+                    max_database_bytes=args.max_db_mib * 1024 * 1024,
+                    min_free_disk_bytes=args.min_free_mib * 1024 * 1024,
+                )
+                store = SQLiteObservationStore.restore(args.source, args.destination, policy)
+                emit({
+                    "restored": True,
+                    "lifecycle_lock_held_during_restore": True,
+                    "database_path": str(store.path),
+                    "integrity": store.verify_integrity()["integrity"],
+                })
+                return 0
+            finally:
+                lock.release()
     except (OSError, sqlite3.DatabaseError, ValueError, RuntimeError) as exc:
         emit({"error": type(exc).__name__, "message": str(exc)})
         return 2
