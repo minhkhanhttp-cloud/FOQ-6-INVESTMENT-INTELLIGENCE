@@ -111,6 +111,25 @@ Before choosing an algorithm, a separate design review must specify:
 
 Until that review and adversarial tests are complete, authentication status is **NOT QUALIFIED** and the record must not authorize a trusted anchor.
 
+
+## 2A. Candidate schema and parser probe (test-only; not trusted)
+
+A non-frozen JSON Schema Draft 2020-12 candidate now exists at `schemas/hpr02_provisioning_record_v0.1.schema.json`. It uses the repository's already-declared `jsonschema>=4.23,<5` dependency; no new dependency was added.
+
+A test-only validator exists at `tests/test_hpr02_provisioning_record_schema.py`. It is deliberately outside the production package and is not imported by `foq6/process_lock.py`. The probe is designed to exercise:
+- strict UTF-8 decoding and a 64 KiB input bound;
+- duplicate JSON-key rejection and rejection of non-JSON constants such as NaN;
+- Draft 2020-12 schema validation with format checking;
+- exact schema/policy envelope and no unknown properties;
+- parent-to-child FileIdInfo identity-chain consistency and same-volume serial consistency;
+- unique directory identities and exactly one ACL evidence entry for each named object;
+- rejection of ACL assessments other than PASS;
+- an explicit `authentication.status = NOT_QUALIFIED` state only.
+
+**Interpretation boundary:** these are candidate-format and parser tests only. They do not verify an actual Windows volume, authenticate record bytes, protect record storage, prevent rollback, prove ACLs, or establish a trusted anchor. JSON Schema cannot express all cross-field identity relationships; the test-only relationship checks are not a security boundary and must be independently reviewed before any production parser exists.
+
+The schema and fixture are intentionally marked as candidate v0.1. In particular, the volume GUID representation, ACL object set, policy identifier rules, timestamp/freshness semantics, and authentication envelope remain subject to review. A passing schema test must never be reported as provisioning-record authentication PASS.
+
 ## 3. Freshness and replacement rules
 
 A record must not be silently rewritten during normal lock acquisition. Provisioning and re-provisioning are explicit administrative operations.
