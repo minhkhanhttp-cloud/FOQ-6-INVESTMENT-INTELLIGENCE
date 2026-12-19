@@ -249,3 +249,97 @@ class HPR02TraversalBoundaryRaceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_reparse_substitution_at_disposable_root_from_temp_parent_fails_closed(self):
+        """Exercise the first attacker-controlled edge below the runner temp root."""
+        if os.name != "nt":
+            self.skipTest("Windows handle-relative traversal race requires Windows")
+
+        ntdll = ctypes.WinDLL("ntdll")
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel32.CloseHandle.restype = wintypes.BOOL
+
+        temp_root = Path(tempfile.gettempdir())
+        fixture = Path(tempfile.mkdtemp(prefix="foq6-hpr02-root-edge-", dir=temp_root))
+        external = Path(tempfile.mkdtemp(prefix="foq6-hpr02-root-external-", dir=temp_root))
+        parked = temp_root / (fixture.name + ".parked")
+        ready = fixture / "root-edge.ready"
+        done = fixture / "root-edge.done"
+        error = fixture / "root-edge.error"
+        sentinel = external / "sentinel.bin"
+        sentinel_bytes = b"HPR02_TEMP_ROOT_EDGE_SENTINEL\\x00" * 8
+        sentinel.write_bytes(sentinel_bytes)
+        sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
+        evidence_path = temp_root / (fixture.name + ".evidence.json")
+        parent = None
+        actor = None
+        succeeded = False
+        evidence = {
+            "test": "reparse substitution at disposable root from retained temp-root parent handle",
+            "component": fixture.name,
+            "sentinel_sha256_before": sentinel_hash,
+        }
+        try:
+            parent = _nt_open_directory(ntdll, temp_root)
+            actor = subprocess.Popen(
+                [sys.executable, "-c", _BOUNDARY_ACTOR,
+                 str(fixture), str(parked), str(external),
+                 str(ready), str(done), str(error)],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            ready.write_text("TEMP_PARENT_PINNED_CHILD_NOT_OPENED", encoding="ascii")
+            deadline = time.monotonic() + 20
+            while not done.exists() and not error.exists():
+                if actor.poll() is not None or time.monotonic() > deadline:
+                    out, err = actor.communicate(timeout=3)
+                    raise AssertionError(
+                        "root-edge actor failed: "
+                        + (error.read_text(encoding="utf-8") if error.exists() else "")
+                        + out + err
+                    )
+                time.sleep(0.005)
+
+            actor_out, actor_err = actor.communicate(timeout=5)
+            self.assertEqual(actor.returncode, 0, actor_out + actor_err)
+            actor_result = json.loads(done.read_text(encoding="utf-8"))
+            evidence["actor"] = actor_result
+            self.assertEqual(actor_result["status"], "JUNCTION_INSTALLED")
+            self.assertEqual(actor_result["original_identity"], actor_result["parked_identity"])
+
+            status, substituted_root = _open_child_relative(ntdll, parent, fixture.name)
+            if status == 0 and substituted_root:
+                kernel32.CloseHandle(substituted_root)
+            evidence["relative_open_status"] = f"0x{status:08X}"
+            evidence["external_lock_exists"] = (external / ".foq6.runtime.lock").exists()
+            evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
+            self.assertIn(
+                evidence["relative_open_status"],
+                ["0xC0000280", "0xC000050B", "0xC0000034"],
+                json.dumps(evidence, sort_keys=True),
+            )
+            self.assertFalse(evidence["external_lock_exists"])
+            self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
+            evidence["result"] = "PASS_TEMP_ROOT_CHILD_REPARSE_FAILS_CLOSED"
+            evidence_path.write_text(json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8")
+            succeeded = True
+        finally:
+            if actor is not None and actor.poll() is None:
+                actor.kill()
+                actor.wait(timeout=5)
+            if parent is not None:
+                kernel32.CloseHandle(parent)
+            if not succeeded:
+                evidence_path.write_text(json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8")
+                print("HPR02_ROOT_EDGE_EVIDENCE_PRESERVED=" + str(evidence_path))
+            else:
+                # Remove only the junction entry, never recurse through it.
+                if fixture.exists() and os.path.samefile(fixture, external):
+                    os.rmdir(fixture)
+                if parked.exists():
+                    shutil.rmtree(parked)
+                if external.exists():
+                    shutil.rmtree(external)
+                if evidence_path.exists():
+                    evidence_path.unlink()
