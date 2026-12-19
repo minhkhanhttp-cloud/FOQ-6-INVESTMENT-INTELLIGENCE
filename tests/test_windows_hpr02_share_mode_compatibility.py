@@ -248,5 +248,95 @@ class HPR02ShareModeCompatibilityTests(unittest.TestCase):
             shutil.rmtree(root, ignore_errors=True)
 
 
+    def test_same_directory_atomic_publication_while_directory_handle_retained(self):
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-publish-share-"))
+        k = _kernel32()
+        directory = k.CreateFileW(
+            str(root), 0x0001 | 0x0080,
+            FILE_SHARE_READ | FILE_SHARE_WRITE, None, OPEN_EXISTING,
+            FILE_FLAG_BACKUP_SEMANTICS, None,
+        )
+        self.assertNotEqual(directory, INVALID_HANDLE_VALUE,
+                            f"directory CreateFileW failed: {ctypes.get_last_error()}")
+        target = root / "published.json"
+        staged = root / "published.json.new"
+        try:
+            target.write_bytes(b'{"generation":1}')
+            staged.write_bytes(b'{"generation":2}')
+            before = target.stat()
+            os.replace(staged, target)
+            after = target.stat()
+            self.assertEqual(target.read_bytes(), b'{"generation":2}')
+            self.assertFalse(staged.exists())
+            self.assertNotEqual((before.st_dev, before.st_ino),
+                                (after.st_dev, after.st_ino),
+                                "replace should publish the staged file object")
+        finally:
+            k.CloseHandle(directory)
+            shutil.rmtree(root, ignore_errors=True)
+
+    def test_sqlite_backup_readonly_snapshot_and_restore_while_directory_handle_retained(self):
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-backup-share-"))
+        k = _kernel32()
+        directory = k.CreateFileW(
+            str(root), 0x0001 | 0x0080,
+            FILE_SHARE_READ | FILE_SHARE_WRITE, None, OPEN_EXISTING,
+            FILE_FLAG_BACKUP_SEMANTICS, None,
+        )
+        self.assertNotEqual(directory, INVALID_HANDLE_VALUE,
+                            f"directory CreateFileW failed: {ctypes.get_last_error()}")
+        source = root / "source.sqlite3"
+        backup = root / "snapshot.sqlite3"
+        restored = root / "restored.sqlite3"
+        try:
+            writer = sqlite3.connect(source)
+            try:
+                writer.execute("CREATE TABLE records (id INTEGER PRIMARY KEY, value TEXT NOT NULL)")
+                writer.executemany(
+                    "INSERT INTO records(value) VALUES (?)",
+                    [(f"record-{i}",) for i in range(75)],
+                )
+                writer.commit()
+            finally:
+                writer.close()
+
+            # Open source read-only, then create a consistent backup using
+            # SQLite's backup API while the directory handle remains held.
+            readonly = sqlite3.connect(f"file:{source.as_posix()}?mode=ro", uri=True)
+            try:
+                snapshot = sqlite3.connect(backup)
+                try:
+                    readonly.backup(snapshot)
+                    self.assertEqual(snapshot.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+                    self.assertEqual(snapshot.execute("SELECT COUNT(*) FROM records").fetchone()[0], 75)
+                finally:
+                    snapshot.close()
+            finally:
+                readonly.close()
+
+            # Restore from the snapshot into a separate disposable database.
+            snapshot_reader = sqlite3.connect(f"file:{backup.as_posix()}?mode=ro", uri=True)
+            try:
+                destination = sqlite3.connect(restored)
+                try:
+                    snapshot_reader.backup(destination)
+                    self.assertEqual(destination.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+                    self.assertEqual(destination.execute("SELECT COUNT(*) FROM records").fetchone()[0], 75)
+                finally:
+                    destination.close()
+            finally:
+                snapshot_reader.close()
+
+            check = sqlite3.connect(restored)
+            try:
+                self.assertEqual(check.execute("SELECT value FROM records WHERE id=75").fetchone()[0],
+                                 "record-74")
+            finally:
+                check.close()
+        finally:
+            k.CloseHandle(directory)
+            shutil.rmtree(root, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
