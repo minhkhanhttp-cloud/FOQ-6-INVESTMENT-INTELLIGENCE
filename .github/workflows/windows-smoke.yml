@@ -28,6 +28,7 @@ jobs:
           cache-dependency-path: requirements-test.txt
 
       - name: Install test dependencies
+        id: install_test_dependencies
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
@@ -55,18 +56,18 @@ jobs:
           include-hidden-files: true
           retention-days: 14
 
-      - name: Run regression and Windows file recovery tests
-        if: always()
+      - name: Run regression and Windows file recovery tests (HPR-02 is a separate gate)
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' }}
         shell: pwsh
-        run: python -m unittest discover -s tests -p "test_*.py" -v
+        run: python scripts/run_regression_tests_excluding_hpr02.py
 
       - name: Measure synthetic SQLite footprint
-        if: always()
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' }}
         shell: pwsh
         run: python scripts/benchmark_local_storage.py --rows 5000 --batch-size 250
 
       - name: Exercise read-only Windows ACL inventory
-        if: always()
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -162,27 +163,27 @@ jobs:
           if ($null -eq $unsafeAce -or -not $unsafeAce.WriteCapableMask) { throw "Explicit broad write ACE was not identified." }
 
       - name: Exercise native Windows AccessCheck prototype on disposable fixtures
-        if: always()
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' }}
         shell: pwsh
         run: ./scripts/test_windows_effective_access_probe.ps1
 
       - name: "P0: Probe native Windows handle-relative open, identity, and rename"
-        if: always()
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' }}
         shell: pwsh
         run: python scripts/probe_windows_handle_api.py
 
       - name: Qualify NTFS flush, replace, and crash recovery on disposable runner storage
-        if: always()
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' }}
         shell: pwsh
         run: python scripts/qualify_ntfs.py --test-root "$env:TEMP" --confirm-disposable-root --confirm-not-synced --ci-smoke
 
       - name: Run local environment preflight
-        if: ${{ always() && vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' && vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
         shell: pwsh
         run: python scripts/check_local_environment.py --data-directory "$env:TEMP\foq6-windows-smoke" --minimum-free-mb 0
 
       - name: Exercise the real Windows bootstrap and PowerShell CLI launcher
-        if: ${{ always() && vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' && vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -190,7 +191,7 @@ jobs:
           ./scripts/run_foq6.ps1 storage status --min-free-mib 0
 
       - name: Verify safe pre-upgrade guard on Windows
-        if: ${{ always() && vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' && vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
