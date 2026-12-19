@@ -106,3 +106,17 @@ Evidence below is tied to commit `b9d34e713a4f474029ec92eeb2c2c9104b242736`, Win
 3. Define authenticated provisioning-record issuance and verification, including key/identity lifecycle and rollback/reprovision policy; a JSON schema is not authentication.
 4. Qualify owner SID and effective access using a complete token/security-descriptor model, including restricted SIDs, privileges, integrity level and AuthzAccessCheck comparison.
 5. Re-run the production parent-junction race after any separately reviewed production implementation change; require exact-head CI and verify that no external lock was created.
+
+
+## 8. Leaf-level reparse qualification gap — 2026-12-19
+
+A review of the test-only `NativeWindowsApiSeam.create_relative()` found that parent-relative opening alone did not explicitly request `FILE_OPEN_REPARSE_POINT` for the leaf. A retained parent handle prevents redirection of the parent lookup, but does not by itself prove that an existing leaf reparse point will not be followed.
+
+The test seam now:
+- requests `FILE_OPEN_REPARSE_POINT` together with `FILE_NON_DIRECTORY_FILE`;
+- queries `FileAttributeTagInfo` on the exact opened leaf handle after querying `FileIdInfo`;
+- rejects leaf handles carrying `FILE_ATTRIBUTE_REPARSE_POINT` or `FILE_ATTRIBUTE_DIRECTORY`;
+- closes the exact newly created handle when either metadata validation fails;
+- tests the parent handle binding, required create-option flags, reparse rejection, directory rejection, and close-on-rejection behavior.
+
+**Boundary:** this is test-only seam hardening. It is not a production patch, does not prove every Windows filesystem/OS combination, and does not replace the need for per-component parent-chain reparse checks. The new Windows tests require an exact-head Windows CI run before their result can be called PASS.
