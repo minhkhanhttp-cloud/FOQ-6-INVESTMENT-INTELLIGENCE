@@ -28,12 +28,17 @@ class RuntimeProcessLockTests(unittest.TestCase):
     def test_second_process_cannot_acquire_while_first_process_holds_lock(self):
         with tempfile.TemporaryDirectory() as folder:
             parent = RuntimeProcessLock(folder).acquire()
-            code = (
-                "import sys; from foq6.process_lock import RuntimeProcessLock, RuntimeAlreadyActive; "
-                "lock=RuntimeProcessLock(sys.argv[1]); "
-                "try_acquire=True; "
-                "exec('try:\\n lock.acquire()\\nexcept RuntimeAlreadyActive:\\n print(\'LOCK_HELD\')\\n sys.exit(3)')"
-            )
+            code = """
+import sys
+from foq6.process_lock import RuntimeProcessLock, RuntimeAlreadyActive
+lock = RuntimeProcessLock(sys.argv[1])
+try:
+    lock.acquire()
+except RuntimeAlreadyActive:
+    print("LOCK_HELD")
+    sys.exit(3)
+sys.exit(0)
+"""
             child = subprocess.run(
                 [sys.executable, "-c", code, folder],
                 capture_output=True, text=True, check=False,
