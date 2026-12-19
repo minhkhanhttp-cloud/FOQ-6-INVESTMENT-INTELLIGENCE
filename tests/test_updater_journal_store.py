@@ -404,5 +404,61 @@ except RuntimeAlreadyActive:
             self.assertFalse(path.exists())
 
 
+    def test_recovery_inspection_blocks_valid_target_when_valid_pending_exists(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "transaction.json"
+            write_locked(path, journal())
+            target_before = path.read_bytes()
+
+            from foq6.updater_journal_store import _canonical_bytes, _with_checksum
+            pending = root / ".transaction.json.next-generation.pending"
+            pending_record = journal(
+                state="PREFLIGHT_OK", sequence=1,
+                updated_at="2026-12-19T02:01:00Z",
+            )
+            pending.write_bytes(_canonical_bytes(_with_checksum(pending_record)))
+            pending_before = pending.read_bytes()
+
+            result = inspect_locked(path)
+
+            self.assertEqual(result["status"], "PENDING_RECOVERY_REQUIRED")
+            self.assertTrue(result["journal_valid"])
+            self.assertEqual(len(result["pending_files"]), 1)
+            self.assertTrue(result["pending_files"][0]["valid_journal"])
+            self.assertIsNone(result["selected_candidate"])
+            self.assertEqual(path.read_bytes(), target_before)
+            self.assertEqual(pending.read_bytes(), pending_before)
+
+    def test_recovery_inspection_does_not_promote_valid_pending_over_corrupt_target(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "transaction.json"
+            path.write_bytes(b'{"state":')
+            target_before = path.read_bytes()
+
+            from foq6.updater_journal_store import _canonical_bytes, _with_checksum
+            pending = root / ".transaction.json.recovered-looking.pending"
+            pending.write_bytes(_canonical_bytes(_with_checksum(journal())))
+            pending_before = pending.read_bytes()
+
+            result = inspect_locked(path)
+
+            self.assertEqual(result["status"], "PENDING_RECOVERY_REQUIRED")
+            self.assertFalse(result["journal_valid"])
+            self.assertTrue(result["pending_files"][0]["valid_journal"])
+            self.assertIsNone(result["selected_candidate"])
+            self.assertEqual(path.read_bytes(), target_before)
+            self.assertEqual(pending.read_bytes(), pending_before)
+
+    def test_recovery_inspection_reports_missing_parent_without_creating_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            missing_parent = root / "not-created"
+            result = inspect_locked(missing_parent / "transaction.json")
+            self.assertEqual(result["status"], "JOURNAL_DIRECTORY_MISSING")
+            self.assertFalse(missing_parent.exists())
+
+
 if __name__ == "__main__":
     unittest.main()
