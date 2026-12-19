@@ -142,12 +142,21 @@ class LocalCliTests(unittest.TestCase):
     def test_runtime_lock_check_blocks_when_another_process_holds_lease(self):
         import subprocess
         import sys
-        from foq6.process_lock import RuntimeProcessLock
 
         with tempfile.TemporaryDirectory() as folder:
-            lease = RuntimeProcessLock(folder).acquire()
-            output = io.StringIO()
+            code = (
+                "import sys; from foq6.process_lock import RuntimeProcessLock; "
+                "lock=RuntimeProcessLock(sys.argv[1]).acquire(); "
+                "print('READY', flush=True); sys.stdin.readline(); lock.release()"
+            )
+            child = subprocess.Popen(
+                [sys.executable, "-c", code, folder],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, text=True,
+            )
             try:
+                self.assertEqual(child.stdout.readline().strip(), "READY")
+                output = io.StringIO()
                 with contextlib.redirect_stdout(output):
                     code = main(["storage", "assert-runtime-stopped", "--data-directory", folder])
                 self.assertEqual(code, 3)
@@ -155,7 +164,10 @@ class LocalCliTests(unittest.TestCase):
                 self.assertEqual(result["state"], "BLOCKED")
                 self.assertEqual(result["reason"], "RUNTIME_LOCK_HELD")
             finally:
-                lease.release()
+                if child.poll() is None:
+                    child.stdin.write("\\n")
+                    child.stdin.flush()
+                    child.wait(timeout=10)
 
 
 if __name__ == "__main__":
