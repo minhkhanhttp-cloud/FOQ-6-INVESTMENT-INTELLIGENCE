@@ -474,3 +474,18 @@ Cross-version API matrix: 14/14 tests passed on Windows 2022 and 14/14 on Window
 Run: [Windows Smoke Test #228](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50459441005). HPR-02 red-fixture artifact: [#228](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50459441005/artifacts/17298267449).
 
 **Leading remediation candidate (still test-only):** pin ancestors with READ-only sharing; open the data leaf with READ|WRITE but no DELETE; open and retain the lock file relative to the data handle with READ|WRITE but no DELETE. The persistent lock file keeps the leaf non-empty, blocking the tested mount-point reparse mutation, while the parent chain blocks rename/replacement. The exact supported Windows/filesystem matrix, root-anchor policy, ACL/ownership policy, and independent review remain mandatory before production implementation.
+
+### Windows Smoke Test #230 – pre-lock reparse race fails closed
+
+The reparse-mutation test now also attempts to create the actual `.foq6.runtime.lock` leaf relative to the pinned data-directory handle after a second write-capable handle has converted that directory object into a junction. This models the race in which the attacker wins **before** the persistent lock file has been created.
+
+Observed on both Windows 2022 and Windows latest:
+- The second write-capable handle successfully installed the mount-point reparse tag on the still-empty data directory.
+- The retained handle reported `FILE_ATTRIBUTE_REPARSE_POINT` and tag `0xA0000003`.
+- Relative open of the external sentinel returned `0xC0000280` (`STATUS_REPARSE_POINT_NOT_RESOLVED`).
+- Relative creation/open of `.foq6.runtime.lock` with `OBJ_DONT_REPARSE` and `FILE_OPEN_IF` also returned `0xC0000280`; no external lock file was created.
+- Sentinel bytes/hash remained unchanged.
+
+This establishes the required fail-closed startup rule: if the attacker wins the interval between opening the data directory and creating the persistent lock leaf, lock acquisition must fail with the reparse status and the process must stop. **There must be no fallback to path-based `open()`** after a relative open fails. Once the lock leaf is successfully created and held without delete sharing, the prior test showed that the directory becomes non-empty and a later `FSCTL_SET_REPARSE_POINT` attempt fails with WinError 145.
+
+Windows 2022 and latest API matrix: 14/14 tests each. Full Windows selected regression: 293 tests passed. Dedicated path-based HPR-02 remains `FAIL_REDIRECTED_ACQUISITION`; artifact [#230](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50459642588/artifacts/17297309988). Quality Checks #397 passed. Lifecycle preflight/bootstrap/upgrade guard remained skipped by repository variable gate.
