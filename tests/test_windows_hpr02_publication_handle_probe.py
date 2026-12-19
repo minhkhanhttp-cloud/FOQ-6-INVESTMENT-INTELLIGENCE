@@ -467,9 +467,13 @@ class HPR02PublicationHandleProbe(unittest.TestCase):
             target_handle = _open_directory(kernel32, target)
             source_original = _open_relative_file(ntdll, stage_handle, "source.bin")
             source_identity = _identity(kernel32, source_original)
-            alias_identity_before = _identity(
-                kernel32, _open_relative_file(ntdll, stage_handle, "source.alias.bin")
+            alias_handle_before = _open_relative_file(
+                ntdll, stage_handle, "source.alias.bin"
             )
+            try:
+                alias_identity_before = _identity(kernel32, alias_handle_before)
+            finally:
+                _close(kernel32, alias_handle_before)
             evidence["source_identity_before"] = source_identity
             evidence["alias_identity_before"] = alias_identity_before
             self.assertEqual(source_identity, alias_identity_before)
