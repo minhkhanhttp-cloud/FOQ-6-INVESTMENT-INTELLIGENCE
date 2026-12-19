@@ -96,6 +96,7 @@ def _sid_string(advapi32, sid):
 
 
 def _access_check(advapi32, security_descriptor, token, desired_access):
+    kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
     # AccessCheck requires an impersonation token. DuplicateToken creates a
     # disposable SecurityImpersonation token without changing thread identity.
     impersonation = wintypes.HANDLE()
@@ -115,7 +116,7 @@ def _access_check(advapi32, security_descriptor, token, desired_access):
             raise _win_error()
         return bool(access_status.value), int(granted.value)
     finally:
-        advapi32.CloseHandle(impersonation)
+        kernel32.CloseHandle(impersonation)
 
 
 class HPR02EffectiveTokenAclProbe(unittest.TestCase):
@@ -135,16 +136,22 @@ class HPR02EffectiveTokenAclProbe(unittest.TestCase):
         kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
         kernel32.CloseHandle.restype = wintypes.BOOL
         kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+        advapi32.OpenThreadToken.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.BOOL, ctypes.POINTER(wintypes.HANDLE)]
         advapi32.OpenThreadToken.restype = wintypes.BOOL
+        advapi32.OpenProcessToken.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE)]
         advapi32.OpenProcessToken.restype = wintypes.BOOL
+        advapi32.GetTokenInformation.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD)]
         advapi32.GetTokenInformation.restype = wintypes.BOOL
+        advapi32.DuplicateToken.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE)]
         advapi32.DuplicateToken.restype = wintypes.BOOL
+        advapi32.ConvertSidToStringSidW.argtypes = [ctypes.c_void_p, ctypes.POINTER(wintypes.LPWSTR)]
         advapi32.ConvertSidToStringSidW.restype = wintypes.BOOL
+        advapi32.ConvertStringSecurityDescriptorToSecurityDescriptorW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, ctypes.POINTER(ctypes.c_void_p), ctypes.POINTER(wintypes.DWORD)]
         advapi32.ConvertStringSecurityDescriptorToSecurityDescriptorW.restype = wintypes.BOOL
+        advapi32.SetFileSecurityW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, ctypes.c_void_p]
         advapi32.SetFileSecurityW.restype = wintypes.BOOL
+        advapi32.AccessCheck.argtypes = [ctypes.c_void_p, wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(GENERIC_MAPPING), ctypes.c_void_p, ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(wintypes.BOOL)]
         advapi32.AccessCheck.restype = wintypes.BOOL
-        advapi32.CloseHandle.argtypes = [wintypes.HANDLE]
-        advapi32.CloseHandle.restype = wintypes.BOOL
 
         token, token_source = _effective_token(kernel32, advapi32)
         fixture = Path(tempfile.mkdtemp(prefix="foq6-hpr02-token-acl-"))
@@ -164,7 +171,7 @@ class HPR02EffectiveTokenAclProbe(unittest.TestCase):
             # Permit directory enumeration/traversal/attribute reads and
             # deletion for fixture cleanup; explicitly deny FILE_ADD_FILE.
             allowed = FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE | DELETE
-            sddl = f"D:P(A;;0x{allowed:08X};;;{sid_text})(D;;0x{FILE_ADD_FILE:08X};;;{sid_text})"
+            sddl = f"D:P(D;;0x{FILE_ADD_FILE:08X};;;{sid_text})(A;;0x{allowed:08X};;;{sid_text})"
             if not advapi32.ConvertStringSecurityDescriptorToSecurityDescriptorW(
                 sddl, 1, ctypes.byref(security_descriptor), None
             ):
@@ -221,7 +228,7 @@ class HPR02EffectiveTokenAclProbe(unittest.TestCase):
                 kernel32.CloseHandle(directory_handle)
             if security_descriptor:
                 kernel32.LocalFree(security_descriptor)
-            advapi32.CloseHandle(token)
+            kernel32.CloseHandle(token)
             # The DACL explicitly grants DELETE to the effective user.
             try:
                 os.rmdir(fixture)
