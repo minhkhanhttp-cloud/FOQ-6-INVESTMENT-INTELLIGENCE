@@ -326,12 +326,30 @@ jobs:
           RUNNER_TEMP: ${{ runner.temp }}
         run: python tests/test_windows_hpr02_volume_root_relative_prototype.py -v
 
+      - name: Run duplicated-source and retained-target publication handle probe
+        shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: python tests/test_windows_hpr02_publication_handle_probe.py -v
+
       - name: Preserve traversal-boundary race evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: hpr02-traversal-boundary-${{ matrix.os }}-${{ github.run_id }}
           path: ${{ runner.temp }}/hpr02-traversal-boundary/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
+
+      - name: Preserve publication handle probe evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hpr02-publication-handle-${{ matrix.os }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/hpr02-publication-handle/
           if-no-files-found: warn
           include-hidden-files: true
           retention-days: 14
