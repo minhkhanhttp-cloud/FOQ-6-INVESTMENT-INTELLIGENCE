@@ -211,15 +211,15 @@ class HPR02VolumeRootRelativePrototype(unittest.TestCase):
                 "filesystem_max_component_length": int(max_component.value),
                 "filesystem_flags": f"0x{int(fs_flags.value):08X}",
                 "root_handle_identity": root_meta,
-                "file_id_info_serial_low32_matches_volume_information":
-                    (int(root_meta["volume_serial"], 16) & 0xFFFFFFFF) == int(volume_serial.value),
+                "legacy_handle_serial_matches_volume_information":
+                    root_meta["legacy_volume_serial"] == f"{int(volume_serial.value):08X}",
                 "scope": "Runner-volume observation only; does not authenticate provisioning or establish production trust.",
             }
             self.assertTrue(volume_guid_buf.value.startswith("\\\\\\\\?\\\\Volume{"),
                             json.dumps(evidence, sort_keys=True))
             self.assertTrue(evidence["drive_type_fixed"], json.dumps(evidence, sort_keys=True))
             self.assertEqual(fs_name_buf.value.upper(), "NTFS", json.dumps(evidence, sort_keys=True))
-            self.assertTrue(evidence["file_id_info_serial_low32_matches_volume_information"],
+            self.assertTrue(evidence["legacy_handle_serial_matches_volume_information"],
                             json.dumps(evidence, sort_keys=True))
             artifact_dir = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "hpr02-traversal-boundary"
             artifact_dir.mkdir(parents=True, exist_ok=True)
