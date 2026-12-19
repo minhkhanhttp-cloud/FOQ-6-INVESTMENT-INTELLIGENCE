@@ -605,3 +605,18 @@ References:
 - [Microsoft Q&A: volume-root handle provenance question](https://learn.microsoft.com/en-us/answers/questions/6074895/)
 
 **Status:** volume-root traversal remains **NOT QUALIFIED**. HPR-02 production remains **FAIL / BLOCKED**. No production runtime changes are authorized by this finding.
+
+### Windows Smoke Test #246 — documentation commit CI recheck
+
+Commit `ad259676c4d45e81af64c8eaa291b891e2456fea` triggered both required workflows. Final results:
+
+- Quality Checks #413: **PASS**.
+- Windows Smoke Test #246: **FAIL**, because the dedicated deterministic test `test_parent_junction_swap_before_path_open_fails_closed` again demonstrated that production `RuntimeProcessLock` acquired through the parent junction. The test reports `HPR-02 FAIL: RuntimeProcessLock acquired through the parent junction`; the disposable fixture was preserved.
+- The Windows general regression suite ran **297 tests and passed**. This is separate from the dedicated HPR-02 red gate; it does not convert the Windows Smoke Test to PASS.
+- HPR-02 API probes on `windows-latest` and `windows-2022`: **PASS**. These are API capability probes, not proof that production acquisition is safe.
+- The NTFS qualification smoke report returned `overall_status=UNKNOWN`: file flush, same-volume atomic replace, process-termination recovery, SQLite WAL recovery, and directory-entry flush passed, but power-loss durability remains UNKNOWN. It explicitly does not qualify hostile path-replacement races or the user's target machine.
+- The volume-root traversal source audit above remains applicable. No test in this run closes the component-by-component initial traversal gap.
+
+Run: [Windows Smoke Test #246](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50461050759). Quality: [#413](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50461050744).
+
+**Decision:** HPR-02 remains **FAIL / BLOCKED**. The API probes and 297-test regression are supporting evidence only; neither authorizes production changes. The next implementation task is a test-only, genuinely parent-relative component traversal with deterministic mutation actors between each parent validation and child open, followed by the two-runner matrix. Production `foq6/process_lock.py` remains unchanged.
