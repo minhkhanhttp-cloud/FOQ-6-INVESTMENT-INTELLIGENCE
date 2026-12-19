@@ -142,7 +142,7 @@ def _nt_unicode(value: str):
 def _nt_open_directory(
     ntdll, path: Path, share_access: int = FILE_SHARE_ALL, desired_access: int | None = None
 ):
-    nt_path = "\\\\??\\\\" + str(path)
+    nt_path = "\\??\\" + str(path)
     name, name_buffer = _nt_unicode(nt_path)
     attributes = OBJECT_ATTRIBUTES(
         Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
