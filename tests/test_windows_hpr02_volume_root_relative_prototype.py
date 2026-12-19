@@ -320,7 +320,9 @@ class HPR02VolumeRootRelativePrototype(unittest.TestCase):
         sentinel_bytes = b"HPR02_FIXTURE_ROOT_SENTINEL\\x00" * 8
         sentinel.write_bytes(sentinel_bytes)
         sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
-        ready, done, error = fixture / "actor.ready", fixture / "actor.done", fixture / "actor.error"
+        control = temp / (fixture_name + ".control")
+        control.mkdir()
+        ready, done, error = control / "actor.ready", control / "actor.done", control / "actor.error"
         parent_handles, actor = [], None
         evidence = {"test": "fixture-root boundary parent-relative junction race",
                     "component": fixture_name, "volume_root": root_meta}
@@ -400,8 +402,11 @@ class HPR02VolumeRootRelativePrototype(unittest.TestCase):
             if fixture.exists() and os.path.samefile(fixture, target):
                 os.rmdir(fixture)
             shutil.rmtree(parked, ignore_errors=True)
+            if fixture.exists() and os.path.samefile(fixture, target):
+                os.rmdir(fixture)
             shutil.rmtree(fixture, ignore_errors=True)
             shutil.rmtree(target, ignore_errors=True)
+            shutil.rmtree(control, ignore_errors=True)
 
 if __name__ == "__main__":
     unittest.main()
