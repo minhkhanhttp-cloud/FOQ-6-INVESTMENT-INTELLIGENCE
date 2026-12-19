@@ -168,26 +168,26 @@ Every test must use a unique disposable fixture, bounded actor synchronization, 
 
 ## 9. Current evidence versus remaining gaps
 
-### Evidence available in Windows Smoke Test #286
+### Evidence available in Windows Smoke Tests #286 and #288
 
-The following results were observed on both `windows-2022` and `windows-latest` for tested commit `e26ded25ebb31f9882aa755dd3f026a4fcb4269d`:
+**Run #286** (tested commit `e26ded25ebb31f9882aa755dd3f026a4fcb4269d`) established the initial two-runner prototype behavior. **Run #288** (tested PR head `ac686c25efcbe70c476bd5859f7667aa7ee8a7e3`) then re-ran the Windows API probe jobs successfully after the FileIdInfo upgrade.
 
 - The new volume-root prototype opened the volume root, then six child components (the runner temp path, disposable fixture root, `anchor`, `tenant`, and `data`) one at a time relative to the immediately preceding retained parent handle.
-- Every opened child was reported as a non-reparse directory on the same volume serial. The evidence correlated each child file ID with its parent file ID and recorded the relative-open NTSTATUS.
+- Every opened child was reported as a non-reparse directory on the same volume serial. Evidence correlated each child file ID with its parent file ID and recorded the relative-open NTSTATUS. In run #288, the identity records use `GetFileInformationByHandleEx(FileIdInfo)` (128-bit file ID and 64-bit volume serial), with the legacy 64-bit file index retained as a cross-check.
 - Separate actors successfully renamed each intended child and installed a junction at the original name for all three tested protected boundaries: `anchor`, `tenant`, and `data`.
 - At all three boundaries, the relative `NtCreateFile` open with `OBJ_DONT_REPARSE` returned `0xC000050B` (`STATUS_REPARSE_POINT_ENCOUNTERED`). The parked original's file ID matched the pre-race child ID; the external target's file ID differed; no external lock leaf appeared; and the sentinel SHA-256 was unchanged.
-- The new prototype's two tests passed on each runner. The full Windows selected regression suite passed 301 tests. Quality Checks #453 passed.
+- In run #286, the original two prototype tests passed on each runner. In run #288, the upgraded prototype and the three existing race cases also passed on both API-probe runners; Quality Checks #455 passed. The Windows workflow overall remained red because the separate legacy production-path HPR-02 test reproduced `FAIL_REDIRECTED_ACQUISITION`.
 - The dedicated legacy production-path HPR-02 test still failed with `FAIL_REDIRECTED_ACQUISITION`: the current path-based `RuntimeProcessLock` acquired through the swapped parent junction. This is the expected red security gate and confirms the production vulnerability remains.
-- The evidence artifacts are retained in [Windows Smoke Test #286](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50463578327).
+- Evidence artifacts: [Windows Smoke Test #286](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50463578327) and [Windows Smoke Test #288](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50464232407).
 
-### Evidence hardening after run #286
+### Identity hardening verified in run #288
 
-The follow-up PR-head commit `290cff6acdf63f89a8df44a12676a8356a3e1975` upgrades the prototype's identity query to `GetFileInformationByHandleEx(FileIdInfo)`, recording the 128-bit file ID and 64-bit volume serial while retaining the legacy 64-bit file index as a cross-check. This follow-up commit has not yet been exercised by a Windows Actions run; treat that delta as CI-pending. The run #286 PASS evidence applies to the preceding implementation using the legacy file index.
+The FileIdInfo upgrade was exercised by both Windows API-probe jobs in run #288. The evidence now records 128-bit file IDs and 64-bit volume serials, with legacy 64-bit file indexes retained as a cross-check. This closes the earlier CI-pending identity-query delta for that tested commit.
 
 ### Not yet qualified
 
 - **Trusted volume-root provenance:** the test opens the volume root from a drive-root path. It does not yet prove that the drive/volume mapping was independently selected, authenticated, and matched against a protected provisioning record.
-- **Complete reparse-race coverage:** junction substitution is proven at `anchor`, `tenant`, and `data`; the current new prototype does not inject a junction at every intermediate component used to reach the fixture from the volume root (including the fixture-root boundary).
+- **Complete reparse-race coverage:** junction substitution is proven at `anchor`, `tenant`, and `data`. A new fixture-root boundary race test has now been added at the current PR head; its Windows CI execution is pending. The first system path components under the volume root are not renamed in CI because they are shared runner infrastructure; they are opened and identity-checked in the chain test.
 - **Provisioning trust:** no production provisioning-record authentication, stale-record rejection, wrong-volume rejection, or identity-change rejection has been implemented and qualified.
 - **ACL enforcement:** runner tests do not establish the target machine's owner/DACL policy or prevent unauthorized principals from modifying provisioned ancestors.
 - **API supportability:** the Windows SDK/header evidence and two-runner behavior support the observed native-call behavior, but the formal user-mode supported contract for the exact `NtCreateFile` + `OBJ_DONT_REPARSE` pattern remains a release gate. Do not infer version-independent support from CI success.
