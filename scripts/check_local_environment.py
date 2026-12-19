@@ -7,6 +7,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
+from foq6.storage import SQLiteObservationStore
+
 
 def inspect_environment(data_directory, minimum_free_mb=512, database_path=None):
     target = Path(data_directory).expanduser().resolve()
@@ -27,6 +29,7 @@ def inspect_environment(data_directory, minimum_free_mb=512, database_path=None)
         jsonschema_ok = False
 
     db_path = Path(database_path).expanduser().resolve() if database_path else target / "foq6.sqlite3"
+    database_schema_version = None
     if db_path.exists() and db_path.stat().st_size == 0:
         database_integrity = "failed: empty database file"
     elif db_path.exists():
@@ -36,7 +39,11 @@ def inspect_environment(data_directory, minimum_free_mb=512, database_path=None)
                 integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
             finally:
                 connection.close()
-            database_integrity = "ok" if integrity == "ok" else f"failed: {integrity}"
+            if integrity != "ok":
+                database_integrity = f"failed: {integrity}"
+            else:
+                database_schema_version = SQLiteObservationStore._validate_schema(db_path)
+                database_integrity = "ok"
         except sqlite3.DatabaseError as exc:
             database_integrity = f"failed: {exc}"
     else:
@@ -58,6 +65,7 @@ def inspect_environment(data_directory, minimum_free_mb=512, database_path=None)
         "data_directory": str(target),
         "database_path": str(db_path),
         "database_integrity": database_integrity,
+        "database_schema_version": database_schema_version,
         "free_disk_mb": free_mb,
         "minimum_free_disk_mb": minimum_free_mb,
         "note": "No network, provider credentials, or market data are accessed. Existing database files are inspected, never repaired or overwritten.",
