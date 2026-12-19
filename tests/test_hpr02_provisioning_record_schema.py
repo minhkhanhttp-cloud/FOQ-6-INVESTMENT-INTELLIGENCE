@@ -293,5 +293,31 @@ class HPR02ProvisioningRecordCandidateTests(unittest.TestCase):
         self.assertEqual(loaded["schema_version"], "0.1")
 
 
+    def test_authentication_envelope_rejects_unapproved_key_or_signature_fields(self):
+        record = valid_candidate_record()
+        record["authentication"]["key_id"] = "unreviewed-key"
+        record["authentication"]["signature"] = "unreviewed-signature"
+        with self.assertRaisesRegex(ValueError, "schema validation failed"):
+            load_candidate_record(json.dumps(record).encode("utf-8"))
+
+    def test_empty_acl_evidence_reference_is_rejected(self):
+        record = valid_candidate_record()
+        record["security"]["objects"][0]["evidence_ref"] = ""
+        with self.assertRaisesRegex(ValueError, "schema validation failed"):
+            load_candidate_record(json.dumps(record).encode("utf-8"))
+
+    def test_unknown_acl_object_name_is_rejected(self):
+        record = valid_candidate_record()
+        record["security"]["objects"][0]["object_name"] = "unreviewed_parent"
+        with self.assertRaisesRegex(ValueError, "schema validation failed"):
+            load_candidate_record(json.dumps(record).encode("utf-8"))
+
+    def test_volume_root_identity_cannot_repeat_as_anchor_identity(self):
+        record = valid_candidate_record()
+        record["directories"][0]["file_id"] = record["volume"]["root_file_id"]
+        with self.assertRaisesRegex(ValueError, "repeated file ID"):
+            load_candidate_record(json.dumps(record).encode("utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()
