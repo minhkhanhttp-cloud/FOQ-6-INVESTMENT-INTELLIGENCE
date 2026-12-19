@@ -222,3 +222,22 @@ Every future result must identify the exact commit, Windows build, filesystem, t
 A workflow step completing with exit code zero is not itself an ACL or provisioning PASS. Do not replace UNKNOWN/NOT_RUN with PASS based on inventory output, schema validity, or hosted-runner defaults.
 
 **Current gate decision remains unchanged:** TA-01 OPEN; HC-01 prototype evidence only; production HPR-02 FAIL/BLOCKED; PR #54 Draft/Open; no production runtime changes authorized.
+
+
+### 9.4 CI evidence update — run #367 / #534 (2026-12-19)
+
+Checked against qualification branch commit `eb6edbab12256d87d3583d2b5684ea564915ae53`:
+
+- Quality Checks #534 completed successfully. The prior provisioning-record duplicate-identity assertion-order failure from #533 is corrected by checking each child File ID for repetition before advancing the expected-parent chain. This is test-only validation evidence.
+- Windows Smoke Test #367 still fails at the dedicated production-path parent-junction race. Preserved evidence reports `JUNCTION_INSTALLED`, `FAIL_REDIRECTED_ACQUISITION`, `external_lock_exists=true`, and `external_lock_exists_after_release=true`. The sentinel hash remains unchanged, but the external lock creation is still a security failure.
+- Both HPR-02 API-probe jobs (windows-2022 and windows-latest) completed successfully.
+- The selected Windows regression command, which excludes the dedicated HPR-02 production race, reports 380 tests and OK. This does not override the failing production race.
+- The volume-root parent-relative prototype emitted `PASS_VOLUME_ROOT_PARENT_RELATIVE_CHAIN` with per-component parent/child File IDs and volume serial evidence. This is prototype-only handle-chain evidence, not trusted-anchor authentication or production qualification.
+- Test-only token acquisition reported `TOKEN_ACQUIRED_AND_DUPLICATED`; AccessCheck and token-metadata qualification remain open. The unexpected thread-token failure seam correctly reported UNKNOWN and did not fall back to the process token. The no-thread-token seam attempted process fallback and reported failure to open the process token.
+- The native AccessCheck spike remains `NATIVE_ACCESSCHECK_SPIKE_NOT_QUALIFIED` / UNKNOWN. The report has no owner SID and explicitly lists token groups, restricted SIDs, integrity level, privileges, AuthzAccessCheck comparison and race resistance as limitations. Do not infer effective-access PASS from individual granted-right observations.
+
+Run links:
+- [Windows Smoke Test #367](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50491858816)
+- [Quality Checks #534](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50491858826)
+
+**Updated decision:** schema/regression quality check PASS; Windows prototype probes PASS within their stated scope; TA-01 remains OPEN / UNKNOWN; HC-01 remains prototype-only; production HPR-02 remains FAIL/BLOCKED. PR #54 remains Draft/Open and no production runtime changes are authorized.
