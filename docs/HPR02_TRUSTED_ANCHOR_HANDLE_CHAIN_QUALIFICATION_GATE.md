@@ -241,3 +241,41 @@ Run links:
 - [Quality Checks #534](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50491858826)
 
 **Updated decision:** schema/regression quality check PASS; Windows prototype probes PASS within their stated scope; TA-01 remains OPEN / UNKNOWN; HC-01 remains prototype-only; production HPR-02 remains FAIL/BLOCKED. PR #54 remains Draft/Open and no production runtime changes are authorized.
+
+
+### 9.5 CI evidence update — run #368 / #535 and production-path root-cause review (2026-12-19)
+
+Checked against qualification branch commit `b7f535349b00af61aea69ffc7219c8cde9e5b7fa`:
+
+- Quality Checks #535 completed successfully: schema validation and FOQ-6 contract tests passed.
+- Windows Smoke Test #368 completed with failure in the dedicated `test_parent_junction_swap_before_path_open_fails_closed` test. Both HPR-02 API-probe jobs (windows-2022 and windows-latest) passed.
+- The race fixture confirms the original directory was parked with its original identity, the intended path resolves to the external target junction, and the runtime still creates `.foq6.runtime.lock` in that external target. Evidence: `JUNCTION_INSTALLED`, `FAIL_REDIRECTED_ACQUISITION`, `external_lock_exists=true`, and `external_lock_exists_after_release=true`. The sentinel bytes/hash remain unchanged; this does not mitigate the unauthorized external lock creation.
+- NTFS smoke checks passed for fsync, same-volume replace, process-crash recovery and SQLite WAL recovery. Power-loss durability remains UNKNOWN. These results do not qualify HPR-02.
+- The isolated native relative-rename probe had successful native `NtSetInformationFile` cases, while several Win32 `SetFileInformationByHandle` relative cases returned error 87 / UNKNOWN. The probe itself is capability evidence only and explicitly does not qualify hostile races or production behavior.
+
+#### Root-cause analysis from the current production path (diagnostic only; no production edit)
+
+The inspected `foq6/process_lock.py` flow explains the observed race:
+
+1. `RuntimeProcessLock.__init__` resolves the configured directory once and stores a pathname for the lock leaf.
+2. `acquire()` performs a pathname-based `lstat()` check of the leaf.
+3. The race test pauses immediately after that first validation, parks the original parent directory, and replaces the parent pathname with a junction.
+4. `open(self.path, "a+b")` then resolves the pathname through the substituted parent and creates/opens the leaf in the junction target.
+5. The subsequent leaf `lstat()` and `fstat()` both describe that same redirected regular file. Since the leaf was absent before the race, there is no prior leaf identity to compare; matching post-open pathname/handle identity therefore does not authenticate the parent directory.
+
+**Finding:** current checks validate the lock leaf object but do not bind the parent directory used by pathname resolution to a previously authenticated and retained directory handle. This is consistent with the reproducible redirected acquisition. It is a code-path diagnosis, not a proposed patch or proof that any prototype is production-ready.
+
+#### Safe next implementation boundary
+
+- Keep `foq6/process_lock.py` unchanged on this qualification branch.
+- Continue using the hostile race as a mandatory red test.
+- In a separate test-only prototype, demonstrate that the exact lock leaf is opened relative to a retained, identity-verified data-directory handle and that the lock is acquired on that returned handle; no pathname fallback is allowed on any failure.
+- Add explicit assertions that no external lock leaf is created, no metadata is written to the redirected target, and all handles from rejected attempts are closed.
+- Before any production proposal, resolve the supported API contract and TA-01 anchor provenance/ACL gates. The passing prototype/API probes do not close these gates.
+
+Run links:
+- [Windows Smoke Test #368](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50491999782)
+- [Quality Checks #535](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50491999786)
+- [PR #56](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/56)
+
+**Updated decision:** schema/regression quality PASS; API probes PASS within their limited scope; NTFS process-crash smoke checks PASS with power-loss durability UNKNOWN; TA-01 OPEN / UNKNOWN; HC-01 prototype-only; production HPR-02 FAIL / BLOCKED. PR #54 remains Draft/Open; no production runtime changes are authorized.
