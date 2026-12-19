@@ -1123,5 +1123,166 @@ class HPR02VolumeRootTraversalTests(unittest.TestCase):
                 print("HPR02_VOLUME_ROOT_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
 
 
+class HPR02ObjDontReparseTests(unittest.TestCase):
+    def test_obj_dont_reparse_rejects_relative_junction_component(self):
+        if os.name != "nt":
+            self.skipTest("Windows OBJ_DONT_REPARSE prototype requires Windows")
+
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-obj-dont-reparse-"))
+        parent = root / "parent"
+        external = root / "external-target"
+        junction = parent / "junction"
+        normal = parent / "normal"
+        parent.mkdir()
+        external.mkdir()
+        normal.mkdir()
+        sentinel = external / "sentinel.bin"
+        sentinel_bytes = b"HPR02_OBJ_DONT_REPARSE_SENTINEL\x00" * 8
+        sentinel.write_bytes(sentinel_bytes)
+        sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
+
+        parent_handle = None
+        normal_handle = None
+        followed_handle = None
+        rejected_handle = None
+        succeeded = False
+        evidence = {
+            "test": "NtCreateFile relative OBJECT_ATTRIBUTES OBJ_DONT_REPARSE",
+            "root": str(root),
+            "expected_status": "0xC000050B",
+        }
+
+        try:
+            env = os.environ.copy()
+            env["HPR02_LINK_PATH"] = str(junction)
+            env["HPR02_TARGET_PATH"] = str(external)
+            result = subprocess.run(
+                [
+                    "pwsh", "-NoProfile", "-Command",
+                    "New-Item -ItemType Junction -Path $env:HPR02_LINK_PATH "
+                    "-Target $env:HPR02_TARGET_PATH | Out-Null",
+                ],
+                capture_output=True, text=True, timeout=10, env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertTrue(os.path.samefile(junction, external))
+
+            ntdll = ctypes.WinDLL("ntdll")
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
+            kernel32.GetFileInformationByHandleEx.argtypes = [
+                wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+            ]
+            kernel32.GetFileInformationByHandleEx.restype = wintypes.BOOL
+
+            class FILE_ATTRIBUTE_TAG_INFO(ctypes.Structure):
+                _fields_ = [
+                    ("FileAttributes", wintypes.DWORD),
+                    ("ReparseTag", wintypes.DWORD),
+                ]
+
+            # RootDirectory is deliberately acquired through NtCreateFile,
+            # as required by the documented relative-name contract.
+            parent_handle = _nt_open_directory(ntdll, parent)
+
+            def open_relative_directory(leaf: str, object_attributes_flags: int):
+                name, name_buffer = _nt_unicode(leaf)
+                object_attributes = OBJECT_ATTRIBUTES(
+                    Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+                    RootDirectory=parent_handle,
+                    ObjectName=ctypes.pointer(name),
+                    Attributes=object_attributes_flags,
+                    SecurityDescriptor=None,
+                    SecurityQualityOfService=None,
+                )
+                io_status = IO_STATUS_BLOCK()
+                handle = wintypes.HANDLE()
+                status = ntdll.NtCreateFile(
+                    ctypes.byref(handle),
+                    FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                    ctypes.byref(object_attributes),
+                    ctypes.byref(io_status),
+                    None,
+                    FILE_ATTRIBUTE_NORMAL,
+                    FILE_SHARE_ALL,
+                    FILE_OPEN,
+                    FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+                    None,
+                    0,
+                )
+                _ = name_buffer
+                return status & 0xFFFFFFFF, handle
+
+            # Control: a normal directory should open with OBJ_DONT_REPARSE.
+            normal_status, normal_handle = open_relative_directory(
+                "normal", OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE
+            )
+            evidence["normal_directory_status"] = "0x{:08X}".format(normal_status)
+            self.assertEqual(normal_status, 0, evidence["normal_directory_status"])
+
+            # Security case: a relative junction component must be rejected.
+            rejected_status, rejected_handle = open_relative_directory(
+                "junction", OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE
+            )
+            evidence["junction_obj_dont_reparse_status"] = "0x{:08X}".format(rejected_status)
+            self.assertEqual(
+                rejected_status, 0xC000050B,
+                "OBJ_DONT_REPARSE did not reject the relative junction component: "
+                + evidence["junction_obj_dont_reparse_status"],
+            )
+            if rejected_status == 0 and rejected_handle:
+                kernel32.CloseHandle(rejected_handle)
+                rejected_handle = None
+
+            # Control: omitting OBJ_DONT_REPARSE follows the junction to its
+            # target. The returned handle should not itself carry the reparse tag.
+            followed_status, followed_handle = open_relative_directory(
+                "junction", OBJ_CASE_INSENSITIVE
+            )
+            evidence["junction_follow_control_status"] = "0x{:08X}".format(followed_status)
+            self.assertEqual(followed_status, 0, evidence["junction_follow_control_status"])
+            tag_info = FILE_ATTRIBUTE_TAG_INFO()
+            if not kernel32.GetFileInformationByHandleEx(
+                followed_handle, 9, ctypes.byref(tag_info), ctypes.sizeof(tag_info)
+            ):
+                raise ctypes.WinError(ctypes.get_last_error())
+            evidence["follow_control_file_attributes"] = int(tag_info.FileAttributes)
+            evidence["follow_control_reparse_tag"] = int(tag_info.ReparseTag)
+            evidence["follow_control_resolved_to_reparse_point"] = bool(
+                tag_info.FileAttributes & 0x00000400
+            )
+            self.assertFalse(evidence["follow_control_resolved_to_reparse_point"])
+            self.assertEqual(sentinel.read_bytes(), sentinel_bytes)
+            evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
+            self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
+            evidence["result"] = "PASS_OBJ_DONT_REPARSE_REJECTS_JUNCTION"
+            (root / "HPR02_OBJ_DONT_REPARSE_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print("HPR02_OBJ_DONT_REPARSE_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
+            succeeded = True
+        finally:
+            if rejected_handle:
+                kernel32.CloseHandle(rejected_handle)
+            if followed_handle:
+                kernel32.CloseHandle(followed_handle)
+            if normal_handle:
+                kernel32.CloseHandle(normal_handle)
+            if parent_handle:
+                kernel32.CloseHandle(parent_handle)
+            if succeeded:
+                os.rmdir(junction)
+                shutil.rmtree(root)
+            else:
+                try:
+                    (root / "HPR02_OBJ_DONT_REPARSE_EVIDENCE.json").write_text(
+                        json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                    )
+                except OSError:
+                    pass
+                print("HPR02_OBJ_DONT_REPARSE_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
