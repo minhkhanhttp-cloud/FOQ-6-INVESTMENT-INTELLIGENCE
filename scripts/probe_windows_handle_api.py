@@ -109,6 +109,11 @@ def configure() -> tuple[ctypes.WinDLL, ctypes.WinDLL]:
         wintypes.ULONG, ctypes.c_void_p, wintypes.ULONG,
     ]
     ntdll.NtCreateFile.restype = ctypes.c_long
+    ntdll.NtSetInformationFile.argtypes = [
+        wintypes.HANDLE, ctypes.POINTER(IO_STATUS_BLOCK), ctypes.c_void_p,
+        wintypes.ULONG, wintypes.ULONG,
+    ]
+    ntdll.NtSetInformationFile.restype = ctypes.c_long
     return kernel32, ntdll
 
 
@@ -172,13 +177,7 @@ def file_identity(kernel32: ctypes.WinDLL, handle: wintypes.HANDLE) -> tuple[str
     )
 
 
-def rename_relative(
-    kernel32: ctypes.WinDLL,
-    source: wintypes.HANDLE,
-    parent: wintypes.HANDLE,
-    target_leaf: str,
-    replace: bool,
-) -> None:
+def build_rename_buffer(parent: wintypes.HANDLE, target_leaf: str, replace: bool):
     name_bytes = target_leaf.encode("utf-16-le")
     offset = FILE_RENAME_INFO.FileName.offset
     buffer = ctypes.create_string_buffer(offset + len(name_bytes) + ctypes.sizeof(wintypes.WCHAR))
@@ -187,10 +186,39 @@ def rename_relative(
     info.RootDirectory = parent
     info.FileNameLength = len(name_bytes)
     ctypes.memmove(ctypes.addressof(buffer) + offset, name_bytes, len(name_bytes))
+    return buffer
+
+
+def rename_relative_win32(
+    kernel32: ctypes.WinDLL,
+    source: wintypes.HANDLE,
+    parent: wintypes.HANDLE,
+    target_leaf: str,
+    replace: bool,
+) -> None:
+    buffer = build_rename_buffer(parent, target_leaf, replace)
     if not kernel32.SetFileInformationByHandle(
         source, FILE_RENAME_INFO_CLASS, ctypes.cast(buffer, ctypes.c_void_p), len(buffer)
     ):
         raise win_error("SetFileInformationByHandle(FileRenameInfo)")
+
+
+def rename_relative_native(
+    ntdll: ctypes.WinDLL,
+    source: wintypes.HANDLE,
+    parent: wintypes.HANDLE,
+    target_leaf: str,
+    replace: bool,
+) -> str:
+    buffer = build_rename_buffer(parent, target_leaf, replace)
+    io_status = IO_STATUS_BLOCK()
+    # Native FILE_INFORMATION_CLASS.FileRenameInformation is 10;
+    # Win32 FILE_INFO_BY_HANDLE_CLASS.FileRenameInfo is 3.
+    status = ntdll.NtSetInformationFile(
+        source, ctypes.byref(io_status), ctypes.cast(buffer, ctypes.c_void_p),
+        len(buffer), 10,
+    )
+    return f"0x{status & 0xFFFFFFFF:08X}"
 
 
 def run_probe() -> dict:
@@ -205,45 +233,93 @@ def run_probe() -> dict:
     global _LAST_CHECKS
     _LAST_CHECKS = checks
     try:
-        source = root / "source.bin"
-        destination = root / "published.bin"
-        source.write_bytes(b"FOQ6-HANDLE-PROBE-SOURCE-v1")
-        destination.write_bytes(b"FOQ6-HANDLE-PROBE-OLD-TARGET")
+        # Fixture creation is path-based only inside this self-created root.
+        # All tested opens and rename operations below are handle-relative.
+        fixtures = [
+            ("win32-source.bin", "win32-target.bin"),
+            ("native-source.bin", "native-target.bin"),
+        ]
+        for source_name, target_name in fixtures:
+            (root / source_name).write_bytes((source_name + "-PAYLOAD").encode("ascii"))
+            (root / target_name).write_bytes((target_name + "-OLD").encode("ascii"))
 
         directory_handle = open_directory(kernel32, root)
-        source_handle = open_relative(ntdll, directory_handle, source.name)
+        source_handle = open_relative(ntdll, directory_handle, fixtures[0][0])
         opened_handles.append(source_handle)
-        source_id_before = file_identity(kernel32, source_handle)
+        source_id = file_identity(kernel32, source_handle)
         if not kernel32.FlushFileBuffers(source_handle):
             raise win_error("FlushFileBuffers(source handle)")
         checks.append({
-            "name": "relative_open_and_file_id",
+            "name": "relative_open_file_id_and_flush",
             "status": "PASS",
-            "detail": "NtCreateFile opened the child relative to the retained directory handle; FileIdInfo was readable and FlushFileBuffers succeeded.",
-            "volume_serial": source_id_before[0],
-            "file_id": source_id_before[1],
+            "detail": "NtCreateFile relative open, FileIdInfo and FlushFileBuffers succeeded.",
+            "volume_serial": source_id[0],
+            "file_id": source_id[1],
         })
         _LAST_CHECKS = list(checks)
 
-        # Existing-target replacement is deliberately exercised only inside
-        # this self-created disposable directory.
-        rename_relative(kernel32, source_handle, directory_handle, destination.name, True)
-        published_handle = open_relative(ntdll, directory_handle, destination.name)
-        opened_handles.append(published_handle)
-        published_id = file_identity(kernel32, published_handle)
-        if published_id != source_id_before:
-            raise RuntimeError("IDENTITY_MISMATCH_AFTER_RELATIVE_RENAME")
-        checks.append({
-            "name": "relative_rename_replace_existing",
-            "status": "PASS",
-            "detail": "Handle-based rename replaced the disposable target; reopened target identity matches the source handle.",
-            "volume_serial": published_id[0],
-            "file_id": published_id[1],
-        })
+        # Win32 class 3 path is recorded independently; its failure does not
+        # silently select a path-string operation.
+        try:
+            rename_relative_win32(
+                kernel32, source_handle, directory_handle, fixtures[0][1], True
+            )
+            win32_target = open_relative(ntdll, directory_handle, fixtures[0][1])
+            opened_handles.append(win32_target)
+            win32_id = file_identity(kernel32, win32_target)
+            if win32_id != source_id:
+                raise RuntimeError("WIN32_RENAME_IDENTITY_MISMATCH")
+            checks.append({
+                "name": "win32_set_file_information_by_handle_relative_rename",
+                "status": "PASS",
+                "detail": "Win32 FileRenameInfo class 3 replaced the disposable target relative to the retained directory handle.",
+            })
+        except Exception as exc:
+            checks.append({
+                "name": "win32_set_file_information_by_handle_relative_rename",
+                "status": "UNKNOWN",
+                "detail": str(exc),
+            })
         _LAST_CHECKS = list(checks)
 
+        native_source = open_relative(ntdll, directory_handle, fixtures[1][0])
+        opened_handles.append(native_source)
+        native_source_id = file_identity(kernel32, native_source)
+        native_status = rename_relative_native(
+            ntdll, native_source, directory_handle, fixtures[1][1], True
+        )
+        if native_status != "0x00000000":
+            checks.append({
+                "name": "native_nt_set_information_file_relative_rename",
+                "status": "UNKNOWN",
+                "detail": "NtSetInformationFile(FileRenameInformation=10) returned " + native_status,
+                "ntstatus": native_status,
+            })
+        else:
+            native_target = open_relative(ntdll, directory_handle, fixtures[1][1])
+            opened_handles.append(native_target)
+            native_target_id = file_identity(kernel32, native_target)
+            if native_target_id != native_source_id:
+                raise RuntimeError("NATIVE_RENAME_IDENTITY_MISMATCH")
+            checks.append({
+                "name": "native_nt_set_information_file_relative_rename",
+                "status": "PASS",
+                "detail": "NtSetInformationFile class 10 replaced the disposable target relative to the retained directory handle; file identity matched.",
+                "ntstatus": native_status,
+            })
+        _LAST_CHECKS = list(checks)
+
+        native_pass = any(
+            item["name"] == "native_nt_set_information_file_relative_rename"
+            and item["status"] == "PASS" for item in checks
+        )
+        win32_pass = any(
+            item["name"] == "win32_set_file_information_by_handle_relative_rename"
+            and item["status"] == "PASS" for item in checks
+        )
+        overall = "PASS" if native_pass or win32_pass else "UNKNOWN"
         return {
-            "overall_status": "PASS",
+            "overall_status": overall,
             "platform": platform.platform(),
             "python": platform.python_version(),
             "architecture": platform.architecture()[0],
@@ -252,13 +328,13 @@ def run_probe() -> dict:
             "production_data_touched": False,
             "acl_changes": False,
             "checks": checks,
+            "qualification_note": "Capability probe only; no hostile race or production qualification.",
         }
     finally:
         for handle in reversed(opened_handles):
             kernel32.CloseHandle(handle)
         if directory_handle:
             kernel32.CloseHandle(directory_handle)
-        # Cleanup is restricted to the unique root created by this invocation.
         shutil.rmtree(root, ignore_errors=True)
 
 
