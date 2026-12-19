@@ -300,5 +300,108 @@ class HPR02VolumeRootRelativePrototype(unittest.TestCase):
             (artifact_dir / "HPR02_VOLUME_ROOT_RACE_EVIDENCE.json").write_text(json.dumps(all_evidence, indent=2, sort_keys=True), encoding="utf-8")
             kernel32.CloseHandle(root_h)
 
+
+    def test_race_at_fixture_root_boundary_from_retained_temp_handle(self):
+        """Race the first disposable fixture child from its retained temp parent."""
+        if os.name != "nt": self.skipTest("Windows-only parent-relative fixture-root race")
+        kernel32, ntdll = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("ntdll")
+        _configure(kernel32, ntdll)
+        temp = Path(tempfile.gettempdir())
+        volume_root = temp.drive + "\\"
+        root_h = _win32_open_dir(kernel32, volume_root)
+        root_meta = _assert_handle(kernel32, root_h, "volume root")
+        fixture_name = "foq6-hpr02-fixture-root-race-" + os.urandom(5).hex()
+        fixture = temp / fixture_name
+        parked = temp / (fixture_name + ".parked")
+        target = temp / (fixture_name + ".external")
+        fixture.mkdir()
+        target.mkdir()
+        sentinel = target / "sentinel.bin"
+        sentinel_bytes = b"HPR02_FIXTURE_ROOT_SENTINEL\\x00" * 8
+        sentinel.write_bytes(sentinel_bytes)
+        sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
+        ready, done, error = fixture / "actor.ready", fixture / "actor.done", fixture / "actor.error"
+        parent_handles, actor = [], None
+        evidence = {"test": "fixture-root boundary parent-relative junction race",
+                    "component": fixture_name, "volume_root": root_meta}
+        try:
+            parent = root_h
+            for component in temp.parts[1:]:
+                status, h = _open_relative(ntdll, parent, component)
+                self.assertEqual(status, 0, f"temp component {component}: 0x{status:08X}")
+                parent_handles.append(h)
+                parent = h
+            evidence["parent"] = _assert_handle(kernel32, parent, "retained temp parent")
+            original_status, original_h = _open_relative(ntdll, parent, fixture_name)
+            self.assertEqual(original_status, 0, f"fixture original open: 0x{original_status:08X}")
+            try:
+                evidence["original_child"] = _assert_handle(kernel32, original_h, "fixture original child")
+            finally:
+                kernel32.CloseHandle(original_h)
+
+            actor = subprocess.Popen(
+                [sys.executable, "-c", _ACTOR, str(fixture), str(parked), str(target),
+                 str(ready), str(done), str(error)],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            ready.write_text("temp parent handle pinned", encoding="ascii")
+            deadline = time.monotonic() + 25
+            while not done.exists() and not error.exists():
+                if actor.poll() is not None or time.monotonic() > deadline:
+                    out, err = actor.communicate(timeout=3)
+                    raise AssertionError("fixture-root actor failed: " +
+                        (error.read_text() if error.exists() else "") + out + err)
+                time.sleep(.005)
+            out, err = actor.communicate(timeout=5)
+            self.assertEqual(actor.returncode, 0, out + err)
+
+            parked_h = _win32_open_dir(kernel32, str(parked))
+            target_h = _win32_open_dir(kernel32, str(target))
+            try:
+                evidence["parked"] = _assert_handle(kernel32, parked_h, "parked fixture root")
+                evidence["target"] = _assert_handle(kernel32, target_h, "external fixture target")
+            finally:
+                kernel32.CloseHandle(parked_h)
+                kernel32.CloseHandle(target_h)
+            self.assertEqual(evidence["original_child"]["file_id"], evidence["parked"]["file_id"])
+            self.assertEqual(evidence["original_child"]["volume_serial"], evidence["parked"]["volume_serial"])
+            self.assertNotEqual(evidence["parked"]["file_id"], evidence["target"]["file_id"])
+
+            status, opened = _open_relative(ntdll, parent, fixture_name)
+            evidence["relative_open_status"] = f"0x{status:08X}"
+            if status == 0:
+                evidence["relative_opened_handle"] = _assert_handle(kernel32, opened, "unexpected fixture-root open")
+                kernel32.CloseHandle(opened)
+            evidence["external_lock_exists"] = (target / ".foq6.runtime.lock").exists()
+            evidence["sentinel_sha256_before"] = sentinel_hash
+            evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
+            self.assertEqual(evidence["relative_open_status"], "0xC000050B", json.dumps(evidence, sort_keys=True))
+            self.assertFalse(evidence["external_lock_exists"])
+            self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
+            evidence["result"] = "PASS_FIXTURE_ROOT_FAIL_CLOSED"
+            artifact_dir = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "hpr02-traversal-boundary"
+            artifact_dir.mkdir(parents=True, exist_ok=True)
+            (artifact_dir / "HPR02_FIXTURE_ROOT_RACE_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8")
+            print("HPR02_FIXTURE_ROOT_RACE_EVIDENCE=" + json.dumps(evidence, sort_keys=True))
+        except BaseException:
+            evidence["result"] = "FAIL_FIXTURE_ROOT_RACE"
+            (temp / (fixture_name + ".failure.json")).write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8")
+            raise
+        finally:
+            if actor is not None and actor.poll() is None:
+                actor.kill()
+                actor.wait(timeout=5)
+            for h in reversed(parent_handles):
+                kernel32.CloseHandle(h)
+            kernel32.CloseHandle(root_h)
+            # Remove only the junction itself; never recurse through it.
+            if fixture.exists() and os.path.samefile(fixture, target):
+                os.rmdir(fixture)
+            shutil.rmtree(parked, ignore_errors=True)
+            shutil.rmtree(fixture, ignore_errors=True)
+            shutil.rmtree(target, ignore_errors=True)
+
 if __name__ == "__main__":
     unittest.main()
