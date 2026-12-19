@@ -3403,5 +3403,226 @@ class HPR02HandleAnchoredHardlinkTests(unittest.TestCase):
                 print("HPR02_HARDLINK_AFTER_OPEN_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
 
 
+_NATIVE_LOCK_CONTENTION_ACTOR = r"""
+import json
+import msvcrt
+import os
+import sys
+import time
+from pathlib import Path
+
+root = Path(sys.argv[1])
+lock_path = root / "data" / ".foq6.runtime.lock"
+ready = root / "native-lock-actor.ready"
+phase1 = root / "native-lock-phase1.signal"
+phase1_done = root / "native-lock-phase1.done"
+release = root / "native-lock-release.signal"
+phase2_done = root / "native-lock-phase2.done"
+
+deadline = time.monotonic() + 15
+with lock_path.open("a+b", buffering=0) as lock_file:
+    lock_file.seek(0, os.SEEK_END)
+    if lock_file.tell() == 0:
+        lock_file.write(b"\x00")
+        lock_file.flush()
+    lock_file.seek(0)
+    ready.write_text("READY", encoding="ascii")
+
+    while not phase1.exists():
+        if time.monotonic() > deadline:
+            raise RuntimeError("HPR02_NATIVE_LOCK_PHASE1_TIMEOUT")
+        time.sleep(0.005)
+    try:
+        msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError as exc:
+        first = {
+            "status": "BLOCKED_WHILE_PARENT_HELD",
+            "winerror": getattr(exc, "winerror", None),
+            "errno": getattr(exc, "errno", None),
+        }
+    else:
+        msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+        first = {"status": "UNEXPECTEDLY_ACQUIRED_WHILE_PARENT_HELD"}
+    phase1_done.write_text(json.dumps(first, sort_keys=True), encoding="utf-8")
+
+    while not release.exists():
+        if time.monotonic() > deadline:
+            raise RuntimeError("HPR02_NATIVE_LOCK_PHASE2_TIMEOUT")
+        time.sleep(0.005)
+    lock_file.seek(0)
+    try:
+        msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError as exc:
+        second = {
+            "status": "STILL_BLOCKED_AFTER_PARENT_RELEASE",
+            "winerror": getattr(exc, "winerror", None),
+            "errno": getattr(exc, "errno", None),
+        }
+    else:
+        second = {"status": "ACQUIRED_AFTER_PARENT_RELEASE"}
+        msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+    phase2_done.write_text(json.dumps(second, sort_keys=True), encoding="utf-8")
+"""
+
+
+class HPR02NativeLockContentionTests(unittest.TestCase):
+    def test_relative_native_lock_handle_interoperates_with_second_process(self):
+        if os.name != "nt":
+            self.skipTest("Windows native lock contention test requires Windows")
+        import msvcrt
+
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-native-lock-contention-"))
+        data = root / "data"
+        data.mkdir()
+        lock_path = data / ".foq6.runtime.lock"
+        actor = subprocess.Popen(
+            [sys.executable, "-c", _NATIVE_LOCK_CONTENTION_ACTOR, str(root)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        root_handle = data_handle = lock_handle = None
+        lock_file = None
+        succeeded = False
+        evidence = {"test": "Native relative lock handle contends with a second process", "root": str(root)}
+
+        try:
+            ntdll = ctypes.WinDLL("ntdll")
+            root_handle = _nt_open_directory(ntdll, root)
+            name, name_buffer = _nt_unicode("data")
+            attrs = OBJECT_ATTRIBUTES(
+                Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+                RootDirectory=root_handle,
+                ObjectName=ctypes.pointer(name),
+                Attributes=OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+                SecurityDescriptor=None,
+                SecurityQualityOfService=None,
+            )
+            io_status = IO_STATUS_BLOCK()
+            data_handle = wintypes.HANDLE()
+            status = ntdll.NtCreateFile(
+                ctypes.byref(data_handle),
+                FILE_LIST_DIRECTORY | FILE_ADD_FILE | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                ctypes.byref(attrs),
+                ctypes.byref(io_status),
+                None,
+                FILE_ATTRIBUTE_NORMAL,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                FILE_OPEN,
+                FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+                None,
+                0,
+            )
+            evidence["data_open_status"] = "0x{:08X}".format(status & 0xFFFFFFFF)
+            self.assertEqual(status, 0, evidence["data_open_status"])
+            _ = name_buffer
+
+            lock_name, lock_name_buffer = _nt_unicode(".foq6.runtime.lock")
+            lock_attrs = OBJECT_ATTRIBUTES(
+                Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+                RootDirectory=data_handle,
+                ObjectName=ctypes.pointer(lock_name),
+                Attributes=OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+                SecurityDescriptor=None,
+                SecurityQualityOfService=None,
+            )
+            lock_io = IO_STATUS_BLOCK()
+            lock_handle = wintypes.HANDLE()
+            lock_status = ntdll.NtCreateFile(
+                ctypes.byref(lock_handle),
+                GENERIC_READ | GENERIC_WRITE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                ctypes.byref(lock_attrs),
+                ctypes.byref(lock_io),
+                None,
+                FILE_ATTRIBUTE_NORMAL,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                FILE_OPEN_IF,
+                FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+                None,
+                0,
+            )
+            evidence["relative_lock_open_status"] = "0x{:08X}".format(lock_status & 0xFFFFFFFF)
+            self.assertEqual(lock_status, 0, evidence["relative_lock_open_status"])
+            _ = lock_name_buffer
+            fd = msvcrt.open_osfhandle(lock_handle.value, os.O_RDWR | os.O_BINARY)
+            lock_handle = None
+            lock_file = os.fdopen(fd, "r+b", buffering=0)
+            lock_file.seek(0, os.SEEK_END)
+            if lock_file.tell() == 0:
+                lock_file.write(b"\x00")
+                lock_file.flush()
+            lock_file.seek(0)
+            msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+            evidence["parent_lock_acquired"] = True
+
+            deadline = time.monotonic() + 12
+            while not (root / "native-lock-actor.ready").exists():
+                if actor.poll() is not None:
+                    out, err = actor.communicate(timeout=2)
+                    raise AssertionError("NATIVE_LOCK_ACTOR_EXITED: " + out + err)
+                if time.monotonic() > deadline:
+                    raise AssertionError("NATIVE_LOCK_ACTOR_READY_TIMEOUT")
+                time.sleep(0.005)
+
+            (root / "native-lock-phase1.signal").write_text("TRY", encoding="ascii")
+            while not (root / "native-lock-phase1.done").exists():
+                if actor.poll() is not None:
+                    out, err = actor.communicate(timeout=2)
+                    raise AssertionError("NATIVE_LOCK_ACTOR_PHASE1_EXITED: " + out + err)
+                if time.monotonic() > deadline:
+                    raise AssertionError("NATIVE_LOCK_ACTOR_PHASE1_TIMEOUT")
+                time.sleep(0.005)
+            phase1 = json.loads((root / "native-lock-phase1.done").read_text(encoding="utf-8"))
+            evidence["second_process_while_locked"] = phase1
+            self.assertEqual(phase1["status"], "BLOCKED_WHILE_PARENT_HELD")
+
+            msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+            lock_file.close()
+            lock_file = None
+            (root / "native-lock-release.signal").write_text("RELEASED", encoding="ascii")
+
+            while not (root / "native-lock-phase2.done").exists():
+                if actor.poll() is not None:
+                    out, err = actor.communicate(timeout=2)
+                    raise AssertionError("NATIVE_LOCK_ACTOR_PHASE2_EXITED: " + out + err)
+                if time.monotonic() > deadline:
+                    raise AssertionError("NATIVE_LOCK_ACTOR_PHASE2_TIMEOUT")
+                time.sleep(0.005)
+            phase2 = json.loads((root / "native-lock-phase2.done").read_text(encoding="utf-8"))
+            evidence["second_process_after_release"] = phase2
+            self.assertEqual(phase2["status"], "ACQUIRED_AFTER_PARENT_RELEASE")
+            actor_out, actor_err = actor.communicate(timeout=5)
+            self.assertEqual(actor.returncode, 0, actor_out + actor_err)
+            evidence["result"] = "PASS_NATIVE_LOCK_CROSS_PROCESS_CONTENTION"
+            (root / "HPR02_NATIVE_LOCK_CONTENTION_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print("HPR02_NATIVE_LOCK_CONTENTION_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
+            succeeded = True
+        finally:
+            if actor.poll() is None:
+                actor.kill()
+                actor.wait(timeout=5)
+            if lock_file:
+                try:
+                    msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+                except OSError:
+                    pass
+                lock_file.close()
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
+            if lock_handle:
+                kernel32.CloseHandle(lock_handle)
+            if data_handle:
+                kernel32.CloseHandle(data_handle)
+            if root_handle:
+                kernel32.CloseHandle(root_handle)
+            if succeeded:
+                shutil.rmtree(root)
+            else:
+                print("HPR02_NATIVE_LOCK_CONTENTION_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
