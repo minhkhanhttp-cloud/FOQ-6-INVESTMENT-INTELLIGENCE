@@ -169,16 +169,17 @@ Every test must use a unique disposable fixture, bounded actor synchronization, 
 ## 9. Current evidence versus remaining gaps
 
 ### Evidence available in the current PR/run
-- The deterministic boundary test covers junction substitution at anchor, tenant, and data after the parent handle is pinned and before the child open.
-- The actor proves the replacement junction resolves to the external fixture target.
-- The relative open with OBJ_DONT_REPARSE fails closed on Windows 2022 and windows-latest for those three injected boundaries.
+- The dedicated deterministic reparse-boundary test covers junction substitution at anchor, tenant, and data after the parent handle is pinned and before the child open. The actor proves each replacement junction resolves to the external fixture target; the relative open with OBJ_DONT_REPARSE fails closed on Windows 2022 and windows-latest for those three injected boundaries.
+- A separate integrated volume-root chain test opens seven path components parent-relative, records each opened component's volume serial and 128-bit file ID, checks anchor/tenant/data identities against independently opened disposable-fixture baselines, records reparse tags, and checks the root handle's volume serial against Win32 volume metadata.
+- That integrated chain also exercises deterministic ordinary rename attempts at selected traversal boundaries and records blocked rename results. This is useful evidence, but it is not the same as injecting a successful reparse substitution at every component boundary.
 - The current API matrix records per-runner test counts and artifacts.
 - The path-based production HPR-02 test still reproduces redirected acquisition.
 
 ### Not yet qualified
 - Trusted volume-root acquisition provenance and the volume allowlist contract.
-- Per-component stable file identity collection and comparison in the deterministic boundary-race test itself.
-- Complete deterministic adversarial coverage for every component from the volume root through the final data directory.
+- Trusted provenance of the volume-root handle and an independently enforced volume allowlist; the current test obtains the root handle by an absolute root path and cross-checks volume metadata, but does not establish the full provisioning trust contract.
+- Junction/reparse substitution races at every component boundary from the first child under the volume root through the final data directory. The existing dedicated reparse race covers three named boundaries, while the integrated full chain currently tests ordinary rename blocking at selected boundaries.
+- A single evidence record correlating the pinned parent identity, actor's original/parked/target identities, and failed relative child-open result for every injected reparse boundary.
 - Formal user-mode API supportability of selected native calls/flags across the declared support matrix.
 - Production implementation and target-machine ACL qualification.
 
