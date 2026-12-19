@@ -76,3 +76,16 @@ A try/finally block and context manager should provide normal exception cleanup.
 ## Implementation boundary
 
 Do not wire this into foq6.__main__ or wrap every CLI command: those are short-lived maintenance utilities and some already acquire the lease themselves. Implement the host integration only when the actual long-lived GUI/service entry point and its worker/database lifecycle are present. The host must own one lease across the full lifecycle.
+
+
+## Filesystem trust boundary and residual race
+
+The lock-path checks reject an already-present symlink/reparse point, hard link, or non-regular file, and compare the opened handle identity with the path observed before and after opening. This prevents the ordinary unsafe-path cases covered by the automated tests and ensures no lock metadata is written when the post-open identity check fails.
+
+This is not a complete defense against a hostile process that can concurrently replace directory entries in the data directory after validation. The portable Python open/check sequence does not provide a Windows native CreateFile handle opened with FILE_FLAG_OPEN_REPARSE_POINT plus an atomic directory-entry protection protocol. Therefore:
+
+- The configured data directory and its parent chain must be owned by, or writable only to, the trusted FOQ-6 user/service identity and administrators.
+- Do not place the runtime lock in a shared, user-writable, synchronized, or network location unless that filesystem and its locking semantics have been separately qualified.
+- A path identity check is a defense-in-depth check, not a substitute for directory ACLs.
+- Windows qualification must include a concurrent path-replacement test under the intended ACL model. If the threat model includes an untrusted process with write access to the data directory, replace the portable open path with a native handle-based implementation before enabling the runtime host.
+- The persistent lock file is intentionally retained after release. Its PID text may be stale; only successful acquisition of the OS lock establishes ownership.
