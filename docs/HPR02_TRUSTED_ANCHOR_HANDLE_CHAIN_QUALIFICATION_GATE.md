@@ -481,3 +481,18 @@ Exact-head findings:
 The three run artifacts preserve the fixture and traversal-boundary evidence. No test was weakened or skipped. These findings refine the prototype/API investigation but do not change the security decision.
 
 **Decision:** production HPR-02 remains **FAIL / BLOCKED**. TA-01 trusted-anchor provenance, native API supportability, effective-access qualification and production integration remain open. No change to foq6/process_lock.py, no pathname fallback, no merge, and no rollout. PR #54 and #56 remain Draft/Open.
+
+### 9.16 CI evidence update — exact commit 6d91feb / Windows Smoke Test #402 (2026-12-19)
+
+**Windows Smoke Test:** [50496443734](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496443734) — **FAILURE**  
+**Quality Checks:** [50496443710](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496443710) — **SUCCESS**
+
+- The mandatory production test test_parent_junction_swap_before_path_open_fails_closed again reports FAIL_REDIRECTED_ACQUISITION. RuntimeProcessLock acquired through the substituted parent junction; the external lock leaf existed during acquisition and after release. The sentinel remained unchanged. Evidence fixture retained.
+- Both API-probe jobs (windows-latest and windows-2022) passed. The 389-test Windows regression/recovery suite passed.
+- New/expanded test-only evidence passed on both runners: volume-root-to-data parent-relative handle chain, race at each parent/child boundary, reparse rejection, retained-handle identity continuity, same-handle lock-leaf PID metadata, byte-range lock, cross-process contention, no-delete-share replacement blocking, and SQLite WAL / updater publication compatibility.
+- These tests use disposable runner-volume anchors and do not authenticate a production trusted anchor or modify RuntimeProcessLock.
+- Token probe remains UNKNOWN: thread-token acquisition returned error 1008 (no thread token), so a process primary token was observed; injected access-denied and no-token seams remained fail-closed. Effective token metadata remains unqualified.
+- Native AccessCheck remains UNKNOWN / NOT QUALIFIED: owner SID is null; group attributes, restricted SIDs, integrity, privileges, Authz comparison and full race resistance are incomplete.
+- NTFS durability smoke returned overall UNKNOWN; power_loss_durability is UNKNOWN. Process termination is not a power-loss simulation, and directory-entry flush may be unsupported.
+
+**Decision:** HPR-02 remains FAIL / BLOCKED. Test-only handle-chain evidence is stronger, but production race is still failing and trusted-anchor, API supportability, effective-access and durability qualifications remain open. No production code change, pathname fallback, weakened test, merge or rollout. PR #54 and #56 remain Draft/Open.
