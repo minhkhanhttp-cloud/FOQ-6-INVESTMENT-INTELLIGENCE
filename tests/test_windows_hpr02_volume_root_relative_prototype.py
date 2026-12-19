@@ -1,0 +1,268 @@
+"""HPR-02 disposable volume-root -> parent-relative traversal prototype.
+
+Test-only: production process_lock.py is deliberately not imported or modified.
+Every child is opened relative to the immediately preceding retained handle.
+"""
+from __future__ import annotations
+
+import ctypes
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from ctypes import wintypes
+from pathlib import Path
+
+FILE_LIST_DIRECTORY = 0x0001
+FILE_TRAVERSE = 0x0020
+FILE_READ_ATTRIBUTES = 0x0080
+SYNCHRONIZE = 0x00100000
+FILE_SHARE_READ = 0x1
+FILE_SHARE_WRITE = 0x2
+FILE_SHARE_DELETE = 0x4
+FILE_SHARE_ALL = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE
+FILE_OPEN = 1
+FILE_DIRECTORY_FILE = 0x1
+FILE_SYNCHRONOUS_IO_NONALERT = 0x20
+FILE_ATTRIBUTE_NORMAL = 0x80
+OBJ_CASE_INSENSITIVE = 0x40
+OBJ_DONT_REPARSE = 0x1000
+OPEN_EXISTING = 3
+FILE_FLAG_BACKUP_SEMANTICS = 0x02000000
+FILE_FLAG_OPEN_REPARSE_POINT = 0x00200000
+INVALID_HANDLE_VALUE = wintypes.HANDLE(-1).value
+FILE_ATTRIBUTE_REPARSE_POINT = 0x400
+
+class UNICODE_STRING(ctypes.Structure):
+    _fields_ = [("Length", wintypes.USHORT), ("MaximumLength", wintypes.USHORT), ("Buffer", wintypes.LPWSTR)]
+
+class OBJECT_ATTRIBUTES(ctypes.Structure):
+    _fields_ = [
+        ("Length", wintypes.ULONG), ("RootDirectory", wintypes.HANDLE),
+        ("ObjectName", ctypes.POINTER(UNICODE_STRING)), ("Attributes", wintypes.ULONG),
+        ("SecurityDescriptor", ctypes.c_void_p), ("SecurityQualityOfService", ctypes.c_void_p),
+    ]
+
+class IO_STATUS_BLOCK(ctypes.Structure):
+    _fields_ = [("Status", ctypes.c_void_p), ("Information", ctypes.c_size_t)]
+
+class BY_HANDLE_FILE_INFORMATION(ctypes.Structure):
+    _fields_ = [
+        ("dwFileAttributes", wintypes.DWORD), ("ftCreationTime", wintypes.FILETIME),
+        ("ftLastAccessTime", wintypes.FILETIME), ("ftLastWriteTime", wintypes.FILETIME),
+        ("dwVolumeSerialNumber", wintypes.DWORD), ("nFileSizeHigh", wintypes.DWORD),
+        ("nFileSizeLow", wintypes.DWORD), ("nNumberOfLinks", wintypes.DWORD),
+        ("nFileIndexHigh", wintypes.DWORD), ("nFileIndexLow", wintypes.DWORD),
+    ]
+
+class FILE_ATTRIBUTE_TAG_INFO(ctypes.Structure):
+    _fields_ = [("FileAttributes", wintypes.DWORD), ("ReparseTag", wintypes.DWORD)]
+
+_ACTOR = r"""
+import json, os, subprocess, sys, time
+from pathlib import Path
+child, parked, target, ready, done, error = map(Path, sys.argv[1:])
+try:
+    deadline = time.monotonic() + 20
+    while not ready.exists():
+        if time.monotonic() > deadline: raise RuntimeError("parent handle not ready")
+        time.sleep(.005)
+    os.replace(child, parked)
+    env = os.environ.copy()
+    env["HPR02_LINK_PATH"] = str(child)
+    env["HPR02_TARGET_PATH"] = str(target)
+    p = subprocess.run(["pwsh", "-NoProfile", "-Command",
+        "New-Item -ItemType Junction -Path $env:HPR02_LINK_PATH -Target $env:HPR02_TARGET_PATH | Out-Null"],
+        capture_output=True, text=True, timeout=12, env=env)
+    if p.returncode: raise RuntimeError("junction creation failed: " + p.stderr)
+    if not os.path.samefile(child, target): raise RuntimeError("junction target mismatch")
+    done.write_text(json.dumps({"junction_installed": True}), encoding="utf-8")
+except BaseException as e:
+    error.write_text(type(e).__name__ + ": " + str(e), encoding="utf-8")
+    raise
+"""
+
+def _unicode(value: str):
+    buf = ctypes.create_unicode_buffer(value)
+    n = len(value.encode("utf-16-le"))
+    return UNICODE_STRING(n, n + 2, ctypes.cast(buf, wintypes.LPWSTR)), buf
+
+def _configure(kernel32, ntdll):
+    kernel32.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    kernel32.CreateFileW.restype = wintypes.HANDLE
+    kernel32.GetFileInformationByHandle.argtypes = [wintypes.HANDLE, ctypes.POINTER(BY_HANDLE_FILE_INFORMATION)]
+    kernel32.GetFileInformationByHandle.restype = wintypes.BOOL
+    kernel32.GetFileInformationByHandleEx.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    kernel32.GetFileInformationByHandleEx.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+    ntdll.NtCreateFile.argtypes = [ctypes.POINTER(wintypes.HANDLE), wintypes.ULONG, ctypes.POINTER(OBJECT_ATTRIBUTES), ctypes.POINTER(IO_STATUS_BLOCK), ctypes.c_void_p, wintypes.ULONG, wintypes.ULONG, wintypes.ULONG, wintypes.ULONG, ctypes.c_void_p, wintypes.ULONG]
+    ntdll.NtCreateFile.restype = ctypes.c_long
+
+def _win32_open_dir(kernel32, path: str):
+    h = kernel32.CreateFileW(path, FILE_READ_ATTRIBUTES | FILE_TRAVERSE,
+        FILE_SHARE_ALL, None, OPEN_EXISTING,
+        FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, None)
+    if h == INVALID_HANDLE_VALUE: raise ctypes.WinError(ctypes.get_last_error())
+    return h
+
+def _handle_metadata(kernel32, handle):
+    basic = BY_HANDLE_FILE_INFORMATION()
+    if not kernel32.GetFileInformationByHandle(handle, ctypes.byref(basic)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    tag = FILE_ATTRIBUTE_TAG_INFO()
+    if not kernel32.GetFileInformationByHandleEx(handle, 9, ctypes.byref(tag), ctypes.sizeof(tag)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    file_id = (int(basic.nFileIndexHigh) << 32) | int(basic.nFileIndexLow)
+    return {
+        "volume_serial": f"{int(basic.dwVolumeSerialNumber):08X}",
+        "file_id": f"{file_id:016X}",
+        "file_attributes": int(tag.FileAttributes),
+        "reparse_tag": f"0x{int(tag.ReparseTag):08X}",
+        "is_reparse_point": bool(tag.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT),
+    }
+
+def _open_relative(ntdll, parent, component: str):
+    name, keepalive = _unicode(component)
+    oa = OBJECT_ATTRIBUTES(ctypes.sizeof(OBJECT_ATTRIBUTES), parent, ctypes.pointer(name),
+                           OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE, None, None)
+    iosb, child = IO_STATUS_BLOCK(), wintypes.HANDLE()
+    status = ntdll.NtCreateFile(ctypes.byref(child),
+        FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+        ctypes.byref(oa), ctypes.byref(iosb), None, FILE_ATTRIBUTE_NORMAL,
+        FILE_SHARE_ALL, FILE_OPEN, FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+        None, 0)
+    _ = keepalive
+    return status & 0xFFFFFFFF, child
+
+def _assert_handle(kernel32, h, label):
+    if not h or h == INVALID_HANDLE_VALUE: raise AssertionError(label + ": invalid handle")
+    return _handle_metadata(kernel32, h)
+
+class HPR02VolumeRootRelativePrototype(unittest.TestCase):
+    def test_volume_root_to_data_is_parent_relative_and_records_each_handle(self):
+        if os.name != "nt": self.skipTest("Windows-only handle traversal prototype")
+        kernel32, ntdll = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("ntdll")
+        _configure(kernel32, ntdll)
+        temp = Path(tempfile.gettempdir())
+        volume_root = temp.drive + "\\"
+        fixture_name = "foq6-hpr02-volroot-" + os.urandom(5).hex()
+        fixture = temp / fixture_name
+        (fixture / "anchor" / "tenant" / "data").mkdir(parents=True)
+        handles, evidence = [], {"test": "volume-root-to-data-parent-relative-open", "components": []}
+        try:
+            root_h = _win32_open_dir(kernel32, volume_root); handles.append(root_h)
+            root_meta = _assert_handle(kernel32, root_h, "volume root")
+            parent, parent_meta = root_h, root_meta
+            components = [fixture_name, "anchor", "tenant", "data"]
+            for component in components:
+                status, child = _open_relative(ntdll, parent, component)
+                self.assertEqual(status, 0, f"{component}: NTSTATUS=0x{status:08X}")
+                handles.append(child)
+                child_meta = _assert_handle(kernel32, child, component)
+                self.assertEqual(child_meta["volume_serial"], root_meta["volume_serial"])
+                self.assertFalse(child_meta["is_reparse_point"], f"{component} is a reparse point")
+                evidence["components"].append({
+                    "name": component, "parent_file_id": parent_meta["file_id"],
+                    "child_file_id": child_meta["file_id"], **child_meta,
+                    "relative_open_status": f"0x{status:08X}",
+                })
+                parent, parent_meta = child, child_meta
+            evidence["result"] = "PASS_VOLUME_ROOT_PARENT_RELATIVE_CHAIN"
+            print("HPR02_VOLUME_ROOT_CHAIN_EVIDENCE=" + json.dumps(evidence, sort_keys=True))
+        finally:
+            for h in reversed(handles): kernel32.CloseHandle(h)
+            shutil.rmtree(fixture, ignore_errors=True)
+
+    def test_race_at_each_child_boundary_records_all_handle_identities(self):
+        if os.name != "nt": self.skipTest("Windows-only parent-relative race prototype")
+        kernel32, ntdll = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("ntdll")
+        _configure(kernel32, ntdll)
+        temp = Path(tempfile.gettempdir())
+        root_path = temp.drive + "\\"
+        root_h = _win32_open_dir(kernel32, root_path)
+        root_meta = _assert_handle(kernel32, root_h, "volume root")
+        all_evidence = {"test": "volume-root parent-relative race at every fixture boundary", "cases": []}
+        try:
+            for component, ancestors in [("anchor", []), ("tenant", ["anchor"]), ("data", ["anchor", "tenant"])]:
+                fixture = Path(tempfile.mkdtemp(prefix="foq6-hpr02-race-", dir=temp))
+                anchor, tenant, data = fixture / "anchor", fixture / "anchor" / "tenant", fixture / "anchor" / "tenant" / "data"
+                data.mkdir(parents=True)
+                target = fixture / "external"; target.mkdir()
+                sentinel = target / "sentinel.bin"; sentinel_bytes = b"HPR02_VOLROOT_SENTINEL\x00" * 8
+                sentinel.write_bytes(sentinel_bytes); sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
+                child_path = {"anchor": anchor, "tenant": tenant, "data": data}[component]
+                parked = fixture / (component + ".parked")
+                ready, done, error = fixture / "actor.ready", fixture / "actor.done", fixture / "actor.error"
+                parent_handles, actor = [], None
+                case = {"component": component, "volume_root": root_meta}
+                ok = False
+                try:
+                    # Open fixture relative to the retained volume root; then
+                    # open each ancestor relative to its immediately prior handle.
+                    fixture_h_status, fixture_h = _open_relative(ntdll, root_h, fixture.name)
+                    self.assertEqual(fixture_h_status, 0, f"fixture open 0x{fixture_h_status:08X}")
+                    parent_handles.append(fixture_h); parent = fixture_h
+                    for ancestor in ancestors:
+                        st, h = _open_relative(ntdll, parent, ancestor)
+                        self.assertEqual(st, 0, f"ancestor {ancestor}: 0x{st:08X}")
+                        parent_handles.append(h); parent = h
+                    case["parent"] = _assert_handle(kernel32, parent, "race parent")
+                    original_h = _win32_open_dir(kernel32, str(child_path))
+                    try: case["original_child"] = _assert_handle(kernel32, original_h, "original child")
+                    finally: kernel32.CloseHandle(original_h)
+                    actor = subprocess.Popen([sys.executable, "-c", _ACTOR, str(child_path), str(parked), str(target), str(ready), str(done), str(error)],
+                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                    ready.write_text("parent handle pinned", encoding="ascii")
+                    deadline = time.monotonic() + 25
+                    while not done.exists() and not error.exists():
+                        if actor.poll() is not None or time.monotonic() > deadline:
+                            out, err = actor.communicate(timeout=3)
+                            raise AssertionError("race actor failed: " + (error.read_text() if error.exists() else "") + out + err)
+                        time.sleep(.005)
+                    out, err = actor.communicate(timeout=5)
+                    self.assertEqual(actor.returncode, 0, out + err)
+                    parked_h = _win32_open_dir(kernel32, str(parked))
+                    target_h = _win32_open_dir(kernel32, str(target))
+                    try:
+                        case["parked"] = _assert_handle(kernel32, parked_h, "parked original")
+                        case["target"] = _assert_handle(kernel32, target_h, "external target")
+                    finally:
+                        kernel32.CloseHandle(parked_h); kernel32.CloseHandle(target_h)
+                    self.assertEqual(case["original_child"]["file_id"], case["parked"]["file_id"])
+                    self.assertEqual(case["original_child"]["volume_serial"], case["parked"]["volume_serial"])
+                    status, substituted = _open_relative(ntdll, parent, component)
+                    case["relative_open_status"] = f"0x{status:08X}"
+                    if status == 0:
+                        case["relative_opened_handle"] = _assert_handle(kernel32, substituted, "substituted child")
+                        kernel32.CloseHandle(substituted)
+                    case["external_lock_exists"] = (target / ".foq6.runtime.lock").exists()
+                    case["sentinel_sha256_before"] = sentinel_hash
+                    case["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
+                    self.assertIn(case["relative_open_status"], ["0xC000050B", "0xC0000280", "0xC0000034"], json.dumps(case, sort_keys=True))
+                    self.assertFalse(case["external_lock_exists"])
+                    self.assertEqual(case["sentinel_sha256_after"], sentinel_hash)
+                    case["result"] = "PASS_FAIL_CLOSED"
+                    all_evidence["cases"].append(case); ok = True
+                finally:
+                    if actor is not None and actor.poll() is None: actor.kill(); actor.wait(timeout=5)
+                    for h in reversed(parent_handles): kernel32.CloseHandle(h)
+                    if ok:
+                        # Remove the junction itself without following it.
+                        if child_path.exists() and os.path.samefile(child_path, target): os.rmdir(child_path)
+                        shutil.rmtree(fixture, ignore_errors=True)
+                    else:
+                        (fixture / "HPR02_VOLUME_ROOT_RACE_EVIDENCE.json").write_text(json.dumps(case, indent=2, sort_keys=True), encoding="utf-8")
+                        print("HPR02_VOLUME_ROOT_RACE_FIXTURE_PRESERVED=" + str(fixture))
+            all_evidence["result"] = "PASS_ALL_PARENT_RELATIVE_RACE_BOUNDARIES"
+            print("HPR02_VOLUME_ROOT_RACE_EVIDENCE=" + json.dumps(all_evidence, sort_keys=True))
+        finally:
+            kernel32.CloseHandle(root_h)
+
+if __name__ == "__main__":
+    unittest.main()
