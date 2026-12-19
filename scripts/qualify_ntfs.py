@@ -207,15 +207,15 @@ def main() -> int:
         # 3. Termination after pending-file flush but before replace: old target and evidence survive.
         before_target = test_dir / "crash-before-target.json"
         before_pending = test_dir / "crash-before-target.pending"
-        before_target.write_text('{"generation":"old"}', encoding="utf-8")
+        before_target.write_text("old-generation", encoding="utf-8")
         child_before = (
             "import os,sys; "
             "fd=os.open(sys.argv[2],os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600); "
-            "os.write(fd,b'{\\"generation\\":\\"new\\"}'); os.fsync(fd); os.close(fd); "
+            "os.write(fd,b'new-generation'); os.fsync(fd); os.close(fd); "
             "os._exit(71)"
         )
         proc = subprocess.run([sys.executable, "-c", child_before, str(before_target), str(before_pending)], check=False)
-        if proc.returncode == 71 and before_target.read_text(encoding="utf-8") == '{"generation":"old"}' and before_pending.exists():
+        if proc.returncode == 71 and before_target.read_text(encoding="utf-8") == "old-generation" and before_pending.exists():
             checks.append(check("crash_before_replace", "PASS", "Process termination preserved the old target and pending evidence."))
         else:
             checks.append(check("crash_before_replace", "FAIL", f"Unexpected child exit/state: {proc.returncode}."))
@@ -223,7 +223,7 @@ def main() -> int:
         # 4. Termination immediately after replace: target is a complete new generation.
         after_target = test_dir / "crash-after-target.json"
         after_pending = test_dir / "crash-after-target.pending"
-        after_target.write_text('{"generation":"old"}', encoding="utf-8")
+        after_target.write_text("old-generation", encoding="utf-8")
         child_after = (
             "import os,sys; "
             "fd=os.open(sys.argv[2],os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600); "
@@ -231,7 +231,7 @@ def main() -> int:
             "os.replace(sys.argv[2],sys.argv[1]); os._exit(72)"
         )
         proc = subprocess.run([sys.executable, "-c", child_after, str(after_target), str(after_pending)], check=False)
-        if proc.returncode == 72 and after_target.read_text(encoding="utf-8") == '{"generation":"new"}' and not after_pending.exists():
+        if proc.returncode == 72 and after_target.read_text(encoding="utf-8") == "new-generation" and not after_pending.exists():
             checks.append(check("crash_after_replace", "PASS", "Process termination after os.replace left one complete new generation."))
         else:
             checks.append(check("crash_after_replace", "FAIL", f"Unexpected child exit/state: {proc.returncode}."))
@@ -242,7 +242,7 @@ def main() -> int:
             "import os,sqlite3,sys; c=sqlite3.connect(sys.argv[1]); "
             "c.execute('PRAGMA journal_mode=WAL'); c.execute('PRAGMA synchronous=FULL'); "
             "c.execute('CREATE TABLE sample (id INTEGER PRIMARY KEY, value TEXT NOT NULL)'); "
-            "c.execute('INSERT INTO sample(value) VALUES (\\'committed\\')'); c.commit(); os._exit(73)"
+            "c.execute(\\\"INSERT INTO sample(value) VALUES (?)\\\", (\\\"committed\\\",)); c.commit(); os._exit(73)"
         )
         proc = subprocess.run([sys.executable, "-c", child_wal, str(wal_db)], check=False)
         try:
