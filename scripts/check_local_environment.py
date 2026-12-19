@@ -7,6 +7,11 @@ import sqlite3
 import sys
 from pathlib import Path
 
+# Support direct execution as: python scripts/check_local_environment.py
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(_REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPOSITORY_ROOT))
+
 from foq6.storage import SQLiteObservationStore
 
 
