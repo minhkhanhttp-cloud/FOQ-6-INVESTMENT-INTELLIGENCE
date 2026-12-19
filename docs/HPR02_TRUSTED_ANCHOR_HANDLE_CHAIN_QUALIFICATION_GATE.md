@@ -305,3 +305,23 @@ Before calling HC-01 prototype qualification complete, one harness must demonstr
 
 Until these are demonstrated, retain **HC-01 = prototype evidence only**. These gaps do not explain away the production race: the production implementation still opens the lock leaf by pathname and the dedicated hostile race remains mandatory.
 
+
+
+### 9.7 CI evidence update — Windows Smoke Test #369 / Quality Checks #536 (2026-12-19)
+
+Run #369 executed commit `fe9519f60c8a319a5522212dd8e0c08f5d2694ba` (the branch head advanced afterward to `fd9b5451c9bd898e8ecf85c85c26ad14808b83e1` while the run was in progress):
+
+- **Windows Smoke Test #369: FAIL.** The mandatory production-path parent-junction test again emitted `FAIL_REDIRECTED_ACQUISITION`; the external target received `.foq6.runtime.lock`. The sentinel remained unchanged, but redirected lock creation remains a hard failure.
+- Both HPR-02 API-probe jobs (`windows-latest` and `windows-2022`) completed successfully.
+- The selected regression/storage-recovery step completed successfully, as did the test-only prototype evidence steps. This does not change the overall Windows job/run failure.
+- The handle-anchored path-swap prototype reported `PASS_HANDLE_ANCHORED_PATH_SWAP_DETECTED`: the lock leaf existed under the parked original directory, the external target did not contain a lock, and the byte-range lock succeeded.
+- The integrated volume-root-to-data relative chain reported `PASS_INTEGRATED_VOLUME_ROOT_TO_DATA_READ_SHARE_CHAIN`, with six opened components, handle-derived volume/file identity evidence, no external lock, byte-range lock PASS, and SQLite WAL reopen evidence.
+- Component-by-component no-delete-share pinning reported rename blocked for data, tenant, and anchor. The hard-link fixtures reported detection of a pre-existing two-link leaf and blocking of post-open replacement. Cross-process lock contention behaved as expected.
+- These prototype outputs remain scoped to disposable NTFS fixtures and the tested hosted Windows images. They do not qualify trusted provisioning, initial anchor authenticity, effective ACL authorization, the public support contract of the native APIs, or production integration.
+- Quality Checks #536 completed successfully on the same workflow-triggering commit.
+
+Run links:
+- [Windows Smoke Test #369](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50492130129)
+- [Quality Checks #536](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50492130124)
+
+**Updated decision:** production-path HPR-02 FAIL/BLOCKED; schema/regression quality PASS; test-only handle-chain and race prototypes PASS within their recorded scope; TA-01 OPEN/UNKNOWN; HC-01 prototype-only. PR #54 remains Draft/Open and no production runtime change is authorized.
