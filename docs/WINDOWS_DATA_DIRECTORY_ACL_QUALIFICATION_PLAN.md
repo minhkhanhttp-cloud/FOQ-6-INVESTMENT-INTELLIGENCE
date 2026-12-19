@@ -55,6 +55,18 @@ A principal able to change a parent directory's DACL, ownership, or child entrie
 
 Read-only rights such as list/read/traverse are not a write violation by themselves. Deny ACEs must be evaluated with Windows effective-access semantics; a raw ACE listing is diagnostic evidence, not proof that access is denied.
 
+## Initial diagnostic implementation
+
+`scripts/inspect_windows_acl_readonly.ps1` provides an initial read-only ACL inventory for an existing file or directory and its existing parent chain. It records owner, ACE identity/SID, allow/deny type, rights, inheritance, and path-level findings. It does not create missing paths or change ACLs or file contents.
+
+This is deliberately not the final effective-access checker:
+- an obvious write-capable allow ACE for a broad or non-approved SID yields `BLOCKED`;
+- absence of such an ACE yields `UNKNOWN`, never `PASS`;
+- unresolved identities, unreadable ACLs, and reparse points remain visible as unknown findings;
+- the Windows CI smoke test checks that the script runs, never emits `PASS`, and leaves a sentinel file unchanged.
+
+The diagnostic is useful for collecting evidence, but it does not yet calculate effective access across nested group membership, deny ACE ordering, privileges, claims, or all Windows authorization semantics. Do not use it as an updater authorization gate.
+
 ## Required read-only assessment behavior
 
 A future preflight command must:
