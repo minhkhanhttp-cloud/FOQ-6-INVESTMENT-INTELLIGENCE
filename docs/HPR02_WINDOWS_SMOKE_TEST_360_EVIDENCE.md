@@ -4,7 +4,9 @@
 
 **HPR-02: FAIL / BLOCKED.** This report records CI evidence only. It does not authorize production changes, provisioning, or merge.
 
-- PR: #56 (Draft), head commit under test: `632d93da554e4061013ba0327362ae992bf6a0ab`.
+- PR: #56 (Draft).
+- PR head at the time of run: `632d93da554e4061013ba0327362ae992bf6a0ab`.
+- GitHub Actions merge checkout recorded in the job log: `762170b9764016e9de097bf860f87a33b7d7d67e`.
 - Windows Smoke Test run: [#360](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50491190268).
 - Quality Checks run: [#527](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50491190236).
 
@@ -36,7 +38,7 @@ The preserved evidence reported:
 
 The unchanged sentinel does not mitigate the failure: the production lock acquisition created/used a lock leaf through the redirected parent junction. This is an unauthorized external side effect and the test must remain red.
 
-The workflow log also identifies the runner as Windows Server 2025, build 10.0.26100, Python 3.12.10. This is an additional runner observation, not a production supportability qualification.
+The workflow log identifies the runner as Windows Server 2025, build 10.0.26100, Python 3.12.10. This is an additional runner observation, not a production supportability qualification.
 
 ## Separate probe boundaries
 
@@ -52,4 +54,3 @@ The workflow log also identifies the runner as Windows Server 2025, build 10.0.2
 3. Keep HPR-02 at **FAIL / BLOCKED** until the production-path race is eliminated by an independently reviewed handle-anchored implementation and the adversarial test passes.
 4. Before any production candidate, close the separate trusted-anchor gates: issuer/authentication and protected record storage, anti-rollback, deployment ACL evidence, and documented native API supportability.
 5. Treat each prototype, schema, ACL inventory, and storage smoke result as its own evidence class; do not aggregate them into a production PASS.
-
