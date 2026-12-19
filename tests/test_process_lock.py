@@ -175,7 +175,7 @@ except RuntimeAlreadyActive:
                     injected["value"] = True
                 return original_open(file, *args, **kwargs)
 
-            with patch("builtins.open", side_effect=replace_before_open):
+            with patch("foq6.process_lock.open", side_effect=replace_before_open, create=True):
                 with self.assertRaises(UnsafeRuntimeLockPath):
                     RuntimeProcessLock(data).acquire()
             self.assertTrue(injected["value"])
