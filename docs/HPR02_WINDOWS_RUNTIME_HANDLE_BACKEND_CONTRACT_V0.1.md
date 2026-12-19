@@ -129,7 +129,7 @@ The existing integrated prototype has demonstrated relative leaf creation, byte-
 |---|---|---|
 | Volume-root relative chain prototype | Each child can be opened relative to the prior retained handle; identities are recorded | Authenticated initial anchor; full race coverage; production use |
 | Integrated lock-leaf prototype | Lock leaf can be created relative to retained final data handle after visible path becomes a junction | Trusted root; restrictive ancestor share policy; production integration |
-| Handle-anchored/share-mode prototypes | The `test_read_only_ancestors_write_shared_leaf_persistent_lock_preserves_atomic_publish` experiment combines volume-root-relative traversal, read-only ancestor handles, a write-shared data directory, relative lock-leaf creation, byte-range locking, leaf reparse/link-count checks, updater journal, SQLite backup/WAL, atomic replace and hard-link publication. It passed on both Windows runners in Smoke Test #379. | Same-handle PID metadata/identity proof under this exact restrictive-share configuration (test-only follow-up added in commit `8d07b348a331aec61d03ed27a0a35d6e38887abe`, pending Windows CI); integration into `RuntimeProcessLock.acquire()`; complete application compatibility matrix and trusted anchor |
+| Handle-anchored/share-mode prototypes | The `test_read_only_ancestors_write_shared_leaf_persistent_lock_preserves_atomic_publish` experiment combines volume-root-relative traversal, read-only ancestor handles, a write-shared data directory, relative lock-leaf creation, byte-range locking, leaf reparse/link-count checks, updater journal, SQLite backup/WAL, atomic replace and hard-link publication. It passed on both Windows runners in Smoke Test #379. | Same-handle PID metadata/identity proof under this exact restrictive-share configuration (test-only follow-up in commit `8d07b348a331aec61d03ed27a0a35d6e38887abe`, PASS on both Windows runners in Smoke Test #380); integration into `RuntimeProcessLock.acquire()`; complete application compatibility matrix and trusted anchor |
 | API probes | Tested native calls/structures work on the tested Windows runners | Supported public contract, version/filesystem/architecture support policy |
 | Production race | Current production path acquires through substituted parent | Must be fixed in actual production backend and same test must pass |
 
@@ -213,4 +213,16 @@ The next permitted coding work is test-only: create the unified share-policy/han
 
 Commit `8d07b348a331aec61d03ed27a0a35d6e38887abe` extends `test_read_only_ancestors_write_shared_leaf_persistent_lock_preserves_atomic_publish` to record the lock leaf's volume serial + 128-bit File ID before and after PID metadata is written through the same CRT/native handle. It verifies the exact bytes (`NUL` lock byte followed by the PID record), flushes with `fsync`, and seeks back to byte zero so the existing lease release unlocks the original range.
 
-**Status:** PENDING Windows CI. This is test-only; it does not alter `foq6/process_lock.py` or bypass any existing assertion. Do not count it as PASS until both Windows API-probe runners complete.
+**Status:** PASS on both `windows-2022` and `windows-latest` in [Windows Smoke Test #380](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50495702102). Evidence reports `pid_metadata_same_handle=true`, `pid_metadata_bytes_match=true`, identical volume serial + 128-bit File ID before/after metadata, and successful byte-range lock. This is test-only; it does not alter `foq6/process_lock.py` or bypass any existing assertion.
+
+### 6.3 CI confirmation — restrictive-share metadata qualification
+
+Windows Smoke Test #380 completed the extended `test_read_only_ancestors_write_shared_leaf_persistent_lock_preserves_atomic_publish` successfully on both Windows API-probe runners. The test now combines the previously demonstrated restrictive ancestor/data/leaf share policy and relative lock-leaf creation with same-handle PID metadata writing, flush, identity revalidation, exact-byte verification, and correct byte-zero unlock position. The run also retains the prior evidence for WinError 32 ancestor rename blocking, updater journal, SQLite backup/WAL, atomic replace, hard-link publication, and unchanged external sentinel.
+
+- `windows-2022`: API-probe job **SUCCESS**; `PASS_LEAF_WRITE_SHARE_PERSISTENT_LOCK`.
+- `windows-latest`: API-probe job **SUCCESS**; `PASS_LEAF_WRITE_SHARE_PERSISTENT_LOCK`.
+- Quality Checks #50495702150: **SUCCESS**.
+- Windows Smoke Test #50495702102 overall: **FAIL** because the independent production `RuntimeProcessLock.acquire()` parent-junction race still reports `FAIL_REDIRECTED_ACQUISITION`.
+- General Windows regression/recovery: **389 tests PASS**. This does not override the separate HPR-02 production race gate.
+
+The metadata follow-up narrows the test-only gap under the restrictive-share policy. It does not authenticate the root anchor, establish native API supportability, or test the production backend (which remains pathname-based).
