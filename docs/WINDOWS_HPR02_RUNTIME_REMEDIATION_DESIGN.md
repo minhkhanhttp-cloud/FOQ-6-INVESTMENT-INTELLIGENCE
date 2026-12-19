@@ -534,3 +534,19 @@ Both Windows 2022 and Windows latest API matrix jobs passed 16/16 tests. Full Wi
 Run: [Windows Smoke Test #236](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50460212036). HPR-02 red-fixture artifact: [#236](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50460212036/artifacts/17298271540).
 
 **Qualification boundary:** this validates the existing journal and backup functions under the candidate directory-handle/share-mode arrangement. It does not qualify the production `RuntimeProcessLock.acquire()`, because that method still opens the lock leaf by mutable path and has not been changed. The candidate lock handle is supplied by a test-only adapter. Production implementation remains blocked pending independent design review and API/support-matrix sign-off.
+
+### Windows Smoke Test #238 – cross-process native lock interoperability passed
+
+A second process now opens the same `.foq6.runtime.lock` by its ordinary path while the first process holds the candidate lock acquired through NtCreateFile relative to the pinned data-directory handle.
+
+Observed on both Windows 2022 and Windows latest:
+- Parent process acquired the one-byte `msvcrt.locking(LK_NBLCK)` lock using the relative native handle.
+- Second process opened the same lock file and its nonblocking byte-range lock attempt returned an OS lock violation (`BLOCKED_WHILE_PARENT_HELD`).
+- Parent released and closed its handle.
+- The same second-process handle then successfully acquired and released the lock (`ACQUIRED_AFTER_PARENT_RELEASE`).
+
+This confirms that the candidate native relative-open handle interoperates with the existing cross-process Windows byte-range locking primitive and does not introduce a private lock protocol.
+
+Both API matrix jobs passed 17/17 tests; full Windows selected regression passed 296 tests. Dedicated path-based HPR-02 remains `FAIL_REDIRECTED_ACQUISITION`; Quality Checks #405 passed. Lifecycle preflight/bootstrap/upgrade guard remained skipped by repository variable gate.
+
+Run: [Windows Smoke Test #238](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50460391204). HPR-02 red-fixture artifact: [#238](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50460391204/artifacts/17298282036).
