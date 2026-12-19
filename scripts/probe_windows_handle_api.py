@@ -291,7 +291,10 @@ def run_probe() -> dict:
             (root / source_name).write_bytes((source_name + "-PAYLOAD").encode("ascii"))
             # Keep the Win32 relative-rename target absent to isolate the
             # RootDirectory case from replacement semantics.
-            if source_name != "win32-relative-source.bin":
+            if source_name not in {
+                "win32-relative-source.bin",
+                "win32-native-dirhandle-source.bin",
+            }:
                 (root / target_name).write_bytes((target_name + "-OLD").encode("ascii"))
 
         directory_handle = open_directory(kernel32, root)
