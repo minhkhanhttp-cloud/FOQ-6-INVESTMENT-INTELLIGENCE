@@ -8,6 +8,7 @@
 4. A failed check or recovery operation stops the workflow. It does not repair, truncate, delete, or silently replace the source.
 5. The original backup is retained; recovery experiments use a separate new destination.
 6. No upgrade script changes application code or database schema automatically.
+7. Backup-path validation resolves existing symlink/junction components before comparing protected roots.
 
 ## Installation
 
@@ -20,15 +21,18 @@
 ## Before replacing application files
 
 1. Close FOQ-6 processes.
-2. Run `scripts\prepare_upgrade_windows.ps1` with a unique backup filename on a separate location. The guard rejects backup destinations inside the repository or live data directory.
-3. Confirm health checks and the independent backup integrity check pass.
-4. Keep the verified backup outside the repository and live data directory.
-5. Only then replace application files.
-6. Re-run setup, doctor, storage status/check, and offline tests.
+2. Run `scripts\prepare_upgrade_windows.ps1` with a unique backup filename on a separate location.
+3. The guard uses Python `realpath` to resolve existing symlink/junction components in the repository, data directory, and backup path. Lexical `GetFullPath` alone is insufficient.
+4. Confirm health checks and the independent backup integrity check pass.
+5. Keep the verified backup outside the repository and live data directory.
+6. Only then replace application files.
+7. Re-run setup, doctor, storage status/check, and offline tests.
 
 ## Backup and restore rules
 
-- A backup destination inside the repository/live data directory is refused. A destination that already exists is also refused, even if it is empty.
+- A backup destination inside the repository/live data directory is refused, including when an existing parent directory is reached through a symlink or Windows junction.
+- A destination that already exists is also refused, even if it is empty.
+- Canonical path checking resolves existing path components and supports a not-yet-created final backup filename. It is a conservative preflight, not a defense against a malicious process concurrently replacing a parent directory after validation.
 - A restore source must pass both SQLite integrity and FOQ-6 schema checks. A restore destination that already exists is refused. Restore to a new path, verify it, and only then decide whether a separate manual replacement is appropriate.
 - Publication uses a same-directory atomic hard link from a verified temporary file. If the filesystem does not support this operation, the command fails safely; it does not fall back to an overwrite-capable rename.
 - Every temporary file is cleaned up on normal failure paths. A process/power failure can leave a hidden temporary file; it is not automatically deleted because it may be useful for diagnosis.
@@ -49,17 +53,6 @@
 - A structurally valid SQLite file that lacks the required FOQ-6 `observations` table/columns is rejected before startup initialization, backup, or restore publication.
 - No path treats a zero-byte file as permission to initialize a fresh database over it.
 
-## Removal and migration
-
-- Removing the repository folder removes code and its local virtual environment, not data under `%LOCALAPPDATA%` or backups elsewhere.
-- There is no automatic uninstaller or automatic data deletion.
-- For migration to another PC, copy a verified backup to a new destination on the target PC, run integrity check there, and preserve the source backup until the recovered copy is confirmed.
-
-## Verification status
-
-The Windows CI suite exercises the setup/launcher, pre-upgrade guard, synthetic backup/restore, crash recovery, zero-byte database refusal, and destination-preservation cases. Passing CI covers those test paths only. It does not establish compatibility with every disk format, antivirus policy, filesystem permission model, or the user's personal Windows configuration.
-
-
 ## Recovery temporary-file audit (read-only)
 
 - Backup staging files use a hidden same-directory name ending in `.tmp`; restore staging files end in `.restore`.
@@ -67,5 +60,10 @@ The Windows CI suite exercises the setup/launcher, pre-upgrade guard, synthetic 
 - The recovery audit reports only old files matching the application's private temporary-file naming pattern. The default review age is one hour.
 - Reports are explicitly marked `REVIEW_ONLY`. A matching name and age do not prove that a file is abandoned; an operator must first confirm no FOQ-6 process is active.
 - The audit never opens file contents, deletes, renames, truncates, or modifies candidates. Symlinks and unrelated files are excluded.
-- Run `python -m foq6 storage audit-recovery-temp --directory ` followed by the data directory path to display candidates. The command returns `REVIEW_ONLY` and `automatic_cleanup: false`; it never changes candidate files.
 - Automatic cleanup is intentionally out of scope until process-liveness and ownership checks can be proven safe on supported Windows versions.
+
+## File-lock verification status
+
+- This PR does not claim to detect every live SQLite connection. SQLite's transaction locks do not reveal an idle connection that is not holding a transaction.
+- A separate application-wide process/connection lock protocol is required before the upgrade guard can reliably prove that FOQ-6 is stopped. Until then, the operator must close FOQ-6 and verify no process is active.
+- Windows CI and synthetic symlink tests do not replace a real-machine test with an actual NTFS junction.
