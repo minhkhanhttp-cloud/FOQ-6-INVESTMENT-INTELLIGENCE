@@ -107,7 +107,7 @@ The current implementation uses two deliberately different path strategies. They
 - The generic `storage backup` command does not call that protected-root validator and has no repository/data-root arguments. It must therefore be treated as a general-purpose backup operation, not as the protected pre-upgrade workflow.
 - The CLI `storage restore` command acquires the lifecycle lease, but the lower-level `SQLiteObservationStore.restore` method does not acquire a lease itself. Direct library callers must provide equivalent external coordination.
 - No code currently verifies Windows ACL entries for the configured data directory, its parent chain, backup destination, or restore destination. ACL safety remains an operator/deployment prerequisite and a Windows qualification test, not a passing automated check.
-- Existing path tests cover directory symlink aliases where the test environment permits creation. They do not establish junction-specific coverage or a hostile concurrent path-replacement guarantee.
+- Windows CI now exercises junction aliases for backup containment, canonical-path resolution, backup-to-live-database rejection, and restore-source identity rejection (272 tests passed on the latest qualified run). This does not establish ACL safety or a hostile concurrent path-replacement guarantee.
 
 ### Required policy before enabling Windows runtime/updater
 
@@ -115,7 +115,7 @@ The current implementation uses two deliberately different path strategies. They
 2. Keep journal evidence fail-closed: reject reparse components rather than silently following them.
 3. Apply one documented trusted-directory rule to the canonical data root and all parents: only the intended FOQ-6 user/service identity and administrators may write. Verify this on the target Windows installation; do not infer it from successful path resolution.
 4. Keep the generic backup command clearly separate from pre-upgrade preparation. A future protected backup mode must receive explicit repository/data roots and validate them before creating directories or files.
-5. Add Windows junction and ACL qualification tests on the target OS. Until then, mark those cases `UNKNOWN` / release-blocking; do not report them as covered by the existing symlink tests.
+5. Junction behavior for the tested path cases is covered by Windows CI; target-machine ACL qualification and hostile concurrent path-replacement testing remain `UNKNOWN` / release-blocking. Do not infer ACL safety from junction tests.
 6. Any direct use of restore or updater persistence APIs must hold the shared lifecycle lease for the complete operation. The primitive itself does not imply lease ownership.
 
 No automatic cleanup, overwrite, restore, or path rewriting is authorized by this audit.
