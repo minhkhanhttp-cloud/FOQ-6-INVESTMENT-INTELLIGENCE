@@ -48,6 +48,25 @@ public static class Hpr02TokenAcquisitionProbe
         public string finding { get; set; }
     }
 
+    private static int? QueryInt(IntPtr token, int infoClass, string label, List<string> evidence)
+    {
+        int needed = 0;
+        GetTokenInformation(token, infoClass, IntPtr.Zero, 0, out needed);
+        int firstError = Marshal.GetLastWin32Error();
+        if (needed < 4) { evidence.Add(label + ":FAILED:" + firstError); return null; }
+        IntPtr buffer = Marshal.AllocHGlobal(needed);
+        try
+        {
+            int returned;
+            if (!GetTokenInformation(token, infoClass, buffer, needed, out returned) || returned < 4)
+            { evidence.Add(label + ":FAILED:" + Marshal.GetLastWin32Error()); return null; }
+            int value = Marshal.ReadInt32(buffer);
+            evidence.Add(label + ":OK:" + value);
+            return value;
+        }
+        finally { Marshal.FreeHGlobal(buffer); }
+    }
+
     private static string QueryRaw(IntPtr token, int infoClass, string label, List<string> evidence)
     {
         int needed = 0;
@@ -186,7 +205,7 @@ public static class Hpr02TokenAcquisitionProbe
         string json = InspectWithDelegates(
             delegate(IntPtr thread, uint access, bool openAsSelf, out IntPtr token) {
                 token = IntPtr.Zero;
-                Marshal.SetLastWin32Error(5); // ERROR_ACCESS_DENIED
+                Marshal.SetLastPInvokeError(5); // ERROR_ACCESS_DENIED
                 return false;
             },
             delegate(IntPtr process, uint access, out IntPtr token) {
@@ -203,7 +222,7 @@ public static class Hpr02TokenAcquisitionProbe
         string json = InspectWithDelegates(
             delegate(IntPtr thread, uint access, bool openAsSelf, out IntPtr token) {
                 token = IntPtr.Zero;
-                Marshal.SetLastWin32Error(ERROR_NO_TOKEN);
+                Marshal.SetLastPInvokeError(ERROR_NO_TOKEN);
                 return false;
             },
             delegate(IntPtr process, uint access, out IntPtr token) {
