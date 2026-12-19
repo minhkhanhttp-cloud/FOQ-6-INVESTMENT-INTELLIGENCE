@@ -129,7 +129,7 @@ The existing integrated prototype has demonstrated relative leaf creation, byte-
 |---|---|---|
 | Volume-root relative chain prototype | Each child can be opened relative to the prior retained handle; identities are recorded | Authenticated initial anchor; full race coverage; production use |
 | Integrated lock-leaf prototype | Lock leaf can be created relative to retained final data handle after visible path becomes a junction | Trusted root; restrictive ancestor share policy; production integration |
-| Handle-anchored/share-mode prototypes | The `test_read_only_ancestors_write_shared_leaf_persistent_lock_preserves_atomic_publish` experiment combines volume-root-relative traversal, read-only ancestor handles, a write-shared data directory, relative lock-leaf creation, byte-range locking, leaf reparse/link-count checks, updater journal, SQLite backup/WAL, atomic replace and hard-link publication. It passed on both Windows runners in Smoke Test #379. | Same-handle PID metadata/identity proof under this exact restrictive-share configuration; integration into `RuntimeProcessLock.acquire()`; complete application compatibility matrix and trusted anchor |
+| Handle-anchored/share-mode prototypes | The `test_read_only_ancestors_write_shared_leaf_persistent_lock_preserves_atomic_publish` experiment combines volume-root-relative traversal, read-only ancestor handles, a write-shared data directory, relative lock-leaf creation, byte-range locking, leaf reparse/link-count checks, updater journal, SQLite backup/WAL, atomic replace and hard-link publication. It passed on both Windows runners in Smoke Test #379. | Same-handle PID metadata/identity proof under this exact restrictive-share configuration (test-only follow-up added in commit `8d07b348a331aec61d03ed27a0a35d6e38887abe`, pending Windows CI); integration into `RuntimeProcessLock.acquire()`; complete application compatibility matrix and trusted anchor |
 | API probes | Tested native calls/structures work on the tested Windows runners | Supported public contract, version/filesystem/architecture support policy |
 | Production race | Current production path acquires through substituted parent | Must be fixed in actual production backend and same test must pass |
 
@@ -208,3 +208,9 @@ No production edit is authorized by this document. PR #54 and PR #56 remain Draf
 - Trusted anchor, native API supportability, deployment ACLs, and production handle ownership: OPEN.
 
 The next permitted coding work is test-only: create the unified share-policy/handle-chain harness and expand deterministic actor coverage. Do not change production code, weaken the production race, or add a pathname fallback.
+
+### 6.2 Follow-up test added — same-handle PID metadata under restrictive sharing
+
+Commit `8d07b348a331aec61d03ed27a0a35d6e38887abe` extends `test_read_only_ancestors_write_shared_leaf_persistent_lock_preserves_atomic_publish` to record the lock leaf's volume serial + 128-bit File ID before and after PID metadata is written through the same CRT/native handle. It verifies the exact bytes (`NUL` lock byte followed by the PID record), flushes with `fsync`, and seeks back to byte zero so the existing lease release unlocks the original range.
+
+**Status:** PENDING Windows CI. This is test-only; it does not alter `foq6/process_lock.py` or bypass any existing assertion. Do not count it as PASS until both Windows API-probe runners complete.
