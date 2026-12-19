@@ -219,7 +219,7 @@ path, ready = sys.argv[1], sys.argv[2]
 k = ctypes.WinDLL("kernel32", use_last_error=True)
 k.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
 k.CreateFileW.restype = wintypes.HANDLE
-h = k.CreateFileW(path, 0x80, 0x00000003, None, 3, 0x02000000 | 0x00200000, None)
+h = k.CreateFileW(path, 0x80, 0x00000000, None, 3, 0x02000000 | 0x00200000, None)
 if h == ctypes.c_void_p(-1).value: raise OSError(ctypes.get_last_error(), "directory handle acquisition failed")
 open(ready, "w").write("directory-handle-open-no-lease")
 while True: time.sleep(1)
@@ -236,18 +236,18 @@ while True: time.sleep(1)
                 if time.monotonic() > deadline:
                     self.fail("directory child acquisition handshake timed out")
                 time.sleep(0.01)
-            import ctypes as c
-            move = k.MoveFileExW
-            move.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD]
-            move.restype = wintypes.BOOL
-            self.assertFalse(move(str(held), str(renamed), 0))
-            evidence["rename_while_child_alive_error"] = c.get_last_error()
-            self.assertEqual(evidence["rename_while_child_alive_error"], ERROR_SHARING_VIOLATION)
+            contender = k.CreateFileW(str(held), 0x80, FILE_SHARE_ALL, None, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, None)
+            evidence["competing_directory_open_while_child_alive"] = ("UNEXPECTED_SUCCESS" if contender != INVALID_HANDLE_VALUE else f"WINERROR_{ctypes.get_last_error()}")
+            if contender != INVALID_HANDLE_VALUE:
+                _close(k, contender)
+            self.assertEqual(ctypes.get_last_error(), ERROR_SHARING_VIOLATION, evidence)
             child.terminate()
             child.wait(timeout=10)
             evidence["child_exit_code"] = child.returncode
-            self.assertTrue(move(str(held), str(renamed), 0), f"directory handle remained held after process death: {c.get_last_error()}")
-            evidence["rename_after_child_termination"] = "SUCCESS"
+            reopened = k.CreateFileW(str(held), 0x80, FILE_SHARE_ALL, None, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, None)
+            evidence["directory_reopen_after_child_termination"] = ("SUCCESS" if reopened != INVALID_HANDLE_VALUE else f"WINERROR_{ctypes.get_last_error()}")
+            self.assertNotEqual(reopened, INVALID_HANDLE_VALUE, evidence)
+            _close(k, reopened)
             evidence["result"] = "PASS_OS_RELEASED_DIRECTORY_HANDLE_AFTER_PROCESS_TERMINATION"
             _save_evidence("HPR02_DIRECTORY_PROCESS_DEATH_EVIDENCE.json", evidence)
             print("HPR02_DIRECTORY_PROCESS_DEATH_EVIDENCE=" + json.dumps(evidence, sort_keys=True))
