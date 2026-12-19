@@ -434,3 +434,18 @@ Run: [Windows Smoke Test #223](https://github.com/minhkhanhttp-cloud/FOQ-6-INVES
 **Current leading remediation candidate (still test-only):** open each mutable directory component relative to its retained parent handle with `OBJ_DONT_REPARSE` and `FILE_SHARE_READ` only; keep every handle alive for the protected lifetime. This combination blocked both reparse traversal and ordinary child-directory rename in the tested races, prevented reparse metadata mutation through a second write handle, and preserved the tested path-based SQLite WAL and runtime lock-file operations on two Windows runner families.
 
 **Remaining production gates:** resolve the `OBJ_DONT_REPARSE` NtCreateFile documentation mismatch; independently qualify the volume-root/trusted-anchor establishment and ACL/ownership policy; broaden compatibility tests beyond hosted local NTFS runners; then obtain independent review before any runtime patch. No production code has changed.
+
+### Windows Smoke Test #226 – atomic updater/backup publication requires write sharing on the data leaf
+
+The atomic-publish characterization ran on both Windows 2022 and Windows latest:
+
+| Data-directory handle share mask | `os.replace(temp, target)` | `os.link(temp, target)` | `temp.unlink()` |
+|---|---|---|---|
+| `FILE_SHARE_READ` only | Blocked, WinError 32 | Blocked, WinError 32 | Passed |
+| `FILE_SHARE_READ | FILE_SHARE_WRITE` (no delete) | Passed | Passed | Passed |
+
+This matters because the current updater journal writer uses same-directory `os.replace`, and the SQLite backup publisher uses `os.link` followed by temp unlink. Applying `FILE_SHARE_READ` only to the **data leaf** would break these existing persistence operations. The no-write/no-delete mask remains suitable for ancestor components, where the goal is to prevent directory-entry replacement.
+
+**Revised candidate:** use `FILE_SHARE_READ` only for every ancestor component; use `FILE_SHARE_READ | FILE_SHARE_WRITE` (still no delete sharing) for the data leaf so atomic journal/backup operations can work. The data leaf then needs a persistent lock-file handle opened relative to its pinned handle with no delete sharing. That lock file should keep the directory non-empty and resist deletion; the next test must verify that this prevents `FSCTL_SET_REPARSE_POINT` on the data leaf while preserving atomic replace, hard-link backup publication, SQLite WAL, and byte-range locking. This is a hypothesis until that integrated test passes.
+
+Run: [Windows Smoke Test #226](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50459244417). The dedicated path-based HPR-02 test remains red as expected; artifact [#226](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50459244417/artifacts/17297667654). Both Windows API matrix jobs passed 13/13; full regression selected 292 tests; Quality Checks #393 passed.
