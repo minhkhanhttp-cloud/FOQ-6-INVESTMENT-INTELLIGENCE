@@ -524,7 +524,17 @@ class HPR02PublicationHandleProbe(unittest.TestCase):
                 finally:
                     _close(kernel32, alias_handle)
             evidence["original_source_leaf_exists"] = source.exists()
-            evidence["published_bytes_match"] = (target / "published.bin").read_bytes() == payload
+            # The alias is the remaining directory entry for the same file ID;
+            # read through it rather than reopening the published name while
+            # the retained DELETE-capable source handle is still alive.
+            evidence["published_bytes_verified_via_same_file_id_alias"] = (
+                evidence["alias_after_publication"]["bytes_match"]
+                and evidence["alias_after_publication"]["identity"] == published_identity
+            )
+            self.assertTrue(
+                evidence["published_bytes_verified_via_same_file_id_alias"],
+                json.dumps(evidence, sort_keys=True),
+            )
             evidence["result"] = "PASS_HARDLINK_HANDLE_PUBLICATION_OBSERVED"
             succeeded = True
         finally:
