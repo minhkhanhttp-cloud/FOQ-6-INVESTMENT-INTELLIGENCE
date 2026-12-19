@@ -315,7 +315,10 @@ class HPR02ProvisioningRecordCandidateTests(unittest.TestCase):
 
     def test_volume_root_identity_cannot_repeat_as_anchor_identity(self):
         record = valid_candidate_record()
+        # Preserve the parent chain so the negative case reaches the
+        # repeated-identity check rather than failing an earlier invariant.
         record["directories"][0]["file_id"] = record["volume"]["root_file_id"]
+        record["directories"][1]["parent_file_id"] = record["directories"][0]["file_id"]
         with self.assertRaisesRegex(ValueError, "repeated file ID"):
             load_candidate_record(json.dumps(record).encode("utf-8"))
 
