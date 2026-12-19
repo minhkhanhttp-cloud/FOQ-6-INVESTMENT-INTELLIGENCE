@@ -34,6 +34,7 @@ FILE_OPEN_REPARSE_POINT = 0x00200000
 FILE_NON_DIRECTORY_FILE = 0x00000040
 FILE_SYNCHRONOUS_IO_NONALERT = 0x00000020
 FILE_RENAME_INFO_CLASS = 3
+FILE_RENAME_INFO_EX_CLASS = 22
 FILE_ID_INFO_CLASS = 18
 INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
 
@@ -308,6 +309,7 @@ def run_probe() -> dict:
             ("native-source.bin", "native-target.bin"),
             ("win32-native-dirhandle-source.bin", "win32-native-dirhandle-target.bin"),
             ("win32-cwd-relative-source.bin", "win32-cwd-relative-target.bin"),
+            ("win32-ex-source.bin", "win32-ex-target.bin"),
         ]
         for source_name, target_name in fixtures:
             (root / source_name).write_bytes((source_name + "-PAYLOAD").encode("ascii"))
@@ -317,6 +319,7 @@ def run_probe() -> dict:
                 "win32-relative-source.bin",
                 "win32-native-dirhandle-source.bin",
                 "win32-cwd-relative-source.bin",
+                "win32-ex-source.bin",
             }:
                 (root / target_name).write_bytes((target_name + "-OLD").encode("ascii"))
 
@@ -446,6 +449,54 @@ def run_probe() -> dict:
                 "status": "UNKNOWN",
                 "detail": str(exc),
                 "directory_open_ntstatus": directory_open_status,
+            })
+        _LAST_CHECKS = list(checks)
+
+        # Public Win32 FileRenameInfoEx (class 22) uses the Flags member
+        # of FILE_RENAME_INFO. Test whether the Ex class accepts the same
+        # directory-relative form that class 3 rejects.
+        ex_source = open_relative(ntdll, directory_handle, fixtures[5][0])
+        opened_handles.append(ex_source)
+        ex_source_id = file_identity(kernel32, ex_source)
+        ex_buffer = build_rename_buffer(directory_handle, fixtures[5][1], False)
+        if kernel32.SetFileInformationByHandle(
+            ex_source,
+            FILE_RENAME_INFO_EX_CLASS,
+            ctypes.cast(ex_buffer, ctypes.c_void_p),
+            len(ex_buffer),
+        ):
+            ex_target = open_relative(ntdll, directory_handle, fixtures[5][1])
+            opened_handles.append(ex_target)
+            if file_identity(kernel32, ex_target) != ex_source_id:
+                raise RuntimeError("WIN32_RENAME_INFO_EX_IDENTITY_MISMATCH")
+            checks.append({
+                "name": "win32_file_rename_info_ex_relative",
+                "status": "PASS",
+                "detail": "SetFileInformationByHandle(FileRenameInfoEx=22) succeeded with a non-null directory handle and relative leaf; target identity matched.",
+                "flags": 0,
+            })
+        else:
+            code = ctypes.get_last_error()
+            parent_value = getattr(directory_handle, "value", directory_handle) or 0
+            ex_evidence = {
+                "flags": 0,
+                "root_directory_handle": int(parent_value),
+                "file_name": fixtures[5][1],
+                "file_name_length_bytes": len(fixtures[5][1].encode("utf-16-le")),
+                "file_name_offset": FILE_RENAME_INFO.FileName.offset,
+                "root_directory_offset": FILE_RENAME_INFO.RootDirectory.offset,
+                "file_name_length_offset": FILE_RENAME_INFO.FileNameLength.offset,
+                "structure_size": ctypes.sizeof(FILE_RENAME_INFO),
+                "buffer_size": len(ex_buffer),
+                "buffer_hex": bytes(ex_buffer).hex(),
+            }
+            checks.append({
+                "name": "win32_file_rename_info_ex_relative",
+                "status": "UNKNOWN",
+                "detail": f"[Errno {code}] FileRenameInfoEx failed: {ctypes.FormatError(code)}; evidence="
+                + json.dumps(ex_evidence, sort_keys=True),
+                "win32_error": code,
+                "flags": 0,
             })
         _LAST_CHECKS = list(checks)
 
