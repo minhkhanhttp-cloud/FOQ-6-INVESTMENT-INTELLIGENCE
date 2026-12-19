@@ -136,3 +136,20 @@ The run's P0 capability result was PASS; HPR-02 itself remained FAIL and its evi
 Microsoft's Win32 contract explicitly says a non-null `RootDirectory` may resolve a relative `FileName`; `FileNameLength` is measured in bytes and does not require a terminating null. `SetFileInformationByHandle` requires suitable access on the source handle. The docs do not identify which member caused error 87:
 - [FILE_RENAME_INFO](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info)
 - [SetFileInformationByHandle](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-setfileinformationbyhandle)
+
+### Directory-handle provenance A/B result (Windows Smoke Test #167)
+
+The follow-up probe opened a second disposable directory handle using `NtCreateFile(FILE_DIRECTORY_FILE | FILE_OPEN_REPARSE_POINT)`, with the same access/share mask as the `CreateFileW` directory handle. The relative target was absent and `ReplaceIfExists=FALSE`.
+
+Observed on Windows Server 2025 build 26100 / Python 3.12.10 x64:
+
+- Win32 `SetFileInformationByHandle(FileRenameInfo=3)` with the original `CreateFileW` directory handle: **UNKNOWN**, error 87.
+- The same Win32 call with the directory handle returned by `NtCreateFile`: **UNKNOWN**, error 87. Directory open itself returned NTSTATUS `0x00000000`.
+- Native `NtSetInformationFile(FileRenameInformation=10)` with the original retained directory handle: **PASS**, NTSTATUS `0x00000000`, target File ID matched source.
+- Absolute Win32 rename with `RootDirectory=NULL`: **PASS**.
+
+This rules out only the simple hypothesis that Win32 error 87 was caused solely by the directory handle having been obtained through `CreateFileW`. It does not identify the rejected Win32 parameter. The probe did not capture the underlying NTSTATUS from inside the Win32 wrapper. Keep the Win32 relative form **UNKNOWN**.
+
+The API documentation states that `RootDirectory` may be a directory handle for a relative name and that the filename length is in bytes; error 87 alone is insufficient to claim the documented form is unsupported. A next diagnostic should capture exact FILE_RENAME_INFO buffer bytes/offsets and call-level inputs, then if needed use debugger/API tracing to observe the lower-level NTSTATUS. Do not change production runtime based on this one-host observation.
+
+Run: [Windows Smoke Test #167](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50454358709). Artifact: [HPR-02 evidence #167](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50454358709/artifacts/17296022641). HPR-02 remained **FAIL_REDIRECTED_ACQUISITION** and the artifact uploaded successfully.
