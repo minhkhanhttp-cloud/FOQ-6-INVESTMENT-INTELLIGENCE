@@ -47,8 +47,11 @@ class RecoveryTempAuditTests(unittest.TestCase):
                 link.symlink_to(target)
             except (OSError, NotImplementedError):
                 self.skipTest("Symlinks are unavailable in this Windows test environment")
-            os.utime(link, (1000, 1000), follow_symlinks=False)
-            self.assertEqual(find_recovery_temp_candidates(root, now=10000), [])
+            # Derive a synthetic future clock from the link's own metadata.
+            # This avoids os.utime(..., follow_symlinks=False), which is not
+            # implemented by some Windows Python/filesystem combinations.
+            synthetic_now = link.lstat().st_mtime + 3601
+            self.assertEqual(find_recovery_temp_candidates(root, now=synthetic_now), [])
 
 
 if __name__ == "__main__":
