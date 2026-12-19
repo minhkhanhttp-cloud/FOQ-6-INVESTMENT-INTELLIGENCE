@@ -3074,5 +3074,273 @@ class HPR02LeafWriteSharePersistentLockTests(unittest.TestCase):
                 print("HPR02_LEAF_WRITE_SHARE_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
 
 
+_HARDLINK_AFTER_OPEN_ACTOR = r"""
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+root = Path(sys.argv[1])
+data = root / "data"
+lock = data / ".foq6.runtime.lock"
+parked = data / "original-lock.parked"
+sentinel = root / "external-sentinel.bin"
+ready = root / "hardlink-swap-ready.signal"
+done = root / "hardlink-swap.done"
+deadline = time.monotonic() + 12
+while not ready.exists():
+    if time.monotonic() > deadline:
+        raise RuntimeError("HPR02_HARDLINK_AFTER_OPEN_ACTOR_TIMEOUT")
+    time.sleep(0.005)
+
+try:
+    os.replace(lock, parked)
+except OSError as exc:
+    payload = {
+        "status": "RENAME_BLOCKED",
+        "winerror": getattr(exc, "winerror", None),
+        "errno": getattr(exc, "errno", None),
+        "message": str(exc),
+    }
+else:
+    os.link(sentinel, lock)
+    payload = {
+        "status": "HARDLINK_INSTALLED",
+        "lock_is_sentinel": os.path.samefile(lock, sentinel),
+    }
+done.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
+"""
+
+
+class HPR02HandleAnchoredHardlinkTests(unittest.TestCase):
+    def _open_data_and_lock(self, root: Path):
+        ntdll = ctypes.WinDLL("ntdll")
+        root_handle = _nt_open_directory(ntdll, root)
+        name, name_buffer = _nt_unicode("data")
+        attrs = OBJECT_ATTRIBUTES(
+            Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+            RootDirectory=root_handle,
+            ObjectName=ctypes.pointer(name),
+            Attributes=OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+            SecurityDescriptor=None,
+            SecurityQualityOfService=None,
+        )
+        io_status = IO_STATUS_BLOCK()
+        data_handle = wintypes.HANDLE()
+        status = ntdll.NtCreateFile(
+            ctypes.byref(data_handle),
+            FILE_LIST_DIRECTORY | FILE_ADD_FILE | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+            ctypes.byref(attrs),
+            ctypes.byref(io_status),
+            None,
+            FILE_ATTRIBUTE_NORMAL,
+            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            FILE_OPEN,
+            FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+            None,
+            0,
+        )
+        _ = name_buffer
+        if status != 0:
+            ctypes.WinDLL("kernel32", use_last_error=True).CloseHandle(root_handle)
+            raise OSError("NtCreateFile(data) NTSTATUS=0x{:08X}".format(status & 0xFFFFFFFF))
+        return ntdll, root_handle, data_handle
+
+    def test_existing_hardlink_leaf_is_detected_by_open_handle_link_count(self):
+        if os.name != "nt":
+            self.skipTest("Windows hard-link leaf test requires Windows")
+
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-hardlink-existing-"))
+        data = root / "data"
+        external = root / "external-sentinel.bin"
+        data.mkdir()
+        sentinel_bytes = b"HPR02_EXISTING_HARDLINK_SENTINEL\x00" * 8
+        external.write_bytes(sentinel_bytes)
+        lock_path = data / ".foq6.runtime.lock"
+        os.link(external, lock_path)
+
+        root_handle = data_handle = lock_handle = None
+        succeeded = False
+        evidence = {"test": "Existing hardlink at lock leaf is rejected by handle link count", "root": str(root)}
+        try:
+            ntdll, root_handle, data_handle = self._open_data_and_lock(root)
+            name, name_buffer = _nt_unicode(".foq6.runtime.lock")
+            attrs = OBJECT_ATTRIBUTES(
+                Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+                RootDirectory=data_handle,
+                ObjectName=ctypes.pointer(name),
+                Attributes=OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+                SecurityDescriptor=None,
+                SecurityQualityOfService=None,
+            )
+            io_status = IO_STATUS_BLOCK()
+            lock_handle = wintypes.HANDLE()
+            status = ntdll.NtCreateFile(
+                ctypes.byref(lock_handle),
+                GENERIC_READ | GENERIC_WRITE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                ctypes.byref(attrs),
+                ctypes.byref(io_status),
+                None,
+                FILE_ATTRIBUTE_NORMAL,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                FILE_OPEN_IF,
+                FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+                None,
+                0,
+            )
+            evidence["relative_lock_open_status"] = "0x{:08X}".format(status & 0xFFFFFFFF)
+            self.assertEqual(status, 0, evidence["relative_lock_open_status"])
+            _ = name_buffer
+
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.GetFileInformationByHandleEx.argtypes = [
+                wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+            ]
+            kernel32.GetFileInformationByHandleEx.restype = wintypes.BOOL
+
+            class FILE_STANDARD_INFO(ctypes.Structure):
+                _fields_ = [
+                    ("AllocationSize", ctypes.c_longlong),
+                    ("EndOfFile", ctypes.c_longlong),
+                    ("NumberOfLinks", wintypes.DWORD),
+                    ("DeletePending", wintypes.BOOLEAN),
+                    ("Directory", wintypes.BOOLEAN),
+                ]
+
+            standard = FILE_STANDARD_INFO()
+            if not kernel32.GetFileInformationByHandleEx(
+                lock_handle, 1, ctypes.byref(standard), ctypes.sizeof(standard)
+            ):
+                raise ctypes.WinError(ctypes.get_last_error())
+            evidence["opened_lock_number_of_links"] = int(standard.NumberOfLinks)
+            evidence["opened_lock_is_directory"] = bool(standard.Directory)
+            evidence["lock_path_is_external_sentinel"] = os.path.samefile(lock_path, external)
+            self.assertEqual(evidence["opened_lock_number_of_links"], 2)
+            self.assertFalse(evidence["opened_lock_is_directory"])
+            self.assertTrue(evidence["lock_path_is_external_sentinel"])
+            # The caller must reject before writing PID metadata or lock bytes.
+            self.assertEqual(external.read_bytes(), sentinel_bytes)
+            evidence["sentinel_bytes_unchanged"] = True
+            evidence["result"] = "PASS_EXISTING_HARDLINK_DETECTED"
+            (root / "HPR02_HARDLINK_EXISTING_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print("HPR02_HARDLINK_EXISTING_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
+            succeeded = True
+        finally:
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
+            if lock_handle:
+                kernel32.CloseHandle(lock_handle)
+            if data_handle:
+                kernel32.CloseHandle(data_handle)
+            if root_handle:
+                kernel32.CloseHandle(root_handle)
+            if succeeded:
+                shutil.rmtree(root)
+            else:
+                print("HPR02_HARDLINK_EXISTING_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
+
+    def test_open_lock_handle_without_delete_share_blocks_post_open_hardlink_swap(self):
+        if os.name != "nt":
+            self.skipTest("Windows hard-link leaf race test requires Windows")
+
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-hardlink-after-open-"))
+        data = root / "data"
+        external = root / "external-sentinel.bin"
+        data.mkdir()
+        sentinel_bytes = b"HPR02_POST_OPEN_HARDLINK_SENTINEL\x00" * 8
+        external.write_bytes(sentinel_bytes)
+        lock_path = data / ".foq6.runtime.lock"
+        ready = root / "hardlink-swap-ready.signal"
+        done = root / "hardlink-swap.done"
+        actor = subprocess.Popen(
+            [sys.executable, "-c", _HARDLINK_AFTER_OPEN_ACTOR, str(root)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+
+        root_handle = data_handle = lock_handle = None
+        succeeded = False
+        evidence = {"test": "No-delete-share lock handle blocks post-open hardlink replacement", "root": str(root)}
+        try:
+            ntdll, root_handle, data_handle = self._open_data_and_lock(root)
+            name, name_buffer = _nt_unicode(".foq6.runtime.lock")
+            attrs = OBJECT_ATTRIBUTES(
+                Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+                RootDirectory=data_handle,
+                ObjectName=ctypes.pointer(name),
+                Attributes=OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+                SecurityDescriptor=None,
+                SecurityQualityOfService=None,
+            )
+            io_status = IO_STATUS_BLOCK()
+            lock_handle = wintypes.HANDLE()
+            status = ntdll.NtCreateFile(
+                ctypes.byref(lock_handle),
+                GENERIC_READ | GENERIC_WRITE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                ctypes.byref(attrs),
+                ctypes.byref(io_status),
+                None,
+                FILE_ATTRIBUTE_NORMAL,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                FILE_OPEN_IF,
+                FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+                None,
+                0,
+            )
+            evidence["relative_lock_open_status"] = "0x{:08X}".format(status & 0xFFFFFFFF)
+            self.assertEqual(status, 0, evidence["relative_lock_open_status"])
+            _ = name_buffer
+
+            ready.write_text("LOCK_HANDLE_OPENED", encoding="ascii")
+            deadline = time.monotonic() + 15
+            while not done.exists():
+                if actor.poll() is not None:
+                    out, err = actor.communicate(timeout=2)
+                    raise AssertionError(
+                        "HPR02_HARDLINK_AFTER_OPEN_ACTOR_EXITED: "
+                        + json.dumps({"stdout": out, "stderr": err})
+                    )
+                if time.monotonic() > deadline:
+                    raise AssertionError("HPR02_HARDLINK_AFTER_OPEN_TIMEOUT")
+                time.sleep(0.005)
+            actor_out, actor_err = actor.communicate(timeout=12)
+            self.assertEqual(actor.returncode, 0, actor_out + actor_err)
+            actor_evidence = json.loads(done.read_text(encoding="utf-8"))
+            evidence["actor"] = actor_evidence
+            self.assertEqual(actor_evidence["status"], "RENAME_BLOCKED")
+            self.assertEqual(actor_evidence.get("winerror"), 32)
+            self.assertFalse(lock_path.samefile(external))
+            self.assertEqual(external.read_bytes(), sentinel_bytes)
+            evidence["sentinel_bytes_unchanged"] = True
+            evidence["result"] = "PASS_POST_OPEN_HARDLINK_SWAP_BLOCKED"
+            (root / "HPR02_HARDLINK_AFTER_OPEN_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print("HPR02_HARDLINK_AFTER_OPEN_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
+            succeeded = True
+        finally:
+            if actor.poll() is None:
+                actor.kill()
+                actor.wait(timeout=5)
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
+            if lock_handle:
+                kernel32.CloseHandle(lock_handle)
+            if data_handle:
+                kernel32.CloseHandle(data_handle)
+            if root_handle:
+                kernel32.CloseHandle(root_handle)
+            if succeeded:
+                shutil.rmtree(root)
+            else:
+                print("HPR02_HARDLINK_AFTER_OPEN_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
