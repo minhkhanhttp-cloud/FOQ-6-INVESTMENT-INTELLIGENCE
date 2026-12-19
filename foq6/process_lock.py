@@ -35,6 +35,8 @@ def _reject_unsafe_lock_path(path: Path):
         raise UnsafeRuntimeLockPath(f"Runtime lock path is a reparse point: {path}")
     if not stat.S_ISREG(info.st_mode):
         raise UnsafeRuntimeLockPath(f"Runtime lock path is not a regular file: {path}")
+    if getattr(info, "st_nlink", 1) > 1:
+        raise UnsafeRuntimeLockPath(f"Runtime lock path has multiple hard links: {path}")
     return info
 
 
