@@ -2445,7 +2445,7 @@ done.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
 
 
 class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
-    def test_volume_root_to_data_relative_chain_uses_read_share_only_and_preserves_storage_ops(self):
+    def test_volume_root_to_data_relative_chain_uses_read_only_ancestors_and_write_shared_data(self):
         if os.name != "nt":
             self.skipTest("Windows integrated volume-root handle chain requires Windows")
         import msvcrt
@@ -2495,7 +2495,7 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
         lock_file_open = False
         succeeded = False
         evidence = {
-            "test": "Integrated volume-root to data handle-relative chain with FILE_SHARE_READ only",
+            "test": "Volume-root and ancestors read-share-only; data leaf write-shared",
             "root": str(root),
             "sentinel_sha256_before": sentinel_hash,
         }
@@ -2674,7 +2674,7 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
                     ctypes.byref(io_status),
                     None,
                     FILE_ATTRIBUTE_NORMAL,
-                    FILE_SHARE_READ,
+                    (FILE_SHARE_READ | FILE_SHARE_WRITE) if component == "data" else FILE_SHARE_READ,
                     FILE_OPEN,
                     FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
                     None,
@@ -2696,7 +2696,7 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
                     "component": component,
                     "open_status": evidence_status,
                     "file_attributes": int(tag_info.FileAttributes),
-                    "reparse_tag": int(tag_info.ReparseTag),
+                "share_access": ("FILE_SHARE_READ|FILE_SHARE_WRITE" if component == "data" else "FILE_SHARE_READ")eparseTag),
                     "share_access": "FILE_SHARE_READ",
                 }
                 component_identity = file_identity(child)
