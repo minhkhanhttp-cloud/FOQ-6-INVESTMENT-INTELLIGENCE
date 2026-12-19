@@ -18,6 +18,7 @@ from pathlib import Path
 
 FILE_LIST_DIRECTORY = 0x0001
 FILE_ADD_FILE = 0x0002
+FILE_TRAVERSE = 0x0020
 FILE_READ_ATTRIBUTES = 0x0080
 DELETE = 0x00010000
 SYNCHRONIZE = 0x00100000
@@ -114,7 +115,7 @@ def configure() -> tuple[ctypes.WinDLL, ctypes.WinDLL]:
 def open_directory(kernel32: ctypes.WinDLL, path: Path) -> wintypes.HANDLE:
     handle = kernel32.CreateFileW(
         str(path),
-        FILE_LIST_DIRECTORY | FILE_ADD_FILE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+        FILE_LIST_DIRECTORY | FILE_ADD_FILE | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
         FILE_SHARE_ALL, None, OPEN_EXISTING,
         FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, None,
     )
@@ -180,14 +181,14 @@ def rename_relative(
 ) -> None:
     name_bytes = target_leaf.encode("utf-16-le")
     offset = FILE_RENAME_INFO.FileName.offset
-    buffer = ctypes.create_string_buffer(offset + len(name_bytes))
+    buffer = ctypes.create_string_buffer(offset + len(name_bytes) + ctypes.sizeof(wintypes.WCHAR))
     info = ctypes.cast(buffer, ctypes.POINTER(FILE_RENAME_INFO)).contents
     info.ReplaceIfExists = bool(replace)
     info.RootDirectory = parent
     info.FileNameLength = len(name_bytes)
     ctypes.memmove(ctypes.addressof(buffer) + offset, name_bytes, len(name_bytes))
     if not kernel32.SetFileInformationByHandle(
-        source, FILE_RENAME_INFO_CLASS, buffer, len(buffer)
+        source, FILE_RENAME_INFO_CLASS, ctypes.cast(buffer, ctypes.c_void_p), len(buffer)
     ):
         raise win_error("SetFileInformationByHandle(FileRenameInfo)")
 
@@ -201,6 +202,8 @@ def run_probe() -> dict:
     directory_handle = None
     opened_handles: list[wintypes.HANDLE] = []
     checks: list[dict] = []
+    global _LAST_CHECKS
+    _LAST_CHECKS = checks
     try:
         source = root / "source.bin"
         destination = root / "published.bin"
@@ -216,10 +219,11 @@ def run_probe() -> dict:
         checks.append({
             "name": "relative_open_and_file_id",
             "status": "PASS",
-            "detail": "NtCreateFile opened the child relative to the retained directory handle; FileIdInfo was readable.",
+            "detail": "NtCreateFile opened the child relative to the retained directory handle; FileIdInfo was readable and FlushFileBuffers succeeded.",
             "volume_serial": source_id_before[0],
             "file_id": source_id_before[1],
         })
+        _LAST_CHECKS = list(checks)
 
         # Existing-target replacement is deliberately exercised only inside
         # this self-created disposable directory.
@@ -236,6 +240,7 @@ def run_probe() -> dict:
             "volume_serial": published_id[0],
             "file_id": published_id[1],
         })
+        _LAST_CHECKS = list(checks)
 
         return {
             "overall_status": "PASS",
@@ -266,6 +271,10 @@ def main() -> int:
             "reason": "NATIVE_API_PROBE_ERROR",
             "error_type": type(exc).__name__,
             "error": str(exc),
+            "checks_completed_before_error": globals().get("_LAST_CHECKS", []),
+            "platform": platform.platform(),
+            "python": platform.python_version(),
+            "architecture": platform.architecture()[0],
             "production_data_touched": False,
             "acl_changes": False,
         }
