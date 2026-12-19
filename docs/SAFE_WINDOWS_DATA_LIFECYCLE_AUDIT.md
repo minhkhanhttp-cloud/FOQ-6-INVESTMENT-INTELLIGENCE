@@ -33,6 +33,14 @@
 - Publication uses a same-directory atomic hard link from a verified temporary file. If the filesystem does not support this operation, the command fails safely; it does not fall back to an overwrite-capable rename.
 - Every temporary file is cleaned up on normal failure paths. A process/power failure can leave a hidden temporary file; it is not automatically deleted because it may be useful for diagnosis.
 
+## Schema-version gate
+
+- New databases are stamped with SQLite `PRAGMA user_version = 1` at first creation.
+- Existing unversioned databases (`user_version = 0`) are accepted only when the required FOQ-6 observations table and columns are present. They remain unversioned; startup does not silently migrate them.
+- Version 1 is the current supported schema. Unknown future versions and incomplete schemas fail closed before normal use, backup, or restore publication.
+- Schema compatibility is not a migration: no columns are added, removed, renamed, or rewritten by the version gate.
+- A future schema change requires a separately reviewed migration plan, explicit backup/rollback procedure, and old/new database regression tests.
+
 ## Invalid database handling
 
 - Missing file: `NOT_INITIALIZED`.
