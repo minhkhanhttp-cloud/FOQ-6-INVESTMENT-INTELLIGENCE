@@ -26,11 +26,11 @@ Run: [Windows Smoke Test #275](https://github.com/minhkhanhttp-cloud/FOQ-6-INVES
 
 | Runner / gate | Observed result | Interpretation |
 |---|---|---|
-| Windows Server 2022 API contract | PASS | 18 handle/API tests and deterministic traversal-boundary race pass |
-| Windows Latest API contract | PASS | 18 handle/API tests and deterministic traversal-boundary race pass |
-| Windows production race | FAIL | `RuntimeProcessLock` acquires through the installed parent junction |
-| Regression suite | PASS | 298 tests pass; does not override the HPR-02 failure |
-| Quality checks | PASS | Schema and regression checks pass |
+| Windows Server 2022 API contract | PASS | 18 handle/API tests and 2 traversal-boundary race tests pass |
+| Windows Latest API contract | PASS | 18 handle/API tests and 2 traversal-boundary race tests pass |
+| Windows production race | FAIL | `RuntimeProcessLock` acquires through the installed parent junction; `external_lock_exists = true` after acquire and release |
+| Regression suite | PASS | 299 tests pass; does not override the HPR-02 failure |
+| Quality checks | PASS | Quality Checks run `50462854451` passed for the preceding head; rerun is queued for this documentation commit |
 
 ### Production failure evidence
 
