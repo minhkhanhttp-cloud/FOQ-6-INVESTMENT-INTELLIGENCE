@@ -247,10 +247,6 @@ class HPR02TraversalBoundaryRaceTests(unittest.TestCase):
                     )
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_reparse_substitution_at_disposable_root_from_temp_parent_fails_closed(self):
         """Exercise the first attacker-controlled edge below the runner temp root."""
         if os.name != "nt":
@@ -343,3 +339,7 @@ if __name__ == "__main__":
                     shutil.rmtree(external)
                 if evidence_path.exists():
                     evidence_path.unlink()
+
+
+if __name__ == "__main__":
+    unittest.main()
