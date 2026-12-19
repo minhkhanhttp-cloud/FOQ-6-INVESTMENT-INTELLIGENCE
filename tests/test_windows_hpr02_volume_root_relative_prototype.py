@@ -159,7 +159,9 @@ class HPR02VolumeRootRelativePrototype(unittest.TestCase):
             root_h = _win32_open_dir(kernel32, volume_root); handles.append(root_h)
             root_meta = _assert_handle(kernel32, root_h, "volume root")
             parent, parent_meta = root_h, root_meta
-            components = [fixture_name, "anchor", "tenant", "data"]
+            # Walk every component from the actual volume root to %TEMP%,
+            # then into the disposable fixture; no absolute child reopen.
+            components = list(temp.parts[1:]) + [fixture_name, "anchor", "tenant", "data"]
             for component in components:
                 status, child = _open_relative(ntdll, parent, component)
                 self.assertEqual(status, 0, f"{component}: NTSTATUS=0x{status:08X}")
@@ -208,7 +210,14 @@ class HPR02VolumeRootRelativePrototype(unittest.TestCase):
                 try:
                     # Open fixture relative to the retained volume root; then
                     # open each ancestor relative to its immediately prior handle.
-                    fixture_h_status, fixture_h = _open_relative(ntdll, root_h, fixture.name)
+                    parent = root_h
+                    # Pin the complete %TEMP% path component-by-component
+                    # from the volume root before entering the fixture.
+                    for temp_component in temp.parts[1:]:
+                        st, h = _open_relative(ntdll, parent, temp_component)
+                        self.assertEqual(st, 0, f"temp component {temp_component}: 0x{st:08X}")
+                        parent_handles.append(h); parent = h
+                    fixture_h_status, fixture_h = _open_relative(ntdll, parent, fixture.name)
                     self.assertEqual(fixture_h_status, 0, f"fixture open 0x{fixture_h_status:08X}")
                     parent_handles.append(fixture_h); parent = fixture_h
                     for ancestor in ancestors:
