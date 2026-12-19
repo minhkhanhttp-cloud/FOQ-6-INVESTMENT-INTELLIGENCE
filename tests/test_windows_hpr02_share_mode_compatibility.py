@@ -338,5 +338,122 @@ class HPR02ShareModeCompatibilityTests(unittest.TestCase):
             shutil.rmtree(root, ignore_errors=True)
 
 
+    def test_lock_is_released_by_os_after_holder_process_terminates(self):
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-crash-lock-"))
+        leaf = root / ".foq6.runtime.lock"
+        leaf.write_bytes(b"persistent-lock")
+        holder_script = r"""
+import ctypes, sys, time
+from ctypes import wintypes
+GENERIC_READ=0x80000000
+GENERIC_WRITE=0x40000000
+FILE_SHARE_READ=0x1
+FILE_SHARE_WRITE=0x2
+OPEN_EXISTING=3
+LOCKFILE_EXCLUSIVE_LOCK=0x2
+INVALID_HANDLE_VALUE=wintypes.HANDLE(-1).value
+class OVERLAPPED(ctypes.Structure):
+    _fields_=[("Internal",ctypes.c_size_t),("InternalHigh",ctypes.c_size_t),
+              ("Offset",wintypes.DWORD),("OffsetHigh",wintypes.DWORD),
+              ("hEvent",wintypes.HANDLE)]
+k=ctypes.WinDLL("kernel32",use_last_error=True)
+k.CreateFileW.argtypes=[wintypes.LPCWSTR,wintypes.DWORD,wintypes.DWORD,
+    ctypes.c_void_p,wintypes.DWORD,wintypes.DWORD,wintypes.HANDLE]
+k.CreateFileW.restype=wintypes.HANDLE
+k.LockFileEx.argtypes=[wintypes.HANDLE,wintypes.DWORD,wintypes.DWORD,
+    wintypes.DWORD,wintypes.DWORD,ctypes.POINTER(OVERLAPPED)]
+k.LockFileEx.restype=wintypes.BOOL
+h=k.CreateFileW(sys.argv[1],GENERIC_READ|GENERIC_WRITE,
+    FILE_SHARE_READ|FILE_SHARE_WRITE,None,OPEN_EXISTING,0,None)
+if h==INVALID_HANDLE_VALUE: raise OSError(ctypes.get_last_error(),"CreateFileW")
+ov=OVERLAPPED()
+if not k.LockFileEx(h,LOCKFILE_EXCLUSIVE_LOCK,0,1,0,ctypes.byref(ov)):
+    raise OSError(ctypes.get_last_error(),"LockFileEx")
+print("LOCKED",flush=True)
+time.sleep(60)
+"""
+        k = _kernel32()
+        contender = k.CreateFileW(
+            str(leaf), GENERIC_READ | GENERIC_WRITE,
+            FILE_SHARE_READ | FILE_SHARE_WRITE, None, OPEN_EXISTING,
+            FILE_ATTRIBUTE_NORMAL, None,
+        )
+        self.assertNotEqual(contender, INVALID_HANDLE_VALUE,
+                            f"contender open failed: {ctypes.get_last_error()}")
+        child = None
+        try:
+            child = subprocess.Popen(
+                [sys.executable, "-c", holder_script, str(leaf)],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            self.assertEqual(child.stdout.readline().strip(), "LOCKED",
+                             "holder process did not confirm lock acquisition")
+            ov = OVERLAPPED()
+            self.assertFalse(
+                k.LockFileEx(contender, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY,
+                             0, 1, 0, ctypes.byref(ov)),
+                "contender unexpectedly acquired lock before holder termination",
+            )
+            self.assertEqual(ctypes.get_last_error(), 33,
+                             "expected ERROR_LOCK_VIOLATION while child holds lock")
+            child.kill()
+            self.assertIsNotNone(child.wait(timeout=5))
+            deadline = __import__("time").monotonic() + 5
+            acquired = False
+            last_error = 0
+            while __import__("time").monotonic() < deadline:
+                retry = OVERLAPPED()
+                if k.LockFileEx(contender, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY,
+                                0, 1, 0, ctypes.byref(retry)):
+                    acquired = True
+                    k.UnlockFileEx(contender, 0, 1, 0, ctypes.byref(retry))
+                    break
+                last_error = ctypes.get_last_error()
+                __import__("time").sleep(0.05)
+            self.assertTrue(acquired,
+                            f"OS did not release byte-range lock after holder exit; error={last_error}")
+            self.assertEqual(leaf.read_bytes(), b"persistent-lock",
+                             "lock leaf must remain persistent after holder termination")
+        finally:
+            if child is not None and child.poll() is None:
+                child.kill()
+                child.wait(timeout=5)
+            if child is not None:
+                if child.stdout is not None:
+                    child.stdout.close()
+                if child.stderr is not None:
+                    child.stderr.close()
+            k.CloseHandle(contender)
+            shutil.rmtree(root, ignore_errors=True)
+
+    def test_open_lock_leaf_without_delete_sharing_blocks_replace_until_close(self):
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-leaf-replace-"))
+        leaf = root / ".foq6.runtime.lock"
+        staged = root / ".foq6.runtime.lock.new"
+        leaf.write_bytes(b"original")
+        staged.write_bytes(b"replacement")
+        k = _kernel32()
+        handle = k.CreateFileW(
+            str(leaf), GENERIC_READ | GENERIC_WRITE,
+            FILE_SHARE_READ | FILE_SHARE_WRITE, None, OPEN_EXISTING,
+            FILE_ATTRIBUTE_NORMAL, None,
+        )
+        self.assertNotEqual(handle, INVALID_HANDLE_VALUE,
+                            f"lock leaf open failed: {ctypes.get_last_error()}")
+        try:
+            with self.assertRaises(PermissionError):
+                os.replace(staged, leaf)
+            self.assertEqual(leaf.read_bytes(), b"original")
+            self.assertTrue(staged.exists())
+        finally:
+            k.CloseHandle(handle)
+        try:
+            os.replace(staged, leaf)
+            self.assertEqual(leaf.read_bytes(), b"replacement")
+            self.assertFalse(staged.exists())
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
