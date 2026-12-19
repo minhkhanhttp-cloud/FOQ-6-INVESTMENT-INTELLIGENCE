@@ -383,7 +383,7 @@ class HPR02VolumeRootRelativePrototype(unittest.TestCase):
         fixture.mkdir()
         target.mkdir()
         sentinel = target / "sentinel.bin"
-        sentinel_bytes = b"HPR02_FIXTURE_ROOT_SENTINEL\x00" * 8
+        sentinel_bytes = b"HPR02_FIXTURE_ROOT_SENTINEL\\x00" * 8
         sentinel.write_bytes(sentinel_bytes)
         sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
         control = temp / (fixture_name + ".control")
@@ -544,7 +544,7 @@ class HPR02VolumeRootRelativePrototype(unittest.TestCase):
         target.mkdir()
         parked = tenant / "data.original.parked"
         sentinel = target / "external-sentinel.bin"
-        sentinel_bytes = b"HPR02_INTEGRATED_EXTERNAL_SENTINEL\x00" * 8
+        sentinel_bytes = b"HPR02_INTEGRATED_EXTERNAL_SENTINEL\\x00" * 8
         sentinel.write_bytes(sentinel_bytes)
         sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
         ready, done, error = fixture / "actor.ready", fixture / "actor.done", fixture / "actor.error"
