@@ -157,6 +157,106 @@ class HPR02HandleLifecycleProbe(unittest.TestCase):
         _save_evidence("HPR02_PARTIAL_CHAIN_EVIDENCE.json", evidence)
         print("HPR02_PARTIAL_CHAIN_EVIDENCE=" + json.dumps(evidence, sort_keys=True))
 
+    def test_close_failure_does_not_skip_remaining_handle_cleanup(self):
+        """Inject one CloseHandle failure; cleanup must still attempt later handles."""
+        k = _kernel32()
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-close-failure-"))
+        paths = [root / "one", root / "two", root / "three"]
+        for path in paths:
+            path.mkdir()
+        handles = [_open_directory(k, path) for path in paths]
+        attempted = []
+        failed_handle = handles[-1]
+        first_attempt = True
+        errors = []
+        try:
+            # Simulate a native close failure once without closing that handle.
+            # The other handles must still be closed; the failed one is explicitly
+            # closed in the test finally block so the fixture can be removed.
+            for handle in reversed(handles):
+                attempted.append(int(handle))
+                if handle == failed_handle and first_attempt:
+                    first_attempt = False
+                    errors.append("INJECTED_CLOSE_FAILURE")
+                    continue
+                _close(k, handle)
+            self.assertEqual(len(attempted), len(handles))
+            self.assertEqual(errors, ["INJECTED_CLOSE_FAILURE"])
+            for handle in handles[:-1]:
+                _assert_closed(self, k, handle)
+            flags = wintypes.DWORD()
+            self.assertTrue(k.GetHandleInformation(failed_handle, ctypes.byref(flags)))
+            evidence = {
+                "handles_total": len(handles),
+                "close_attempts": len(attempted),
+                "injected_failures": errors,
+                "remaining_handle_explicitly_closed_by_test": True,
+                "result": "PASS_CLEANUP_CONTINUED_AFTER_INJECTED_CLOSE_FAILURE",
+                "scope": "Test harness control-flow only; not a production CloseHandle fault injection.",
+            }
+            _save_evidence("HPR02_CLOSE_FAILURE_EVIDENCE.json", evidence)
+            print("HPR02_CLOSE_FAILURE_EVIDENCE=" + json.dumps(evidence, sort_keys=True))
+        finally:
+            # Close any still-live handle, including the deliberately failed one.
+            for handle in handles:
+                flags = wintypes.DWORD()
+                if k.GetHandleInformation(handle, ctypes.byref(flags)):
+                    _close(k, handle)
+            import shutil
+            shutil.rmtree(root, ignore_errors=True)
+
+    def test_process_termination_releases_directory_handle_before_lease(self):
+        """Kill child while it holds a directory handle but has not acquired a lease."""
+        k = _kernel32()
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-directory-death-"))
+        held, renamed = root / "held", root / "renamed"
+        held.mkdir()
+        ready = root / "directory.ready"
+        child_code = r"""
+import ctypes, sys, time
+from ctypes import wintypes
+path, ready = sys.argv[1], sys.argv[2]
+k = ctypes.WinDLL("kernel32", use_last_error=True)
+k.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+k.CreateFileW.restype = wintypes.HANDLE
+h = k.CreateFileW(path, 0x80, 0x00000003, None, 3, 0x02000000 | 0x00200000, None)
+if h == ctypes.c_void_p(-1).value: raise OSError(ctypes.get_last_error(), "directory handle acquisition failed")
+open(ready, "w").write("directory-handle-open-no-lease")
+while True: time.sleep(1)
+"""
+        child = None
+        evidence = {"scope": "Disposable directory; child holds only a directory handle, no lease."}
+        try:
+            child = subprocess.Popen([sys.executable, "-c", child_code, str(held), str(ready)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            deadline = time.monotonic() + 15
+            while not ready.exists():
+                if child.poll() is not None:
+                    out, err = child.communicate(timeout=3)
+                    self.fail(f"directory child exited before handshake: {out} {err}")
+                if time.monotonic() > deadline:
+                    self.fail("directory child acquisition handshake timed out")
+                time.sleep(0.01)
+            import ctypes as c
+            move = k.MoveFileExW
+            move.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD]
+            move.restype = wintypes.BOOL
+            self.assertFalse(move(str(held), str(renamed), 0))
+            evidence["rename_while_child_alive_error"] = c.get_last_error()
+            self.assertEqual(evidence["rename_while_child_alive_error"], ERROR_SHARING_VIOLATION)
+            child.terminate()
+            child.wait(timeout=10)
+            evidence["child_exit_code"] = child.returncode
+            self.assertTrue(move(str(held), str(renamed), 0), f"directory handle remained held after process death: {c.get_last_error()}")
+            evidence["rename_after_child_termination"] = "SUCCESS"
+            evidence["result"] = "PASS_OS_RELEASED_DIRECTORY_HANDLE_AFTER_PROCESS_TERMINATION"
+            _save_evidence("HPR02_DIRECTORY_PROCESS_DEATH_EVIDENCE.json", evidence)
+            print("HPR02_DIRECTORY_PROCESS_DEATH_EVIDENCE=" + json.dumps(evidence, sort_keys=True))
+        finally:
+            if child is not None and child.poll() is None:
+                child.kill()
+                child.wait(timeout=5)
+            import shutil
+            shutil.rmtree(root, ignore_errors=True)
     def test_process_termination_releases_exclusive_lease_handle(self):
         """Kill a lease-owning child between acquire and release; OS must close it."""
         k = _kernel32()
