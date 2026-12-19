@@ -383,7 +383,7 @@ class HPR02VolumeRootRelativePrototype(unittest.TestCase):
         fixture.mkdir()
         target.mkdir()
         sentinel = target / "sentinel.bin"
-        sentinel_bytes = b"HPR02_FIXTURE_ROOT_SENTINEL\\x00" * 8
+        sentinel_bytes = b"HPR02_FIXTURE_ROOT_SENTINEL\x00" * 8
         sentinel.write_bytes(sentinel_bytes)
         sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
         control = temp / (fixture_name + ".control")
@@ -544,7 +544,7 @@ class HPR02VolumeRootRelativePrototype(unittest.TestCase):
         target.mkdir()
         parked = tenant / "data.original.parked"
         sentinel = target / "external-sentinel.bin"
-        sentinel_bytes = b"HPR02_INTEGRATED_EXTERNAL_SENTINEL\\x00" * 8
+        sentinel_bytes = b"HPR02_INTEGRATED_EXTERNAL_SENTINEL\x00" * 8
         sentinel.write_bytes(sentinel_bytes)
         sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
         ready, done, error = fixture / "actor.ready", fixture / "actor.done", fixture / "actor.error"
@@ -699,7 +699,7 @@ except BaseException as exc:
             with os.fdopen(fd, "r+b", buffering=0) as lock_file:
                 lock_file.seek(0, os.SEEK_END)
                 if lock_file.tell() == 0:
-                    lock_file.write(b"\\x00")
+                    lock_file.write(b"\x00")
                     lock_file.flush()
                 lock_file.seek(0)
                 msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
@@ -709,7 +709,7 @@ except BaseException as exc:
                 lock_identity_before_metadata = _assert_handle(
                     kernel32, msvcrt.get_osfhandle(fd), "lock leaf before PID metadata"
                 )
-                pid_record = f"pid={os.getpid()}\\n".encode("ascii")
+                pid_record = f"pid={os.getpid()}\n".encode("ascii")
                 lock_file.seek(1)
                 lock_file.truncate()
                 lock_file.write(pid_record)
@@ -728,7 +728,7 @@ except BaseException as exc:
             external_lock = target / ".foq6.runtime.lock"
             evidence["parked_lock_exists"] = parked_lock.exists()
             evidence["external_lock_exists"] = external_lock.exists()
-            evidence["pid_metadata_bytes_match"] = parked_lock.read_bytes() == (b"\\x00" + pid_record)
+            evidence["pid_metadata_bytes_match"] = parked_lock.read_bytes() == (b"\x00" + pid_record)
             self.assertTrue(evidence["pid_metadata_bytes_match"])
             evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
             evidence["sentinel_bytes_unchanged"] = sentinel.read_bytes() == sentinel_bytes
