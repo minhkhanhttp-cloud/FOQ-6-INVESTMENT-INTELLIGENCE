@@ -130,9 +130,12 @@ class StorageTests(unittest.TestCase):
     def test_startup_rejects_valid_non_foq_sqlite_without_modifying_it(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "unrelated.sqlite3"
-            with sqlite3.connect(path) as connection:
+            connection = sqlite3.connect(path)
+            try:
                 connection.execute("CREATE TABLE unrelated (id INTEGER PRIMARY KEY)")
                 connection.execute("INSERT INTO unrelated DEFAULT VALUES")
+            finally:
+                connection.close()
             original = path.read_bytes()
             with self.assertRaises(StorageIntegrityError):
                 SQLiteObservationStore(path)
@@ -142,9 +145,12 @@ class StorageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             source = root / "unrelated.sqlite3"
-            with sqlite3.connect(source) as connection:
+            connection = sqlite3.connect(source)
+            try:
                 connection.execute("CREATE TABLE unrelated (id INTEGER PRIMARY KEY)")
                 connection.execute("INSERT INTO unrelated DEFAULT VALUES")
+            finally:
+                connection.close()
             original = source.read_bytes()
             destination = root / "restored.sqlite3"
             with self.assertRaises(StorageIntegrityError):
