@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foq6.invalid/schemas/hpr02-provisioning-record-v0.1.schema.json",
+  "title": "FOQ-6 HPR-02 Provisioning Record Candidate v0.1",
+  "description": "Design/test-only candidate. A schema-valid record is NOT authenticated and MUST NOT authorize a trusted anchor.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "policy_id",
+    "record_id",
+    "issued_at_utc",
+    "provisioner",
+    "volume",
+    "directories",
+    "security",
+    "authentication"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "policy_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$"
+    },
+    "record_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "issued_at_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "provisioner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tool",
+        "version",
+        "windows_build",
+        "identity_api",
+        "operator_sid"
+      ],
+      "properties": {
+        "tool": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "windows_build": {
+          "type": "string",
+          "pattern": "^[0-9]{1,10}\\.[0-9]{1,10}(\\.[0-9]{1,10})?$"
+        },
+        "identity_api": {
+          "const": "GetFileInformationByHandleEx(FileIdInfo)"
+        },
+        "operator_sid": {
+          "$ref": "#/$defs/sid"
+        }
+      }
+    },
+    "volume": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "volume_guid_path",
+        "drive_type",
+        "filesystem",
+        "win32_volume_serial",
+        "file_id_info_volume_serial",
+        "root_file_id",
+        "identity_api"
+      ],
+      "properties": {
+        "volume_guid_path": {
+          "type": "string",
+          "pattern": "^\\\\\\\\\\?\\\\Volume\\{[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\\}\\\\$"
+        },
+        "drive_type": {
+          "const": 3
+        },
+        "filesystem": {
+          "const": "NTFS"
+        },
+        "win32_volume_serial": {
+          "type": "string",
+          "pattern": "^[0-9A-F]{8}$"
+        },
+        "file_id_info_volume_serial": {
+          "type": "string",
+          "pattern": "^[0-9A-F]{16}$"
+        },
+        "root_file_id": {
+          "$ref": "#/$defs/fileId"
+        },
+        "identity_api": {
+          "const": "GetFileInformationByHandleEx(FileIdInfo)"
+        }
+      }
+    },
+    "directories": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/anchorDirectory"
+        },
+        {
+          "$ref": "#/$defs/tenantDirectory"
+        },
+        {
+          "$ref": "#/$defs/dataDirectory"
+        }
+      ],
+      "items": false
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "acl_policy_id",
+        "objects",
+        "evaluator_version",
+        "evaluated_at_utc"
+      ],
+      "properties": {
+        "acl_policy_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "objects": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/aclObject"
+          }
+        },
+        "evaluator_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "evaluated_at_utc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        }
+      }
+    },
+    "authentication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "const": "NOT_QUALIFIED"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sid": {
+      "type": "string",
+      "pattern": "^S-1-(?:[0-9]+-){1,14}[0-9]+$",
+      "maxLength": 184
+    },
+    "fileId": {
+      "type": "string",
+      "pattern": "^[0-9A-F]{32}$"
+    },
+    "directoryBase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "parent_file_id",
+        "file_id",
+        "volume_serial",
+        "is_directory",
+        "is_reparse_point",
+        "reparse_tag",
+        "identity_api"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "parent_file_id": {
+          "$ref": "#/$defs/fileId"
+        },
+        "file_id": {
+          "$ref": "#/$defs/fileId"
+        },
+        "volume_serial": {
+          "type": "string",
+          "pattern": "^[0-9A-F]{16}$"
+        },
+        "is_directory": {
+          "const": true
+        },
+        "is_reparse_point": {
+          "const": false
+        },
+        "reparse_tag": {
+          "const": "0x00000000"
+        },
+        "identity_api": {
+          "const": "GetFileInformationByHandleEx(FileIdInfo)"
+        }
+      }
+    },
+    "anchorDirectory": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/directoryBase"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "anchor"
+            }
+          }
+        }
+      ]
+    },
+    "tenantDirectory": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/directoryBase"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "tenant"
+            }
+          }
+        }
+      ]
+    },
+    "dataDirectory": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/directoryBase"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "data"
+            }
+          }
+        }
+      ]
+    },
+    "aclObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "object_name",
+        "owner_sid",
+        "assessment",
+        "evidence_ref"
+      ],
+      "properties": {
+        "object_name": {
+          "enum": [
+            "volume_root",
+            "anchor",
+            "tenant",
+            "data"
+          ]
+        },
+        "owner_sid": {
+          "$ref": "#/$defs/sid"
+        },
+        "assessment": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "UNKNOWN"
+          ]
+        },
+        "evidence_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      }
+    }
+  }
+}

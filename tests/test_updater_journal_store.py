@@ -11,6 +11,8 @@ from foq6.updater_journal_store import (
     JournalPersistenceError,
     inspect_journal_recovery as _inspect_journal_recovery,
     write_journal_atomic as _write_journal_atomic,
+    _verify_checksum,
+    _with_checksum,
 )
 
 
@@ -402,6 +404,217 @@ except RuntimeAlreadyActive:
                     updated_at="2026-12-19T02:01:00Z",
                 ))
             self.assertFalse(path.exists())
+
+
+    def test_recovery_inspection_blocks_valid_target_when_valid_pending_exists(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "transaction.json"
+            write_locked(path, journal())
+            target_before = path.read_bytes()
+
+            from foq6.updater_journal_store import _canonical_bytes, _with_checksum
+            pending = root / ".transaction.json.next-generation.pending"
+            pending_record = journal(
+                state="PREFLIGHT_OK", sequence=1,
+                updated_at="2026-12-19T02:01:00Z",
+            )
+            pending.write_bytes(_canonical_bytes(_with_checksum(pending_record)))
+            pending_before = pending.read_bytes()
+
+            result = inspect_locked(path)
+
+            self.assertEqual(result["status"], "PENDING_RECOVERY_REQUIRED")
+            self.assertTrue(result["journal_valid"])
+            self.assertEqual(len(result["pending_files"]), 1)
+            self.assertTrue(result["pending_files"][0]["valid_journal"])
+            self.assertIsNone(result["selected_candidate"])
+            self.assertEqual(path.read_bytes(), target_before)
+            self.assertEqual(pending.read_bytes(), pending_before)
+
+    def test_recovery_inspection_does_not_promote_valid_pending_over_corrupt_target(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "transaction.json"
+            path.write_bytes(b'{"state":')
+            target_before = path.read_bytes()
+
+            from foq6.updater_journal_store import _canonical_bytes, _with_checksum
+            pending = root / ".transaction.json.recovered-looking.pending"
+            pending.write_bytes(_canonical_bytes(_with_checksum(journal())))
+            pending_before = pending.read_bytes()
+
+            result = inspect_locked(path)
+
+            self.assertEqual(result["status"], "PENDING_RECOVERY_REQUIRED")
+            self.assertFalse(result["journal_valid"])
+            self.assertTrue(result["pending_files"][0]["valid_journal"])
+            self.assertIsNone(result["selected_candidate"])
+            self.assertEqual(path.read_bytes(), target_before)
+            self.assertEqual(pending.read_bytes(), pending_before)
+
+
+    def test_checksum_detects_payload_change_without_checksum_recalculation(self):
+        record = _with_checksum(journal())
+        record["target_version"] = "9.9.9"
+        with self.assertRaisesRegex(JournalPersistenceError, "CHECKSUM_MISMATCH"):
+            _verify_checksum(record)
+
+    def test_checksum_is_not_authentication_when_writer_can_recompute_it(self):
+        # Unkeyed SHA-256 detects accidental changes, but cannot authenticate
+        # a writer that can rewrite the record and recompute the checksum.
+        record = _with_checksum(journal())
+        record["target_version"] = "9.9.9"
+        recomputed = _with_checksum(record)
+        _verify_checksum(recomputed)
+        self.assertEqual(recomputed["target_version"], "9.9.9")
+    def test_conflicting_valid_pending_candidates_are_preserved_and_never_selected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "transaction.json"
+            from foq6.updater_journal_store import _canonical_bytes, _with_checksum
+            first = root / ".transaction.json.candidate-a.pending"
+            second = root / ".transaction.json.candidate-b.pending"
+            first_record = journal(state="PREFLIGHT_OK", sequence=1, updated_at="2026-12-19T02:01:00Z")
+            second_record = journal(state="BLOCKED", sequence=1, updated_at="2026-12-19T02:01:00Z", failure_code="TEST_BLOCKED")
+            first.write_bytes(_canonical_bytes(_with_checksum(first_record)))
+            second.write_bytes(_canonical_bytes(_with_checksum(second_record)))
+            first_before = first.read_bytes()
+            second_before = second.read_bytes()
+
+            result = inspect_locked(path)
+
+            self.assertEqual(result["status"], "PENDING_RECOVERY_REQUIRED")
+            self.assertEqual(len(result["pending_files"]), 2)
+            self.assertTrue(all(item["valid_journal"] for item in result["pending_files"]))
+            self.assertIsNone(result["selected_candidate"])
+            self.assertFalse(path.exists())
+            self.assertEqual(first.read_bytes(), first_before)
+            self.assertEqual(second.read_bytes(), second_before)
+    def test_stale_and_newer_foreign_transaction_pending_files_are_never_selected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "transaction.json"
+            write_locked(path, journal())
+            write_locked(path, journal(state="PREFLIGHT_OK", sequence=1, updated_at="2026-12-19T02:01:00Z"))
+            write_locked(path, journal(state="BACKUP_VERIFIED", sequence=2, updated_at="2026-12-19T02:02:00Z"))
+            target_before = path.read_bytes()
+            from foq6.updater_journal_store import _canonical_bytes
+            stale = root / ".transaction.json.stale-foreign.pending"
+            newer = root / ".transaction.json.newer-foreign.pending"
+            stale_record = _with_checksum(journal(
+                state="PREFLIGHT_OK", sequence=1, transaction_id="tx-foreign-stale",
+                updated_at="2026-12-19T02:01:00Z",
+            ))
+            newer_record = _with_checksum(journal(
+                state="PREFLIGHT_OK", sequence=99, transaction_id="tx-foreign-newer",
+                updated_at="2026-12-19T02:03:00Z",
+            ))
+            stale.write_bytes(_canonical_bytes(stale_record))
+            newer.write_bytes(_canonical_bytes(newer_record))
+            stale_before = stale.read_bytes()
+            newer_before = newer.read_bytes()
+
+            result = inspect_locked(path)
+
+            self.assertEqual(result["status"], "PENDING_RECOVERY_REQUIRED")
+            self.assertTrue(result["journal_valid"])
+            self.assertEqual(len(result["pending_files"]), 2)
+            self.assertTrue(all(item["valid_journal"] for item in result["pending_files"]))
+            self.assertIsNone(result["selected_candidate"])
+            self.assertEqual(path.read_bytes(), target_before)
+            self.assertEqual(stale.read_bytes(), stale_before)
+            self.assertEqual(newer.read_bytes(), newer_before)
+    def test_recovery_rejects_journal_without_checksum(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "transaction.json"
+            unsigned = journal()
+            path.write_text(json.dumps(unsigned), encoding="utf-8")
+            before = path.read_bytes()
+
+            result = inspect_locked(path)
+
+            self.assertEqual(result["status"], "JOURNAL_INVALID")
+            self.assertFalse(result["journal_valid"])
+            self.assertIn("SCHEMA_VALIDATION_FAILED", result["journal_error"])
+            self.assertEqual(path.read_bytes(), before)
+
+    def test_recovery_rejects_unsigned_pending_without_promoting_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "transaction.json"
+            pending = root / ".transaction.json.unsigned.pending"
+            pending.write_text(json.dumps(journal()), encoding="utf-8")
+            before = pending.read_bytes()
+
+            result = inspect_locked(path)
+
+            self.assertEqual(result["status"], "PENDING_RECOVERY_REQUIRED")
+            self.assertFalse(result["pending_files"][0]["valid_journal"])
+            self.assertIsNone(result["selected_candidate"])
+            self.assertEqual(pending.read_bytes(), before)
+            self.assertFalse(path.exists())
+
+    def test_persistence_schema_requires_checksum_field(self):
+        schema_path = (
+            Path(__file__).resolve().parents[1]
+            / "schemas" / "windows_updater_journal.schema.json"
+        )
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        self.assertIn("journal_checksum", schema["required"])
+        self.assertEqual(
+            schema["properties"]["journal_checksum"]["type"], "string"
+        )
+
+    def test_recovery_inspection_reports_missing_parent_without_creating_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            lease_directory = root / "lease"
+            lease_directory.mkdir()
+            missing_parent = root / "not-created"
+            self.assertFalse(missing_parent.exists())
+
+            with RuntimeProcessLock(lease_directory) as lease:
+                result = _inspect_journal_recovery(
+                    missing_parent / "transaction.json",
+                    data_directory=lease_directory,
+                    lifecycle_lease=lease,
+                )
+
+            self.assertEqual(result["status"], "JOURNAL_DIRECTORY_MISSING")
+            self.assertFalse(missing_parent.exists())
+
+
+    def test_recovery_inspection_rejects_pending_symlink_without_reading_target(self):
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as external:
+            root = Path(folder)
+            path = root / "transaction.json"
+            external_target = Path(external) / "outside.json"
+            from foq6.updater_journal_store import _canonical_bytes
+            external_bytes = _canonical_bytes(_with_checksum(journal()))
+            external_target.write_bytes(external_bytes)
+            pending_link = root / ".transaction.json.external.pending"
+            try:
+                pending_link.symlink_to(external_target)
+            except (OSError, NotImplementedError):
+                self.skipTest("File symlink creation is not available in this environment")
+
+            link_metadata_before = pending_link.lstat()
+            target_before = external_target.read_bytes()
+            result = inspect_locked(path)
+
+            self.assertEqual(result["status"], "PENDING_RECOVERY_REQUIRED")
+            self.assertFalse(result["journal_exists"])
+            self.assertEqual(len(result["pending_files"]), 1)
+            self.assertFalse(result["pending_files"][0]["valid_journal"])
+            self.assertIn("REPARSE_POINT", result["pending_files"][0]["validation_error"])
+            self.assertIsNone(result["selected_candidate"])
+            self.assertTrue(pending_link.is_symlink())
+            self.assertEqual(pending_link.lstat().st_ino, link_metadata_before.st_ino)
+            self.assertEqual(external_target.read_bytes(), target_before)
+            self.assertFalse(path.exists())
+
 
 
 if __name__ == "__main__":

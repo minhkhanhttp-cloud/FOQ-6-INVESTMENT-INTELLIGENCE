@@ -1,3 +1,4 @@
+import hashlib
 import json
 import unittest
 from pathlib import Path
@@ -27,6 +28,11 @@ def record(state="LEASED", sequence=0, **extra):
         "sequence": sequence,
     }
     value.update(extra)
+    if "journal_checksum" not in value:
+        canonical = json.dumps(
+            value, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8")
+        value["journal_checksum"] = hashlib.sha256(canonical).hexdigest()
     return value
 
 
@@ -71,6 +77,11 @@ class UpdaterJournalContractTests(unittest.TestCase):
         del value["candidate_active_path"]
         self.assert_schema_invalid(value)
 
+    def test_json_schema_rejects_missing_checksum(self):
+        value = record()
+        del value["journal_checksum"]
+        self.assert_schema_invalid(value)
+
     def test_json_schema_rejects_unknown_schema_version(self):
         self.assert_schema_invalid(record(schema_version="9.9"))
 
@@ -94,6 +105,7 @@ class UpdaterJournalContractTests(unittest.TestCase):
 
     def test_json_schema_rejects_invalid_checksum(self):
         self.assert_schema_invalid(record(package_sha256="not-a-sha256"))
+        self.assert_schema_invalid(record(journal_checksum="not-a-sha256"))
 
     def test_valid_initial_journal_is_accepted(self):
         self.assertEqual(validate_journal(record())["state"], "LEASED")

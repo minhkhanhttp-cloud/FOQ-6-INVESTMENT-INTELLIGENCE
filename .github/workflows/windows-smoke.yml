@@ -28,6 +28,7 @@ jobs:
           cache-dependency-path: requirements-test.txt
 
       - name: Install test dependencies
+        id: install_test_dependencies
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
@@ -38,15 +39,48 @@ jobs:
         run: |
           python -c "import json; from pathlib import Path; from jsonschema import Draft202012Validator; [Draft202012Validator.check_schema(json.loads(p.read_text(encoding='utf-8'))) for p in Path('schemas').glob('*.schema.json')]; print('All JSON schemas valid')"
 
-      - name: Run regression and Windows file recovery tests
+      - name: Run HPR-02 parent-directory junction race qualification
         shell: pwsh
-        run: python -m unittest discover -s tests -p "test_*.py" -v
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: python -m unittest discover -s tests -p "test_windows_hpr02_race.py" -v
+
+      - name: Preserve HPR-02 Windows race fixture and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hpr02-windows-fixture-${{ github.run_id }}
+          path: ${{ runner.temp }}/foq6-hpr02-*/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
+
+      - name: Run regression and Windows file recovery tests (HPR-02 is a separate gate)
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' }}
+        shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: python scripts/run_regression_tests_excluding_hpr02.py
+
+      - name: Preserve HPR-02 handle-anchored prototype evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hpr02-anchored-prototype-${{ github.run_id }}
+          path: ${{ runner.temp }}/foq6-hpr02-anchored-*/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
 
       - name: Measure synthetic SQLite footprint
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' }}
         shell: pwsh
         run: python scripts/benchmark_local_storage.py --rows 5000 --batch-size 250
 
       - name: Exercise read-only Windows ACL inventory
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -142,24 +176,27 @@ jobs:
           if ($null -eq $unsafeAce -or -not $unsafeAce.WriteCapableMask) { throw "Explicit broad write ACE was not identified." }
 
       - name: Exercise native Windows AccessCheck prototype on disposable fixtures
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' }}
         shell: pwsh
         run: ./scripts/test_windows_effective_access_probe.ps1
 
       - name: "P0: Probe native Windows handle-relative open, identity, and rename"
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' }}
         shell: pwsh
         run: python scripts/probe_windows_handle_api.py
 
       - name: Qualify NTFS flush, replace, and crash recovery on disposable runner storage
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' }}
         shell: pwsh
         run: python scripts/qualify_ntfs.py --test-root "$env:TEMP" --confirm-disposable-root --confirm-not-synced --ci-smoke
 
       - name: Run local environment preflight
-        if: ${{ vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' && vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
         shell: pwsh
         run: python scripts/check_local_environment.py --data-directory "$env:TEMP\foq6-windows-smoke" --minimum-free-mb 0
 
       - name: Exercise the real Windows bootstrap and PowerShell CLI launcher
-        if: ${{ vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' && vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -167,7 +204,7 @@ jobs:
           ./scripts/run_foq6.ps1 storage status --min-free-mib 0
 
       - name: Verify safe pre-upgrade guard on Windows
-        if: ${{ vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
+        if: ${{ always() && steps.install_test_dependencies.outcome == 'success' && vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -224,3 +261,82 @@ jobs:
           $emptyAfterHash = (Get-FileHash -Algorithm SHA256 $emptyDatabase).Hash
           if ($emptyBeforeHash -ne $emptyAfterHash) { throw "Pre-upgrade guard modified the empty source database." }
           if (Test-Path $emptyBackup) { throw "Pre-upgrade guard created a backup from an empty database." }
+
+  hpr02-api-contract:
+    name: HPR-02 API probe (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - windows-2022
+          - windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install updater-journal schema dependency
+        run: python -m pip install jsonschema
+
+      - name: Run isolated HPR-02 handle and reparse API probes
+        shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: python tests/test_windows_hpr02_handle_anchored.py -v
+
+      - name: Run injectable native Windows API seam qualification
+        shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: python tests/test_windows_hpr02_native_api_seam.py -v
+
+      - name: Run HPR-02 share-mode and SQLite compatibility probes
+        shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: python tests/test_windows_hpr02_share_mode_compatibility.py -v
+
+      - name: Run deterministic traversal-boundary reparse races
+        shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: python tests/test_windows_hpr02_traversal_boundary_races.py -v
+
+      - name: Run volume-root parent-relative traversal and identity prototype
+        shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: python tests/test_windows_hpr02_volume_root_relative_prototype.py -v
+
+      - name: Preserve traversal-boundary race evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hpr02-traversal-boundary-${{ matrix.os }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/hpr02-traversal-boundary/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
+
+      - name: Preserve failed prototype fixtures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hpr02-api-probe-${{ matrix.os }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/foq6-hpr02-anchored-*/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
