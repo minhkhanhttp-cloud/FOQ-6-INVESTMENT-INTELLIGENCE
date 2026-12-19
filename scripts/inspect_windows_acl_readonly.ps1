@@ -46,9 +46,18 @@ $writeMask = [int](
     [System.Security.AccessControl.FileSystemRights]::Delete -bor
     [System.Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles -bor
     [System.Security.AccessControl.FileSystemRights]::ChangePermissions -bor
-    [System.Security.AccessControl.FileSystemRights]::TakeOwnership
+    [System.Security.AccessControl.FileSystemRights]::TakeOwnership -bor
+    [System.Security.AccessControl.FileSystemRights]::Write -bor
+    [System.Security.AccessControl.FileSystemRights]::Modify -bor
+    [System.Security.AccessControl.FileSystemRights]::FullControl
 )
 
+$identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
+$currentGroupSids = @()
+foreach ($group in $identity.Groups) {
+    try { $currentGroupSids += $group.Translate([System.Security.Principal.SecurityIdentifier]).Value }
+    catch { $currentGroupSids += $null }
+}
 $requested = [System.IO.Path]::GetFullPath($Path)
 $item = Get-Item -LiteralPath $requested -Force
 $chain = New-Object System.Collections.Generic.List[System.IO.FileSystemInfo]
@@ -78,6 +87,9 @@ foreach ($node in $chain) {
             $entry = [pscustomobject]@{
                 Path = $node.FullName
                 Owner = $acl.Owner
+                OwnerSid = (try { ([System.Security.Principal.NTAccount]$acl.Owner).Translate([System.Security.Principal.SecurityIdentifier]).Value } catch { $null })
+                AreAccessRulesProtected = [bool]$acl.AreAccessRulesProtected
+                AreAccessRulesCanonical = [bool]$acl.AreAccessRulesCanonical
                 Identity = [string]$ace.IdentityReference
                 Sid = $sid
                 Type = [string]$ace.AccessControlType
@@ -85,6 +97,7 @@ foreach ($node in $chain) {
                 IsInherited = [bool]$ace.IsInherited
                 InheritanceFlags = [string]$ace.InheritanceFlags
                 PropagationFlags = [string]$ace.PropagationFlags
+                ReadCapableMask = (($rights -band [int]([System.Security.AccessControl.FileSystemRights]::ReadData -bor [System.Security.AccessControl.FileSystemRights]::ListDirectory -bor [System.Security.AccessControl.FileSystemRights]::ReadAttributes -bor [System.Security.AccessControl.FileSystemRights]::ReadExtendedAttributes -bor [System.Security.AccessControl.FileSystemRights]::ReadPermissions)) -ne 0)
                 WriteCapableMask = $writeCapable
             }
             $entries.Add($entry)
@@ -121,6 +134,9 @@ if ($issues.Count -gt 0 -and $status -ne "BLOCKED") {
     requested_path = $requested
     inspected_paths = @($chain | ForEach-Object { $_.FullName })
     expected_trusted_sid = $trustedSid
+    current_identity_name = $identity.Name
+    current_identity_sid = $identity.User.Value
+    current_group_sids = @($currentGroupSids)
     approved_builtin_sids = $trustedBuiltins
     entries = @($entries)
     blocking_findings = @($blocking)
