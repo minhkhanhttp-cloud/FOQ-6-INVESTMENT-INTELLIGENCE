@@ -1708,6 +1708,7 @@ class HPR02PinnedDirectoryReparseMutationTests(unittest.TestCase):
         write_handle = None
         external_handle = None
         relative_handle = None
+        relative_lock_handle = None
         succeeded = False
         evidence = {
             "test": "Pinned directory reparse mutation through a second write-capable handle",
@@ -1883,6 +1884,45 @@ class HPR02PinnedDirectoryReparseMutationTests(unittest.TestCase):
                 0xC0000280,  # STATUS_REPARSE_POINT_NOT_RESOLVED
                 "Relative open through a mutated pinned directory did not fail with the expected reparse status.",
             )
+
+            # The production lock leaf must also be created relative to the
+            # pinned handle and fail closed if an actor wins before it exists.
+            lock_name, lock_name_buffer = _nt_unicode(".foq6.runtime.lock")
+            lock_attrs = OBJECT_ATTRIBUTES(
+                Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+                RootDirectory=pinned_handle,
+                ObjectName=ctypes.pointer(lock_name),
+                Attributes=OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+                SecurityDescriptor=None,
+                SecurityQualityOfService=None,
+            )
+            lock_io = IO_STATUS_BLOCK()
+            relative_lock_handle = wintypes.HANDLE()
+            lock_status = ntdll.NtCreateFile(
+                ctypes.byref(relative_lock_handle),
+                GENERIC_READ | GENERIC_WRITE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                ctypes.byref(lock_attrs),
+                ctypes.byref(lock_io),
+                None,
+                FILE_ATTRIBUTE_NORMAL,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                FILE_OPEN_IF,
+                FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+                None,
+                0,
+            )
+            evidence["relative_lock_create_status"] = "0x{:08X}".format(
+                lock_status & 0xFFFFFFFF
+            )
+            _ = lock_name_buffer
+            self.assertEqual(
+                lock_status & 0xFFFFFFFF,
+                0xC0000280,
+                "Lock creation through a mutated pinned data handle did not fail closed.",
+            )
+            evidence["external_lock_exists"] = (external / ".foq6.runtime.lock").exists()
+            self.assertFalse(evidence["external_lock_exists"])
+
             if relative_status == 0:
                 external_handle = kernel32.CreateFileW(
                     str(sentinel),
@@ -1927,6 +1967,8 @@ class HPR02PinnedDirectoryReparseMutationTests(unittest.TestCase):
             print("HPR02_REPARSE_MUTATION_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
             succeeded = True
         finally:
+            if relative_lock_handle:
+                kernel32.CloseHandle(relative_lock_handle)
             if relative_handle:
                 kernel32.CloseHandle(relative_handle)
             if external_handle:
