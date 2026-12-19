@@ -10,6 +10,7 @@ import ctypes
 import hashlib
 import json
 import os
+import platform
 import shutil
 import sqlite3
 import stat
@@ -42,7 +43,18 @@ def path_has_reparse_component(path: Path) -> str | None:
 def volume_information(path: Path) -> dict:
     if os.name != "nt":
         return {"status": "UNKNOWN", "reason": "WINDOWS_REQUIRED"}
+    from ctypes import wintypes
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.GetVolumePathNameW.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
+    kernel32.GetVolumePathNameW.restype = wintypes.BOOL
+    kernel32.GetDriveTypeW.argtypes = [wintypes.LPCWSTR]
+    kernel32.GetDriveTypeW.restype = wintypes.UINT
+    kernel32.GetVolumeInformationW.argtypes = [
+        wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD,
+        ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(wintypes.DWORD),
+        ctypes.POINTER(wintypes.DWORD), wintypes.LPWSTR, wintypes.DWORD,
+    ]
+    kernel32.GetVolumeInformationW.restype = wintypes.BOOL
     volume_root = ctypes.create_unicode_buffer(32768)
     if not kernel32.GetVolumePathNameW(str(path), volume_root, len(volume_root)):
         return {"status": "UNKNOWN", "reason": "GET_VOLUME_PATH_FAILED", "winerror": ctypes.get_last_error()}
@@ -146,10 +158,13 @@ def main() -> int:
     canonical_root = root.resolve()
     local_appdata = os.environ.get("LOCALAPPDATA")
     if local_appdata:
-        protected = (Path(local_appdata) / "FOQ-6" / "data").resolve()
+        protected = (Path(local_appdata) / "FOQ-6").resolve()
         if canonical_root == protected or protected in canonical_root.parents:
-            print(json.dumps({"overall_status": "BLOCKED", "reason": "PRODUCTION_DEFAULT_DATA_ROOT_REFUSED", "writes_performed": False}, indent=2))
+            print(json.dumps({"overall_status": "BLOCKED", "reason": "PRODUCTION_FOQ6_ROOT_REFUSED", "writes_performed": False}, indent=2))
             return 2
+    if any((ancestor / ".git").exists() for ancestor in (canonical_root, *canonical_root.parents)):
+        print(json.dumps({"overall_status": "BLOCKED", "reason": "REPOSITORY_ROOT_REFUSED", "writes_performed": False}, indent=2))
+        return 2
     if str(canonical_root).startswith("\\\\"):
         print(json.dumps({"overall_status": "UNKNOWN", "reason": "NETWORK_PATH_NOT_QUALIFIED", "writes_performed": False}, indent=2))
         return 3
@@ -260,6 +275,8 @@ def main() -> int:
         "overall_status": overall,
         "qualification_scope": "CI_RUNNER_SMOKE_NOT_TARGET_MACHINE_QUALIFICATION" if args.ci_smoke else "MANUAL_DISPOSABLE_ROOT_ON_THIS_MACHINE",
         "platform": sys.platform,
+        "windows_release": platform.release(),
+        "windows_version": platform.version(),
         "python_version": sys.version.split()[0],
         "test_root": str(canonical_root),
         "test_directory": str(test_dir),
