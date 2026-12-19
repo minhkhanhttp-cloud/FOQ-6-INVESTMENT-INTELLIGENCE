@@ -6,6 +6,7 @@ publishes validated journal records. It never deletes recovery artifacts.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import tempfile
