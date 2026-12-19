@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 from foq6.storage import SQLiteObservationStore, StoragePolicy
+from foq6.recovery import find_recovery_temp_candidates
 
 
 def default_data_directory() -> Path:
@@ -167,6 +168,13 @@ def build_parser() -> argparse.ArgumentParser:
     restore.add_argument("--destination", type=Path, required=True)
     restore.add_argument("--max-db-mib", type=int, default=256)
     restore.add_argument("--min-free-mib", type=int, default=512)
+
+    audit = actions.add_parser(
+        "audit-recovery-temp",
+        help="list old recovery staging files for manual review only; never deletes files",
+    )
+    audit.add_argument("--directory", type=Path, default=default_data_directory())
+    audit.add_argument("--minimum-age-seconds", type=int, default=3600)
     return parser
 
 
@@ -185,6 +193,19 @@ def main(argv=None) -> int:
 
         if args.storage_command == "check":
             return storage_check(args.database)
+
+        if args.storage_command == "audit-recovery-temp":
+            candidates = find_recovery_temp_candidates(
+                args.directory, minimum_age_seconds=args.minimum_age_seconds
+            )
+            emit({
+                "state": "REVIEW_ONLY",
+                "directory": str(args.directory.expanduser().resolve()),
+                "candidate_count": len(candidates),
+                "automatic_cleanup": False,
+                "candidates": candidates,
+            })
+            return 0
 
         if args.storage_command == "backup":
             if not args.database.is_file() or not args.database.stat().st_size:
