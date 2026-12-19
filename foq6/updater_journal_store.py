@@ -104,6 +104,95 @@ def _fsync_directory(directory: Path) -> None:
         os.close(fd)
 
 
+
+def inspect_journal_recovery(
+    path: str | os.PathLike[str],
+    *,
+    schema_path: str | os.PathLike[str] | None = None,
+) -> dict[str, Any]:
+    """Read-only recovery inventory; never promotes, rewrites, or deletes files.
+
+    The caller must hold the updater lifecycle lease to prevent concurrent
+    writers. A valid pending file is evidence only, never an auto-selected
+    recovery source.
+    """
+    target = Path(path).expanduser()
+    parent = target.parent
+    _reject_reparse_components(parent)
+    _reject_reparse_components(target)
+    if not parent.is_dir():
+        return {
+            "status": "JOURNAL_DIRECTORY_MISSING",
+            "journal_exists": False,
+            "journal_valid": None,
+            "pending_files": [],
+            "selected_candidate": None,
+        }
+
+    if schema_path is None:
+        schema_file = Path(__file__).resolve().parents[1] / "schemas" / "windows_updater_journal.schema.json"
+    else:
+        schema_file = Path(schema_path)
+    try:
+        schema = json.loads(schema_file.read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        raise JournalPersistenceError("JOURNAL_SCHEMA_UNAVAILABLE_OR_INVALID") from exc
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+
+    journal_exists = target.exists()
+    journal_valid = None
+    journal_error = None
+    if journal_exists:
+        try:
+            if not target.is_file():
+                raise JournalPersistenceError("JOURNAL_TARGET_NOT_REGULAR_FILE")
+            _load_and_validate(target.read_bytes(), validator)
+            journal_valid = True
+        except (OSError, JournalPersistenceError) as exc:
+            journal_valid = False
+            journal_error = str(exc) or type(exc).__name__
+
+    pending_files = []
+    for pending in sorted(parent.glob(f".{target.name}.*.pending"), key=lambda item: item.name.casefold()):
+        item = {
+            "name": pending.name,
+            "size_bytes": None,
+            "valid_journal": None,
+            "validation_error": None,
+        }
+        try:
+            _reject_reparse_components(pending)
+            info = pending.stat()
+            if not pending.is_file():
+                raise JournalPersistenceError("PENDING_NOT_REGULAR_FILE")
+            item["size_bytes"] = info.st_size
+            _load_and_validate(pending.read_bytes(), validator)
+            item["valid_journal"] = True
+        except (OSError, JournalPersistenceError) as exc:
+            item["valid_journal"] = False
+            item["validation_error"] = str(exc) or type(exc).__name__
+        pending_files.append(item)
+
+    if pending_files:
+        status = "PENDING_RECOVERY_REQUIRED"
+    elif journal_exists and not journal_valid:
+        status = "JOURNAL_INVALID"
+    elif journal_valid:
+        status = "READY"
+    else:
+        status = "JOURNAL_MISSING"
+
+    return {
+        "status": status,
+        "journal_exists": journal_exists,
+        "journal_valid": journal_valid,
+        "journal_error": journal_error,
+        "pending_files": pending_files,
+        "selected_candidate": None,
+    }
+
+
 def write_journal_atomic(
     path: str | os.PathLike[str],
     record: Mapping[str, Any],
