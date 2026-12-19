@@ -70,6 +70,40 @@ class SchemaVersionGateTests(unittest.TestCase):
                 SQLiteObservationStore(path, StoragePolicy(min_free_disk_bytes=0))
             self.assertEqual(path.read_bytes(), before)
 
+
+    def test_backup_rejects_future_schema_without_creating_destination(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "future.sqlite3"
+            make_legacy_database(path)
+            with sqlite3.connect(path) as connection:
+                connection.execute("PRAGMA user_version = 2")
+            before = path.read_bytes()
+            store = object.__new__(SQLiteObservationStore)
+            store.path = path
+            store.policy = StoragePolicy(min_free_disk_bytes=0)
+            destination = Path(folder) / "backup.sqlite3"
+            with self.assertRaisesRegex(StorageIntegrityError, "Unsupported FOQ-6 schema version 2"):
+                store.backup(destination)
+            self.assertEqual(path.read_bytes(), before)
+            self.assertFalse(destination.exists())
+            self.assertEqual(list(Path(folder).glob(".backup.sqlite3.*.tmp")), [])
+
+    def test_restore_rejects_future_schema_without_publishing_destination(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "future-backup.sqlite3"
+            make_legacy_database(source)
+            with sqlite3.connect(source) as connection:
+                connection.execute("PRAGMA user_version = 2")
+            before = source.read_bytes()
+            destination = root / "restored.sqlite3"
+            with self.assertRaisesRegex(StorageIntegrityError, "Unsupported FOQ-6 schema version 2"):
+                SQLiteObservationStore.restore(
+                    source, destination, StoragePolicy(min_free_disk_bytes=0)
+                )
+            self.assertEqual(source.read_bytes(), before)
+            self.assertFalse(destination.exists())
+
     def test_missing_required_column_is_rejected_without_modification(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "incomplete.sqlite3"
