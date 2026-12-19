@@ -321,6 +321,7 @@ class HPR02TraversalBoundaryRaceTests(unittest.TestCase):
             self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
             evidence["result"] = "PASS_TEMP_ROOT_CHILD_REPARSE_FAILS_CLOSED"
             evidence_path.write_text(json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8")
+            print("HPR02_ROOT_EDGE_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
             succeeded = True
         finally:
             if actor is not None and actor.poll() is None:
