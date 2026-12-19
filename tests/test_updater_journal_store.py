@@ -183,13 +183,16 @@ class JournalPersistenceTests(unittest.TestCase):
             path = Path(folder) / "transaction.json"
             write_locked(path, journal())
             before = path.read_bytes()
-            with patch("foq6.updater_journal_store.os.fsync",
-                       side_effect=OSError("simulated flush failure")):
-                with self.assertRaisesRegex(JournalPersistenceError, "ATOMIC_PUBLISH_FAILED"):
-                    write_locked(path, journal(
-                        state="PREFLIGHT_OK", sequence=1,
-                        updated_at="2026-12-19T02:01:00Z",
-                    ))
+            with RuntimeProcessLock(folder) as lease:
+                with patch("foq6.updater_journal_store.os.fsync",
+                           side_effect=OSError("simulated flush failure")):
+                    with self.assertRaisesRegex(JournalPersistenceError, "ATOMIC_PUBLISH_FAILED"):
+                        _write_journal_atomic(
+                            path, journal(
+                                state="PREFLIGHT_OK", sequence=1,
+                                updated_at="2026-12-19T02:01:00Z",
+                            ), data_directory=folder, lifecycle_lease=lease,
+                        )
             self.assertEqual(path.read_bytes(), before)
             pending = list(Path(folder).glob(".transaction.json.*.pending"))
             self.assertEqual(len(pending), 1)
