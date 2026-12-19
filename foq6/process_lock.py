@@ -120,3 +120,19 @@ class RuntimeProcessLock:
 
     def __exit__(self, exc_type, exc, traceback) -> None:
         self.release()
+
+
+class RuntimeLeaseRequired(RuntimeError):
+    """Raised when a journal operation lacks the expected held lifecycle lease."""
+
+
+def require_runtime_lease(lease, data_directory: str | Path) -> "RuntimeProcessLock":
+    """Require the acquired OS lease for the configured FOQ-6 data directory."""
+    if not isinstance(lease, RuntimeProcessLock):
+        raise RuntimeLeaseRequired("LIFECYCLE_LEASE_REQUIRED")
+    expected_directory = Path(data_directory).expanduser().resolve()
+    if lease.data_directory != expected_directory:
+        raise RuntimeLeaseRequired("LIFECYCLE_LEASE_DIRECTORY_MISMATCH")
+    if not lease.acquired:
+        raise RuntimeLeaseRequired("LIFECYCLE_LEASE_NOT_HELD")
+    return lease

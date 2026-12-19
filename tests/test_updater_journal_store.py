@@ -4,11 +4,30 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from foq6.process_lock import RuntimeProcessLock
 from foq6.updater_journal_store import (
     JournalPersistenceError,
-    inspect_journal_recovery,
-    write_journal_atomic,
+    inspect_journal_recovery as _inspect_journal_recovery,
+    write_journal_atomic as _write_journal_atomic,
 )
+
+
+def write_locked(path, record, **kwargs):
+    data_directory = kwargs.pop("data_directory", Path(path).parent)
+    with RuntimeProcessLock(data_directory) as lease:
+        return _write_journal_atomic(
+            path, record, data_directory=data_directory,
+            lifecycle_lease=lease, **kwargs,
+        )
+
+
+def inspect_locked(path, **kwargs):
+    data_directory = kwargs.pop("data_directory", Path(path).parent)
+    with RuntimeProcessLock(data_directory) as lease:
+        return _inspect_journal_recovery(
+            path, data_directory=data_directory,
+            lifecycle_lease=lease, **kwargs,
+        )
 
 
 def journal(state="LEASED", sequence=0, **extra):
@@ -29,10 +48,52 @@ def journal(state="LEASED", sequence=0, **extra):
 
 
 class JournalPersistenceTests(unittest.TestCase):
+
+    def test_write_requires_an_acquired_lifecycle_lease(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "transaction.json"
+            with self.assertRaisesRegex(JournalPersistenceError, "LIFECYCLE_LEASE_REQUIRED"):
+                _write_journal_atomic(path, journal(), data_directory=folder, lifecycle_lease=None)
+            with RuntimeProcessLock(folder) as lease:
+                lease.release()
+                with self.assertRaisesRegex(JournalPersistenceError, "LIFECYCLE_LEASE_NOT_HELD"):
+                    _write_journal_atomic(path, journal(), data_directory=folder, lifecycle_lease=lease)
+            self.assertFalse(path.exists())
+
+    def test_inspection_requires_an_acquired_lifecycle_lease(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "transaction.json"
+            with self.assertRaisesRegex(JournalPersistenceError, "LIFECYCLE_LEASE_REQUIRED"):
+                _inspect_journal_recovery(path, data_directory=folder, lifecycle_lease=None)
+
+    def test_journal_rejects_a_lease_for_a_different_data_directory(self):
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as other:
+            path = Path(folder) / "transaction.json"
+            with RuntimeProcessLock(other) as lease:
+                with self.assertRaisesRegex(JournalPersistenceError, "LIFECYCLE_LEASE_DIRECTORY_MISMATCH"):
+                    _write_journal_atomic(path, journal(), data_directory=folder, lifecycle_lease=lease)
+            self.assertFalse(path.exists())
+
+    def test_inspection_and_transition_can_share_one_continuous_lease(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "transaction.json"
+            with RuntimeProcessLock(folder) as lease:
+                first = _write_journal_atomic(path, journal(), data_directory=folder, lifecycle_lease=lease)
+                inspected = _inspect_journal_recovery(path, data_directory=folder, lifecycle_lease=lease)
+                second = _write_journal_atomic(
+                    path, journal(state="PREFLIGHT_OK", sequence=1, updated_at="2026-12-19T02:01:00Z"),
+                    data_directory=folder, lifecycle_lease=lease,
+                )
+                self.assertTrue(lease.acquired)
+                self.assertEqual(first["state"], "LEASED")
+                self.assertEqual(inspected["status"], "READY")
+                self.assertEqual(second["state"], "PREFLIGHT_OK")
+            self.assertFalse(lease.acquired)
+
     def test_initial_journal_is_published_and_checksum_verified(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "transaction.json"
-            result = write_journal_atomic(path, journal())
+            result = write_locked(path, journal())
             on_disk = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(result, on_disk)
             self.assertEqual(len(on_disk["journal_checksum"]), 64)
@@ -40,8 +101,8 @@ class JournalPersistenceTests(unittest.TestCase):
     def test_transition_replaces_previous_generation_atomically(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "transaction.json"
-            first = write_journal_atomic(path, journal())
-            second = write_journal_atomic(path, journal(
+            first = write_locked(path, journal())
+            second = write_locked(path, journal(
                 state="PREFLIGHT_OK", sequence=1,
                 updated_at="2026-12-19T02:01:00Z",
             ))
@@ -55,19 +116,19 @@ class JournalPersistenceTests(unittest.TestCase):
             path.write_bytes(b'{"state":')
             before = path.read_bytes()
             with self.assertRaises(JournalPersistenceError):
-                write_journal_atomic(path, journal())
+                write_locked(path, journal())
             self.assertEqual(path.read_bytes(), before)
 
     def test_checksum_tampering_blocks_next_transition(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "transaction.json"
-            write_journal_atomic(path, journal())
+            write_locked(path, journal())
             value = json.loads(path.read_text())
             value["target_version"] = "9.9.9"
             path.write_text(json.dumps(value), encoding="utf-8")
             before = path.read_bytes()
             with self.assertRaisesRegex(JournalPersistenceError, "CHECKSUM_MISMATCH"):
-                write_journal_atomic(path, journal(
+                write_locked(path, journal(
                     state="PREFLIGHT_OK", sequence=1,
                     updated_at="2026-12-19T02:01:00Z",
                 ))
@@ -76,10 +137,10 @@ class JournalPersistenceTests(unittest.TestCase):
     def test_invalid_transition_does_not_replace_current_journal(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "transaction.json"
-            write_journal_atomic(path, journal())
+            write_locked(path, journal())
             before = path.read_bytes()
             with self.assertRaises(JournalPersistenceError):
-                write_journal_atomic(path, journal(
+                write_locked(path, journal(
                     state="BACKUP_VERIFIED", sequence=1,
                     updated_at="2026-12-19T02:01:00Z",
                 ))
@@ -88,12 +149,12 @@ class JournalPersistenceTests(unittest.TestCase):
     def test_replace_failure_preserves_old_journal_and_temp_evidence(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "transaction.json"
-            write_journal_atomic(path, journal())
+            write_locked(path, journal())
             before = path.read_bytes()
             with patch("foq6.updater_journal_store.os.replace",
                        side_effect=OSError("simulated replace failure")):
                 with self.assertRaisesRegex(JournalPersistenceError, "ATOMIC_PUBLISH_FAILED"):
-                    write_journal_atomic(path, journal(
+                    write_locked(path, journal(
                         state="PREFLIGHT_OK", sequence=1,
                         updated_at="2026-12-19T02:01:00Z",
                     ))
@@ -113,19 +174,19 @@ class JournalPersistenceTests(unittest.TestCase):
             except (OSError, NotImplementedError):
                 self.skipTest("Symlink creation is not available in this environment")
             with self.assertRaisesRegex(JournalPersistenceError, "REPARSE_POINT"):
-                write_journal_atomic(link, journal())
+                write_locked(link, journal())
             self.assertEqual(real.read_text(encoding="utf-8"), "preserve")
 
 
     def test_file_fsync_failure_preserves_old_journal_and_pending_evidence(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "transaction.json"
-            write_journal_atomic(path, journal())
+            write_locked(path, journal())
             before = path.read_bytes()
             with patch("foq6.updater_journal_store.os.fsync",
                        side_effect=OSError("simulated flush failure")):
                 with self.assertRaisesRegex(JournalPersistenceError, "ATOMIC_PUBLISH_FAILED"):
-                    write_journal_atomic(path, journal(
+                    write_locked(path, journal(
                         state="PREFLIGHT_OK", sequence=1,
                         updated_at="2026-12-19T02:01:00Z",
                     ))
@@ -137,7 +198,7 @@ class JournalPersistenceTests(unittest.TestCase):
     def test_post_replace_verification_failure_never_rolls_back_or_deletes_evidence(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "transaction.json"
-            write_journal_atomic(path, journal())
+            write_locked(path, journal())
             from foq6 import updater_journal_store
             original = updater_journal_store._load_and_validate
             calls = {"count": 0}
@@ -151,7 +212,7 @@ class JournalPersistenceTests(unittest.TestCase):
             with patch("foq6.updater_journal_store._load_and_validate",
                        side_effect=fail_after_temp_verification):
                 with self.assertRaisesRegex(JournalPersistenceError, "POST_REPLACE"):
-                    write_journal_atomic(path, journal(
+                    write_locked(path, journal(
                         state="PREFLIGHT_OK", sequence=1,
                         updated_at="2026-12-19T02:01:00Z",
                     ))
@@ -169,7 +230,7 @@ class JournalPersistenceTests(unittest.TestCase):
             except (OSError, NotImplementedError):
                 self.skipTest("Directory symlink creation is not available")
             with self.assertRaisesRegex(JournalPersistenceError, "REPARSE_POINT"):
-                write_journal_atomic(alias / "transaction.json", journal())
+                write_locked(alias / "transaction.json", journal())
             self.assertFalse((actual / "transaction.json").exists())
 
 
@@ -181,7 +242,7 @@ class JournalPersistenceTests(unittest.TestCase):
             orphan.write_bytes(b'{"schema_version":')
             before = orphan.read_bytes()
             with self.assertRaisesRegex(JournalPersistenceError, "PENDING_RECOVERY_REQUIRED"):
-                write_journal_atomic(path, journal())
+                write_locked(path, journal())
             self.assertFalse(path.exists())
             self.assertEqual(orphan.read_bytes(), before)
 
@@ -189,12 +250,12 @@ class JournalPersistenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             path = root / "transaction.json"
-            write_journal_atomic(path, journal())
+            write_locked(path, journal())
             before = path.read_bytes()
             orphan = root / ".transaction.json.older.pending"
             orphan.write_bytes(b"partial")
             with self.assertRaisesRegex(JournalPersistenceError, "PENDING_RECOVERY_REQUIRED"):
-                write_journal_atomic(path, journal(
+                write_locked(path, journal(
                     state="PREFLIGHT_OK", sequence=1,
                     updated_at="2026-12-19T02:01:00Z",
                 ))
@@ -205,9 +266,9 @@ class JournalPersistenceTests(unittest.TestCase):
     def test_recovery_inspection_reports_ready_without_mutating_valid_journal(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "transaction.json"
-            write_journal_atomic(path, journal())
+            write_locked(path, journal())
             before = path.read_bytes()
-            result = inspect_journal_recovery(path)
+            result = inspect_locked(path)
             self.assertEqual(result["status"], "READY")
             self.assertTrue(result["journal_valid"])
             self.assertEqual(result["pending_files"], [])
@@ -216,7 +277,7 @@ class JournalPersistenceTests(unittest.TestCase):
 
     def test_recovery_inspection_reports_missing_journal(self):
         with tempfile.TemporaryDirectory() as folder:
-            result = inspect_journal_recovery(Path(folder) / "transaction.json")
+            result = inspect_locked(Path(folder) / "transaction.json")
             self.assertEqual(result["status"], "JOURNAL_MISSING")
             self.assertFalse(result["journal_exists"])
             self.assertIsNone(result["selected_candidate"])
@@ -230,7 +291,7 @@ class JournalPersistenceTests(unittest.TestCase):
             from foq6.updater_journal_store import _canonical_bytes, _with_checksum
             pending.write_bytes(_canonical_bytes(_with_checksum(journal())))
             before = pending.read_bytes()
-            result = inspect_journal_recovery(path)
+            result = inspect_locked(path)
             self.assertEqual(result["status"], "PENDING_RECOVERY_REQUIRED")
             self.assertFalse(result["journal_exists"])
             self.assertEqual(len(result["pending_files"]), 1)
@@ -248,7 +309,7 @@ class JournalPersistenceTests(unittest.TestCase):
             pending.write_bytes(b'{"schema_version":')
             target_before = path.read_bytes()
             pending_before = pending.read_bytes()
-            result = inspect_journal_recovery(path)
+            result = inspect_locked(path)
             self.assertEqual(result["status"], "PENDING_RECOVERY_REQUIRED")
             self.assertFalse(result["journal_valid"])
             self.assertIsNotNone(result["journal_error"])
@@ -261,7 +322,7 @@ class JournalPersistenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "transaction.json"
             path.write_bytes(b'{"state":')
-            result = inspect_journal_recovery(path)
+            result = inspect_locked(path)
             self.assertEqual(result["status"], "JOURNAL_INVALID")
             self.assertFalse(result["journal_valid"])
             self.assertEqual(result["pending_files"], [])
@@ -270,7 +331,7 @@ class JournalPersistenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "transaction.json"
             with self.assertRaisesRegex(JournalPersistenceError, "INITIAL_STATE_INVALID"):
-                write_journal_atomic(path, journal(
+                write_locked(path, journal(
                     state="PREFLIGHT_OK", sequence=1,
                     updated_at="2026-12-19T02:01:00Z",
                 ))
