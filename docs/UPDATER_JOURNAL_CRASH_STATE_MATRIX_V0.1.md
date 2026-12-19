@@ -42,10 +42,11 @@ The journal state machine contains `SWITCH_PENDING`, `SWITCHED`, `HEALTHCHECK_OK
 
 - Two valid pending files for the same transaction and sequence but different legal next states.
 - Two valid pending files with different transaction IDs.
+- A valid target at sequence 2 with stale and apparently newer pending records from different transaction IDs; neither sequence nor timestamp may authorize selection.
 - Target valid plus multiple pending files, including stale and newer sequences.
 - Target invalid plus multiple valid pending files.
 - Duplicate sequence numbers and timestamp ordering conflicts.
-- All cases must preserve bytes, report `PENDING_RECOVERY_REQUIRED`, and return `selected_candidate = null`.
+- All cases must preserve bytes, report `PENDING_RECOVERY_REQUIRED`, and return `selected_candidate = null`. Current inspection intentionally reports validity and filenames only; it does not expose sequence/transaction metadata as a selection hint.
 
 ## Exit criteria for pointer-aware recovery
 
