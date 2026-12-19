@@ -110,6 +110,14 @@ def _configure(kernel32, ntdll):
     kernel32.GetFileInformationByHandleEx.restype = wintypes.BOOL
     kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
     kernel32.CloseHandle.restype = wintypes.BOOL
+    kernel32.GetVolumePathNameW.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
+    kernel32.GetVolumePathNameW.restype = wintypes.BOOL
+    kernel32.GetVolumeNameForVolumeMountPointW.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
+    kernel32.GetVolumeNameForVolumeMountPointW.restype = wintypes.BOOL
+    kernel32.GetDriveTypeW.argtypes = [wintypes.LPCWSTR]
+    kernel32.GetDriveTypeW.restype = wintypes.UINT
+    kernel32.GetVolumeInformationW.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(wintypes.DWORD), wintypes.LPWSTR, wintypes.DWORD]
+    kernel32.GetVolumeInformationW.restype = wintypes.BOOL
     ntdll.NtCreateFile.argtypes = [ctypes.POINTER(wintypes.HANDLE), wintypes.ULONG, ctypes.POINTER(OBJECT_ATTRIBUTES), ctypes.POINTER(IO_STATUS_BLOCK), ctypes.c_void_p, wintypes.ULONG, wintypes.ULONG, wintypes.ULONG, wintypes.ULONG, ctypes.c_void_p, wintypes.ULONG]
     ntdll.NtCreateFile.restype = ctypes.c_long
 
@@ -165,6 +173,62 @@ def _assert_handle(kernel32, h, label):
     return _handle_metadata(kernel32, h)
 
 class HPR02VolumeRootRelativePrototype(unittest.TestCase):
+    def test_volume_root_provenance_inventory_records_fixed_ntfs_guid_and_identity(self):
+        """Inventory the runner volume; this is not authenticated provisioning."""
+        if os.name != "nt": self.skipTest("Windows-only volume provenance inventory")
+        kernel32, ntdll = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("ntdll")
+        _configure(kernel32, ntdll)
+        temp = Path(tempfile.gettempdir())
+        volume_path_buf = ctypes.create_unicode_buffer(32768)
+        self.assertTrue(kernel32.GetVolumePathNameW(str(temp), volume_path_buf, len(volume_path_buf)),
+                        ctypes.WinError(ctypes.get_last_error()))
+        volume_mount_path = volume_path_buf.value
+        volume_guid_buf = ctypes.create_unicode_buffer(32768)
+        self.assertTrue(kernel32.GetVolumeNameForVolumeMountPointW(
+            volume_mount_path, volume_guid_buf, len(volume_guid_buf)),
+            ctypes.WinError(ctypes.get_last_error()))
+        drive_type = int(kernel32.GetDriveTypeW(volume_mount_path))
+        volume_serial = wintypes.DWORD()
+        max_component = wintypes.DWORD()
+        fs_flags = wintypes.DWORD()
+        fs_name_buf = ctypes.create_unicode_buffer(256)
+        self.assertTrue(kernel32.GetVolumeInformationW(
+            volume_mount_path, None, 0, ctypes.byref(volume_serial),
+            ctypes.byref(max_component), ctypes.byref(fs_flags),
+            fs_name_buf, len(fs_name_buf)), ctypes.WinError(ctypes.get_last_error()))
+        root_h = _win32_open_dir(kernel32, volume_mount_path)
+        try:
+            root_meta = _assert_handle(kernel32, root_h, "provenance volume root")
+            evidence = {
+                "test": "read-only volume root provenance inventory",
+                "temp_path": str(temp),
+                "volume_mount_path": volume_mount_path,
+                "volume_guid_path": volume_guid_buf.value,
+                "drive_type": drive_type,
+                "drive_type_fixed": drive_type == 3,
+                "filesystem": fs_name_buf.value,
+                "filesystem_serial_32": f"{int(volume_serial.value):08X}",
+                "filesystem_max_component_length": int(max_component.value),
+                "filesystem_flags": f"0x{int(fs_flags.value):08X}",
+                "root_handle_identity": root_meta,
+                "file_id_info_serial_low32_matches_volume_information":
+                    (int(root_meta["volume_serial"], 16) & 0xFFFFFFFF) == int(volume_serial.value),
+                "scope": "Runner-volume observation only; does not authenticate provisioning or establish production trust.",
+            }
+            self.assertTrue(volume_guid_buf.value.startswith("\\\\\\\\?\\\\Volume{"),
+                            json.dumps(evidence, sort_keys=True))
+            self.assertTrue(evidence["drive_type_fixed"], json.dumps(evidence, sort_keys=True))
+            self.assertEqual(fs_name_buf.value.upper(), "NTFS", json.dumps(evidence, sort_keys=True))
+            self.assertTrue(evidence["file_id_info_serial_low32_matches_volume_information"],
+                            json.dumps(evidence, sort_keys=True))
+            artifact_dir = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "hpr02-traversal-boundary"
+            artifact_dir.mkdir(parents=True, exist_ok=True)
+            (artifact_dir / "HPR02_VOLUME_PROVENANCE_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8")
+            print("HPR02_VOLUME_PROVENANCE_EVIDENCE=" + json.dumps(evidence, sort_keys=True))
+        finally:
+            kernel32.CloseHandle(root_h)
+
     def test_volume_root_to_data_is_parent_relative_and_records_each_handle(self):
         if os.name != "nt": self.skipTest("Windows-only handle traversal prototype")
         kernel32, ntdll = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("ntdll")
