@@ -391,3 +391,20 @@ Run links:
 - [Quality Checks #540](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50492733317)
 
 **Updated decision:** production HPR-02 remains **FAIL / BLOCKED**. Schema/regression quality PASS; native handle-relative and boundary prototypes PASS only within their disposable test scope; Win32 relative rename variants remain UNKNOWN; initial trusted-anchor provenance, effective ACL authorization, and full production handle ownership remain OPEN / UNKNOWN. HC-01 remains prototype-only. PR #54 and PR #56 remain Draft/Open. No production runtime change is authorized.
+
+### 9.11 CI evidence update — Windows Smoke Test #50494797115 / Quality Checks #50494797111 (2026-12-19)
+
+Run #50494797115 executed the HPR-02 qualification branch with the production-path race kept as a mandatory independent gate.
+
+- **Windows Smoke Test #50494797115: FAIL.** `test_parent_junction_swap_before_path_open_fails_closed` again reports `FAIL_REDIRECTED_ACQUISITION`. The actor successfully parks the intended `data` directory and installs a junction to the external target after the first leaf validation; `RuntimeProcessLock.acquire()` then acquires through that junction. The external sentinel remains unchanged, but this does not mitigate the redirected lock acquisition.
+- The failure is confirmed by the implementation path in `RuntimeProcessLock`: `Path.resolve()` / `mkdir()`, pathname-based `_reject_unsafe_lock_path()`, `open(self.path, "a+b")`, and post-open pathname/handle comparisons. The first validation and pathname open are separated by the adversarial replacement window; post-open equality can compare the opened external object to the same redirected pathname and therefore accept it.
+- **Quality Checks #50494797111: SUCCESS.** The Windows storage/recovery job's general regression step completed 389 tests successfully, but the separately executed HPR-02 production race failed. The regression result is scoped and does not override the HPR-02 failure.
+- Both isolated API-probe matrix jobs (`windows-2022` and `windows-latest`) passed. The integrated test-only volume-root → data handle chain → relative lock-leaf prototype again passed; it created the lock in the parked original directory, created no external lock, preserved the sentinel, and acquired the byte-range lock on the leaf handle. This remains runner-volume prototype evidence, not authenticated production provisioning.
+- The integrated prototype currently qualifies lock-leaf creation and byte-range locking on the retained leaf handle. A follow-up test-only change now extends the same test to write `pid=<process id>` metadata after the lock byte on that same CRT/native handle, flush it, and assert that the handle's volume/File ID identity is unchanged before and after metadata writing. The follow-up also verifies the parked lock's exact metadata bytes. This change is pending Windows CI and must not be counted as passed yet.
+- No change has been made to `foq6/process_lock.py`. Do not weaken or skip the production race, do not add pathname fallback, and do not treat the test-only handle chain as production qualification.
+
+Run links:
+- [Windows Smoke Test #50494797115](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50494797115)
+- [Quality Checks #50494797111](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50494797111)
+
+**Updated decision:** production HPR-02 remains **FAIL / BLOCKED**. Quality/regression checks PASS within scope; isolated API probes and integrated test-only lock-leaf chain PASS within scope; PID-metadata-on-same-handle follow-up is pending CI; production pathname race FAIL; trusted-anchor provenance, effective ACL authorization, token qualification, and production handle ownership remain OPEN / UNKNOWN. PR #54 and PR #56 remain Draft/Open. No production runtime change is authorized.
