@@ -380,3 +380,20 @@ The pinned handle's `FileAttributeTagInfo` then reported `FILE_ATTRIBUTE_REPARSE
 The test is now tightened to require exactly `0xC0000280`, not merely any nonzero status. Cross-version rerun pending.
 
 Reference for status meaning: [Microsoft NTSTATUS values](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/596a1078-e883-4972-9bbc-49e60bebca55).
+
+### Windows Smoke Test #218 – no-share-write pinning compatibility passed
+
+The no-share-write probe was extended to exercise the actual storage operations that matter:
+- The pinned directory handle used `FILE_SHARE_READ` only, omitting both `FILE_SHARE_WRITE` and `FILE_SHARE_DELETE`.
+- A second handle requesting `GENERIC_WRITE` was denied with WinError 32 / `ERROR_SHARING_VIOLATION`, so it could not issue `FSCTL_SET_REPARSE_POINT` against the pinned directory.
+- Path-based creation of a child file still passed.
+- Python SQLite opened a database beneath the pinned directory, switched to WAL mode, created a table, inserted and committed a row, closed, reopened, and read the row successfully.
+- Path-based creation/open of `.foq6.runtime.lock` and the Windows one-byte `msvcrt.locking` operation passed.
+- NtCreateFile handle-relative child creation passed.
+- External sentinel remained unchanged.
+
+Both cross-version matrix jobs passed 10/10 tests on Windows 2022 and Windows latest. Full Windows selected regression passed 289 tests. The dedicated path-based HPR-02 test remains red with `FAIL_REDIRECTED_ACQUISITION`; Quality Checks #385 passed. Lifecycle preflight/bootstrap/upgrade guard remained skipped by repository variable gate.
+
+Run: [Windows Smoke Test #218](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50458441848). HPR-02 fixture artifact: [#218](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50458441848/artifacts/17297762023).
+
+**Design implication:** omitting `FILE_SHARE_WRITE` on pinned directory handles is now a promising candidate control: it blocks the tested reparse-metadata writer while preserving path-based child creation, SQLite WAL, lock-file creation, and byte-range locking on the tested local NTFS runners. This remains a prototype, not a production guarantee. Broader application compatibility, other Windows versions/filesystems, and ordinary child-directory replacement via ACL/ownership remain open.
