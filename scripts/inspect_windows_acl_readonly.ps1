@@ -154,9 +154,23 @@ foreach ($node in $chain) {
             }
             $entries.Add($entry)
 
-            if ($null -eq $sid) {
+            # A SID-form identity reference is not necessarily resolvable to an account.
+            # Preserve the SID for diagnostics, but independently test account translation.
+            $sidResolvable = $false
+            if ($null -ne $sid) {
+                try {
+                    $sidObject = New-Object System.Security.Principal.SecurityIdentifier($sid)
+                    [void]$sidObject.Translate([System.Security.Principal.NTAccount])
+                    $sidResolvable = $true
+                } catch {
+                    $sidResolvable = $false
+                }
+            }
+
+            if ($null -eq $sid -or -not $sidResolvable) {
                 $issues.Add("UNRESOLVED_SID:$($node.FullName):$($ace.IdentityReference)")
-            } elseif ($ace.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and $writeCapable) {
+            }
+            if ($null -ne $sid -and $ace.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and $writeCapable) {
                 if (($broadPrincipals -contains $sid) -or ($allowedSids -notcontains $sid)) {
                     # Broad well-known principals are immediately flagged.
                     # Other non-trusted SIDs are reported for review, not assumed harmless.
