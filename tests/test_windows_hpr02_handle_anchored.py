@@ -326,12 +326,21 @@ class HPR02HandleAnchoredAcquisitionTests(unittest.TestCase):
             evidence["external_lock_exists"] = external_lock.exists()
             evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
             evidence["sentinel_bytes_unchanged"] = sentinel.read_bytes() == sentinel_bytes
+            current_path_identity = (os.stat(data).st_dev, os.stat(data).st_ino)
+            evidence["configured_path_identity_after_swap"] = list(current_path_identity)
+            evidence["configured_path_matches_pinned_directory"] = (
+                current_path_identity == original_identity
+            )
 
             self.assertTrue(parked_lock.exists(), "Lock leaf was not created in the pinned original directory.")
             self.assertFalse(external_lock.exists(), "Lock leaf was redirected into the external target.")
             self.assertTrue(evidence["sentinel_bytes_unchanged"])
             self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
-            evidence["result"] = "PASS_HANDLE_ANCHORED_ACQUISITION"
+            self.assertNotEqual(
+                current_path_identity, original_identity,
+                "The configured path still unexpectedly identifies the pinned directory.",
+            )
+            evidence["result"] = "PASS_HANDLE_ANCHORED_PATH_SWAP_DETECTED"
             (root / "HPR02_ANCHORED_EVIDENCE.json").write_text(
                 json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
             )
