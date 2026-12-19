@@ -16,6 +16,7 @@ from pathlib import Path
 from foq6.storage import SQLiteObservationStore, StoragePolicy
 from foq6.recovery import find_recovery_temp_candidates
 from foq6.windows_paths import validate_backup_destination
+from foq6.process_lock import RuntimeAlreadyActive, RuntimeProcessLock
 
 
 def default_data_directory() -> Path:
@@ -177,6 +178,12 @@ def build_parser() -> argparse.ArgumentParser:
     audit.add_argument("--directory", type=Path, default=default_data_directory())
     audit.add_argument("--minimum-age-seconds", type=int, default=3600)
 
+    lock_check = actions.add_parser(
+        "assert-runtime-stopped",
+        help="verify the FOQ-6 runtime process lease is currently available",
+    )
+    lock_check.add_argument("--data-directory", type=Path, default=default_data_directory())
+
     path_check = actions.add_parser(
         "validate-backup-path",
         help="reject backup destinations resolving inside repository or live data",
@@ -216,6 +223,27 @@ def main(argv=None) -> int:
                 "candidates": candidates,
             })
             return 0
+
+        if args.storage_command == "assert-runtime-stopped":
+            lock = RuntimeProcessLock(args.data_directory)
+            try:
+                lock.acquire()
+            except RuntimeAlreadyActive:
+                emit({
+                    "state": "BLOCKED",
+                    "reason": "RUNTIME_LOCK_HELD",
+                    "lock_path": str(lock.path),
+                    "message": "A FOQ-6 runtime process holds the OS lock. Close it before upgrade or recovery.",
+                })
+                return 3
+            else:
+                lock.release()
+                emit({
+                    "state": "AVAILABLE",
+                    "lock_path": str(lock.path),
+                    "message": "No process currently holds the FOQ-6 runtime lease.",
+                })
+                return 0
 
         if args.storage_command == "validate-backup-path":
             result = validate_backup_destination(
