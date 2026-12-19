@@ -115,3 +115,23 @@ If a required workflow conflicts with the restrictive share mode, do not silentl
 The next safe step is to add isolated Windows tests for the matrix above, starting with independent-process lock-leaf contention and disposable SQLite WAL/journal workflows under the candidate directory share masks. Preserve all results as test evidence and update this document with exact run IDs. Do not change production code or infer a release decision from partial passes.
 
 **HPR-02 remains FAIL / BLOCKED. PR #54 remains Draft.**
+
+
+## 8. Initial Windows CI evidence – Smoke Test #327
+
+The first implementation of the isolated tests in
+`tests/test_windows_hpr02_share_mode_compatibility.py` ran on both
+`windows-latest` and `windows-2022` in
+[Windows Smoke Test #327](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50468618847).
+
+Observed result on both runners:
+
+- Independent-process leaf test: **PASS**. The second process opened the same leaf with the selected read/write share mask while the first process held the byte-range lock. Its first lock attempt failed with `ERROR_LOCK_VIOLATION` (33), not a sharing violation; after the first process unlocked, the second process acquired the lock.
+- SQLite compatibility test: **PASS**. With a retained directory handle that omitted `FILE_SHARE_DELETE`, SQLite created WAL and SHM sidecars, completed a read from a second connection, checkpointed/truncated WAL, switched to rollback-journal mode, committed another row, and passed `PRAGMA integrity_check`.
+- The test suite reported **2 tests passed** on each Windows runner.
+
+**Interpretation:** these results qualify only the tested disposable local runner configuration and exact access/share masks in this test module. SQLite itself still used ordinary path-based opens; this does not prove handle-relative SQLite I/O, support on other filesystems/builds, or production integration. It does show that the selected directory handle share mask did not block the tested SQLite WAL and rollback-journal operations in this fixture.
+
+A `ResourceWarning` for unclosed child-process output streams was observed in the first run. The test was subsequently amended to close both pipes and remove disposable fixture directories in cleanup. That cleanup-only amendment is a new commit and requires its own CI rerun; it must not be described as already reverified.
+
+The dedicated production HPR-02 parent-junction assertion in the same Windows workflow remained **FAIL**. No production code was changed and no release gate was satisfied by these compatibility probes.
