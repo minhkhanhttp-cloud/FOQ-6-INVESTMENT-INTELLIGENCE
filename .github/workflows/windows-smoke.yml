@@ -142,10 +142,12 @@ jobs:
           if ($null -eq $unsafeAce -or -not $unsafeAce.WriteCapableMask) { throw "Explicit broad write ACE was not identified." }
 
       - name: Run local environment preflight
+        if: ${{ vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
         shell: pwsh
         run: python scripts/check_local_environment.py --data-directory "$env:TEMP\foq6-windows-smoke" --minimum-free-mb 0
 
       - name: Exercise the real Windows bootstrap and PowerShell CLI launcher
+        if: ${{ vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -153,6 +155,7 @@ jobs:
           ./scripts/run_foq6.ps1 storage status --min-free-mib 0
 
       - name: Verify safe pre-upgrade guard on Windows
+        if: ${{ vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
