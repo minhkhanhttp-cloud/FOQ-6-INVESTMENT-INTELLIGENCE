@@ -80,3 +80,27 @@ All tests use disposable roots, bounded synchronization, no ACL changes/admin pr
 ## 6. Explicit non-goals
 
 This design does not qualify ACL correctness, network/synchronized filesystems, power-loss durability, updater journal safety, or every Windows reparse-point type. It does not authorize runtime edits, merges, or weakening the HPR-02 assertion.
+
+## 7. P0 capability probe result (Windows Smoke Test #159)
+
+The P0 step was deliberately configured with `if: always()` so it runs after the HPR-02 test fails. On GitHub-hosted `Windows-2025Server-10.0.26100`, Python 3.12.10 x64, the disposable probe reported:
+
+- `NtCreateFile` using a retained directory handle as `OBJECT_ATTRIBUTES.RootDirectory` opened a single-component leaf; `GetFileInformationByHandleEx(FileIdInfo)` and `FlushFileBuffers` succeeded.
+- Native `NtSetInformationFile(FileRenameInformation=10)` renamed/replaced a disposable target using the retained directory handle; reopening the target relative to that handle produced the same volume/file ID as the source handle.
+- Win32 `SetFileInformationByHandle(FileRenameInfo=3)` returned `ERROR_INVALID_PARAMETER (87)` in this probe. This is **UNKNOWN**, not evidence that the Win32 API cannot support relative rename; the structure/buffer and call contract need separate review.
+- The probe's `overall_status=PASS` means only that the native relative-open + identity + flush + native rename capability path succeeded on this one runner. It does not qualify hostile races, directory-handle acquisition, supported OS coverage, or production readiness.
+- HPR-02 in the same run remained `FAIL_REDIRECTED_ACQUISITION`; the fixture artifact uploaded successfully. Quality Checks #323 passed.
+
+Run: [Windows Smoke Test #159](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50449498967). Artifact: `hpr02-windows-fixture-50449498967`, ID `17294475233`, retained through 2027-01-02.
+
+### API supportability boundary
+
+Microsoft's user-mode `NtCreateFile` documentation expressly describes `RootDirectory`-relative names and `FILE_OPEN_REPARSE_POINT`, but its documented `OBJECT_ATTRIBUTES.Attributes` values are narrower than the general `OBJECT_ATTRIBUTES` page's `OBJ_DONT_REPARSE` description. The exact user-mode combination must therefore not be assumed to have a fully specified contract across supported Windows versions/filesystems. The published `NtSetInformationFile` documentation is a WDK/driver DDI page; a successful call from this user-mode probe is an observation, not by itself a supported public user-mode API guarantee.
+
+References:
+- [NtCreateFile (Win32 apps)](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntcreatefile)
+- [OBJECT_ATTRIBUTES](https://learn.microsoft.com/en-us/windows/win32/api/ntdef/ns-ntdef-_object_attributes)
+- [NtSetInformationFile (WDK)](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/content/ntifs/nf-ntifs-ntsetinformationfile)
+- [FILE_RENAME_INFORMATION (WDK)](https://learn.microsoft.com/windows-hardware/drivers/ddi/ntifs/ns-ntifs-_file_rename_information)
+
+**Decision:** retain native relative open as a research candidate, not a production implementation decision. Before any runtime edit, separately qualify (1) safe initial directory acquisition and ancestor traversal, (2) no-reparse behavior for each component, (3) directory handle granted rights/share modes and rename/delete resistance, (4) Win32 rename structure behavior, (5) OS/filesystem matrix, and (6) a deterministic HPR-02 regression against the eventual implementation. No runtime changes are authorized by this result.
