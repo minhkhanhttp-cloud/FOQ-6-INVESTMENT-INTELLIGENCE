@@ -42,6 +42,30 @@ def acquire_leaf_fail_closed(create_relative, inspect_handle, close_handle):
     return handle, metadata
 
 
+def acquire_and_use_leaf_fail_closed(
+    create_relative, inspect_handle, close_handle, use_validated_handle
+):
+    """Exercise the post-validation operation boundary with injected callbacks.
+
+    The only handle passed to use_validated_handle is the exact handle returned
+    by relative creation and inspected by inspect_handle. Any create/metadata
+    failure prevents the callback from running. If the callback itself fails,
+    the still-owned handle is closed before the error escapes.
+
+    This remains an abstract contract harness: callers supply the native API
+    adapters. It does not prove that a production caller has no other fallback.
+    """
+    handle, metadata = acquire_leaf_fail_closed(
+        create_relative, inspect_handle, close_handle
+    )
+    try:
+        result = use_validated_handle(handle, metadata)
+    except BaseException:
+        close_handle(handle)
+        raise
+    return handle, metadata, result
+
+
 class HPR02LockLeafFailureInjectionTests(unittest.TestCase):
     def test_relative_create_failure_never_inspects_or_returns_handle(self):
         calls = []
@@ -136,6 +160,85 @@ class HPR02LockLeafFailureInjectionTests(unittest.TestCase):
         self.assertIs(result[0], native_handle)
         self.assertIs(result[1], expected_metadata)
         self.assertEqual(calls, [("inspect", native_handle)])
+
+
+    def test_use_callback_runs_only_after_native_handle_metadata_validation(self):
+        events = []
+        native_handle = object()
+        metadata = {"file_id": "validated-id", "link_count": 1}
+
+        result = acquire_and_use_leaf_fail_closed(
+            lambda: (events.append("relative-create") or (0, native_handle)),
+            lambda handle: (events.append(("inspect", handle)) or metadata),
+            lambda handle: events.append(("close", handle)),
+            lambda handle, info: (
+                events.append(("use", handle, info)) or "byte-range-lock-acquired"
+            ),
+        )
+
+        self.assertIs(result[0], native_handle)
+        self.assertIs(result[1], metadata)
+        self.assertEqual(result[2], "byte-range-lock-acquired")
+        self.assertEqual(
+            events,
+            [
+                "relative-create",
+                ("inspect", native_handle),
+                ("use", native_handle, metadata),
+            ],
+        )
+
+    def test_create_failure_never_reaches_write_or_lock_callback(self):
+        events = []
+
+        with self.assertRaisesRegex(OSError, "0xC0000034"):
+            acquire_and_use_leaf_fail_closed(
+                lambda: (events.append("relative-create") or (0xC0000034, None)),
+                lambda _handle: self.fail("metadata must not be queried"),
+                lambda _handle: events.append("close"),
+                lambda _handle, _metadata: events.append("write-or-lock"),
+            )
+
+        self.assertEqual(events, ["relative-create"])
+
+    def test_metadata_failure_closes_handle_before_write_or_lock_callback(self):
+        events = []
+        native_handle = object()
+
+        def inspect(_handle):
+            events.append("inspect")
+            raise OSError("injected native metadata failure")
+
+        with self.assertRaisesRegex(OSError, "injected native metadata failure"):
+            acquire_and_use_leaf_fail_closed(
+                lambda: (events.append("relative-create") or (0, native_handle)),
+                inspect,
+                lambda handle: events.append(("close", handle)),
+                lambda _handle, _metadata: events.append("write-or-lock"),
+            )
+
+        self.assertEqual(
+            events, ["relative-create", "inspect", ("close", native_handle)]
+        )
+
+    def test_use_callback_failure_closes_the_validated_handle(self):
+        events = []
+        native_handle = object()
+
+        def use(handle, _metadata):
+            self.assertIs(handle, native_handle)
+            events.append("use")
+            raise OSError("injected byte-range lock failure")
+
+        with self.assertRaisesRegex(OSError, "injected byte-range lock failure"):
+            acquire_and_use_leaf_fail_closed(
+                lambda: (0, native_handle),
+                lambda _handle: (events.append("inspect") or {"file_id": "id"}),
+                lambda handle: events.append(("close", handle)),
+                use,
+            )
+
+        self.assertEqual(events, ["inspect", "use", ("close", native_handle)])
 
 
 if __name__ == "__main__":
