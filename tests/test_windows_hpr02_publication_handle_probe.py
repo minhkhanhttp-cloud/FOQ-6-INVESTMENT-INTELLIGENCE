@@ -361,6 +361,10 @@ class HPR02PublicationHandleProbe(unittest.TestCase):
             decoy_handle = _open_relative_file(ntdll, stage_handle, "staged.bin")
             parked_source_identity = _identity(kernel32, parked_source_handle)
             decoy_identity = _identity(kernel32, decoy_handle)
+            _close(kernel32, parked_source_handle)
+            parked_source_handle = None
+            _close(kernel32, decoy_handle)
+            decoy_handle = None
             evidence["source_path_swap"] = {
                 "parked_original_identity": parked_source_identity,
                 "decoy_identity": decoy_identity,
