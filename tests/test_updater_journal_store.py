@@ -586,10 +586,6 @@ except RuntimeAlreadyActive:
             self.assertFalse(missing_parent.exists())
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_recovery_inspection_rejects_pending_symlink_without_reading_target(self):
         with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as external:
             root = Path(folder)
@@ -618,3 +614,8 @@ if __name__ == "__main__":
             self.assertEqual(pending_link.lstat().st_ino, link_metadata_before.st_ino)
             self.assertEqual(external_target.read_bytes(), target_before)
             self.assertFalse(path.exists())
+
+
+
+if __name__ == "__main__":
+    unittest.main()
