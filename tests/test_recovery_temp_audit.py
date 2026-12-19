@@ -62,7 +62,7 @@ class RecoveryTempAuditTests(unittest.TestCase):
                 minimum_age_seconds=3600,
             )
             self.assertEqual(len(results), 1)
-            self.assertEqual(Path(results[0]["path"]), staged_file)
+            self.assertEqual(Path(results[0]["path"]).resolve(), staged_file.resolve())
             self.assertEqual(results[0]["kind"], "backup_temp")
             self.assertEqual(results[0]["state"], "REVIEW_ONLY")
             self.assertFalse(results[0]["automatic_cleanup"])
