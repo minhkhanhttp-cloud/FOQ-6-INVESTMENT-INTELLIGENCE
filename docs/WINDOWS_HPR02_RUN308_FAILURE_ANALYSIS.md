@@ -208,3 +208,33 @@ Observed results:
 The new native seam evidence improves confidence that the selected native calls can be invoked and that adapter-level error paths can be exercised on both tested Windows runners. It does not close the demonstrated production gap. The failing race is still caused by path-based acquisition: `RuntimeProcessLock.acquire()` calls `open(self.path, "a+b")` after a leaf-path validation, so a replaced parent junction is followed during the open. Subsequent leaf `lstat` and handle `fstat` can agree on the redirected target and therefore do not authenticate the intended parent directory.
 
 The next work remains test/design-only: preserve the failing assertion, document a single integrated retained-handle chain from a trusted test root through the final data-directory handle, then open the lock leaf relative to that exact handle. Add negative tests for partial traversal cleanup, metadata/identity failures, and the explicit absence of any pathname fallback. Do not change `foq6/process_lock.py` until the trusted-anchor provenance, native API supportability, share-mode policy, and integrated race contract have been independently reviewed.
+
+
+## Follow-up evidence: Windows Smoke Test #323 — native seam and integrated prototype
+
+Tested commit: `897b343256d793fbb451822fab4ee767bed1441d`.
+
+Run references:
+- [Windows Smoke Test #323](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50468060147) — FAIL.
+- [Quality Checks #490](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50468060106) — PASS.
+
+Observed on both `windows-2022` and `windows-latest` API-probe jobs:
+
+- The injectable native Windows API seam completed **9 tests, all passing**. This includes the handle-identity binding check and malformed-identity cleanup case added after the earlier handle-conversion failure.
+- The traversal-boundary reparse race command completed **2 tests, all passing**.
+- The volume-root relative traversal prototype completed **6 tests, all passing**, including the integrated root-to-data chain, per-boundary identity recording, and cleanup when a child open fails.
+- The broader Windows storage/recovery regression command completed **341 tests**. Its job nevertheless failed because the separately gated production-path HPR-02 race test failed.
+
+The exact remaining failure is unchanged:
+`test_parent_junction_swap_before_path_open_fails_closed` raised
+`AssertionError: HPR-02 FAIL: RuntimeProcessLock acquired through the parent junction`.
+The race fixture was preserved. The failure confirms that the production path still follows the substituted parent junction; passing prototypes do not alter this result.
+
+Interpretation:
+
+1. The most recent native seam fix is verified on both Windows runner families; the previous handle-conversion exception is no longer present.
+2. The test-only volume-root traversal and relative leaf prototype now have useful integrated evidence, including partial-chain cleanup. They still do not authenticate a production trusted root: the runner volume root is only a test anchor, not an authenticated provisioning record.
+3. The remaining design gates are trusted-root provenance and anti-staleness policy, documented/supportable native API and filesystem contract, approved ancestor/data/leaf share modes compatible with storage operations, and a production-path implementation with no pathname fallback.
+4. The production HPR-02 assertion remains mandatory and failing. No production runtime code was changed, no assertion was weakened, and PR #54 remains Draft/Open and unmerged.
+
+Disposition: **HPR-02 FAIL / BLOCKED**. The next step is design review of the trust-anchor and API/share-mode contract against the test-only evidence; it is not yet safe to implement or deploy the production parser/provisioner.
