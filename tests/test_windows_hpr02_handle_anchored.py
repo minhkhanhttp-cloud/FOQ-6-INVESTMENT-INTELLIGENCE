@@ -664,6 +664,11 @@ class HPR02AncestorHandlePinningTests(unittest.TestCase):
         done = root / "ancestor-actor.done"
         boundary_control_root = root / ".boundary-controls"
         boundary_control_root.mkdir()
+        components = list(root.parts[1:]) + ["anchor", "tenant", "data"]
+        boundary_components = {root.name, "anchor", "tenant", "data"}
+        for boundary_index, boundary_component in enumerate(components):
+            if boundary_component in boundary_components:
+                (boundary_control_root / ("step-{}".format(boundary_index))).mkdir()
         actor = subprocess.Popen(
             [sys.executable, "-c", _ANCESTOR_ACTOR, str(root)],
             stdout=subprocess.PIPE,
@@ -2495,17 +2500,14 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
                 desired_access=FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
             )
             handles.append(parent)
-            components = list(root.parts[1:]) + ["anchor", "tenant", "data"]
             opened_components = []
             boundary_results = []
             current_path = Path(root.anchor)
-            boundary_components = {root.name, "anchor", "tenant", "data"}
 
             for index, component in enumerate(components):
                 child_path = current_path / component
                 if component in boundary_components:
                     control = boundary_control_root / ("step-{}".format(index))
-                    control.mkdir()
                     parked_path = child_path.with_name(child_path.name + ".parked")
                     boundary_actor = subprocess.Popen(
                         [
