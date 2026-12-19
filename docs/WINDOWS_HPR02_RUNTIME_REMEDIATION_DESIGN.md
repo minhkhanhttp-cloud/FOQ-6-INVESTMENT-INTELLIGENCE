@@ -203,3 +203,14 @@ Microsoft documents `FileRenameInfoEx` as a `FILE_INFO_BY_HANDLE_CLASS` value an
 - [FILE_RENAME_INFO](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info)
 
 The P0 probe now tests `SetFileInformationByHandle(FileRenameInfoEx=22)` with flags=0, a non-null directory handle, and an absent simple relative target. It records the exact buffer on failure and verifies the renamed target by File ID on success. This is diagnostic only; no runtime path is changed until the result and supported-OS behavior are reviewed.
+
+### Refinement: same-parent versus cross-directory RootDirectory semantics
+
+A further review of Microsoft's WDK `FILE_RENAME_INFORMATION` documentation exposed an important qualification: for a same-directory rename, the native structure specifies `RootDirectory=NULL`; a non-null root handle identifies the target directory when the file is moved to a different directory. The Win32 `FILE_RENAME_INFO` page is broader in its wording, but the same-parent handle tests above should therefore be treated as **diagnostic-only**, not as proof that a documented cross-directory form is rejected.
+
+The P0 probe now adds three cross-directory tests on one disposable NTFS volume:
+- Win32 `FileRenameInfo=3`, source opened relative to its original parent, target directory handle obtained via `CreateFileW`.
+- Win32 `FileRenameInfoEx=22`, same cross-directory target-directory form with flags=0.
+- Native `NtSetInformationFile(FileRenameInformation=10)`, target directory handle obtained via `NtCreateFile`.
+
+Each uses a simple relative leaf in a distinct target directory and verifies the resulting target by volume/File ID. This is the more relevant contract test for a non-null `RootDirectory`. Results pending in the next Windows Smoke Test. No runtime change is authorized.
