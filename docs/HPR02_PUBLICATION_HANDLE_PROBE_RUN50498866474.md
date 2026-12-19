@@ -89,3 +89,25 @@ Next qualification cases:
 6. Interruption / lost completion outcome and recovery classification; do not infer commit status from a missing response.
 
 No changes are authorized to `foq6/process_lock.py` or `tests/test_windows_hpr02_race.py`. No pathname fallback, production updater integration, merge, or rollout is authorized.
+
+
+## Follow-up: explicit IOSB sentinel sampling — run 50499158857
+
+The intermediate run [50499012823](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50499012823) failed because the probe had initialized the IOSB to zero and then required its status to equal the returned NTSTATUS. On both matrix images the call returned `0xC0000035`, while the observed IOSB value remained zero. With a zero-initialized structure, that observation could not distinguish an untouched IOSB from an IOSB status value of success. The assertion therefore overstated what the instrumentation had proved.
+
+The probe was corrected to initialize both IOSB fields to `0xBAADF00D` before every call and record whether the kernel changed each field. It now repeats the existing-destination collision eight times on each matrix image.
+
+Results from [run 50499158857](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50499158857):
+
+- `windows-2022`: publication probe SUCCESS.
+- `windows-latest`: publication probe SUCCESS.
+- On each image, all 8/8 existing-destination attempts returned `NTSTATUS=0xC0000035`; all 8 also wrote `IO_STATUS_BLOCK.Status=0xC0000035`. The IOSB information field was written as zero.
+- On each image, the two-publisher race produced one success and one `0xC0000035` collision; returned NTSTATUS and written IOSB status agreed.
+- The collision destination remained byte-for-byte unchanged and the losing source retained its identity and source directory entry.
+- The duplicated-source / retained-target directory path-swap test again passed on both images.
+
+**Corrected interpretation:** the previous zero-valued IOSB observation was ambiguous because the test had used zero as its initial value. Sentinel sampling now shows the IOSB was written on all 16 repeated collision attempts across the two matrix images. This resolves the instrumentation ambiguity for the tested synchronous NTFS case; it does not establish behavior for every filesystem, asynchronous/pending completion, cancellation, process interruption, or lost response.
+
+Quality Checks run [50499158830](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50499158830) succeeded. The overall Windows Smoke Test still concluded FAILURE solely because the unchanged mandatory production parent-directory junction race step failed; the regression/recovery suite and NTFS disposable-runner qualification succeeded.
+
+The user-mode native API supportability gate and all production qualification gates remain open. No production changes, pathname fallback, test relaxation, merge, or rollout.
