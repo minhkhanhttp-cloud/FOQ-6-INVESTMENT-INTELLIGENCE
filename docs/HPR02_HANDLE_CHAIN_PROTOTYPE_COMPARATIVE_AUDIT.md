@@ -20,6 +20,26 @@ This note compares the current production acquisition path with the two test-onl
 
 The deterministic test pauses after the first successful leaf check and swaps the parent directory for a junction before the pathname open. The open can therefore create the lock in the junction target. The post-open comparison can agree with that redirected target because it compares two observations made after the redirection. It does not prove that the opened parent is the originally intended directory.
 
+### 2.1 Identity proof: why the post-open check is insufficient
+
+The relevant identity chain in `tests/test_windows_hpr02_race.py::test_parent_junction_swap_before_path_open_fails_closed` is:
+
+| Observation | Object actually observed in the deterministic race | Security meaning |
+|---|---|---|
+| Intended data identity before the actor runs (`I₀`) | Original `data` directory | The object the caller intended to protect |
+| Original directory after rename (`Iparked`) | Parked original directory | Confirms the original object still exists; `Iparked = I₀` |
+| Configured `data` pathname after junction installation (`Ipath`) | External target directory | The mutable pathname now resolves to a different object |
+| Handle returned by `open(self.path, "a+b")` (`Ihandle`) | Lock leaf created under the external target | The actual object on which the runtime may acquire its lease |
+| Second pathname leaf check (`Ipost`) | The same external lock leaf | A post-open pathname observation, not proof of continuity with `I₀` |
+
+The production comparison establishes only `Ihandle = Ipost`. In the hostile schedule, both observations are made after the parent substitution, so that equality is compatible with `Ihandle ≠ I₀`. The first leaf check returns `None` when the leaf does not yet exist; it records no parent-directory identity that could bridge the two observations.
+
+The unchanged race test deliberately places the actor between the first `_reject_unsafe_lock_path(self.path)` call and `open(self.path, "a+b")`. The actor parks the original directory, installs a junction at the configured `data` name, and confirms that the visible name resolves to the external target. The test then requires acquisition to fail closed and requires the external lock leaf not to exist. It is therefore testing the real production pathname open, not the handle-relative prototype.
+
+**Required invariant for any future Windows backend:** the directory handle used as the relative root for lock-leaf creation must be proven to represent the authenticated intended data namespace, and the exact leaf handle returned from that relative open must remain the handle used for lock-byte acquisition and metadata I/O. A pathname observation after the open cannot substitute for that binding. A path revalidation may additionally detect stale configuration, but it must never authorize or redirect subsequent I/O.
+
+This analysis does not authorize implementation changes. The current test-only handle chain demonstrates the mechanics of relative open after a directory has already been pinned; trusted-anchor enrollment and authentication are still separate gates. The production race remains mandatory and must pass unchanged before HPR-02 can advance.
+
 The latest Windows Smoke Test #375 reproduced this behavior: `FAIL_REDIRECTED_ACQUISITION`, `external_lock_exists=true`, and `external_lock_exists_after_release=true`. The sentinel remaining unchanged is not a pass: unauthorized lock-leaf creation itself violates the invariant.
 
 ## 3. Prototype layers and what each proves
