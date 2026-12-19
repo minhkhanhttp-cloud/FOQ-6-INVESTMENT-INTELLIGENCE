@@ -121,6 +121,10 @@ def write_journal_atomic(
     _reject_reparse_components(target)
     if not parent.is_dir():
         raise JournalPersistenceError("JOURNAL_PARENT_DIRECTORY_MISSING")
+    # An orphaned/partial temp file is recovery evidence, not a candidate to
+    # promote automatically. Stop until an explicit recovery procedure reviews it.
+    if any(parent.glob(f".{target.name}.*.pending")):
+        raise JournalPersistenceError("JOURNAL_PENDING_RECOVERY_REQUIRED")
     if schema_path is None:
         schema_file = Path(__file__).resolve().parents[1] / "schemas" / "windows_updater_journal.schema.json"
     else:
