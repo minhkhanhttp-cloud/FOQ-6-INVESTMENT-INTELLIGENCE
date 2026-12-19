@@ -279,3 +279,29 @@ Run links:
 - [PR #56](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/56)
 
 **Updated decision:** schema/regression quality PASS; API probes PASS within their limited scope; NTFS process-crash smoke checks PASS with power-loss durability UNKNOWN; TA-01 OPEN / UNKNOWN; HC-01 prototype-only; production HPR-02 FAIL / BLOCKED. PR #54 remains Draft/Open; no production runtime changes are authorized.
+
+
+### 9.6 Test-only handle prototype audit — gaps before a combined qualification harness
+
+A source review of `tests/test_windows_hpr02_handle_anchored.py` and `tests/test_windows_hpr02_native_api_seam.py` identifies the following boundaries. These are test-only findings; no production source was changed.
+
+1. **Initial directory acquisition is still pathname-based.** The handle-anchored prototype's `_nt_open_directory()` builds an absolute NT path (`\\??\\...`) with `RootDirectory=None`; its object attributes do not request `OBJ_DONT_REPARSE`, and its create options do not include `FILE_OPEN_REPARSE_POINT`. It therefore demonstrates that a handle retained before a later parent-path swap can anchor a child open, but it does not demonstrate safe initial anchor acquisition or reject a reparse point at that initial boundary.
+2. **The prototype deliberately allows delete sharing.** `_nt_open_directory()` defaults to `FILE_SHARE_ALL`. This is useful for the race that proves relative child creation remains bound to the already-open directory object even after its pathname is replaced. It does not prove ancestor rename prevention. The separate no-share-delete test is a distinct candidate policy and must remain separately reported.
+3. **The anchored lock-leaf helper is not a complete leaf validator.** `_nt_create_lock_relative()` opens relative to the retained handle and requests `FILE_OPEN_REPARSE_POINT`, but the helper itself does not query the returned leaf's attributes, volume/file ID, link count, or delete-pending state before treating it as a lock. The separate native API seam does query FileIdInfo and reparse/directory attributes, but its current identity-shape validation is not a combined parent-to-child volume/identity policy.
+4. **The current seam tests validate cleanup at selected injected failures, not all native ownership transitions.** They are valuable contract tests for the wrapper, but they do not establish kernel-level failure behavior, race freedom between open and validation, or that the same validated handle is the one locked across every supported Windows build.
+5. **The candidate requests need least-privilege review.** The prototype requests `GENERIC_READ | GENERIC_WRITE | DELETE` for the lock leaf. The final requested access mask must be justified against actual byte-range locking, metadata writes, and lifecycle operations; excess DELETE access should not be retained without a demonstrated requirement.
+
+#### Required combined test-only acceptance criteria
+
+Before calling HC-01 prototype qualification complete, one harness must demonstrate all of the following in one acquisition flow:
+
+- Acquire the initial anchor under an explicitly declared trusted-anchor precondition; reject an initial reparse/mount-point boundary and capture volume serial plus 128-bit file ID from that exact handle.
+- Open the data directory chain relative to its immediate retained parent, validate each returned handle (type, reparse attributes, volume and file identity), and retain the chain.
+- Open the lock leaf relative to the verified data-directory handle with no pathname fallback; validate reparse/type/link-count/identity from that same leaf handle.
+- Acquire the Windows byte-range lock and perform any test metadata write using that exact validated handle, not a reopened pathname.
+- Exercise both threat models separately: (a) parent path swapped after handle acquisition, where relative create must remain in the pinned object; (b) ancestor rename/replacement while no-delete-share handles are retained, where the rename must be denied or acquisition must fail closed.
+- Inject failures at create, identity query, attribute query, link-count query, lock acquisition, metadata write and close; prove no redirected external leaf, no metadata write after failed validation, and deterministic handle cleanup.
+- Record requested access/share masks, NTSTATUS/Win32 errors, Windows build, filesystem, parent and leaf identities, and the exact handle ownership transfer.
+
+Until these are demonstrated, retain **HC-01 = prototype evidence only**. These gaps do not explain away the production race: the production implementation still opens the lock leaf by pathname and the dedicated hostile race remains mandatory.
+
