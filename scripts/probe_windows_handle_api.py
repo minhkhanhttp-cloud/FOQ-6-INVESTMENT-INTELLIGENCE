@@ -296,6 +296,8 @@ def run_probe() -> dict:
     root = Path(tempfile.mkdtemp(prefix=f"foq6-handle-probe-{uuid.uuid4().hex[:8]}-"))
     directory_handle = None
     native_directory_handle = None
+    target_directory_handle = None
+    native_target_directory_handle = None
     opened_handles: list[wintypes.HANDLE] = []
     checks: list[dict] = []
     global _LAST_CHECKS
@@ -310,6 +312,9 @@ def run_probe() -> dict:
             ("win32-native-dirhandle-source.bin", "win32-native-dirhandle-target.bin"),
             ("win32-cwd-relative-source.bin", "win32-cwd-relative-target.bin"),
             ("win32-ex-source.bin", "win32-ex-target.bin"),
+            ("win32-crossdir-source.bin", "win32-crossdir-target.bin"),
+            ("win32-ex-crossdir-source.bin", "win32-ex-crossdir-target.bin"),
+            ("native-crossdir-source.bin", "native-crossdir-target.bin"),
         ]
         for source_name, target_name in fixtures:
             (root / source_name).write_bytes((source_name + "-PAYLOAD").encode("ascii"))
@@ -320,10 +325,19 @@ def run_probe() -> dict:
                 "win32-native-dirhandle-source.bin",
                 "win32-cwd-relative-source.bin",
                 "win32-ex-source.bin",
+                "win32-crossdir-source.bin",
+                "win32-ex-crossdir-source.bin",
+                "native-crossdir-source.bin",
             }:
                 (root / target_name).write_bytes((target_name + "-OLD").encode("ascii"))
 
+        target_directory = root / "rename-target"
+        target_directory.mkdir()
         directory_handle = open_directory(kernel32, root)
+        target_directory_handle = open_directory(kernel32, target_directory)
+        native_target_directory_handle, target_directory_open_status = open_directory_native(
+            ntdll, target_directory
+        )
         source_handle = open_relative(ntdll, directory_handle, fixtures[0][0])
         opened_handles.append(source_handle)
         source_id = file_identity(kernel32, source_handle)
@@ -527,6 +541,113 @@ def run_probe() -> dict:
             })
         _LAST_CHECKS = list(checks)
 
+        # Cross-directory controls: RootDirectory must identify the target
+        # directory, distinct from the source's current parent. This matches
+        # the native FILE_RENAME_INFORMATION contract for a directory move.
+        cross_source = open_relative(ntdll, directory_handle, fixtures[6][0])
+        opened_handles.append(cross_source)
+        cross_source_id = file_identity(kernel32, cross_source)
+        try:
+            rename_relative_win32(
+                kernel32, cross_source, target_directory_handle,
+                fixtures[6][1], False
+            )
+            cross_target = open_relative(ntdll, target_directory_handle, fixtures[6][1])
+            opened_handles.append(cross_target)
+            if file_identity(kernel32, cross_target) != cross_source_id:
+                raise RuntimeError("WIN32_CROSS_DIRECTORY_RENAME_IDENTITY_MISMATCH")
+            checks.append({
+                "name": "win32_file_rename_info_cross_directory",
+                "status": "PASS",
+                "detail": "Win32 FileRenameInfo class 3 succeeded with a distinct target-directory handle; target identity matched.",
+            })
+        except Exception as exc:
+            checks.append({
+                "name": "win32_file_rename_info_cross_directory",
+                "status": "UNKNOWN",
+                "detail": str(exc),
+            })
+        _LAST_CHECKS = list(checks)
+
+        ex_cross_source = open_relative(ntdll, directory_handle, fixtures[7][0])
+        opened_handles.append(ex_cross_source)
+        ex_cross_source_id = file_identity(kernel32, ex_cross_source)
+        ex_cross_buffer = build_rename_buffer(target_directory_handle, fixtures[7][1], False)
+        if kernel32.SetFileInformationByHandle(
+            ex_cross_source,
+            FILE_RENAME_INFO_EX_CLASS,
+            ctypes.cast(ex_cross_buffer, ctypes.c_void_p),
+            len(ex_cross_buffer),
+        ):
+            ex_cross_target = open_relative(
+                ntdll, target_directory_handle, fixtures[7][1]
+            )
+            opened_handles.append(ex_cross_target)
+            if file_identity(kernel32, ex_cross_target) != ex_cross_source_id:
+                raise RuntimeError("WIN32_RENAME_INFO_EX_CROSS_DIRECTORY_IDENTITY_MISMATCH")
+            checks.append({
+                "name": "win32_file_rename_info_ex_cross_directory",
+                "status": "PASS",
+                "detail": "Win32 FileRenameInfoEx class 22 succeeded with a distinct target-directory handle; target identity matched.",
+                "flags": 0,
+            })
+        else:
+            code = ctypes.get_last_error()
+            ex_cross_evidence = {
+                "flags": 0,
+                "root_directory_handle": int(getattr(target_directory_handle, "value", target_directory_handle) or 0),
+                "file_name": fixtures[7][1],
+                "file_name_length_bytes": len(fixtures[7][1].encode("utf-16-le")),
+                "file_name_offset": FILE_RENAME_INFO.FileName.offset,
+                "root_directory_offset": FILE_RENAME_INFO.RootDirectory.offset,
+                "file_name_length_offset": FILE_RENAME_INFO.FileNameLength.offset,
+                "structure_size": ctypes.sizeof(FILE_RENAME_INFO),
+                "buffer_size": len(ex_cross_buffer),
+                "buffer_hex": bytes(ex_cross_buffer).hex(),
+            }
+            checks.append({
+                "name": "win32_file_rename_info_ex_cross_directory",
+                "status": "UNKNOWN",
+                "detail": f"[Errno {code}] FileRenameInfoEx cross-directory failed: {ctypes.FormatError(code)}; evidence="
+                + json.dumps(ex_cross_evidence, sort_keys=True),
+                "win32_error": code,
+                "flags": 0,
+            })
+        _LAST_CHECKS = list(checks)
+
+        native_cross_source = open_relative(
+            ntdll, directory_handle, fixtures[8][0]
+        )
+        opened_handles.append(native_cross_source)
+        native_cross_source_id = file_identity(kernel32, native_cross_source)
+        native_cross_status = rename_relative_native(
+            ntdll, native_cross_source, native_target_directory_handle,
+            fixtures[8][1], False
+        )
+        if native_cross_status != "0x00000000":
+            checks.append({
+                "name": "native_nt_set_information_file_cross_directory",
+                "status": "UNKNOWN",
+                "detail": "NtSetInformationFile cross-directory rename returned " + native_cross_status,
+                "ntstatus": native_cross_status,
+                "target_directory_open_ntstatus": target_directory_open_status,
+            })
+        else:
+            native_cross_target = open_relative(
+                ntdll, native_target_directory_handle, fixtures[8][1]
+            )
+            opened_handles.append(native_cross_target)
+            if file_identity(kernel32, native_cross_target) != native_cross_source_id:
+                raise RuntimeError("NATIVE_CROSS_DIRECTORY_RENAME_IDENTITY_MISMATCH")
+            checks.append({
+                "name": "native_nt_set_information_file_cross_directory",
+                "status": "PASS",
+                "detail": "NtSetInformationFile class 10 succeeded with a distinct target-directory handle; target identity matched.",
+                "ntstatus": native_cross_status,
+                "target_directory_open_ntstatus": target_directory_open_status,
+            })
+        _LAST_CHECKS = list(checks)
+
         native_pass = any(
             item["name"] == "native_nt_set_information_file_relative_rename"
             and item["status"] == "PASS" for item in checks
@@ -536,6 +657,8 @@ def run_probe() -> dict:
                 "win32_set_file_information_by_handle_relative_rename",
                 "win32_relative_rename_with_ntcreatefile_directory_handle",
                 "win32_file_rename_info_ex_relative",
+                "win32_file_rename_info_cross_directory",
+                "win32_file_rename_info_ex_cross_directory",
             }
             and item["status"] == "PASS" for item in checks
         )
@@ -555,6 +678,10 @@ def run_probe() -> dict:
     finally:
         for handle in reversed(opened_handles):
             kernel32.CloseHandle(handle)
+        if native_target_directory_handle:
+            kernel32.CloseHandle(native_target_directory_handle)
+        if target_directory_handle:
+            kernel32.CloseHandle(target_directory_handle)
         if native_directory_handle:
             kernel32.CloseHandle(native_directory_handle)
         if directory_handle:
