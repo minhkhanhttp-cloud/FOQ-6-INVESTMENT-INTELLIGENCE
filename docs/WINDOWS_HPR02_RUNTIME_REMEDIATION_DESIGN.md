@@ -367,3 +367,16 @@ Run: [Windows Smoke Test #209](https://github.com/minhkhanhttp-cloud/FOQ-6-INVES
 4. Only after these gates, produce an independently reviewed production fix plan and end-to-end race regression.
 
 No production runtime code has been modified.
+
+### Windows Smoke Test #211 – reparse metadata mutation on an already-pinned directory
+
+A disposable test opened an empty `victim` directory through a retained NtCreateFile handle with `FILE_SHARE_READ | FILE_SHARE_WRITE` (no `FILE_SHARE_DELETE`). A second handle successfully opened the same directory for `GENERIC_WRITE` and successfully applied `FSCTL_SET_REPARSE_POINT`, turning that same directory object into a mount-point junction while the original handle remained open.
+
+The pinned handle's `FileAttributeTagInfo` then reported `FILE_ATTRIBUTE_REPARSE_POINT` and tag `0xA0000003`. An attempt to open an external sentinel relative to that already-pinned handle with `OBJ_DONT_REPARSE` returned `0xC0000280` (`STATUS_REPARSE_POINT_NOT_RESOLVED`), not success. The external sentinel hash remained unchanged. This shows:
+- `FILE_SHARE_WRITE` does permit a second write-capable handle to mutate reparse metadata on an already-open empty directory.
+- The tested RootDirectory-relative open did not escape to the external target; it failed closed with `STATUS_REPARSE_POINT_NOT_RESOLVED`.
+- This is an availability/denial-of-service possibility; it is not evidence that the object remains an ordinary directory after pinning.
+
+The test is now tightened to require exactly `0xC0000280`, not merely any nonzero status. Cross-version rerun pending.
+
+Reference for status meaning: [Microsoft NTSTATUS values](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/596a1078-e883-4972-9bbc-49e60bebca55).
