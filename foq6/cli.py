@@ -42,6 +42,7 @@ def doctor(data_directory: Path, database_path: Path) -> int:
         jsonschema_version = None
         jsonschema_ok = False
 
+    schema_version = None
     if database_path.exists() and database_path.stat().st_size == 0:
         database_integrity = "failed: empty database file"
     elif database_path.exists():
@@ -51,7 +52,11 @@ def doctor(data_directory: Path, database_path: Path) -> int:
                 integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
             finally:
                 connection.close()
-            database_integrity = "ok" if integrity == "ok" else f"failed: {integrity}"
+            if integrity != "ok":
+                database_integrity = f"failed: {integrity}"
+            else:
+                schema_version = SQLiteObservationStore._validate_schema(database_path)
+                database_integrity = "ok"
         except sqlite3.DatabaseError as exc:
             database_integrity = f"failed: {exc}"
     else:
@@ -74,6 +79,7 @@ def doctor(data_directory: Path, database_path: Path) -> int:
         "data_directory": str(data_directory),
         "database_path": str(database_path),
         "database_integrity": database_integrity,
+        "database_schema_version": schema_version,
         "free_disk_bytes": free,
         "provider_connection": "disabled",
         "market_data_download": "disabled",
@@ -117,8 +123,16 @@ def storage_check(database_path: Path) -> int:
         result = connection.execute("PRAGMA integrity_check").fetchone()[0]
     finally:
         connection.close()
-    emit({"integrity": result, "database_path": str(database_path)})
-    return 0 if result == "ok" else 2
+    if result != "ok":
+        emit({"integrity": result, "database_path": str(database_path)})
+        return 2
+    schema_version = SQLiteObservationStore._validate_schema(database_path)
+    emit({
+        "integrity": result,
+        "schema_version": schema_version,
+        "database_path": str(database_path),
+    })
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:

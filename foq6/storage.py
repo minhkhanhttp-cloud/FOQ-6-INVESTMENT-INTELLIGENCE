@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
+from foq6.schema import CURRENT_SCHEMA_VERSION, validate_schema
+
 
 class StorageBudgetError(RuntimeError):
     """Raised before a write or recovery operation that exceeds storage limits."""
@@ -45,7 +47,8 @@ class SQLiteObservationStore:
         self.path = Path(database_path).expanduser().resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.policy = policy or StoragePolicy()
-        if self.path.exists():
+        database_existed = self.path.exists()
+        if database_existed:
             if self.path.stat().st_size == 0:
                 raise StorageIntegrityError("SQLite database file is empty; preserve it and investigate instead of initializing over it")
             self._integrity_check(self.path)
@@ -54,14 +57,14 @@ class SQLiteObservationStore:
                 raise StorageBudgetError(
                     "DATABASE_LIMIT: existing database exceeds configured limit; opened read-only recovery is required"
                 )
-        self._initialize()
+        self._initialize(set_schema_version=not database_existed)
 
     def connect(self):
         connection = sqlite3.connect(self.path, timeout=10)
         connection.row_factory = sqlite3.Row
         return connection
 
-    def _initialize(self):
+    def _initialize(self, set_schema_version: bool = False):
         with closing(self.connect()) as connection:
             connection.execute("PRAGMA journal_mode=DELETE")
             connection.execute("""
@@ -80,6 +83,8 @@ class SQLiteObservationStore:
                 CREATE INDEX IF NOT EXISTS idx_observations_ticker_date
                 ON observations(ticker, trading_date, metric)
             """)
+            if set_schema_version:
+                connection.execute(f"PRAGMA user_version = {CURRENT_SCHEMA_VERSION}")
 
     def database_bytes(self) -> int:
         if not self.path.exists():
@@ -192,32 +197,23 @@ class SQLiteObservationStore:
 
     @staticmethod
     def _validate_schema(path: Path):
-        """Reject structurally valid SQLite files that are not FOQ-6 stores."""
-        required_columns = {
-            "observation_id", "ticker", "metric", "trading_date", "source_id",
-            "retrieved_at", "verification_status", "value_json",
-        }
-        with closing(sqlite3.connect(path)) as connection:
-            row = connection.execute(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name='observations'"
-            ).fetchone()
-            if row is None:
-                raise StorageIntegrityError(
-                    "SQLite file is structurally valid but does not contain the FOQ-6 observations table"
-                )
-            actual_columns = {
-                item[1] for item in connection.execute("PRAGMA table_info(observations)")
-            }
-        missing = required_columns.difference(actual_columns)
-        if missing:
-            raise StorageIntegrityError(
-                f"FOQ-6 database schema is incomplete; missing columns: {sorted(missing)}"
-            )
+        """Validate supported FOQ-6 schema versions without migrating the file."""
+        try:
+            with closing(sqlite3.connect(path)) as connection:
+                return validate_schema(connection)
+        except ValueError as exc:
+            raise StorageIntegrityError(str(exc)) from exc
+
 
     def verify_integrity(self) -> dict:
         """Run a full SQLite integrity check without modifying the database."""
         self._integrity_check(self.path)
-        return {"integrity": "ok", "database_bytes": self.database_bytes()}
+        schema_version = self._validate_schema(self.path)
+        return {
+            "integrity": "ok",
+            "database_bytes": self.database_bytes(),
+            "schema_version": schema_version,
+        }
 
     def _check_recovery_space(self, directory: Path, required_bytes: int):
         free_bytes = shutil.disk_usage(directory).free
