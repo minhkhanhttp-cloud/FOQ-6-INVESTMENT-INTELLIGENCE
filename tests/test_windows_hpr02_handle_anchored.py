@@ -2445,11 +2445,19 @@ done.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
 
 
 class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
-    def test_volume_root_to_data_relative_chain_uses_read_share_only_and_preserves_storage_ops(self):
+    def test_volume_root_to_data_relative_chain_uses_read_only_ancestors_and_write_shared_data(self):
         if os.name != "nt":
             self.skipTest("Windows integrated volume-root handle chain requires Windows")
         import msvcrt
         import sqlite3
+        if str(Path(__file__).resolve().parents[1]) not in sys.path:
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from foq6.process_lock import RuntimeProcessLock
+        from foq6.updater_journal_store import (
+            inspect_journal_recovery,
+            write_journal_atomic,
+        )
+        from foq6.storage import SQLiteObservationStore
 
         root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-integrated-chain-"))
         anchor = root / "anchor"
@@ -2487,7 +2495,7 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
         lock_file_open = False
         succeeded = False
         evidence = {
-            "test": "Integrated volume-root to data handle-relative chain with FILE_SHARE_READ only",
+            "test": "Volume-root and ancestors read-share-only; data leaf write-shared",
             "root": str(root),
             "sentinel_sha256_before": sentinel_hash,
         }
@@ -2666,7 +2674,7 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
                     ctypes.byref(io_status),
                     None,
                     FILE_ATTRIBUTE_NORMAL,
-                    FILE_SHARE_READ,
+                    (FILE_SHARE_READ | FILE_SHARE_WRITE) if component == "data" else FILE_SHARE_READ,
                     FILE_OPEN,
                     FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
                     None,
@@ -2689,7 +2697,10 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
                     "open_status": evidence_status,
                     "file_attributes": int(tag_info.FileAttributes),
                     "reparse_tag": int(tag_info.ReparseTag),
-                    "share_access": "FILE_SHARE_READ",
+                    "share_access": (
+                        "FILE_SHARE_READ|FILE_SHARE_WRITE"
+                        if component == "data" else "FILE_SHARE_READ"
+                    ),
                 }
                 component_identity = file_identity(child)
                 component_info["handle_identity"] = list(component_identity)
@@ -2755,45 +2766,177 @@ class HPR02IntegratedVolumeRootChainTests(unittest.TestCase):
             evidence["current_ids"] = {k: list(v) for k, v in current_ids.items()}
             self.assertEqual(current_ids, original_ids)
 
-            # RuntimeProcessLock-style path open and one-byte Windows lock.
-            lock_path = data / ".foq6.runtime.lock"
-            with lock_path.open("a+b", buffering=0) as lock_file:
-                lock_file_open = True
+            # Open/create the persistent lock leaf relative to the retained
+            # data-directory handle. No pathname-based lock acquisition or
+            # fallback is permitted in this integrated prototype.
+            lock_name, lock_name_buffer = _nt_unicode(".foq6.runtime.lock")
+            lock_attrs = OBJECT_ATTRIBUTES(
+                Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+                RootDirectory=parent,
+                ObjectName=ctypes.pointer(lock_name),
+                Attributes=OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+                SecurityDescriptor=None,
+                SecurityQualityOfService=None,
+            )
+            lock_io = IO_STATUS_BLOCK()
+            lock_handle = wintypes.HANDLE()
+            lock_status = ntdll.NtCreateFile(
+                ctypes.byref(lock_handle),
+                GENERIC_READ | GENERIC_WRITE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                ctypes.byref(lock_attrs),
+                ctypes.byref(lock_io),
+                None,
+                FILE_ATTRIBUTE_NORMAL,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                FILE_OPEN_IF,
+                FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+                None,
+                0,
+            )
+            evidence["relative_lock_open_status"] = "0x{:08X}".format(lock_status & 0xFFFFFFFF)
+            self.assertEqual(lock_status, 0, evidence["relative_lock_open_status"])
+            _ = lock_name_buffer
+
+            class FILE_ID_INFO_INTEGRATED(ctypes.Structure):
+                _fields_ = [
+                    ("VolumeSerialNumber", ctypes.c_ulonglong),
+                    ("FileId", ctypes.c_ubyte * 16),
+                ]
+
+            def integrated_lock_identity(native_handle):
+                identity = FILE_ID_INFO_INTEGRATED()
+                if not kernel32.GetFileInformationByHandleEx(
+                    native_handle, 18, ctypes.byref(identity), ctypes.sizeof(identity)
+                ):
+                    raise ctypes.WinError(ctypes.get_last_error())
+                return (
+                    int(identity.VolumeSerialNumber),
+                    bytes(identity.FileId).hex().upper(),
+                )
+
+            lock_identity_before = integrated_lock_identity(lock_handle)
+            lock_fd = msvcrt.open_osfhandle(
+                lock_handle.value, os.O_RDWR | os.O_BINARY
+            )
+            lock_handle = None
+            lock_file = os.fdopen(lock_fd, "r+b", buffering=0)
+            lock_fd = None
+            lock_acquired = False
+            lease = None
+            try:
                 lock_file.seek(0, os.SEEK_END)
                 if lock_file.tell() == 0:
                     lock_file.write(b"\x00")
                     lock_file.flush()
                 lock_file.seek(0)
                 msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+                lock_acquired = True
+                lease = RuntimeProcessLock(data)
+                lease._file = lock_file
+
+                # PID metadata is written and re-identified through the same
+                # native file handle that owns the byte-range lock.
+                lock_file.seek(1)
+                lock_file.truncate()
+                pid_record = f"pid={os.getpid()}\n".encode("ascii")
+                lock_file.write(pid_record)
+                lock_file.flush()
+                os.fsync(lock_file.fileno())
+                lock_identity_after = integrated_lock_identity(
+                    msvcrt.get_osfhandle(lock_file.fileno())
+                )
                 evidence["runtime_style_byte_range_lock"] = "PASS"
-                msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+                evidence["pid_metadata_same_handle"] = lock_identity_after == lock_identity_before
+                evidence["lock_identity_before_metadata"] = list(lock_identity_before)
+                evidence["lock_identity_after_metadata"] = list(lock_identity_after)
+                self.assertEqual(lock_identity_after, lock_identity_before)
+                lock_file.seek(0)
+                evidence["pid_metadata_bytes_match"] = lock_file.read() == b"\x00" + pid_record
+                self.assertTrue(evidence["pid_metadata_bytes_match"])
 
-            # SQLite WAL path-based storage while every directory component
-            # is retained with FILE_SHARE_READ only.
-            database_path = data / "integrated-probe.sqlite3"
-            connection = sqlite3.connect(str(database_path))
-            try:
-                journal_mode = connection.execute("PRAGMA journal_mode=WAL").fetchone()[0]
-                connection.execute("CREATE TABLE probe (value TEXT NOT NULL)")
-                connection.execute("INSERT INTO probe(value) VALUES (?)", ("integrated-chain",))
-                connection.commit()
-                row_count = connection.execute("SELECT COUNT(*) FROM probe").fetchone()[0]
-            finally:
-                connection.close()
-            verify_connection = sqlite3.connect(str(database_path))
-            try:
-                verified_value = verify_connection.execute(
-                    "SELECT value FROM probe"
-                ).fetchone()[0]
-            finally:
-                verify_connection.close()
+                # Exercise the updater journal contract with this exact lease.
+                # Only RuntimeProcessLock.acquire() is bypassed: the candidate
+                # native handle-relative acquisition was performed above.
+                journal_path = data / "windows-updater-journal.json"
+                initial_journal = {
+                    "schema_version": "0.1",
+                    "transaction_id": "tx-integrated-volume-root-001",
+                    "state": "LEASED",
+                    "source_version": "1.0.0",
+                    "target_version": "1.1.0",
+                    "previous_active_path": r"C:\\FOQ-6\\versions\\1.0.0",
+                    "candidate_active_path": r"C:\\FOQ-6\\versions\\1.1.0",
+                    "created_at": "2026-12-19T02:00:00Z",
+                    "updated_at": "2026-12-19T02:00:00Z",
+                    "sequence": 0,
+                }
+                first_journal = write_journal_atomic(
+                    journal_path, initial_journal,
+                    data_directory=data, lifecycle_lease=lease,
+                )
+                second_journal = write_journal_atomic(
+                    journal_path,
+                    {
+                        **initial_journal,
+                        "state": "PREFLIGHT_OK",
+                        "sequence": 1,
+                        "updated_at": "2026-12-19T02:01:00Z",
+                    },
+                    data_directory=data, lifecycle_lease=lease,
+                )
+                journal_inspection = inspect_journal_recovery(
+                    journal_path, data_directory=data, lifecycle_lease=lease,
+                )
+                evidence["updater_journal_initial_state"] = first_journal["state"]
+                evidence["updater_journal_next_state"] = second_journal["state"]
+                evidence["updater_journal_inspection"] = journal_inspection["status"]
+                self.assertEqual(first_journal["state"], "LEASED")
+                self.assertEqual(second_journal["state"], "PREFLIGHT_OK")
+                self.assertEqual(journal_inspection["status"], "READY")
 
-            evidence["sqlite_journal_mode"] = journal_mode
-            evidence["sqlite_row_count"] = row_count
-            evidence["sqlite_reopen_value"] = verified_value
-            self.assertEqual(journal_mode.lower(), "wal")
-            self.assertEqual(row_count, 1)
-            self.assertEqual(verified_value, "integrated-chain")
+                observation_store = SQLiteObservationStore(data / "observations.sqlite3")
+                backup_result = observation_store.backup(data / "observations-backup.sqlite3")
+                evidence["sqlite_backup_integrity"] = backup_result["integrity"]
+                self.assertEqual(backup_result["integrity"], "ok")
+                self.assertTrue((data / "observations-backup.sqlite3").exists())
+
+                # Retain an independent SQLite WAL/reopen check under the
+                # same root-to-data share policy and active lifecycle lease.
+                database_path = data / "integrated-probe.sqlite3"
+                connection = sqlite3.connect(str(database_path))
+                try:
+                    journal_mode = connection.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+                    connection.execute("CREATE TABLE probe (value TEXT NOT NULL)")
+                    connection.execute("INSERT INTO probe(value) VALUES (?)", ("integrated-chain",))
+                    connection.commit()
+                    row_count = connection.execute("SELECT COUNT(*) FROM probe").fetchone()[0]
+                finally:
+                    connection.close()
+                verify_connection = sqlite3.connect(str(database_path))
+                try:
+                    verified_value = verify_connection.execute(
+                        "SELECT value FROM probe"
+                    ).fetchone()[0]
+                finally:
+                    verify_connection.close()
+
+                evidence["sqlite_journal_mode"] = journal_mode
+                evidence["sqlite_row_count"] = row_count
+                evidence["sqlite_reopen_value"] = verified_value
+                self.assertEqual(journal_mode.lower(), "wal")
+                self.assertEqual(row_count, 1)
+                self.assertEqual(verified_value, "integrated-chain")
+            finally:
+                if lease is not None and lease.acquired:
+                    lease.release()
+                else:
+                    if lock_acquired:
+                        try:
+                            lock_file.seek(0)
+                            msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+                        except OSError:
+                            pass
+                    lock_file.close()
             evidence["external_lock_exists"] = (external / ".foq6.runtime.lock").exists()
             evidence["sentinel_bytes_unchanged"] = sentinel.read_bytes() == sentinel_bytes
             evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
@@ -3140,6 +3283,25 @@ class HPR02LeafWriteSharePersistentLockTests(unittest.TestCase):
             )
             self.assertFalse(evidence["lock_file_is_reparse_point"])
 
+            class FILE_ID_INFO(ctypes.Structure):
+                _fields_ = [
+                    ("VolumeSerialNumber", ctypes.c_ulonglong),
+                    ("FileId", ctypes.c_ubyte * 16),
+                ]
+
+            def lock_handle_identity(native_handle):
+                identity = FILE_ID_INFO()
+                if not kernel32.GetFileInformationByHandleEx(
+                    native_handle, 18, ctypes.byref(identity), ctypes.sizeof(identity)
+                ):
+                    raise ctypes.WinError(ctypes.get_last_error())
+                return (
+                    int(identity.VolumeSerialNumber),
+                    bytes(identity.FileId).hex().upper(),
+                )
+
+            lock_identity_before_metadata = lock_handle_identity(lock_handle)
+
             lock_fd = msvcrt.open_osfhandle(
                 lock_handle.value, os.O_RDWR | os.O_BINARY
             )
@@ -3155,6 +3317,37 @@ class HPR02LeafWriteSharePersistentLockTests(unittest.TestCase):
                 lock_file.seek(0)
                 msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
                 evidence["runtime_byte_range_lock"] = "PASS"
+
+                # Qualify diagnostic metadata under this exact restrictive
+                # ancestor/data/leaf share policy, without changing handles.
+                lock_file.seek(1)
+                lock_file.truncate()
+                pid_record = f"pid={os.getpid()}\n".encode("ascii")
+                lock_file.write(pid_record)
+                lock_file.flush()
+                os.fsync(lock_file.fileno())
+                lock_identity_after_metadata = lock_handle_identity(
+                    msvcrt.get_osfhandle(lock_file.fileno())
+                )
+                evidence["lock_identity_before_metadata"] = [
+                    lock_identity_before_metadata[0], lock_identity_before_metadata[1]
+                ]
+                evidence["lock_identity_after_metadata"] = [
+                    lock_identity_after_metadata[0], lock_identity_after_metadata[1]
+                ]
+                evidence["pid_metadata_same_handle"] = (
+                    lock_identity_after_metadata == lock_identity_before_metadata
+                )
+                self.assertEqual(
+                    lock_identity_after_metadata, lock_identity_before_metadata,
+                    "Lock leaf identity changed during same-handle PID metadata write",
+                )
+                lock_file.seek(0)
+                evidence["pid_metadata_bytes_match"] = (
+                    lock_file.read() == b"\x00" + pid_record
+                )
+                self.assertTrue(evidence["pid_metadata_bytes_match"])
+                lock_file.seek(0)
 
                 # Reuse the actual RuntimeProcessLock lease contract with the
                 # already-open, handle-relative lock file. This deliberately

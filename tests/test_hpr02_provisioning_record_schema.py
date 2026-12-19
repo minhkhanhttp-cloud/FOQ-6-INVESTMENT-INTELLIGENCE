@@ -75,10 +75,11 @@ def _validate_candidate_relationships(record: dict) -> None:
             raise ValueError("directory parent identity chain mismatch")
         if component["volume_serial"] != expected_serial:
             raise ValueError("directory volume identity mismatch")
-        expected_parent = component["file_id"]
-        observed_ids.append(expected_parent)
-    if len(observed_ids) != len(set(observed_ids)):
-        raise ValueError("directory identity chain contains a repeated file ID")
+        child_file_id = component["file_id"]
+        if child_file_id in observed_ids:
+            raise ValueError("directory identity chain contains a repeated file ID")
+        expected_parent = child_file_id
+        observed_ids.append(child_file_id)
     acl_names = [item["object_name"] for item in record["security"]["objects"]]
     if len(acl_names) != len(set(acl_names)) or set(acl_names) != {
         "volume_root", "anchor", "tenant", "data"
@@ -237,6 +238,89 @@ class HPR02ProvisioningRecordCandidateTests(unittest.TestCase):
     def test_oversized_record_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "maximum size"):
             load_candidate_record(b" " * (MAX_RECORD_BYTES + 1))
+
+
+    def test_malformed_json_is_rejected(self):
+        with self.assertRaises(json.JSONDecodeError):
+            load_candidate_record(b'{"schema_version":')
+
+    def test_non_object_json_root_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "root must be an object"):
+            load_candidate_record(b'[]')
+
+    def test_nested_duplicate_json_keys_are_rejected(self):
+        raw = (
+            b'{"outer":{"status":"NOT_QUALIFIED",'
+            b'"status":"AUTHENTICATED"}}'
+        )
+        with self.assertRaisesRegex(DuplicateKeyError, "duplicate JSON object key"):
+            load_candidate_record(raw)
+
+    def test_infinity_constant_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "non-JSON numeric constant"):
+            load_candidate_record(b'{"value":Infinity}')
+
+    def test_non_bytes_input_is_rejected(self):
+        with self.assertRaisesRegex(TypeError, "input must be bytes"):
+            load_candidate_record('{"schema_version":"0.1"}')
+
+    def test_reparse_directory_is_rejected(self):
+        record = valid_candidate_record()
+        record["directories"][1]["is_reparse_point"] = True
+        with self.assertRaisesRegex(ValueError, "schema validation failed"):
+            load_candidate_record(json.dumps(record).encode("utf-8"))
+
+    def test_wrong_directory_component_order_is_rejected(self):
+        record = valid_candidate_record()
+        record["directories"][0], record["directories"][1] = (
+            record["directories"][1], record["directories"][0]
+        )
+        with self.assertRaisesRegex(ValueError, "schema validation failed"):
+            load_candidate_record(json.dumps(record).encode("utf-8"))
+
+    def test_acl_fail_assessment_is_rejected(self):
+        record = valid_candidate_record()
+        record["security"]["objects"][2]["assessment"] = "FAIL"
+        with self.assertRaisesRegex(ValueError, "ACL assessment is not PASS"):
+            load_candidate_record(json.dumps(record).encode("utf-8"))
+
+    def test_record_at_size_limit_is_not_rejected_by_size_guard(self):
+        # A record larger than the schema payload can still be represented
+        # within the parser's documented byte ceiling by harmless JSON space.
+        raw = json.dumps(valid_candidate_record()).encode("utf-8")
+        padded = raw + b" " * (MAX_RECORD_BYTES - len(raw))
+        self.assertEqual(len(padded), MAX_RECORD_BYTES)
+        loaded = load_candidate_record(padded)
+        self.assertEqual(loaded["schema_version"], "0.1")
+
+
+    def test_authentication_envelope_rejects_unapproved_key_or_signature_fields(self):
+        record = valid_candidate_record()
+        record["authentication"]["key_id"] = "unreviewed-key"
+        record["authentication"]["signature"] = "unreviewed-signature"
+        with self.assertRaisesRegex(ValueError, "schema validation failed"):
+            load_candidate_record(json.dumps(record).encode("utf-8"))
+
+    def test_empty_acl_evidence_reference_is_rejected(self):
+        record = valid_candidate_record()
+        record["security"]["objects"][0]["evidence_ref"] = ""
+        with self.assertRaisesRegex(ValueError, "schema validation failed"):
+            load_candidate_record(json.dumps(record).encode("utf-8"))
+
+    def test_unknown_acl_object_name_is_rejected(self):
+        record = valid_candidate_record()
+        record["security"]["objects"][0]["object_name"] = "unreviewed_parent"
+        with self.assertRaisesRegex(ValueError, "schema validation failed"):
+            load_candidate_record(json.dumps(record).encode("utf-8"))
+
+    def test_volume_root_identity_cannot_repeat_as_anchor_identity(self):
+        record = valid_candidate_record()
+        # Preserve the parent chain so the negative case reaches the
+        # repeated-identity check rather than failing an earlier invariant.
+        record["directories"][0]["file_id"] = record["volume"]["root_file_id"]
+        record["directories"][1]["parent_file_id"] = record["directories"][0]["file_id"]
+        with self.assertRaisesRegex(ValueError, "repeated file ID"):
+            load_candidate_record(json.dumps(record).encode("utf-8"))
 
 
 if __name__ == "__main__":

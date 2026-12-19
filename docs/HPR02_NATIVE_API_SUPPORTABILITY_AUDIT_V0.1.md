@@ -1,0 +1,233 @@
+# HPR-02 Native API Supportability Audit v0.1
+
+**Status:** DOCUMENTATION REVIEW — NOT A PRODUCTION API APPROVAL  
+**Reviewed:** 2026-12-19  
+**Scope:** User-mode Windows relative file opens, reparse rejection, and the exact native API contract used by the HPR-02 prototypes.  
+**Production changes:** None.  
+**Decision:** Keep HPR-02 **FAIL / BLOCKED**; do not implement the native backend in `foq6/process_lock.py`.
+
+## 1. Executive finding
+
+The public Microsoft documentation establishes the individual concepts that HPR-02 needs:
+
+- User-mode `NtCreateFile` accepts an `OBJECT_ATTRIBUTES` structure.
+- A non-NULL `RootDirectory` can be a directory handle obtained by a prior `NtCreateFile`, and `ObjectName` is interpreted relative to that directory.
+- The general `OBJECT_ATTRIBUTES` reference defines `OBJ_DONT_REPARSE` as preventing reparse traversal during parsing and describes `STATUS_REPARSE_POINT_ENCOUNTERED` on detection.
+
+However, the user-mode `NtCreateFile` page describes the `Attributes` member more narrowly as zero or `OBJ_CASE_INSENSITIVE`. Microsoft's published pages therefore do not unambiguously establish the exact combination required by this prototype: user-mode `NtCreateFile` + filesystem directory `RootDirectory` + `OBJ_DONT_REPARSE`.
+
+A Microsoft Q&A moderator response dated 2026-11-02 explicitly advises not treating that exact combination as a fully documented, version-stable user-mode security contract. This is stronger than a generic absence of documentation, but it is still a Q&A clarification rather than a normative API specification.
+
+**Qualification decision:** The combination remains **UNQUALIFIED** for production. Successful CI observations are useful empirical compatibility evidence only. No fallback to pathname opens is permitted if the native operation fails or is unavailable.
+
+## 2. Source-by-source contract
+
+### 2.1 User-mode NtCreateFile
+
+Microsoft's Win32 `NtCreateFile` reference documents:
+
+- `ObjectAttributes` as an `OBJECT_ATTRIBUTES` input.
+- `RootDirectory` as an optional directory handle obtained by a preceding `NtCreateFile`.
+- A non-NULL `RootDirectory` makes `ObjectName` relative to that directory.
+- The page's `Attributes` description lists zero or `OBJ_CASE_INSENSITIVE`.
+
+Source: https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntcreatefile
+
+This supports the relative-directory-handle concept. It does not clearly enumerate `OBJ_DONT_REPARSE` as an accepted user-mode attribute for this function.
+
+### 2.2 General OBJECT_ATTRIBUTES definition
+
+Microsoft's `OBJECT_ATTRIBUTES` reference defines:
+
+- `RootDirectory`: if non-NULL, a handle to the root directory for relative name resolution.
+- `OBJ_DONT_REPARSE`: no reparse points are followed while parsing the associated object name; encountering one results in `STATUS_REPARSE_POINT_ENCOUNTERED`.
+
+Source: https://learn.microsoft.com/en-us/windows/win32/api/ntdef/ns-ntdef-_object_attributes
+
+This establishes the general structure semantics. It does not, by itself, settle the narrower user-mode `NtCreateFile` parameter documentation.
+
+### 2.3 Microsoft Q&A clarification
+
+A Microsoft moderator response on 2026-11-02 reviewed the two pages above and concluded that the exact combination should not be treated as a fully documented, version-stable user-mode security contract because the `NtCreateFile` page lists a narrower set of `Attributes` values.
+
+Source: https://learn.microsoft.com/en-us/answers/questions/6056645/does-user-mode-ntcreatefile-support-obj-dont-repar
+
+A separate Microsoft Q&A response dated 2026-10-28 similarly says the references do not clearly resolve whether the narrower list is an intentional restriction or a documentation omission.
+
+Source: https://learn.microsoft.com/en-us/answers/questions/6052628/documented-user-mode-ntcreatefile-contract-for-fil
+
+These responses are authoritative enough to preserve the ambiguity as a release blocker, but they do not constitute a formal compatibility guarantee.
+
+### 2.4 User-mode Native System Services
+
+Microsoft explains that user-mode applications can access native system services through system calls, and that user-mode calls should use the `Nt` prefix. It also notes that typical user-mode applications usually call Win32 APIs instead.
+
+Source: https://learn.microsoft.com/en-us/windows-hardware/drivers/kernel/using-nt-and-zw-versions-of-the-native-system-services-routines
+
+This explains the user-mode calling convention. It does not make every native parameter combination a supported, version-stable application contract.
+
+## 3. HPR-02 evidence classification
+
+| Claim | Evidence | Status |
+|---|---|---|
+| Relative name resolution from a directory handle is documented | User-mode `NtCreateFile` reference describes non-NULL `RootDirectory` | DOCUMENTED CONCEPT |
+| `OBJ_DONT_REPARSE` semantics are documented generally | `OBJECT_ATTRIBUTES` reference | DOCUMENTED STRUCT SEMANTICS |
+| Exact user-mode combination of `NtCreateFile` + filesystem `RootDirectory` + `OBJ_DONT_REPARSE` is a stable supported contract | Function page's narrower Attributes description and Microsoft Q&A clarification | UNRESOLVED / NOT QUALIFIED |
+| The prototype works on tested hosted Windows images | Repository Windows CI evidence | EMPIRICAL ONLY |
+| The prototype is supported across Windows versions/filesystems/architectures | No complete authoritative compatibility matrix | NOT QUALIFIED |
+| Safe initial anchor acquisition is established | Separate TA-01 gate remains open | NOT QUALIFIED |
+| Production `RuntimeProcessLock.acquire()` is safe | Dedicated hostile race still reports `FAIL_REDIRECTED_ACQUISITION` | FAIL |
+
+## 4. Production policy
+
+Until the API contract is resolved:
+
+1. Do not ship this exact `OBJ_DONT_REPARSE` + relative `RootDirectory` combination as the sole production security boundary.
+2. Do not infer support from successful runs on Windows Server 2025 / Windows 11 or NTFS alone.
+3. Do not silently retry with `OBJ_DONT_REPARSE` removed.
+4. Do not fall back to `Path.resolve()`, `open(path)`, or any other pathname-based lock-leaf open.
+5. On an unsupported or ambiguous status, fail closed with a typed diagnostic.
+6. Keep the API decision separate from trusted-anchor authentication, ACL authorization, share-mode compatibility, and production integration; passing one does not pass the others.
+
+## 5. Evidence needed to close the supportability gate
+
+At least one of the following is required before production approval:
+
+- A normative Microsoft API specification or written Microsoft support statement explicitly covering user-mode `NtCreateFile` with a filesystem directory `RootDirectory` and `OBJ_DONT_REPARSE`, including the relevant Windows support range; or
+- A reviewed alternative based on documented Win32 APIs that provides the same complete-chain, no-reparse and race-resistant guarantees without a pathname fallback.
+
+Any proposed alternative must still prove:
+- initial trusted-anchor provenance;
+- component-by-component relative opens;
+- reparse rejection at every boundary;
+- retained parent-handle continuity;
+- leaf creation and metadata I/O on the same handle;
+- share-mode compatibility with SQLite, updater publication, backup and recovery;
+- unchanged production hostile-race test passes on the declared support matrix.
+
+A test result cannot substitute for the missing support contract.
+
+## 6. Next permitted work
+
+Permitted:
+- Continue test-only API probes and preserve raw NTSTATUS / Win32 error evidence.
+- Compare documented Win32 alternatives against the full HPR-02 invariants.
+- Keep a platform/filesystem support matrix with UNKNOWN entries where evidence is absent.
+- Continue trusted-anchor and effective-access design review without provisioning real user data.
+
+Not permitted:
+- Modify `foq6/process_lock.py`.
+- Add a pathname fallback.
+- Weaken or skip the production race.
+- Claim production readiness or merge the qualification PR.
+
+**Current disposition: API supportability OPEN; HPR-02 FAIL / BLOCKED.**
+
+
+## 7. CI evidence update — exact commit e3cbf3e6 / Windows Smoke Test #382
+
+**Commit:** `e3cbf3e6a68118bce6b00c36e2b5313a3c5101ee`  
+**Windows Smoke Test run:** [50496064045](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496064045)  
+**Quality Checks run:** [50496064055](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496064055)
+
+Results on this exact head:
+
+- Quality Checks: **SUCCESS**.
+- HPR-02 API probe on `windows-latest`: **SUCCESS**.
+- HPR-02 API probe on `windows-2022`: **SUCCESS**.
+- Windows Python 3.12 storage/recovery job: **FAILURE**, solely because the mandatory production parent-directory junction race failed.
+- The unchanged production test `test_parent_junction_swap_before_path_open_fails_closed` reported `FAIL_REDIRECTED_ACQUISITION`; the runtime acquired through the substituted parent junction and the external lock leaf existed. The sentinel remained byte-for-byte unchanged. This is a confirmed production-path security failure, not a flaky or infrastructure-only failure.
+- The test-only token acquisition probe completed, but its own report says `TOKEN_ACQUIRED_AND_DUPLICATED; ACCESSCHECK_AND_TOKEN_METADATA_QUALIFICATION_REMAIN_OPEN`. An injected thread-token access-denied case correctly remained `UNKNOWN` and did not fall back to the process token.
+- The native AccessCheck spike reported `NATIVE_ACCESSCHECK_SPIKE_NOT_QUALIFIED` / `UNKNOWN`; owner SID was not obtained, and token groups, restricted SIDs, integrity level, privileges, Authz comparison and race resistance remain unqualified.
+- Other later workflow steps continued after the dedicated race failed, but their success does not override the failed security gate.
+
+**Disposition:** no production implementation change, no pathname fallback, no weakening or skipping of the race, no merge or rollout. HPR-02 remains **FAIL / BLOCKED**. This CI run confirms the native prototype probes execute on both hosted Windows images; it does not resolve the documented supportability ambiguity or establish trusted-anchor / effective-access security.
+
+
+## 8. CI evidence update — exact commit 35f63970 / Windows Smoke Test #401
+
+**Commit:** 35f63970abf4359b8fbb4fbd7c46b16fb4118486  
+**Windows Smoke Test:** [50496222657](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496222657) — **FAILURE**  
+**Quality Checks:** [50496222694](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496222694) — **SUCCESS**
+
+- Both isolated API-probe jobs passed, and the 389-test regression/recovery suite passed.
+- The mandatory production parent-junction race still failed as FAIL_REDIRECTED_ACQUISITION; no API-probe or regression result changes that outcome.
+- The integrated relative-open chain and same-handle lock metadata prototype passed on the hosted runner. This remains empirical test-only evidence and does not qualify trusted-anchor provisioning or production use.
+- Native cross-directory rename evidence is mixed: native NtSetInformationFile(FileRenameInformation) with a distinct target directory handle passed, while tested Win32 relative/cross-directory SetFileInformationByHandle layouts returned WinError 87 / UNKNOWN. This does not yet establish a documented, supported Win32 replacement.
+- Token acquisition and native AccessCheck remain UNKNOWN / incomplete. The AccessCheck probe did not obtain owner SID and has not qualified group attributes, restricted SIDs, integrity, privileges or Authz equivalence.
+- NTFS file-flush/replace/crash-recovery smoke checks passed, but overall target qualification remains UNKNOWN and power-loss durability is not tested.
+
+**Disposition unchanged:** API supportability OPEN; trusted-anchor and effective-access qualification OPEN; production race FAIL; HPR-02 BLOCKED. Do not modify production lock code, add pathname fallback, weaken the race, merge, or roll out.
+
+## 9. CI evidence update — exact commit 6d91feb / Windows Smoke Test #402
+
+**Windows Smoke Test:** [50496443734](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496443734) — **FAILURE**  
+**Quality Checks:** [50496443710](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496443710) — **SUCCESS**
+
+- Both API-probe runners passed; 389 Windows regression/recovery tests passed.
+- Production parent-junction race remains FAIL_REDIRECTED_ACQUISITION; the external lock leaf existed during acquisition and after release. The sentinel was unchanged and evidence retained.
+- Expanded test-only root-relative handle-chain, per-boundary junction race, reparse rejection, lock-leaf same-handle metadata, byte-range locking, process contention and storage compatibility probes passed.
+- Token qualification remains UNKNOWN (no thread token in the real runner context; process primary token observation only; fail-closed seams tested).
+- Native AccessCheck remains UNKNOWN / NOT QUALIFIED; owner SID and full token/ACL/Authz requirements remain incomplete.
+- NTFS durability smoke overall status is UNKNOWN; power-loss durability is not simulated.
+
+**Disposition:** This empirical evidence does not qualify the native API contract or trusted-anchor provisioning, and it does not fix production RuntimeProcessLock. HPR-02 remains FAIL / BLOCKED; no production integration, pathname fallback, test relaxation, merge or rollout.
+
+## 10. CI evidence update — exact commit e96f4ff / Windows Smoke Test #403
+
+**Windows Smoke Test:** [50496571528](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496571528) — **FAILURE**  
+**Quality Checks:** [50496571231](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50496571231) — **SUCCESS**
+
+- Production parent-junction race failed again as FAIL_REDIRECTED_ACQUISITION; the external lock leaf existed during and after release. Sentinel bytes/hash remained unchanged.
+- Both Windows API probe jobs passed and 389 regression/recovery tests passed.
+- Root-relative handle-chain, per-boundary reparse-race, same-handle lock metadata, contention/share-mode and storage compatibility prototypes passed in disposable runner fixtures only.
+- Native rename API evidence remains mixed: NtSetInformationFile relative rename passed, tested Win32 SetFileInformationByHandle layouts returned WinError 87 / UNKNOWN.
+- Token acquisition is UNKNOWN because no thread token was present; process primary token data was observed, but it does not qualify production impersonation behavior. Native AccessCheck remains UNKNOWN despite sample granted operations because owner SID and full token/ACL/Authz semantics are incomplete.
+- NTFS durability overall is UNKNOWN; power-loss durability is not simulated.
+
+**Disposition:** This run does not close the API, anchor, effective-access, durability or production-race gates. HPR-02 remains FAIL / BLOCKED. No production integration, pathname fallback, test relaxation, merge or rollout.
+
+## 11. Reassessment: native handle-relative rename contract
+
+The native rename result needs a more precise supportability classification than simply calling it an undocumented API.
+
+### 11.1 What Microsoft documents
+
+Microsoft publishes an `NtSetInformationFile` reference in the Windows driver DDI documentation. It identifies `FileRenameInformation (10)`, describes the source file handle, information buffer and information class, and states that the caller must hold DELETE access on the source file for this operation. Its remarks explicitly say that when the call occurs in user mode, the `NtSetInformationFile` name is used rather than `ZwSetInformationFile`.
+
+Microsoft's `FILE_RENAME_INFORMATION` reference documents the target `RootDirectory` handle, the relative target-name form, and the required source DELETE access plus appropriate access to create the target entry. It also describes same-volume constraints and replacement behavior. It recommends opening the target `RootDirectory` with only TRAVERSE | READ_ATTRIBUTES to avoid a sharing conflict with the internal target open.
+
+Sources:
+- https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-ntsetinformationfile
+- https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/ns-ntifs-_file_rename_information
+
+The Win32 counterpart is separately documented: `SetFileInformationByHandle` accepts `FILE_RENAME_INFO`, and the Win32 structure reference permits a non-NULL `RootDirectory` for relative target resolution:
+- https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-setfileinformationbyhandle
+- https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info
+
+### 11.2 What the current evidence does not establish
+
+The native DDI documentation is stronger than an undocumented-structure inference: it explicitly describes the native operation and its user-mode `Nt` naming convention. However, the page is published as a driver DDI, lists WDK/kernel-oriented header and library requirements, and does not provide a complete user-mode application support statement or a version/filesystem compatibility guarantee for a Python process resolving the export from `ntdll.dll`.
+
+Accordingly, the evidence classifications are now:
+
+| Claim | Evidence | Status |
+|---|---|---|
+| Native rename class 10 and `FILE_RENAME_INFORMATION` layout/semantics are documented | Microsoft `NtSetInformationFile` and `FILE_RENAME_INFORMATION` references | DOCUMENTED NATIVE CONTRACT |
+| The documentation contemplates a user-mode caller using the `Nt` name | `NtSetInformationFile` remarks | DOCUMENTED USER-MODE NAMING |
+| A supported, version-stable user-mode application contract for dynamically calling `NtSetInformationFile` through `ntdll.dll` is established | No explicit application API support matrix or user-mode compatibility guarantee in the cited references | NOT QUALIFIED |
+| The probe's same-directory and cross-directory operations work on tested hosted Windows images | Disposable CI evidence; target reopened by handle and file identity matched | EMPIRICAL ONLY |
+| Native rename is safe under hostile target-directory replacement, ACL changes, process interruption, and production updater lifecycle | No complete adversarial or production integration qualification | NOT QUALIFIED |
+
+This distinction matters: the probe's success is not evidence that the operation is wholly undocumented, but neither does the DDI page alone approve this user-mode production dependency. Do not silently promote the empirical probe to a supported application API.
+
+### 11.3 Required follow-up before selecting a publication backend
+
+1. Obtain a Microsoft support statement or other authoritative clarification specifically covering user-mode application use of `NtSetInformationFile` via `ntdll.dll`, the supported Windows builds, and filesystem scope; alternatively select a fully documented Win32 route.
+2. Keep the source handle opened with the documented DELETE right and qualify the exact target-directory access mask and share mode against updater staging, replace, rollback, backup and recovery.
+3. Test destination-exists behavior for both replace and no-replace modes, including open destination handles, read-only files, directories, hard links, and reparse points.
+4. Verify the returned NTSTATUS and `IO_STATUS_BLOCK.Status`, then reopen the published leaf relative to the retained target handle and compare volume + file ID with the original source handle.
+5. Test same-volume rejection, cross-directory publication, interruption before/after rename, and deterministic replacement of the visible target pathname while the target directory handle remains retained.
+6. Preserve the independent `NtCreateFile` + `OBJ_DONT_REPARSE` supportability question. Resolving rename semantics does not resolve the directory traversal API contract or trusted-anchor authentication.
+
+**Decision:** Native handle-relative rename is a documented-semantic candidate with an unresolved user-mode supportability gate. It remains test-only. No production updater or `RuntimeProcessLock` integration is authorized.

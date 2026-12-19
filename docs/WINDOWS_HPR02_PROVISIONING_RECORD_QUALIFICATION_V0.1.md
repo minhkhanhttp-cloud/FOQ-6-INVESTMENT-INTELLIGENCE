@@ -210,3 +210,14 @@ A pass in one gate does not imply a pass in another. A CI runner inventory probe
 - HPR-02: **FAIL / BLOCKED**.
 
 Next permitted work is independent review of the candidate wire format and test-only parser, followed by CI execution and review of the negative-test results. The format remains unfrozen; no production parser, provisioner, authentication mechanism, or lock-code integration is authorized.
+
+
+## 2B. Additional negative cases added after Windows Smoke Test #361
+
+The test-only parser suite now includes explicit rejection cases for:
+- authentication envelopes that attempt to introduce unapproved `key_id` or `signature` fields;
+- empty ACL evidence references;
+- unknown ACL object names;
+- a directory identity that repeats the volume-root file ID.
+
+These cases intentionally do not implement signature verification, freshness, or anti-rollback. In particular, accepting only `NOT_QUALIFIED` is a schema guard, not a cryptographic authentication result. The candidate wire format remains unfrozen.
