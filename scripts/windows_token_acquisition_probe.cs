@@ -155,8 +155,46 @@ public static class Hpr02TokenAcquisitionProbe
             // TokenType=8, TokenImpersonationLevel=9, TokenGroups=2,
             // TokenPrivileges=3, TokenUser=1, TokenRestrictedSids=11,
             // TokenIntegrityLevel=25, TokenMandatoryPolicy=27.
-            QueryRaw(selected, 8, "TOKEN_TYPE", queries);
-            QueryRaw(selected, 9, "TOKEN_IMPERSONATION_LEVEL", queries);
+            // TokenImpersonationLevel is valid only for an impersonation token.
+            int? tokenTypeValue = QueryInt(selected, 8, "TOKEN_TYPE", queries);
+            if (!tokenTypeValue.HasValue)
+            {
+                result.token_type = "UNKNOWN";
+                result.impersonation_level = "UNKNOWN";
+                queries.Add("TOKEN_IMPERSONATION_LEVEL:NOT_QUERIED_TOKEN_TYPE_UNKNOWN");
+            }
+            else if (tokenTypeValue.Value == 1) // TokenPrimary
+            {
+                result.token_type = "PRIMARY";
+                result.impersonation_level = "NOT_APPLICABLE_PRIMARY_TOKEN";
+                queries.Add("TOKEN_IMPERSONATION_LEVEL:NOT_APPLICABLE_PRIMARY_TOKEN");
+            }
+            else if (tokenTypeValue.Value == 2) // TokenImpersonation
+            {
+                result.token_type = "IMPERSONATION";
+                int? levelValue = QueryInt(selected, 9, "TOKEN_IMPERSONATION_LEVEL", queries);
+                if (!levelValue.HasValue)
+                {
+                    result.impersonation_level = "UNKNOWN";
+                }
+                else
+                {
+                    switch (levelValue.Value)
+                    {
+                        case 0: result.impersonation_level = "SECURITY_ANONYMOUS"; break;
+                        case 1: result.impersonation_level = "SECURITY_IDENTIFICATION"; break;
+                        case 2: result.impersonation_level = "SECURITY_IMPERSONATION"; break;
+                        case 3: result.impersonation_level = "SECURITY_DELEGATION"; break;
+                        default: result.impersonation_level = "UNKNOWN_VALUE_" + levelValue.Value; break;
+                    }
+                }
+            }
+            else
+            {
+                result.token_type = "UNSUPPORTED_VALUE_" + tokenTypeValue.Value;
+                result.impersonation_level = "NOT_QUERIED_UNSUPPORTED_TOKEN_TYPE";
+                queries.Add("TOKEN_IMPERSONATION_LEVEL:NOT_QUERIED_UNSUPPORTED_TOKEN_TYPE");
+            }
             QueryRaw(selected, 1, "TOKEN_USER", queries);
             QueryRaw(selected, 2, "TOKEN_GROUPS", queries);
             QueryRaw(selected, 11, "TOKEN_RESTRICTED_SIDS", queries);
