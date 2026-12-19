@@ -588,3 +588,33 @@ except RuntimeAlreadyActive:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_recovery_inspection_rejects_pending_symlink_without_reading_target(self):
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as external:
+            root = Path(folder)
+            path = root / "transaction.json"
+            external_target = Path(external) / "outside.json"
+            from foq6.updater_journal_store import _canonical_bytes
+            external_bytes = _canonical_bytes(_with_checksum(journal()))
+            external_target.write_bytes(external_bytes)
+            pending_link = root / ".transaction.json.external.pending"
+            try:
+                pending_link.symlink_to(external_target)
+            except (OSError, NotImplementedError):
+                self.skipTest("File symlink creation is not available in this environment")
+
+            link_metadata_before = pending_link.lstat()
+            target_before = external_target.read_bytes()
+            result = inspect_locked(path)
+
+            self.assertEqual(result["status"], "PENDING_RECOVERY_REQUIRED")
+            self.assertFalse(result["journal_exists"])
+            self.assertEqual(len(result["pending_files"]), 1)
+            self.assertFalse(result["pending_files"][0]["valid_journal"])
+            self.assertIn("REPARSE_POINT", result["pending_files"][0]["validation_error"])
+            self.assertIsNone(result["selected_candidate"])
+            self.assertTrue(pending_link.is_symlink())
+            self.assertEqual(pending_link.lstat().st_ino, link_metadata_before.st_ino)
+            self.assertEqual(external_target.read_bytes(), target_before)
+            self.assertFalse(path.exists())
