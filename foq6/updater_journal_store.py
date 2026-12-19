@@ -45,7 +45,7 @@ def _verify_checksum(record: Mapping[str, Any]) -> None:
     payload = dict(record)
     payload.pop("journal_checksum", None)
     actual = hashlib.sha256(_canonical_bytes(payload)).hexdigest()
-    if not isinstance(checksum, str) or not hashlib.compare_digest(checksum, actual):
+    if not isinstance(checksum, str) or not hmac.compare_digest(checksum, actual):
         raise JournalPersistenceError("JOURNAL_CHECKSUM_MISMATCH")
 
 
