@@ -50,51 +50,53 @@ target = Path(sys.argv[2])
 phase = sys.argv[3]
 candidate = json.loads(sys.argv[4])
 
-if phase == "partial_write":
-    real_fdopen = os.fdopen
-
-    class CrashAfterPartialWrite:
-        def __init__(self, stream):
-            self.stream = stream
-
-        def __enter__(self):
-            self.stream.__enter__()
-            return self
-
-        def __exit__(self, exc_type, exc, tb):
-            return self.stream.__exit__(exc_type, exc, tb)
-
-        def write(self, payload):
-            self.stream.write(payload[:max(1, len(payload) // 2)])
-            self.stream.flush()
-            os._exit(71)
-
-        def flush(self):
-            return self.stream.flush()
-
-        def fileno(self):
-            return self.stream.fileno()
-
-    def crash_fdopen(fd, mode, closefd=True):
-        return CrashAfterPartialWrite(real_fdopen(fd, mode, closefd=closefd))
-
-    os.fdopen = crash_fdopen
-elif phase == "before_file_fsync":
-    os.fsync = lambda _fd: os._exit(72)
-elif phase == "before_replace":
-    os.replace = lambda _source, _target: os._exit(73)
-elif phase == "after_replace":
-    real_replace = os.replace
-
-    def replace_then_crash(source, destination):
-        real_replace(source, destination)
-        os._exit(74)
-
-    os.replace = replace_then_crash
-else:
-    raise SystemExit("unknown crash phase")
-
 with RuntimeProcessLock(root) as lease:
+    # Install the fault only after the lifecycle lease is acquired, so the
+    # injection cannot terminate during lock setup rather than journal I/O.
+    if phase == "partial_write":
+        real_fdopen = os.fdopen
+
+        class CrashAfterPartialWrite:
+            def __init__(self, stream):
+                self.stream = stream
+
+            def __enter__(self):
+                self.stream.__enter__()
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return self.stream.__exit__(exc_type, exc, tb)
+
+            def write(self, payload):
+                self.stream.write(payload[:max(1, len(payload) // 2)])
+                self.stream.flush()
+                os._exit(71)
+
+            def flush(self):
+                return self.stream.flush()
+
+            def fileno(self):
+                return self.stream.fileno()
+
+        def crash_fdopen(fd, mode, closefd=True):
+            return CrashAfterPartialWrite(real_fdopen(fd, mode, closefd=closefd))
+
+        os.fdopen = crash_fdopen
+    elif phase == "before_file_fsync":
+        os.fsync = lambda _fd: os._exit(72)
+    elif phase == "before_replace":
+        os.replace = lambda _source, _target: os._exit(73)
+    elif phase == "after_replace":
+        real_replace = os.replace
+
+        def replace_then_crash(source, destination):
+            real_replace(source, destination)
+            os._exit(74)
+
+        os.replace = replace_then_crash
+    else:
+        raise SystemExit("unknown crash phase")
+
     store.write_journal_atomic(
         target,
         candidate,
@@ -156,7 +158,7 @@ class UpdaterJournalProcessCrashTests(unittest.TestCase):
             result = self._inspect(root, target)
 
             self.assertEqual(result["status"], "PENDING_RECOVERY_REQUIRED")
-            self.assertEqual(result["journal_valid"], True)
+            self.assertTrue(result["journal_valid"])
             self.assertFalse(result["pending_files"][0]["valid_journal"])
             self.assertIsNone(result["selected_candidate"])
             self.assertEqual(target.read_bytes(), original)
@@ -195,7 +197,7 @@ class UpdaterJournalProcessCrashTests(unittest.TestCase):
             result = self._inspect(root, target)
 
             self.assertEqual(result["status"], "PENDING_RECOVERY_REQUIRED")
-            self.assertEqual(result["journal_valid"], True)
+            self.assertTrue(result["journal_valid"])
             self.assertTrue(result["pending_files"][0]["valid_journal"])
             self.assertIsNone(result["selected_candidate"])
             self.assertEqual(target.read_bytes(), original)
