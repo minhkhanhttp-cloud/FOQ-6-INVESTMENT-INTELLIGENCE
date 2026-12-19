@@ -100,9 +100,10 @@ jobs:
           if (-not $protectedAclAfterSet.AreAccessRulesProtected) {
             throw "Fixture setup failed: Set-Acl did not persist the protected-DACL flag. SDDL=$($protectedAclAfterSet.Sddl)"
           }
+          $protectedRootCanonical = (Get-Item -LiteralPath $protectedRoot -Force).FullName
           $protectedReportText = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $protectedRoot -ExpectedTrustedSid $trustedSid
           $protectedReport = $protectedReportText | ConvertFrom-Json
-          $protectedPathRecord = @($protectedReport.path_records | Where-Object { $_.Path -eq $protectedRoot }) | Select-Object -First 1
+          $protectedPathRecord = @($protectedReport.path_records | Where-Object { [string]::Equals($_.Path, $protectedRootCanonical, [System.StringComparison]::OrdinalIgnoreCase) }) | Select-Object -First 1
           if ($null -eq $protectedPathRecord -or $protectedPathRecord.AreAccessRulesProtected -ne $true) {
             Write-Host "Protected fixture path: $protectedRoot"
             Write-Host "Protected fixture SDDL: $($protectedAclAfterSet.Sddl)"
@@ -133,10 +134,11 @@ jobs:
           $writeRule = New-Object System.Security.AccessControl.FileSystemAccessRule($everyoneSid, [System.Security.AccessControl.FileSystemRights]::WriteData, [System.Security.AccessControl.AccessControlType]::Allow)
           $unsafeAcl.AddAccessRule($writeRule)
           Set-Acl -LiteralPath $unsafeRoot -AclObject $unsafeAcl
+          $unsafeRootCanonical = (Get-Item -LiteralPath $unsafeRoot -Force).FullName
           $unsafeText = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $unsafeRoot -ExpectedTrustedSid $trustedSid
           $unsafeReport = $unsafeText | ConvertFrom-Json
           if ($unsafeReport.status -ne "BLOCKED") { throw "Explicit broad write ACE must produce BLOCKED." }
-          $unsafeAce = @($unsafeReport.entries | Where-Object { $_.Path -eq $unsafeRoot -and $_.Sid -eq "S-1-1-0" -and $_.Type -eq "Allow" -and -not $_.IsInherited }) | Select-Object -First 1
+          $unsafeAce = @($unsafeReport.entries | Where-Object { [string]::Equals($_.Path, $unsafeRootCanonical, [System.StringComparison]::OrdinalIgnoreCase) -and $_.Sid -eq "S-1-1-0" -and $_.Type -eq "Allow" -and -not $_.IsInherited }) | Select-Object -First 1
           if ($null -eq $unsafeAce -or -not $unsafeAce.WriteCapableMask) { throw "Explicit broad write ACE was not identified." }
 
       - name: Run local environment preflight
