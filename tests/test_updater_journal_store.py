@@ -143,7 +143,7 @@ class JournalPersistenceTests(unittest.TestCase):
 
             def fail_after_temp_verification(raw, validator):
                 calls["count"] += 1
-                if calls["count"] == 2:
+                if calls["count"] == 3:
                     raise JournalPersistenceError("SIMULATED_POST_REPLACE_READ_FAILURE")
                 return original(raw, validator)
 
