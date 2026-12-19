@@ -145,6 +145,10 @@ jobs:
         shell: pwsh
         run: ./scripts/test_windows_effective_access_probe.ps1
 
+      - name: P0: Probe native Windows handle-relative open, identity, and rename
+        shell: pwsh
+        run: python scripts/probe_windows_handle_api.py
+
       - name: Qualify NTFS flush, replace, and crash recovery on disposable runner storage
         shell: pwsh
         run: python scripts/qualify_ntfs.py --test-root "$env:TEMP" --confirm-disposable-root --confirm-not-synced --ci-smoke
