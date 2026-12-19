@@ -174,6 +174,9 @@ class HPR02VolumeRootRelativePrototype(unittest.TestCase):
                 })
                 parent, parent_meta = child, child_meta
             evidence["result"] = "PASS_VOLUME_ROOT_PARENT_RELATIVE_CHAIN"
+            artifact_dir = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "hpr02-traversal-boundary"
+            artifact_dir.mkdir(parents=True, exist_ok=True)
+            (artifact_dir / "HPR02_VOLUME_ROOT_CHAIN_EVIDENCE.json").write_text(json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8")
             print("HPR02_VOLUME_ROOT_CHAIN_EVIDENCE=" + json.dumps(evidence, sort_keys=True))
         finally:
             for h in reversed(handles): kernel32.CloseHandle(h)
@@ -262,6 +265,9 @@ class HPR02VolumeRootRelativePrototype(unittest.TestCase):
             all_evidence["result"] = "PASS_ALL_PARENT_RELATIVE_RACE_BOUNDARIES"
             print("HPR02_VOLUME_ROOT_RACE_EVIDENCE=" + json.dumps(all_evidence, sort_keys=True))
         finally:
+            artifact_dir = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "hpr02-traversal-boundary"
+            artifact_dir.mkdir(parents=True, exist_ok=True)
+            (artifact_dir / "HPR02_VOLUME_ROOT_RACE_EVIDENCE.json").write_text(json.dumps(all_evidence, indent=2, sort_keys=True), encoding="utf-8")
             kernel32.CloseHandle(root_h)
 
 if __name__ == "__main__":
