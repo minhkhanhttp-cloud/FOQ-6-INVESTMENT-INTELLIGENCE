@@ -132,4 +132,4 @@ The Windows/POSIX test suite now includes:
 - a deterministic lock-leaf replacement between the pre-open path check and file open; the post-open identity/link-count check must reject it without changing the external hard-link target;
 - two updater-journal writers racing on the same next state; the shared lease serializes them so exactly one transition is published and the journal sequence advances only once.
 
-These tests qualify cooperative process contention and the tested lock-leaf race. They do not close hostile replacement of the data-directory parent chain or journal directory entries by another process with write access. Those cases remain release-blocking until the intended NTFS ACL model and a native handle-based path strategy are qualified.
+These tests qualify cooperative process contention and journal serialization. They do not test or close a hostile lock-leaf, parent-directory, or journal-directory replacement race by another process with write access. Those cases remain release-blocking until the intended NTFS ACL model and a native handle-based path strategy are qualified.
