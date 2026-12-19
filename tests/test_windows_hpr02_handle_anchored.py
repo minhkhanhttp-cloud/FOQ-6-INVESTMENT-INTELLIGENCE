@@ -1285,5 +1285,209 @@ class HPR02ObjDontReparseTests(unittest.TestCase):
                 print("HPR02_OBJ_DONT_REPARSE_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
 
 
+_OBJ_DONT_REPARSE_RACE_ACTOR = r"""
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+root = Path(sys.argv[1])
+tenant = root / "anchor" / "tenant"
+parked = root / "anchor" / "tenant.parked"
+external = root / "external-target"
+ready = root / "obj-dont-reparse-race-ready.signal"
+done = root / "obj-dont-reparse-race.done"
+deadline = time.monotonic() + 12
+while not ready.exists():
+    if time.monotonic() > deadline:
+        raise RuntimeError("HPR02_OBJ_DONT_REPARSE_RACE_TIMEOUT")
+    time.sleep(0.005)
+
+original_identity = [os.stat(tenant).st_dev, os.stat(tenant).st_ino]
+os.replace(tenant, parked)
+env = os.environ.copy()
+env["HPR02_LINK_PATH"] = str(tenant)
+env["HPR02_TARGET_PATH"] = str(external)
+result = subprocess.run(
+    [
+        "pwsh", "-NoProfile", "-Command",
+        "New-Item -ItemType Junction -Path $env:HPR02_LINK_PATH "
+        "-Target $env:HPR02_TARGET_PATH | Out-Null",
+    ],
+    capture_output=True, text=True, timeout=10, env=env,
+)
+payload = {
+    "status": "JUNCTION_INSTALLED" if result.returncode == 0 else "JUNCTION_CREATE_FAILED",
+    "returncode": result.returncode,
+    "original_identity": original_identity,
+    "parked_identity": [os.stat(parked).st_dev, os.stat(parked).st_ino],
+    "junction_resolves_to_external": os.path.samefile(tenant, external) if result.returncode == 0 else False,
+    "stderr": result.stderr,
+}
+done.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
+"""
+
+
+class HPR02ObjDontReparseRaceTests(unittest.TestCase):
+    def test_obj_dont_reparse_rejects_junction_installed_after_parent_handle_pin(self):
+        if os.name != "nt":
+            self.skipTest("Windows OBJ_DONT_REPARSE race prototype requires Windows")
+
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-anchored-obj-dont-reparse-race-"))
+        anchor = root / "anchor"
+        tenant = anchor / "tenant"
+        data = tenant / "data"
+        external = root / "external-target"
+        data.mkdir(parents=True)
+        external.mkdir()
+        sentinel = external / "sentinel.bin"
+        sentinel_bytes = b"HPR02_OBJ_DONT_REPARSE_RACE_SENTINEL\x00" * 8
+        sentinel.write_bytes(sentinel_bytes)
+        sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
+
+        ready = root / "obj-dont-reparse-race-ready.signal"
+        done = root / "obj-dont-reparse-race.done"
+        actor = subprocess.Popen(
+            [sys.executable, "-c", _OBJ_DONT_REPARSE_RACE_ACTOR, str(root)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        handles = []
+        lock_handle = None
+        succeeded = False
+        evidence = {
+            "test": "OBJ_DONT_REPARSE rejects a junction installed after parent pin",
+            "root": str(root),
+            "sentinel_sha256_before": sentinel_hash,
+        }
+
+        try:
+            ntdll = ctypes.WinDLL("ntdll")
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
+
+            # The volume root is the explicit trust anchor for this
+            # disposable local-runner experiment.
+            parent_handle = _nt_open_directory(ntdll, Path(root.anchor))
+            handles.append(parent_handle)
+
+            def open_relative_directory(parent, leaf: str, object_attributes_flags: int):
+                name, name_buffer = _nt_unicode(leaf)
+                object_attributes = OBJECT_ATTRIBUTES(
+                    Length=ctypes.sizeof(OBJECT_ATTRIBUTES),
+                    RootDirectory=parent,
+                    ObjectName=ctypes.pointer(name),
+                    Attributes=object_attributes_flags,
+                    SecurityDescriptor=None,
+                    SecurityQualityOfService=None,
+                )
+                io_status = IO_STATUS_BLOCK()
+                handle = wintypes.HANDLE()
+                status = ntdll.NtCreateFile(
+                    ctypes.byref(handle),
+                    FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                    ctypes.byref(object_attributes),
+                    ctypes.byref(io_status),
+                    None,
+                    FILE_ATTRIBUTE_NORMAL,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE,
+                    FILE_OPEN,
+                    FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+                    None,
+                    0,
+                )
+                _ = name_buffer
+                return status & 0xFFFFFFFF, handle
+
+            # Traverse every existing prefix relative to its pinned parent.
+            # Each child handle omits FILE_SHARE_DELETE and rejects reparses.
+            parent = parent_handle
+            prefix_statuses = []
+            for component in list(root.parts[1:]) + ["anchor"]:
+                status, child = open_relative_directory(
+                    parent, component, OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE
+                )
+                prefix_statuses.append({
+                    "component": component,
+                    "status": "0x{:08X}".format(status),
+                })
+                self.assertEqual(status, 0, json.dumps(prefix_statuses))
+                handles.append(child)
+                parent = child
+            evidence["trusted_prefix_open_statuses"] = prefix_statuses
+
+            ready.write_text("PARENT_CHAIN_PINNED", encoding="ascii")
+            deadline = time.monotonic() + 15
+            while not done.exists():
+                if actor.poll() is not None:
+                    out, err = actor.communicate(timeout=2)
+                    raise AssertionError(
+                        "HPR02_OBJ_DONT_REPARSE_ACTOR_EXITED: "
+                        + json.dumps({"stdout": out, "stderr": err})
+                    )
+                if time.monotonic() > deadline:
+                    raise AssertionError("HPR02_OBJ_DONT_REPARSE_ACTOR_TIMEOUT")
+                time.sleep(0.005)
+
+            actor_out, actor_err = actor.communicate(timeout=12)
+            self.assertEqual(actor.returncode, 0, actor_out + actor_err)
+            actor_evidence = json.loads(done.read_text(encoding="utf-8"))
+            evidence["actor"] = actor_evidence
+            self.assertEqual(actor_evidence["status"], "JUNCTION_INSTALLED")
+            self.assertTrue(actor_evidence["junction_resolves_to_external"])
+
+            # The parent handle is pinned, but the child entry was still
+            # replaceable before its own handle was acquired. OBJ_DONT_REPARSE
+            # must fail rather than follow the newly installed junction.
+            status, rejected = open_relative_directory(
+                parent, "tenant", OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE
+            )
+            evidence["relative_junction_open_status"] = "0x{:08X}".format(status)
+            self.assertEqual(
+                status, 0xC000050B,
+                "NtCreateFile followed or accepted the racing junction instead of rejecting it: "
+                + evidence["relative_junction_open_status"],
+            )
+            if rejected:
+                kernel32.CloseHandle(rejected)
+
+            evidence["external_lock_exists"] = (external / ".foq6.runtime.lock").exists()
+            evidence["sentinel_bytes_unchanged"] = sentinel.read_bytes() == sentinel_bytes
+            evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
+            self.assertFalse(evidence["external_lock_exists"])
+            self.assertTrue(evidence["sentinel_bytes_unchanged"])
+            self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
+            evidence["result"] = "PASS_OBJ_DONT_REPARSE_BLOCKS_RACING_JUNCTION"
+            (root / "HPR02_OBJ_DONT_REPARSE_RACE_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print("HPR02_OBJ_DONT_REPARSE_RACE_EVIDENCE_JSON=" + json.dumps(evidence, sort_keys=True))
+            succeeded = True
+        finally:
+            if actor.poll() is None:
+                actor.kill()
+                actor.wait(timeout=5)
+            if lock_handle:
+                kernel32.CloseHandle(lock_handle)
+            for handle in reversed(handles):
+                kernel32.CloseHandle(handle)
+            if succeeded:
+                if tenant.exists():
+                    os.rmdir(tenant)
+                shutil.rmtree(root)
+            else:
+                try:
+                    (root / "HPR02_OBJ_DONT_REPARSE_RACE_EVIDENCE.json").write_text(
+                        json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                    )
+                except OSError:
+                    pass
+                print("HPR02_OBJ_DONT_REPARSE_RACE_EVIDENCE_PRESERVED={}".format(root), file=sys.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
