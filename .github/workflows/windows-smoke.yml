@@ -56,7 +56,14 @@ jobs:
           Set-Content -LiteralPath $sentinel -Value "acl-inventory-must-not-modify-files"
           $beforeHash = (Get-FileHash -Algorithm SHA256 $sentinel).Hash
           $trustedSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-          $reportText = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $aclRoot -ExpectedTrustedSid $trustedSid
+          try {
+            $reportText = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $aclRoot -ExpectedTrustedSid $trustedSid
+          } catch {
+            Write-Host "ACL inventory exception type: $($_.Exception.GetType().FullName)"
+            Write-Host "ACL inventory exception: $($_.Exception.ToString())"
+            Write-Host "ACL inventory script stack: $($_.ScriptStackTrace)"
+            throw
+          }
           if (-not $?) { throw "ACL inventory script failed." }
           $report = $reportText | ConvertFrom-Json
           if ($report.status -notin @("BLOCKED", "UNKNOWN")) { throw "Read-only inventory must not claim PASS." }
@@ -64,6 +71,79 @@ jobs:
           $afterHash = (Get-FileHash -Algorithm SHA256 $sentinel).Hash
           if ($beforeHash -ne $afterHash) { throw "ACL inventory modified its sentinel file." }
           if (-not (Test-Path -LiteralPath $sentinel -PathType Leaf)) { throw "ACL inventory removed its sentinel file." }
+          if ($report.schema_version -ne "0.2") { throw "Unexpected ACL report schema version." }
+          if (@($report.entries | Where-Object { $_.Path -eq $aclRoot -and [string]::IsNullOrWhiteSpace($_.OwnerSid) }).Count -gt 0) { throw "Owner SID was not resolved for the ACL root." }
+
+          # Missing target must produce a structured UNKNOWN report, not an unhandled exception or PASS.
+          $missingTarget = Join-Path $aclRoot "does-not-exist"
+          $missingText = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $missingTarget -ExpectedTrustedSid $trustedSid
+          $missingReport = $missingText | ConvertFrom-Json
+          if ($missingReport.status -ne "UNKNOWN") { throw "Unavailable ACL target must produce UNKNOWN." }
+          if (($missingReport.unknown_findings -join "|") -notmatch "TARGET_PATH_UNAVAILABLE") { throw "Unavailable target reason was not preserved." }
+          if ($report.current_identity_sid -ne $trustedSid) { throw "Current identity SID was not reported accurately." }
+          if ($null -eq $report.current_group_sids) { throw "Current token group SIDs were not reported." }
+          $aclBefore = (Get-Acl -LiteralPath $aclRoot).Sddl
+          $sentinelAclBefore = (Get-Acl -LiteralPath $sentinel).Sddl
+          $reportText2 = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $sentinel -ExpectedTrustedSid $trustedSid
+          $report2 = $reportText2 | ConvertFrom-Json
+          if ($report2.status -notin @("BLOCKED", "UNKNOWN")) { throw "File ACL inventory must remain fail-closed." }
+          if ((Get-Acl -LiteralPath $aclRoot).Sddl -ne $aclBefore) { throw "ACL inventory changed the directory ACL." }
+          if ((Get-Acl -LiteralPath $sentinel).Sddl -ne $sentinelAclBefore) { throw "ACL inventory changed the file ACL." }
+
+          # Isolated CI fixture: explicitly disable inheritance only on a disposable temp directory.
+          $protectedRoot = Join-Path $aclRoot "inheritance-disabled"
+          New-Item -ItemType Directory -Path $protectedRoot | Out-Null
+          $protectedAcl = Get-Acl -LiteralPath $protectedRoot
+          $protectedAcl.SetAccessRuleProtection($true, $false)
+          Set-Acl -LiteralPath $protectedRoot -AclObject $protectedAcl
+          $protectedAclAfterSet = Get-Acl -LiteralPath $protectedRoot
+          if (-not $protectedAclAfterSet.AreAccessRulesProtected) {
+            throw "Fixture setup failed: Set-Acl did not persist the protected-DACL flag. SDDL=$($protectedAclAfterSet.Sddl)"
+          }
+          $protectedRootCanonical = (Get-Item -LiteralPath $protectedRoot -Force).FullName
+          $protectedReportText = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $protectedRoot -ExpectedTrustedSid $trustedSid
+          $protectedReport = $protectedReportText | ConvertFrom-Json
+          $protectedPathRecord = @($protectedReport.path_records | Where-Object { [string]::Equals($_.Path, $protectedRootCanonical, [System.StringComparison]::OrdinalIgnoreCase) }) | Select-Object -First 1
+          if ($null -eq $protectedPathRecord -or $protectedPathRecord.AreAccessRulesProtected -ne $true) {
+            Write-Host "Protected fixture path: $protectedRoot"
+            Write-Host "Protected fixture SDDL: $($protectedAclAfterSet.Sddl)"
+            Write-Host "Protected fixture report: $($protectedReport | ConvertTo-Json -Depth 12 -Compress)"
+            throw "Disabled inheritance was not identified for the target path in the inspector report."
+          }
+          if ($protectedReport.status -eq "PASS") { throw "Protected-DACL fixture must not produce PASS." }
+
+          # Isolated CI fixture: an intentionally unresolvable SID must remain visible as UNKNOWN.
+          $unknownRoot = Join-Path $aclRoot "unknown-sid"
+          New-Item -ItemType Directory -Path $unknownRoot | Out-Null
+          $unknownAcl = Get-Acl -LiteralPath $unknownRoot
+          $unknownSid = New-Object System.Security.Principal.SecurityIdentifier("S-1-5-21-111111111-222222222-333333333-4444")
+          $unknownRule = New-Object System.Security.AccessControl.FileSystemAccessRule($unknownSid, [System.Security.AccessControl.FileSystemRights]::ReadAndExecute, [System.Security.AccessControl.AccessControlType]::Allow)
+          $unknownAcl.AddAccessRule($unknownRule)
+          Set-Acl -LiteralPath $unknownRoot -AclObject $unknownAcl
+          $unknownReportText = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $unknownRoot -ExpectedTrustedSid $trustedSid
+          $unknownReport = $unknownReportText | ConvertFrom-Json
+          if ($unknownReport.status -ne "UNKNOWN") { throw "Unresolved SID fixture must produce UNKNOWN." }
+          if (($unknownReport.unknown_findings -join "|") -notmatch "UNRESOLVED_SID") { throw "Unresolved SID finding was not preserved." }
+          $readOnlyAce = @($unknownReport.entries | Where-Object { $_.Sid -eq $unknownSid.Value }) | Select-Object -First 1
+          if ($null -eq $readOnlyAce -or -not $readOnlyAce.ReadCapableMask -or $readOnlyAce.WriteCapableMask) { throw "Read-only ACE was not distinguished from write-capable access." }
+          # Disposable explicit broad write ACE: diagnostic must flag it as BLOCKED.
+          $unsafeRoot = Join-Path $aclRoot "explicit-broad-write"
+          New-Item -ItemType Directory -Path $unsafeRoot | Out-Null
+          $unsafeAcl = Get-Acl -LiteralPath $unsafeRoot
+          $everyoneSid = New-Object System.Security.Principal.SecurityIdentifier("S-1-1-0")
+          $writeRule = New-Object System.Security.AccessControl.FileSystemAccessRule($everyoneSid, [System.Security.AccessControl.FileSystemRights]::WriteData, [System.Security.AccessControl.AccessControlType]::Allow)
+          $unsafeAcl.AddAccessRule($writeRule)
+          Set-Acl -LiteralPath $unsafeRoot -AclObject $unsafeAcl
+          $unsafeRootCanonical = (Get-Item -LiteralPath $unsafeRoot -Force).FullName
+          $unsafeText = & ./scripts/inspect_windows_acl_readonly.ps1 -Path $unsafeRoot -ExpectedTrustedSid $trustedSid
+          $unsafeReport = $unsafeText | ConvertFrom-Json
+          if ($unsafeReport.status -ne "BLOCKED") { throw "Explicit broad write ACE must produce BLOCKED." }
+          $unsafeAce = @($unsafeReport.entries | Where-Object { [string]::Equals($_.Path, $unsafeRootCanonical, [System.StringComparison]::OrdinalIgnoreCase) -and $_.Sid -eq "S-1-1-0" -and $_.Type -eq "Allow" -and -not $_.IsInherited }) | Select-Object -First 1
+          if ($null -eq $unsafeAce -or -not $unsafeAce.WriteCapableMask) { throw "Explicit broad write ACE was not identified." }
+
+      - name: Exercise native Windows AccessCheck prototype on disposable fixtures
+        shell: pwsh
+        run: ./scripts/test_windows_effective_access_probe.ps1
 
       - name: Run local environment preflight
         if: ${{ vars.FOQ6_ENABLE_WINDOWS_LIFECYCLE_SMOKE == 'true' }}
