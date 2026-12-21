@@ -569,7 +569,30 @@ class HPR02VolumeRootRelativePrototype(unittest.TestCase):
         kernel32, ntdll = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("ntdll")
         _configure(kernel32, ntdll)
         temp = Path(tempfile.gettempdir())
-        volume_root = temp.drive + "\\\\"
+        trusted_guid = os.environ.get("FOQ6_HPR02_TRUSTED_VOLUME_GUID", "")
+        expected_serial = os.environ.get("FOQ6_HPR02_EXPECTED_VOLUME_SERIAL", "").upper()
+        expected_root_file_id = os.environ.get("FOQ6_HPR02_EXPECTED_ROOT_FILE_ID", "").upper()
+        artifact_dir = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "hpr02-traversal-boundary"
+        artifact_dir.mkdir(parents=True, exist_ok=True)
+        if not trusted_guid or not expected_serial:
+            blocked = {
+                "test": "configured-trusted-volume-guid-integrated-chain-lock-leaf",
+                "result": "BLOCKED",
+                "reason": "INDEPENDENT_TRUSTED_VOLUME_CONFIGURATION_MISSING",
+                "required": ["FOQ6_HPR02_TRUSTED_VOLUME_GUID", "FOQ6_HPR02_EXPECTED_VOLUME_SERIAL"],
+                "discovery_used": False,
+                "fallback_used": False,
+            }
+            (artifact_dir / "HPR02_CONFIGURED_TRUSTED_ROOT_INTEGRATED_EVIDENCE.json").write_text(
+                json.dumps(blocked, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print("HPR02_CONFIGURED_TRUSTED_ROOT_INTEGRATED_EVIDENCE=" + json.dumps(blocked, sort_keys=True))
+            self.skipTest("BLOCKED: independently provisioned trusted Volume GUID and serial are absent")
+        guid_prefix = chr(92) * 2 + "?" + chr(92) + "Volume{"
+        if (not trusted_guid.startswith(guid_prefix) or not trusted_guid.endswith("}"+chr(92))
+                or len(expected_serial) != 16 or any(ch not in "0123456789ABCDEF" for ch in expected_serial)
+                or (expected_root_file_id and (len(expected_root_file_id) != 32 or any(ch not in "0123456789ABCDEF" for ch in expected_root_file_id)))):
+            self.fail("INVALID_INDEPENDENT_TRUSTED_VOLUME_CONFIGURATION")
         fixture_name = "foq6-hpr02-integrated-" + os.urandom(5).hex()
         fixture = temp / fixture_name
         anchor, tenant, data = fixture / "anchor", fixture / "anchor" / "tenant", fixture / "anchor" / "tenant" / "data"
@@ -623,14 +646,24 @@ except BaseException as exc:
         success = False
         evidence = {
             "test": "integrated volume-root -> data handle -> relative lock leaf",
-            "scope": "Test-only runner-volume anchor; not authenticated production provisioning.",
+            "scope": "Test-only independently configured Volume GUID anchor; provisioning authority itself remains a separate qualification gate.",
+            "configured_volume_guid": trusted_guid,
+            "expected_volume_serial": expected_serial,
+            "expected_root_file_id_configured": bool(expected_root_file_id),
+            "discovery_used": False,
+            "fallback_used": False,
             "fixture": str(fixture),
             "sentinel_sha256_before": sentinel_hash,
             "components": [],
         }
         try:
-            root_handle = _win32_open_dir(kernel32, volume_root)
-            root_meta = _assert_handle(kernel32, root_handle, "integrated volume root")
+            root_handle = _win32_open_dir(kernel32, trusted_guid)
+            root_meta = _assert_handle(kernel32, root_handle, "configured trusted Volume GUID root")
+            self.assertTrue(root_meta["file_attributes"] & 0x10, "configured Volume GUID handle is not a directory")
+            self.assertFalse(root_meta["is_reparse_point"], "configured Volume GUID handle is a reparse point")
+            self.assertEqual(root_meta["volume_serial"], expected_serial, "configured Volume GUID handle serial mismatch")
+            if expected_root_file_id:
+                self.assertEqual(root_meta["file_id"], expected_root_file_id, "configured Volume GUID root File ID mismatch")
             evidence["volume_root"] = root_meta
             parent = root_handle
             parent_meta = root_meta
@@ -774,13 +807,16 @@ except BaseException as exc:
             self.assertFalse(external_lock.exists())
             self.assertTrue(evidence["sentinel_bytes_unchanged"])
             self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
-            evidence["result"] = "PASS_INTEGRATED_CHAIN_LOCK_LEAF_ANCHORED"
+            evidence["result"] = "PASS_CONFIGURED_TRUSTED_ROOT_INTEGRATED_CHAIN_LOCK_LEAF_ANCHORED"
+            evidence["provisioning_status"] = "NOT_QUALIFIED"
+            evidence["trusted_root_handle_serial_matched"] = True
+            evidence["trusted_root_handle_file_id_matched"] = bool(expected_root_file_id)
             artifact_dir = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "hpr02-traversal-boundary"
             artifact_dir.mkdir(parents=True, exist_ok=True)
-            (artifact_dir / "HPR02_INTEGRATED_CHAIN_LOCK_EVIDENCE.json").write_text(
+            (artifact_dir / "HPR02_CONFIGURED_TRUSTED_ROOT_INTEGRATED_EVIDENCE.json").write_text(
                 json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
             )
-            print("HPR02_INTEGRATED_CHAIN_LOCK_EVIDENCE=" + json.dumps(evidence, sort_keys=True))
+            print("HPR02_CONFIGURED_TRUSTED_ROOT_INTEGRATED_EVIDENCE=" + json.dumps(evidence, sort_keys=True))
             success = True
         except BaseException:
             evidence["result"] = "FAIL_INTEGRATED_CHAIN_LOCK_LEAF"
