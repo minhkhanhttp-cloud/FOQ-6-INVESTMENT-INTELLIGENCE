@@ -25,6 +25,12 @@ try {
         if ($report.assessment -ne "NATIVE_ACCESSCHECK_SPIKE_NOT_QUALIFIED") { throw "Unexpected native probe assessment." }
         if ($report.path -ne [IO.Path]::GetFullPath($target)) { throw "Probe reported an unexpected target path." }
         if (-not $report.identity_sid) { throw "Current token user SID was not reported." }
+        if ($report.token_source -notin @("THREAD_IMPERSONATION", "PROCESS_FALLBACK_NO_THREAD_TOKEN")) {
+            throw "Effective token source was not classified: $($report.token_source)"
+        }
+        if ($report.token_source -eq "PROCESS_FALLBACK_NO_THREAD_TOKEN" -and $report.thread_token_error -ne 1008) {
+            throw "Process-token fallback was not caused by ERROR_NO_TOKEN: $($report.thread_token_error)"
+        }
         if ($report.file_identity_before -ne $report.file_identity_after) { throw "Handle identity did not remain stable." }
         if ($report.reparse_point) { throw "Disposable fixture unexpectedly resolved as a reparse point." }
         if (@($report.operations).Count -lt 7) { throw "Native AccessCheck operation probes were not all emitted." }
