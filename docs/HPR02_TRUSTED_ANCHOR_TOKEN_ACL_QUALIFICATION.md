@@ -216,3 +216,24 @@ Run [50761893831](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLI
 - The Windows Smoke workflow still failed overall because the unchanged production parent-directory junction race returned `FAIL_REDIRECTED_ACQUISITION`; the log states that `RuntimeProcessLock` was acquired through the parent junction and records the external target lock. This remains the blocking production failure.
 
 Interpretation: the test fixture now provides positive evidence that `DuplicateToken` preserved the enumerated semantic security fields for this disposable impersonation token. It does not establish universal equivalence for all token classes, dynamic token mutation, every Windows version, Authz semantics, or production authorization. The probe remains diagnostic and reports UNKNOWN. HPR-02 remains FAIL / BLOCKED.
+
+
+## Windows Smoke Test #497 — decoded group/privilege flags and corrected probe build
+
+Reviewed head: `44b6753da8de3c5e9ad4c18d2b13290a8d54ec7b`.
+
+The immediately preceding Smoke Test #496 exposed a C# compile error in the new semantic comparison expression: a literal backslash-n had been inserted instead of a source newline. The retained-token and AccessCheck fixtures therefore did not execute in #496. The source was corrected in commit `44b6753...`; no assertions were removed or weakened.
+
+Run [50762547491](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50762547491):
+- Both isolated HPR-02 API-probe jobs passed on windows-latest and Windows Server 2022.
+- The Windows Python/storage job completed with only the unchanged production parent-directory junction race failing. The real impersonation fixture and native AccessCheck prototype steps passed on this corrected build.
+- The fixture acquired the real thread impersonation token (`OpenThreadToken`, SecurityImpersonation), retained it and a duplicate derived from that exact handle, then compared parsed metadata after `RevertToSelf`.
+- `semantic_fields_match=true`. Both handles matched for token type/level, User SID and its attributes, Group SIDs with decoded attribute flags, Restricted SIDs, Integrity SID/attributes, Mandatory Policy, and privilege LUIDs with decoded attribute flags.
+- Observed group flags included MANDATORY, ENABLED_BY_DEFAULT, ENABLED; the logon SID additionally carried LOGON_ID. Integrity SID attributes were INTEGRITY and INTEGRITY_ENABLED. The fixture had no restricted SIDs in this run.
+- Observed privileges included one ENABLED_BY_DEFAULT + ENABLED privilege and one privilege with no enabled flags. The exact LUID/attribute entries were equal across both handles.
+- TokenId differed between the original and duplicate; AuthenticationId and ModifiedId matched. Instance identifiers remain informational only and are excluded from semantic equality.
+- Retained-handle AccessCheck decisions matched after `RevertToSelf` on the same file identity: READ_DATA allowed, WRITE_DATA denied.
+
+The production race test still failed with `FAIL_REDIRECTED_ACQUISITION`: `RuntimeProcessLock` acquired through the parent junction. The run is therefore a Windows Smoke **FAIL**, notwithstanding the successful isolated probes and token fixture.
+
+The new decoded flag names are diagnostic normalization only. They do not qualify all Windows token classes, token mutation, Authz equivalence, deployment ACL policy, or production authorization. HPR-02 remains **FAIL / BLOCKED**.
