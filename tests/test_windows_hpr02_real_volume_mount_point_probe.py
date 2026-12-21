@@ -154,8 +154,8 @@ class HPR02RealVolumeMountPointProbe(unittest.TestCase):
                              path_buffer_offset + substitute_offset + substitute_length].decode("utf-16-le")
             evidence["reparse_tag"] = f"0x{tag:08X}"
             evidence["substitute_name"] = substitute
-            evidence["substitute_is_volume_guid"] = substitute.casefold() == (
-                "\\??\\" + target["volume_guid"].rstrip("\\")
+            evidence["substitute_is_volume_guid"] = substitute.rstrip("\\").casefold() == (
+                "\\??\\" + target["volume_guid"][4:].rstrip("\\")
             ).casefold()
             self.assertTrue(evidence["substitute_is_volume_guid"],
                 "Mount-point tag alone is insufficient; substitute name must be the selected Volume GUID.")
