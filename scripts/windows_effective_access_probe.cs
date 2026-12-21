@@ -99,6 +99,21 @@ public static class WindowsEffectiveAccessProbe
     private static extern bool DuplicateToken(IntPtr existingToken, int impersonationLevel, out IntPtr duplicateTokenHandle);
 
     [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool InitializeSecurityDescriptor(IntPtr securityDescriptor, uint revision);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool InitializeAcl(IntPtr acl, uint aclLength, uint aclRevision);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool AddAccessAllowedAce(IntPtr acl, uint aclRevision, uint accessMask, IntPtr sid);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool SetSecurityDescriptorDacl(IntPtr securityDescriptor, bool daclPresent, IntPtr dacl, bool daclDefaulted);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool ConvertStringSidToSid(string stringSid, out IntPtr sid);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
     private static extern bool AccessCheck(
         IntPtr securityDescriptor, IntPtr clientToken, uint desiredAccess,
         ref GENERIC_MAPPING genericMapping, IntPtr privilegeSet, ref uint privilegeSetLength,
@@ -150,6 +165,7 @@ public static class WindowsEffectiveAccessProbe
         public List<OperationResult> operations { get; set; }
         public List<OperationResult> original_token_operations { get; set; }
         public List<OperationResult> duplicate_token_operations { get; set; }
+        public List<OperationResult> baseline_accesscheck_operations { get; set; }
         public List<string> unknown_findings { get; set; }
         public List<string> limitations { get; set; }
     }
@@ -169,6 +185,67 @@ public static class WindowsEffectiveAccessProbe
     {
         return i.VolumeSerialNumber.ToString("X8") + ":" +
             i.FileIndexHigh.ToString("X8") + i.FileIndexLow.ToString("X8");
+    }
+
+    // A deliberately simple absolute descriptor provides a control for the AccessCheck
+    // P/Invoke and token handle, independent of GetSecurityInfo/MakeAbsoluteSD output.
+    private static List<OperationResult> CheckKnownGoodAbsoluteDescriptor(
+        IntPtr token, GENERIC_MAPPING mapping, List<string> findings)
+    {
+        const uint ACL_REVISION = 2;
+        const uint SECURITY_DESCRIPTOR_REVISION = 1;
+        const uint FILE_READ_DATA = 0x00000001;
+        const uint FILE_WRITE_DATA = 0x00000002;
+        IntPtr securityDescriptor = Marshal.AllocHGlobal(64);
+        IntPtr acl = Marshal.AllocHGlobal(1024);
+        IntPtr everyoneSid = IntPtr.Zero;
+        List<OperationResult> results = new List<OperationResult>();
+        try
+        {
+            if (!ConvertStringSidToSid("S-1-1-0", out everyoneSid))
+            {
+                findings.Add("BASELINE_SID_CONVERSION_FAILED:" + Marshal.GetLastWin32Error());
+                return results;
+            }
+            if (!InitializeSecurityDescriptor(securityDescriptor, SECURITY_DESCRIPTOR_REVISION))
+            {
+                findings.Add("BASELINE_SD_INITIALIZATION_FAILED:" + Marshal.GetLastWin32Error());
+                return results;
+            }
+            if (!InitializeAcl(acl, 1024, ACL_REVISION))
+            {
+                findings.Add("BASELINE_ACL_INITIALIZATION_FAILED:" + Marshal.GetLastWin32Error());
+                return results;
+            }
+            if (!AddAccessAllowedAce(acl, ACL_REVISION, FILE_READ_DATA, everyoneSid))
+            {
+                findings.Add("BASELINE_ACE_CREATION_FAILED:" + Marshal.GetLastWin32Error());
+                return results;
+            }
+            if (!SetSecurityDescriptorDacl(securityDescriptor, true, acl, false))
+            {
+                findings.Add("BASELINE_DACL_ASSIGNMENT_FAILED:" + Marshal.GetLastWin32Error());
+                return results;
+            }
+            bool sdValid = IsValidSecurityDescriptor(securityDescriptor);
+            bool daclPresent, daclDefaulted;
+            IntPtr daclPointer;
+            bool daclQuery = GetSecurityDescriptorDacl(
+                securityDescriptor, out daclPresent, out daclPointer, out daclDefaulted);
+            bool aclValid = daclQuery && daclPresent && daclPointer != IntPtr.Zero && IsValidAcl(daclPointer);
+            findings.Add("BASELINE_SD_VALIDATION:IS_VALID_SD=" + sdValid +
+                ":DACL_QUERY_OK=" + daclQuery + ":DACL_PRESENT=" + daclPresent +
+                ":DACL_VALID=" + aclValid);
+            results.Add(Check(securityDescriptor, token, mapping, "BASELINE_READ_DATA_EVERYONE", FILE_READ_DATA));
+            results.Add(Check(securityDescriptor, token, mapping, "BASELINE_WRITE_DATA_DENIED", FILE_WRITE_DATA));
+            return results;
+        }
+        finally
+        {
+            if (everyoneSid != IntPtr.Zero) LocalFree(everyoneSid);
+            Marshal.FreeHGlobal(acl);
+            Marshal.FreeHGlobal(securityDescriptor);
+        }
     }
 
     private static OperationResult Check(
@@ -217,6 +294,7 @@ public static class WindowsEffectiveAccessProbe
         report.operations = new List<OperationResult>();
         report.original_token_operations = new List<OperationResult>();
         report.duplicate_token_operations = new List<OperationResult>();
+        report.baseline_accesscheck_operations = new List<OperationResult>();
         report.unknown_findings = new List<string>();
         report.limitations = new List<string>();
         report.limitations.Add("Prototype only: token group attributes, restricted SIDs, integrity level, privileges, AuthzAccessCheck comparison, and full race resistance are not yet qualified.");
@@ -393,6 +471,12 @@ public static class WindowsEffectiveAccessProbe
                 mapping.GenericWrite = 0x00120116;
                 mapping.GenericExecute = 0x001200A0;
                 mapping.GenericAll = 0x001F01FF;
+
+                // First validate AccessCheck itself against a minimal, independently-built
+                // absolute descriptor. If this succeeds while the filesystem descriptor fails,
+                // focus the next investigation on GetSecurityInfo/MakeAbsoluteSD output.
+                report.baseline_accesscheck_operations = CheckKnownGoodAbsoluteDescriptor(
+                    token, mapping, report.unknown_findings);
 
                 // Differential experiment: same absolute descriptor, same desired-access masks,
                 // first with the original OpenThreadToken handle, then with DuplicateToken output.
