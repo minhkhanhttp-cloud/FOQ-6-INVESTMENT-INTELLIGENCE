@@ -116,7 +116,7 @@ with RuntimeProcessLock(root) as lease:
                 RuntimeProcessLock(root).acquire()
 
             child.terminate()
-            child.wait(timeout=15)
+            child.communicate(timeout=15)
             self.assertNotEqual(child.returncode, 0, "Force termination unexpectedly looked like normal completion")
 
             # The lock file is persistent evidence; ownership is determined by
@@ -129,7 +129,7 @@ with RuntimeProcessLock(root) as lease:
         finally:
             if child.poll() is None:
                 child.kill()
-                child.wait(timeout=10)
+                child.communicate(timeout=10)
 
     def test_killed_sqlite_wal_writer_rolls_back_uncommitted_rows_and_preserves_evidence(self):
         root = self.evidence_root / "sqlite-wal"
