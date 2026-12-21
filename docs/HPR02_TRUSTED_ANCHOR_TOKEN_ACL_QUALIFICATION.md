@@ -177,3 +177,29 @@ Run [50756431819](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLI
 The next token-specific experiment remains a semantic metadata comparison of the retained original `OpenThreadToken` handle and the `DuplicateToken` handle derived from it. Required fields are token type, impersonation level, user SID, group SIDs and attributes, restricted SIDs, integrity SID, mandatory policy, and privileges/attributes. Token instance identifiers (TokenId, AuthenticationId, ModifiedId) must be reported separately and must not be treated as identity-equivalence assertions. Variable-length token information must be parsed by structure and SID boundaries; raw buffer equality is not valid because structures contain pointers and padding. Missing/unsupported fields remain UNKNOWN.
 
 No production code or locked race test was changed. HPR-02 remains FAIL / BLOCKED; PR #57 remains Draft/Open; no pathname fallback, merge, or rollout.
+
+
+## Retained token semantic metadata probe — implementation awaiting Windows CI
+
+Added a test-only structured comparison to `WindowsEffectiveAccessProbe.CompareTokenMetadata`, wired into the disposable impersonation fixture and PowerShell assertions.
+
+The parser reads `GetTokenInformation` classes individually and normalizes:
+- Token type and impersonation level.
+- User SID.
+- Group SIDs with attributes, sorted for order-independent comparison.
+- Restricted SIDs with attributes.
+- Integrity SID and its attributes (`TOKEN_MANDATORY_LABEL` layout).
+- Mandatory policy.
+- Privilege LUIDs and attributes, sorted for order-independent comparison.
+
+`TokenId`, `AuthenticationId`, and `ModifiedId` are reported separately from semantic equality. The parser does not compare raw variable-length token buffers, because token structures contain pointers, architecture-dependent alignment, and padding. Missing or malformed fields yield UNKNOWN/incomplete evidence; no PASS state is emitted by the probe.
+
+The fixture asserts stable semantic properties only: both handles are impersonation tokens at SecurityImpersonation level, both user SIDs match the disposable fixture SID, all required metadata fields were returned, and the semantic field comparison matches. It does not assert equality of token instance identifiers.
+
+Implementation commits:
+- `7c8e5ec881ec8242d58862339038481b7c166a1c` — structured token metadata parser and comparison.
+- `0412fe75f134e8c887f06581570c7473c627c9e6` — fixture wiring.
+- `fb3385847470fd248eedabfa963b9638688c1f0e` — PowerShell semantic assertions.
+- `5551cf3543306a319064709f26ce55c8c426c8f4` — corrected TOKEN_MANDATORY_LABEL parsing and TOKEN_STATISTICS offsets.
+
+The Windows run that started during these successive pushes was cancelled by a newer commit before completing the final parser revision. Therefore the new parser is **not yet CI-qualified**; the next Windows Smoke run must target the final commit and its logs must be inspected. HPR-02 remains FAIL / BLOCKED until the unchanged production race gate passes.
