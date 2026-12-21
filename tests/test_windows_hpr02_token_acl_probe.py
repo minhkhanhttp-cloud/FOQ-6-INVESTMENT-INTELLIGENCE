@@ -95,21 +95,45 @@ def _sid_string(advapi32, sid):
         kernel32.LocalFree(out)
 
 
-def _absolute_dacl_descriptor(advapi32, relative_descriptor):
-    relative_ptr = relative_descriptor.value if isinstance(relative_descriptor, ctypes.c_void_p) else relative_descriptor
-    present = wintypes.BOOL()
-    defaulted = wintypes.BOOL()
-    dacl = ctypes.c_void_p()
-    if not advapi32.GetSecurityDescriptorDacl(relative_ptr, ctypes.byref(present), ctypes.byref(dacl), ctypes.byref(defaulted)):
+def _absolute_security_descriptor(advapi32, relative_descriptor):
+    # Convert the complete self-relative descriptor returned by
+    # ConvertStringSecurityDescriptorToSecurityDescriptorW. Rebuilding only
+    # its DACL can omit control/owner/group metadata required by AccessCheck.
+    source = relative_descriptor.value
+    absolute_size = wintypes.DWORD()
+    dacl_size = wintypes.DWORD()
+    sacl_size = wintypes.DWORD()
+    owner_size = wintypes.DWORD()
+    group_size = wintypes.DWORD()
+    ok = advapi32.MakeAbsoluteSD(
+        source, None, ctypes.byref(absolute_size),
+        None, ctypes.byref(dacl_size),
+        None, ctypes.byref(sacl_size),
+        None, ctypes.byref(owner_size),
+        None, ctypes.byref(group_size),
+    )
+    error = ctypes.get_last_error()
+    if ok or error != 122:  # ERROR_INSUFFICIENT_BUFFER is the sizing response.
+        raise ctypes.WinError(error)
+
+    absolute = ctypes.create_string_buffer(max(absolute_size.value, 1))
+    dacl = ctypes.create_string_buffer(max(dacl_size.value, 1)) if dacl_size.value else None
+    sacl = ctypes.create_string_buffer(max(sacl_size.value, 1)) if sacl_size.value else None
+    owner = ctypes.create_string_buffer(max(owner_size.value, 1)) if owner_size.value else None
+    group = ctypes.create_string_buffer(max(group_size.value, 1)) if group_size.value else None
+
+    if not advapi32.MakeAbsoluteSD(
+        source, absolute, ctypes.byref(absolute_size),
+        dacl, ctypes.byref(dacl_size),
+        sacl, ctypes.byref(sacl_size),
+        owner, ctypes.byref(owner_size),
+        group, ctypes.byref(group_size),
+    ):
         raise _win_error()
-    absolute_buffer = ctypes.create_string_buffer(1024)
-    if not advapi32.InitializeSecurityDescriptor(absolute_buffer, 1):
-        raise _win_error()
-    if not advapi32.SetSecurityDescriptorDacl(absolute_buffer, present, dacl, defaulted):
-        raise _win_error()
-    if not advapi32.IsValidSecurityDescriptor(absolute_buffer):
-        raise OSError('Absolute security descriptor construction failed')
-    return absolute_buffer
+    if not advapi32.IsValidSecurityDescriptor(absolute):
+        raise OSError("MakeAbsoluteSD produced an invalid security descriptor")
+    # Keep all backing buffers alive while AccessCheck uses the descriptor.
+    return absolute, (dacl, sacl, owner, group)
 
 
 def _access_check(advapi32, security_descriptor, token, desired_access):
@@ -170,6 +194,8 @@ class HPR02EffectiveTokenAclProbe(unittest.TestCase):
         advapi32.SetFileSecurityW.restype = wintypes.BOOL
         advapi32.AccessCheck.argtypes = [ctypes.c_void_p, wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(GENERIC_MAPPING), ctypes.c_void_p, ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(wintypes.BOOL)]
         advapi32.AccessCheck.restype = wintypes.BOOL
+        advapi32.MakeAbsoluteSD.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p, ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p, ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p, ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p, ctypes.POINTER(wintypes.DWORD)]
+        advapi32.MakeAbsoluteSD.restype = wintypes.BOOL
         advapi32.IsValidSecurityDescriptor.argtypes = [ctypes.c_void_p]
         advapi32.IsValidSecurityDescriptor.restype = wintypes.BOOL
         advapi32.GetSecurityDescriptorDacl.argtypes = [ctypes.c_void_p, ctypes.POINTER(wintypes.BOOL), ctypes.POINTER(ctypes.c_void_p), ctypes.POINTER(wintypes.BOOL)]
@@ -208,7 +234,7 @@ class HPR02EffectiveTokenAclProbe(unittest.TestCase):
                 raise _win_error()
 
             read_mask = FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE
-            absolute_descriptor = _absolute_dacl_descriptor(advapi32, security_descriptor)
+            absolute_descriptor, descriptor_parts = _absolute_security_descriptor(advapi32, security_descriptor)
             read_allowed, read_granted = _access_check(
                 advapi32, absolute_descriptor, token, read_mask
             )
