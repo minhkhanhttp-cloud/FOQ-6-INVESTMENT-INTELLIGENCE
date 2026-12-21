@@ -23,7 +23,7 @@ function Set-FixtureAcl([string]$Path, [System.Security.Principal.SecurityIdenti
 }
 
 try {
-    New-LocalUser -Name $userName -Password $securePassword -AccountNeverExpires -PasswordNeverExpires -UserMayNotChangePassword -Description "Disposable FOQ-6 HPR-02 impersonation test identity" | Out-Null
+    New-LocalUser -Name $userName -Password $securePassword -AccountNeverExpires -PasswordNeverExpires -UserMayNotChangePassword | Out-Null
     $userCreated = $true
     $fixtureUser = Get-LocalUser -Name $userName
     $fixtureSid = [System.Security.Principal.SecurityIdentifier]::new($fixtureUser.Sid.Value)
@@ -52,8 +52,14 @@ try {
     Write-Host "Real impersonation identity selected by OpenThreadToken; differential ACL access observed. Overall ACL/HPR-02 status remains UNKNOWN/FAIL."
 }
 finally {
-    if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction Stop }
-    if ($userCreated) { Remove-LocalUser -Name $userName -ErrorAction Stop }
+    $cleanupErrors = @()
+    if (Test-Path -LiteralPath $root) {
+        try { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction Stop } catch { $cleanupErrors += $_.Exception.Message }
+    }
+    if ($userCreated) {
+        try { Remove-LocalUser -Name $userName -ErrorAction Stop } catch { $cleanupErrors += $_.Exception.Message }
+    }
     $plainPassword = $null
     if ($securePassword) { $securePassword.Dispose() }
+    if ($cleanupErrors.Count -gt 0) { throw ("Fixture cleanup failed: " + ($cleanupErrors -join "; ")) }
 }
