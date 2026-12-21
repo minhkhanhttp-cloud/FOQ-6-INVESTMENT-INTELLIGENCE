@@ -83,15 +83,19 @@ public static class Hpr02ImpersonationFixture
             string afterRevertJson = WindowsEffectiveAccessProbe.CheckAccessCheckControl(impersonation);
             string retainedComparisonJson = WindowsEffectiveAccessProbe.CompareRetainedTokensAfterRevert(
                 path, originalThreadToken, retainedDuplicateToken);
+            string tokenMetadataJson = WindowsEffectiveAccessProbe.CompareTokenMetadata(
+                originalThreadToken, retainedDuplicateToken);
             using (JsonDocument during = JsonDocument.Parse(duringImpersonationJson))
             using (JsonDocument after = JsonDocument.Parse(afterRevertJson))
             using (JsonDocument retained = JsonDocument.Parse(retainedComparisonJson))
+            using (JsonDocument metadata = JsonDocument.Parse(tokenMetadataJson))
             {
                 return JsonSerializer.Serialize(new {
                     status = "UNKNOWN",
                     during_impersonation = during.RootElement.Clone(),
                     after_revert_baseline = after.RootElement.Clone(),
                     after_revert_retained_tokens = retained.RootElement.Clone(),
+                    retained_token_metadata = metadata.RootElement.Clone(),
                     retained_original_token_sid = originalThreadSid,
                     retained_duplicate_token_sid = retainedDuplicateSid,
                     finding = "ORIGINAL_OPENTHREADTOKEN_AND_DUPLICATE_TOKEN_RETAINED_ACROSS_REVERT_AND_CHECKED_AGAINST_SAME_FILESYSTEM_DESCRIPTOR"
