@@ -9,6 +9,7 @@ import ctypes
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -588,8 +589,8 @@ class HPR02VolumeRootRelativePrototype(unittest.TestCase):
             )
             print("HPR02_CONFIGURED_TRUSTED_ROOT_INTEGRATED_EVIDENCE=" + json.dumps(blocked, sort_keys=True))
             self.skipTest("BLOCKED: independently provisioned trusted Volume GUID and serial are absent")
-        guid_prefix = chr(92) * 2 + "?" + chr(92) + "Volume{"
-        if (not trusted_guid.startswith(guid_prefix) or not trusted_guid.endswith("}"+chr(92))
+        guid_pattern = r"^\\\\\?\\Volume\{[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\}\\$"
+        if (not re.fullmatch(guid_pattern, trusted_guid)
                 or len(expected_serial) != 16 or any(ch not in "0123456789ABCDEF" for ch in expected_serial)
                 or (expected_root_file_id and (len(expected_root_file_id) != 32 or any(ch not in "0123456789ABCDEF" for ch in expected_root_file_id)))):
             self.fail("INVALID_INDEPENDENT_TRUSTED_VOLUME_CONFIGURATION")
