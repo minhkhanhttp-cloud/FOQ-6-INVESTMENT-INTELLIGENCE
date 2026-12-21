@@ -292,3 +292,21 @@ These results add empirical coverage for live and dangling directory symbolic li
 ### 12.5 Updated decision
 
 The alternative final-component inspection prototype now has empirical PASS evidence for a junction, a live directory symlink, and a dangling directory symlink on two disposable hosted Windows runners. It still lacks a true volume-GUID mount-point fixture, authoritative API supportability confirmation, and production integration. HPR-02 remains **FAIL / BLOCKED** because the production parent-directory junction race is still independently failing. No production code change, pathname fallback, race-test relaxation, merge or rollout is authorized.
+
+## 12.6 CI recheck — exact PR head 8c3f58c2 / run 50747818467
+
+**PR head:** `8c3f58c2a7b32b6ee86a81030e40aed71d9faa94`  
+**Windows Smoke Test:** [50747818467](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50747818467) — **FAILURE**  
+**Quality Checks:** [50747818346](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50747818346) — **SUCCESS**
+
+Evidence from the completed jobs:
+
+- The unchanged production test `test_parent_junction_swap_before_path_open_fails_closed` again reported `FAIL_REDIRECTED_ACQUISITION`. Its assertion states that `RuntimeProcessLock` acquired through the substituted parent junction. The external-target fixture and evidence were preserved. This is the mandatory production security gate and remains failed.
+- The Windows storage/recovery job continued after that gate: the regression/recovery suite reported **398 tests OK**; the later disposable-runner NTFS, token, and AccessCheck steps completed according to their individual job-step outcomes. Their success does not override the failed production race.
+- Both isolated API-probe jobs completed **SUCCESS**: `windows-latest` job 156597562270 and `windows-2022` job 156597562274.
+- On both API runners, `HPR02_FILE_OPEN_REPARSE_POINT_EVIDENCE` reported `PASS_OPENED_REPARSE_OBJECT_AND_DETECTED_TAG` for the junction fixture, with NTSTATUS `0x00000000`, reparse tag `0xA0000003`, no external lock, and unchanged sentinel hash.
+- On both API runners, `HPR02_SYMLINK_REPARSE_EVIDENCE` reported `PASS_LIVE_AND_DANGLING_SYMLINK_OBJECTS_OPENED_AND_TAGGED`. Both live and dangling directory symlink handles reported tag `0xA000000C`; the RootDirectory reuse guard rejected both, neither handle was reused, no external lock appeared, and the sentinel hash remained unchanged.
+
+**Qualification boundary unchanged:** these are disposable-fixture, test-only observations. They do not test a true volume-GUID mount point, establish normative API supportability, authenticate a trusted anchor, or repair the production `RuntimeProcessLock` path.
+
+**Decision:** Quality Checks and the two API-probe jobs pass; the production race gate fails. HPR-02 remains **FAIL / BLOCKED**. PR #57 remains Draft/Open. No production edits, pathname fallback, race-test relaxation, merge, or rollout.
