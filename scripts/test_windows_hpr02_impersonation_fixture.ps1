@@ -74,7 +74,32 @@ try {
     $writeCheck = @($afterRevert.operations | Where-Object { $_.operation -eq "BASELINE_WRITE_DATA_DENIED" }) | Select-Object -First 1
     if ($null -eq $readCheck -or -not $readCheck.access_granted) { throw "Post-revert AccessCheck should grant baseline READ_DATA." }
     if ($null -eq $writeCheck -or $writeCheck.access_granted) { throw "Post-revert AccessCheck should deny baseline WRITE_DATA." }
-    Write-Host "Same retained impersonation token compared before/after RevertToSelf; diagnostic only, HPR-02 remains UNKNOWN."
+    $retained = $accessCheck.after_revert_retained_tokens
+    if ($null -eq $retained) { throw "Missing post-RevertToSelf comparison for retained original and duplicate token handles." }
+    if ($retained.assessment -ne "RETAINED_THREAD_TOKEN_VS_DUPLICATE_AFTER_REVERT_DIAGNOSTIC_ONLY") {
+        throw "Unexpected retained-token comparison assessment."
+    }
+    if (-not $retained.target_identity_stable) { throw "Target file identity changed during retained-token comparison." }
+    if (-not $retained.same_access_decisions) { throw "Original and duplicate token handles did not produce matching AccessCheck decisions after RevertToSelf." }
+    if ($accessCheck.retained_original_token_sid -ne $fixtureSid.Value -or
+        $accessCheck.retained_duplicate_token_sid -ne $fixtureSid.Value) {
+        throw "Retained original/duplicate token SID does not match the fixture identity."
+    }
+    $originalRead = @($retained.original_thread_token_operations | Where-Object { $_.operation -eq "READ_DATA" }) | Select-Object -First 1
+    $originalWrite = @($retained.original_thread_token_operations | Where-Object { $_.operation -eq "WRITE_DATA" }) | Select-Object -First 1
+    $duplicateRead = @($retained.duplicate_thread_token_operations | Where-Object { $_.operation -eq "READ_DATA" }) | Select-Object -First 1
+    $duplicateWrite = @($retained.duplicate_thread_token_operations | Where-Object { $_.operation -eq "WRITE_DATA" }) | Select-Object -First 1
+    foreach ($operation in @($originalRead, $originalWrite, $duplicateRead, $duplicateWrite)) {
+        if ($null -eq $operation -or -not $operation.api_call_succeeded) {
+            throw "AccessCheck failed for one of the retained token handles after RevertToSelf."
+        }
+    }
+    if (-not $originalRead.access_granted -or $originalWrite.access_granted -or
+        -not $duplicateRead.access_granted -or $duplicateWrite.access_granted) {
+        throw "Retained original/duplicate token handles did not preserve the fixture READ-allow / WRITE-deny result."
+    }
+    Write-Host "Original OpenThreadToken and its DuplicateToken copy remained usable after RevertToSelf and matched on the same filesystem descriptor; diagnostic only, HPR-02 remains UNKNOWN."
+
 }
 finally {
     $cleanupErrors = @()
