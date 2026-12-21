@@ -180,6 +180,7 @@ jobs:
         shell: pwsh
         run: ./scripts/test_windows_token_acquisition_probe.ps1
 
+      # Test-only: require a real thread token and differential native ACL access; never upgrades HPR-02 status.
       - name: Exercise real impersonation identity with differential ACL permissions
         if: ${{ always() && steps.install_test_dependencies.outcome == 'success' }}
         shell: pwsh
