@@ -148,6 +148,8 @@ public static class WindowsEffectiveAccessProbe
         public string dacl_state { get; set; }
         public string security_descriptor_format { get; set; }
         public List<OperationResult> operations { get; set; }
+        public List<OperationResult> original_token_operations { get; set; }
+        public List<OperationResult> duplicate_token_operations { get; set; }
         public List<string> unknown_findings { get; set; }
         public List<string> limitations { get; set; }
     }
@@ -213,6 +215,8 @@ public static class WindowsEffectiveAccessProbe
         report.status = "UNKNOWN";
         report.path = Path.GetFullPath(path);
         report.operations = new List<OperationResult>();
+        report.original_token_operations = new List<OperationResult>();
+        report.duplicate_token_operations = new List<OperationResult>();
         report.unknown_findings = new List<string>();
         report.limitations = new List<string>();
         report.limitations.Add("Prototype only: token group attributes, restricted SIDs, integrity level, privileges, AuthzAccessCheck comparison, and full race resistance are not yet qualified.");
@@ -390,25 +394,42 @@ public static class WindowsEffectiveAccessProbe
                 mapping.GenericExecute = 0x001200A0;
                 mapping.GenericAll = 0x001F01FF;
 
+                // Differential experiment: same absolute descriptor, same desired-access masks,
+                // first with the original OpenThreadToken handle, then with DuplicateToken output.
+                // This is diagnostic evidence only; it does not upgrade the security gate.
                 if (report.object_type == "FILE")
                 {
-                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "READ_DATA", 0x00000001));
-                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "WRITE_DATA", 0x00000002));
-                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "APPEND_DATA", 0x00000004));
-                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "WRITE_ATTRIBUTES", 0x00000100));
-                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "DELETE", 0x00010000));
+                    report.original_token_operations.Add(Check(accessDescriptor, token, mapping, "READ_DATA", 0x00000001));
+                    report.original_token_operations.Add(Check(accessDescriptor, token, mapping, "WRITE_DATA", 0x00000002));
+                    report.original_token_operations.Add(Check(accessDescriptor, token, mapping, "APPEND_DATA", 0x00000004));
+                    report.original_token_operations.Add(Check(accessDescriptor, token, mapping, "WRITE_ATTRIBUTES", 0x00000100));
+                    report.original_token_operations.Add(Check(accessDescriptor, token, mapping, "DELETE", 0x00010000));
+                    report.duplicate_token_operations.Add(Check(accessDescriptor, impersonationToken, mapping, "READ_DATA", 0x00000001));
+                    report.duplicate_token_operations.Add(Check(accessDescriptor, impersonationToken, mapping, "WRITE_DATA", 0x00000002));
+                    report.duplicate_token_operations.Add(Check(accessDescriptor, impersonationToken, mapping, "APPEND_DATA", 0x00000004));
+                    report.duplicate_token_operations.Add(Check(accessDescriptor, impersonationToken, mapping, "WRITE_ATTRIBUTES", 0x00000100));
+                    report.duplicate_token_operations.Add(Check(accessDescriptor, impersonationToken, mapping, "DELETE", 0x00010000));
                 }
                 else
                 {
-                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "LIST_DIRECTORY", 0x00000001));
-                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "CREATE_FILE", 0x00000002));
-                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "CREATE_DIRECTORY", 0x00000004));
-                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "DELETE_CHILD", 0x00000040));
-                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "WRITE_ATTRIBUTES", 0x00000100));
-                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "DELETE", 0x00010000));
+                    report.original_token_operations.Add(Check(accessDescriptor, token, mapping, "LIST_DIRECTORY", 0x00000001));
+                    report.original_token_operations.Add(Check(accessDescriptor, token, mapping, "CREATE_FILE", 0x00000002));
+                    report.original_token_operations.Add(Check(accessDescriptor, token, mapping, "CREATE_DIRECTORY", 0x00000004));
+                    report.original_token_operations.Add(Check(accessDescriptor, token, mapping, "DELETE_CHILD", 0x00000040));
+                    report.original_token_operations.Add(Check(accessDescriptor, token, mapping, "WRITE_ATTRIBUTES", 0x00000100));
+                    report.original_token_operations.Add(Check(accessDescriptor, token, mapping, "DELETE", 0x00010000));
+                    report.duplicate_token_operations.Add(Check(accessDescriptor, impersonationToken, mapping, "LIST_DIRECTORY", 0x00000001));
+                    report.duplicate_token_operations.Add(Check(accessDescriptor, impersonationToken, mapping, "CREATE_FILE", 0x00000002));
+                    report.duplicate_token_operations.Add(Check(accessDescriptor, impersonationToken, mapping, "CREATE_DIRECTORY", 0x00000004));
+                    report.duplicate_token_operations.Add(Check(accessDescriptor, impersonationToken, mapping, "DELETE_CHILD", 0x00000040));
+                    report.duplicate_token_operations.Add(Check(accessDescriptor, impersonationToken, mapping, "WRITE_ATTRIBUTES", 0x00000100));
+                    report.duplicate_token_operations.Add(Check(accessDescriptor, impersonationToken, mapping, "DELETE", 0x00010000));
                 }
-                report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "WRITE_DACL", 0x00040000));
-                report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "TAKE_OWNERSHIP", 0x00080000));
+                report.original_token_operations.Add(Check(accessDescriptor, token, mapping, "WRITE_DACL", 0x00040000));
+                report.original_token_operations.Add(Check(accessDescriptor, token, mapping, "TAKE_OWNERSHIP", 0x00080000));
+                report.duplicate_token_operations.Add(Check(accessDescriptor, impersonationToken, mapping, "WRITE_DACL", 0x00040000));
+                report.duplicate_token_operations.Add(Check(accessDescriptor, impersonationToken, mapping, "TAKE_OWNERSHIP", 0x00080000));
+                report.operations.AddRange(report.duplicate_token_operations);
 
                 BY_HANDLE_FILE_INFORMATION after;
                 if (!GetFileInformationByHandle(handle, out after))
