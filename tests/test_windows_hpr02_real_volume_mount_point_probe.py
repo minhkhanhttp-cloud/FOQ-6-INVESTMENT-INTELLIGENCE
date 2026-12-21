@@ -47,6 +47,8 @@ def _enum_volumes(kernel32):
 
 class HPR02RealVolumeMountPointProbe(unittest.TestCase):
     def test_real_volume_guid_mount_point_not_junction(self):
+        if os.name != "nt":
+            self.skipTest("Windows-only real Volume GUID mount-point qualification")
         evidence = {
             "test": "real volume mount point via SetVolumeMountPointW",
             "scope": "Disposable runner fixture only; no production integration.",
