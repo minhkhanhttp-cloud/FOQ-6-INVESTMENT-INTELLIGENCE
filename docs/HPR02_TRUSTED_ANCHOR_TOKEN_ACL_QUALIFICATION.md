@@ -237,3 +237,37 @@ Run [50762547491](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLI
 The production race test still failed with `FAIL_REDIRECTED_ACQUISITION`: `RuntimeProcessLock` acquired through the parent junction. The run is therefore a Windows Smoke **FAIL**, notwithstanding the successful isolated probes and token fixture.
 
 The new decoded flag names are diagnostic normalization only. They do not qualify all Windows token classes, token mutation, Authz equivalence, deployment ACL policy, or production authorization. HPR-02 remains **FAIL / BLOCKED**.
+
+
+## Windows Smoke Test #498 — production/pathname differential and handle-chain evidence
+
+Reviewed head: 91ae46a4ffbd4d8ee08c64c0a978947bab942dc1.
+
+Run [50762741048](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50762741048) completed with overall **FAIL**. Quality Checks run [50762740972](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50762740972) succeeded. Both isolated API-probe jobs (Windows Server 2022 and windows-latest) succeeded. The Windows Python/storage job failed only at the unchanged production parent-directory junction race test; its other 399 discovered tests completed.
+
+### Exact production failure
+
+The synchronized race test completed its initial _reject_unsafe_lock_path(lock_path) check, then installed a junction at the parent data-directory path before RuntimeProcessLock.acquire() reached its pathname-based open(path, "a+b"). The junction was verified to resolve to the external fixture target. Production nevertheless acquired the lock through that junction:
+- result=FAIL_REDIRECTED_ACQUISITION
+- external_lock_exists=true
+- external_lock_exists_after_release=true
+- The external sentinel SHA-256 was unchanged; the test preserved the fixture for inspection.
+
+This directly demonstrates the vulnerable interval: checking the leaf path and then opening it by pathname does not pin the parent directory object. The subsequent identity checks occur after the open has already reached the redirected target; they cannot prevent the external lock file from being created.
+
+### Differential test-only evidence from the same Windows Smoke run
+
+The separate handle-relative prototypes passed:
+- Component-by-component pinning from the volume root used retained parent handles, OBJ_DONT_REPARSE, and restrictive ancestor share modes. Attempts to rename pinned ancestors/data were blocked with WinError 32.
+- The integrated volume-root-to-data chain verified volume provenance and volume+128-bit file identities for every opened component. Reparse attributes/tags were checked before proceeding.
+- The persistent lock leaf was opened relative to the retained data-directory handle using NtCreateFile; byte-range locking, same-handle PID metadata, journal transitions, SQLite WAL/backup integrity, and atomic journal/backup publication passed.
+- The leaf share mode was write-shared to permit the tested atomic publication operations; ancestor handles were read-share-only. Separate tests showed the lock leaf's no-delete-share behavior blocks post-open replacement.
+- The test-only anchored path-swap prototype created the lock in the parked original directory and not in the external junction target. External sentinel bytes remained unchanged.
+
+These tests establish a viable Windows primitive and characterize share-mode compatibility for the tested NTFS runner. They do **not** constitute production qualification: the integrated prototype manually constructs the native handle chain and attaches the resulting file object to a test lease; it does not exercise a production implementation or authenticate/provision the configured data root. The ordinary-directory substitution test also confirms that OBJ_DONT_REPARSE alone is insufficient: it blocks reparse traversal but does not stop replacement by an ordinary directory. Therefore the trust anchor and ancestor identity/share policy remain essential.
+
+### Root-cause conclusion and next gate
+
+The evidence now isolates the production gap to pathname-based acquisition without a retained, validated parent-handle chain. A future production design would need to establish an explicit trusted volume/root anchor, traverse every component relative to the retained parent handle while rejecting reparses and verifying volume/file identity, retain the necessary ancestor handles/share modes for the lease lifetime, then create/open the lock leaf relative to the final data-directory handle. It must also preserve the measured journal/SQLite atomic-publication compatibility and existing hard-link/reparse protections.
+
+No production implementation change is authorized by this evidence alone. Do not replace the locked production race test with a prototype, and do not weaken the gate. HPR-02 remains **FAIL / BLOCKED**; PR #57 remains Draft/Open; no pathname fallback, merge, or rollout.
