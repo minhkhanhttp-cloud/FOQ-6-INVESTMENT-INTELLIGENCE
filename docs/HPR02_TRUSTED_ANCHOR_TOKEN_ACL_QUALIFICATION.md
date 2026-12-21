@@ -114,3 +114,17 @@ Required correction before claiming Gate B evidence:
 - Quality Checks run #614 completed successfully.
 - Windows Smoke Test run #447 is not a full green result: the `windows-latest` HPR-02 API-probe job completed successfully, while the `windows-2022` HPR-02 API-probe job and the separate Windows storage/recovery job were cancelled before checkout/test execution.
 - Consequently, run #447 supplies one-runner test-only prototype evidence only. It does not re-run the unchanged production parent-directory junction-race test and does not qualify Gate B.
+
+## Effective-token selection correction in the AccessCheck spike
+
+Commit `20db14d` updates the C# spike so it no longer unconditionally evaluates the process token:
+
+- It calls `OpenThreadToken` on the current thread first.
+- It falls back to `OpenProcessToken` only when the thread call fails with `ERROR_NO_TOKEN` (1008).
+- Any other thread-token error is recorded as a finding and stops the probe; it does not silently switch identities.
+- The selected token handle is duplicated once and that duplicate is supplied to the existing AccessCheck calls.
+- The PowerShell harness now asserts the reported source and requires the process fallback error to equal 1008.
+
+This closes the previously identified process-token-only selection defect for the AccessCheck calls. It does **not** yet establish Gate B: the harness still lacks a deliberately impersonated thread fixture with process/thread permissions that differ, controlled allow/deny DACL cases, restricted-token cases, and a paired native open under the same impersonation context and desired-access mask. The probe status remains UNKNOWN and cannot authorize production.
+
+The target metadata handle is still opened by the probe before token selection; this is only a read-only descriptor-inspection fixture. It is not the native-open comparison required by Gate B.
