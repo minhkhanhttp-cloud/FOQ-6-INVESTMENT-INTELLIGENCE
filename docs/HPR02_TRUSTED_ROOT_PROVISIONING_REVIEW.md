@@ -34,7 +34,7 @@ then opens each child relative to the immediately preceding retained handle. It
 records volume serial and 128-bit file ID, rejects observed reparse-point components,
 and includes race probes at child boundaries.
 
-The chain derives its root path from `temp.drive + "\\\\"` (the drive-letter
+The chain derives its root path from `temp.drive + "\\"` (the drive-letter
 root) and opens it using `CreateFileW`. A separate inventory obtains a Volume GUID
 path and volume serial for the runner, but explicitly describes this as runner
 observation rather than authenticated provisioning.
@@ -112,8 +112,3 @@ unqualified, and the share-mode configurations in the prototypes are not
 interchangeable.
 
 Disposition: **FAIL / BLOCKED — no production code change authorized.**
-
-Next gate: define and test an administrator-provisioned Volume GUID root contract,
-then qualify root-handle acquisition and identity verification under adversarial
-mapping/substitution conditions. Keep the unchanged production parent-junction
-race test mandatory and unmodified.
