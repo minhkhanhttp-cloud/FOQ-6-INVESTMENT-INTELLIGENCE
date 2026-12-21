@@ -147,4 +147,43 @@ Stop and classify BLOCKED on any unexplained hash change, missing evidence, unre
 7. Run L-UNIT, L-PROC, then L-WIN on Windows Server 2022 and windows-latest.
 8. Review failures and preserve all evidence before changing any implementation.
 
-**Current disposition: SPECIFIED / NOT YET EXECUTED. Production status remains BLOCKED.**
+## 9. Executed journal qualification (2026-12-21)
+
+The following test-only journal scenarios were executed through the real
+write_journal_atomic and inspect_journal_recovery APIs, using real child-process
+termination. Fault synchronization is monkeypatched only inside disposable
+child processes; no production module or public API was changed.
+
+| Test | Fault boundary | Observed result |
+|---|---|---|
+| JCR-01 | Immediately after pending-file creation, before first write | Child terminated; zero-length pending evidence retained; published journal stayed at prior generation; inventory reported pending recovery required |
+| JCR-02 | After file flush and read-back validation, immediately before atomic replace | Child terminated; validated pending file retained; published journal stayed at prior generation; no candidate selected |
+| JCR-03 | Immediately after atomic replace, before post-replace validation | Child terminated; new published generation remained; no pending file; read-only inventory reported READY |
+| JCR-04 | Repeat read-only inventory three times after each crash | All three observations identical; journal and pending file names, sizes, and SHA-256 values unchanged |
+| JCR-05 | Pure cross-store classification cases | CONSISTENT, RECOVERY_REQUIRED, CONFLICT, and BLOCKED cases passed fail-closed unit assertions |
+
+The existing journal-store unit suite also contains injected fsync failure,
+os.replace failure, and post-replace read/validation failure checks. Those are
+exception-injection tests, not process-termination tests at those exact I/O
+instructions.
+
+### Current executed CI evidence
+
+Workflow run [#50779508301](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50779508301)
+ran the integrated lease/SQLite and journal crash harnesses on Ubuntu latest,
+Windows latest, and Windows Server 2022. The journal harness ran 4/4 tests
+successfully on each lane; the prior lease/SQLite harness ran 2/2 tests
+successfully on each lane. Evidence artifacts were uploaded for all three lanes.
+
+**Scope limitation:** the cross-store oracle is currently a pure test-only
+classifier. A single end-to-end test correlating a real SQLite commit marker
+with a real journal transition under one held lease has NOT YET BEEN EXERCISED.
+Power-loss behavior, checkpoint interruption, multiple valid pending generations,
+backup/restore interruption, target-machine qualification, and production
+recovery remain NOT EXERCISED. The separate full Windows storage/recovery job
+and quality checks must also finish before this PR's CI disposition is final.
+
+**Disposition:** journal process-crash scenarios JCR-01 through JCR-04 and the
+pure oracle unit cases JCR-05 are CI-PASS on the three hosted lanes. Overall
+integrated qualification remains INCOMPLETE / BLOCKED; HPR-02 remains FAIL /
+BLOCKED. This is not production approval.
