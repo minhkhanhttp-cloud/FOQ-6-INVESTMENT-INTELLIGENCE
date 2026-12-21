@@ -38,6 +38,32 @@ public static class Hpr02ImpersonationFixture
         return true;
     }
 
+    public static string InspectEffectiveAccess(string user, string password, string path)
+    {
+        IntPtr primary = IntPtr.Zero, impersonation = IntPtr.Zero;
+        bool threadImpersonating = false;
+        try
+        {
+            if (!LogonUser(user, ".", password, LOGON32_LOGON_INTERACTIVE, LOGON32_PROVIDER_DEFAULT, out primary))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "LogonUser failed for AccessCheck fixture identity.");
+            if (!DuplicateToken(primary, SecurityImpersonation, out impersonation))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "DuplicateToken failed for AccessCheck fixture.");
+            if (!SetThreadToken(IntPtr.Zero, impersonation))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "SetThreadToken failed for AccessCheck fixture.");
+            threadImpersonating = true;
+            return WindowsEffectiveAccessProbe.Inspect(path);
+        }
+        finally
+        {
+            bool cleanupOk = true;
+            int cleanupError = 0;
+            if (threadImpersonating && !RevertToSelf()) { cleanupOk = false; cleanupError = Marshal.GetLastWin32Error(); }
+            if (impersonation != IntPtr.Zero && !CloseHandle(impersonation)) { cleanupOk = false; if (cleanupError == 0) cleanupError = Marshal.GetLastWin32Error(); }
+            if (primary != IntPtr.Zero && !CloseHandle(primary)) { cleanupOk = false; if (cleanupError == 0) cleanupError = Marshal.GetLastWin32Error(); }
+            if (!cleanupOk) throw new Win32Exception(cleanupError, "AccessCheck impersonation fixture cleanup failed.");
+        }
+    }
+
     public static string Run(string user, string password, string path)
     {
         string processSid;
