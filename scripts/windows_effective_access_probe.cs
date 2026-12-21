@@ -27,6 +27,7 @@ public static class WindowsEffectiveAccessProbe
     private const uint SE_FILE_OBJECT = 1;
     private const uint TOKEN_QUERY = 0x0008;
     private const uint TOKEN_DUPLICATE = 0x0002;
+    private const int ERROR_NO_TOKEN = 1008;
     private const int SecurityImpersonation = 2;
     private const uint TokenPrimary = 1;
     private const uint TokenImpersonation = 2;
@@ -81,6 +82,12 @@ public static class WindowsEffectiveAccessProbe
         out IntPtr owner, out IntPtr group, out IntPtr dacl, out IntPtr sacl, out IntPtr securityDescriptor);
 
     [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool OpenThreadToken(IntPtr threadHandle, uint desiredAccess, bool openAsSelf, out IntPtr tokenHandle);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetCurrentThread();
+
+    [DllImport("advapi32.dll", SetLastError = true)]
     private static extern bool OpenProcessToken(IntPtr processHandle, uint desiredAccess, out IntPtr tokenHandle);
 
     [DllImport("kernel32.dll")]
@@ -108,6 +115,8 @@ public static class WindowsEffectiveAccessProbe
         public string status { get; set; }
         public string path { get; set; }
         public string identity_sid { get; set; }
+        public string token_source { get; set; }
+        public int thread_token_error { get; set; }
         public string object_type { get; set; }
         public string file_identity_before { get; set; }
         public string file_identity_after { get; set; }
@@ -228,10 +237,31 @@ public static class WindowsEffectiveAccessProbe
                     return JsonSerializer.Serialize(report);
                 }
 
-                if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY | TOKEN_DUPLICATE, out token))
+                // Select the effective token exactly once: thread impersonation first,
+                // with process-token fallback permitted only for ERROR_NO_TOKEN.
+                if (OpenThreadToken(GetCurrentThread(), TOKEN_QUERY | TOKEN_DUPLICATE, true, out token))
                 {
-                    report.unknown_findings.Add("OPEN_PROCESS_TOKEN_FAILED:" + Marshal.GetLastWin32Error());
-                    return JsonSerializer.Serialize(report);
+                    report.token_source = "THREAD_IMPERSONATION";
+                    if (token == IntPtr.Zero)
+                    {
+                        report.unknown_findings.Add("OPEN_THREAD_TOKEN_RETURNED_NULL_HANDLE");
+                        return JsonSerializer.Serialize(report);
+                    }
+                }
+                else
+                {
+                    report.thread_token_error = Marshal.GetLastWin32Error();
+                    if (report.thread_token_error != ERROR_NO_TOKEN)
+                    {
+                        report.unknown_findings.Add("OPEN_THREAD_TOKEN_FAILED_NO_FALLBACK:" + report.thread_token_error);
+                        return JsonSerializer.Serialize(report);
+                    }
+                    report.token_source = "PROCESS_FALLBACK_NO_THREAD_TOKEN";
+                    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY | TOKEN_DUPLICATE, out token))
+                    {
+                        report.unknown_findings.Add("OPEN_PROCESS_TOKEN_FAILED:" + Marshal.GetLastWin32Error());
+                        return JsonSerializer.Serialize(report);
+                    }
                 }
                 if (!DuplicateToken(token, SecurityImpersonation, out impersonationToken))
                 {
