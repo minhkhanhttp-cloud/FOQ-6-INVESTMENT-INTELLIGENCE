@@ -35,7 +35,21 @@ try {
         if ($report.reparse_point) { throw "Disposable fixture unexpectedly resolved as a reparse point." }
         if (@($report.operations).Count -lt 7) { throw "Native AccessCheck operation probes were not all emitted." }
         if (@($report.operations | Where-Object { -not $_.api_call_succeeded }).Count -gt 0) {
-            throw "One or more AccessCheck API calls failed; inspect the structured report."
+            throw "One or more filesystem-descriptor AccessCheck API calls failed; inspect the structured report."
+        }
+        if (@($report.baseline_accesscheck_operations).Count -ne 2) {
+            throw "The independent baseline AccessCheck control did not emit both operations."
+        }
+        if (@($report.baseline_accesscheck_operations | Where-Object { -not $_.api_call_succeeded }).Count -gt 0) {
+            throw "The independent baseline AccessCheck API calls failed; inspect token type and descriptor evidence."
+        }
+        $baselineRead = @($report.baseline_accesscheck_operations | Where-Object { $_.operation -eq "BASELINE_READ_DATA_EVERYONE" }) | Select-Object -First 1
+        $baselineWrite = @($report.baseline_accesscheck_operations | Where-Object { $_.operation -eq "BASELINE_WRITE_DATA_DENIED" }) | Select-Object -First 1
+        if ($null -eq $baselineRead -or -not $baselineRead.access_granted) {
+            throw "Baseline AccessCheck did not grant the expected READ_DATA control."
+        }
+        if ($null -eq $baselineWrite -or $baselineWrite.access_granted) {
+            throw "Baseline AccessCheck did not deny the expected WRITE_DATA control."
         }
     }
 
