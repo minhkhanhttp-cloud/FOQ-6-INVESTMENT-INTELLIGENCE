@@ -57,9 +57,9 @@ class IntegratedCrashHarnessTests(unittest.TestCase):
         else:
             self._temporary = tempfile.TemporaryDirectory(prefix="foq6-integrated-crash-")
             self.evidence_root = Path(self._temporary.name)
-        self.addCleanup(self._write_manifest)
         if self._temporary is not None:
             self.addCleanup(self._temporary.cleanup)
+        self.addCleanup(self._write_manifest)
 
     def _write_manifest(self):
         manifest = {
