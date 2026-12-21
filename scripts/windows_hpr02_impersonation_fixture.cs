@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text.Json;
@@ -33,7 +34,7 @@ public static class Hpr02ImpersonationFixture
         IntPtr handle = CreateFile(path, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, IntPtr.Zero, OPEN_EXISTING, 0, IntPtr.Zero);
         if (handle == new IntPtr(-1)) { error = Marshal.GetLastWin32Error(); return false; }
         error = 0;
-        CloseHandle(handle);
+        if (!CloseHandle(handle)) throw new Win32Exception(Marshal.GetLastWin32Error(), "CloseHandle failed for a disposable access-probe file handle.");
         return true;
     }
 
@@ -52,15 +53,15 @@ public static class Hpr02ImpersonationFixture
         try
         {
             if (!LogonUser(user, ".", password, LOGON32_LOGON_INTERACTIVE, LOGON32_PROVIDER_DEFAULT, out primary))
-                throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "LogonUser failed for disposable fixture identity.");
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "LogonUser failed for disposable fixture identity.");
             using (WindowsIdentity loggedOn = new WindowsIdentity(primary))
                 impersonatedSid = loggedOn.User == null ? null : loggedOn.User.Value;
             if (String.IsNullOrEmpty(impersonatedSid) || impersonatedSid == processSid)
                 throw new InvalidOperationException("Fixture identity must differ from the process identity.");
             if (!DuplicateToken(primary, SecurityImpersonation, out impersonation))
-                throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "DuplicateToken failed.");
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "DuplicateToken failed.");
             if (!SetThreadToken(IntPtr.Zero, impersonation))
-                throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "SetThreadToken failed.");
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "SetThreadToken failed.");
             threadImpersonating = true;
 
             tokenJson = Hpr02TokenAcquisitionProbe.InspectCurrentThread();
@@ -76,18 +77,15 @@ public static class Hpr02ImpersonationFixture
                     root.GetProperty("impersonation_level").GetString() != "SECURITY_IMPERSONATION")
                     throw new InvalidOperationException("Selected thread token is not a SecurityImpersonation token.");
             }
+
             threadReadAllowed = TryOpen(path, GENERIC_READ, out threadReadError);
             threadWriteAllowed = TryOpen(path, GENERIC_WRITE, out threadWriteError);
-        }
-        finally
-        {
-            if (threadImpersonating && !RevertToSelf())
-                throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "RevertToSelf failed; fixture cannot claim cleanup.");
-        }
 
-        processWriteAllowed = TryOpen(path, GENERIC_WRITE, out processWriteError);
-        try
-        {
+            if (!RevertToSelf())
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "RevertToSelf failed.");
+            threadImpersonating = false;
+
+            processWriteAllowed = TryOpen(path, GENERIC_WRITE, out processWriteError);
             using (JsonDocument doc = JsonDocument.Parse(tokenJson))
             {
                 return JsonSerializer.Serialize(new {
@@ -110,8 +108,12 @@ public static class Hpr02ImpersonationFixture
         }
         finally
         {
-            if (impersonation != IntPtr.Zero) CloseHandle(impersonation);
-            if (primary != IntPtr.Zero) CloseHandle(primary);
+            bool cleanupOk = true;
+            int cleanupError = 0;
+            if (threadImpersonating && !RevertToSelf()) { cleanupOk = false; cleanupError = Marshal.GetLastWin32Error(); }
+            if (impersonation != IntPtr.Zero && !CloseHandle(impersonation)) { cleanupOk = false; if (cleanupError == 0) cleanupError = Marshal.GetLastWin32Error(); }
+            if (primary != IntPtr.Zero && !CloseHandle(primary)) { cleanupOk = false; if (cleanupError == 0) cleanupError = Marshal.GetLastWin32Error(); }
+            if (!cleanupOk) throw new Win32Exception(cleanupError, "Impersonation fixture cleanup failed.");
         }
     }
 }
