@@ -28,6 +28,8 @@ public static class WindowsEffectiveAccessProbe
     private const uint TOKEN_QUERY = 0x0008;
     private const uint TOKEN_DUPLICATE = 0x0002;
     private const int ERROR_NO_TOKEN = 1008;
+    private const int ERROR_INSUFFICIENT_BUFFER = 122;
+    private const ushort SE_SELF_RELATIVE = 0x8000;
     private const int SecurityImpersonation = 2;
     private const uint TokenPrimary = 1;
     private const uint TokenImpersonation = 2;
@@ -102,6 +104,17 @@ public static class WindowsEffectiveAccessProbe
         ref GENERIC_MAPPING genericMapping, IntPtr privilegeSet, ref uint privilegeSetLength,
         out uint grantedAccess, out bool accessStatus);
 
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool GetSecurityDescriptorControl(
+        IntPtr securityDescriptor, out ushort control, out uint revision);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool MakeAbsoluteSD(
+        IntPtr selfRelativeSecurityDescriptor,
+        IntPtr absoluteSecurityDescriptor, ref uint absoluteSecurityDescriptorSize,
+        IntPtr dacl, ref uint daclSize, IntPtr sacl, ref uint saclSize,
+        IntPtr owner, ref uint ownerSize, IntPtr primaryGroup, ref uint primaryGroupSize);
+
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool CloseHandle(IntPtr handle);
 
@@ -123,6 +136,7 @@ public static class WindowsEffectiveAccessProbe
         public bool reparse_point { get; set; }
         public string owner_sid { get; set; }
         public string dacl_state { get; set; }
+        public string security_descriptor_format { get; set; }
         public List<OperationResult> operations { get; set; }
         public List<string> unknown_findings { get; set; }
         public List<string> limitations { get; set; }
@@ -196,7 +210,7 @@ public static class WindowsEffectiveAccessProbe
 
         IntPtr token = IntPtr.Zero;
         IntPtr impersonationToken = IntPtr.Zero;
-        IntPtr owner = IntPtr.Zero, group = IntPtr.Zero, dacl = IntPtr.Zero, sacl = IntPtr.Zero, descriptor = IntPtr.Zero;
+        IntPtr owner = IntPtr.Zero, group = IntPtr.Zero, dacl = IntPtr.Zero, sacl = IntPtr.Zero, descriptor = IntPtr.Zero;\n        IntPtr absoluteDescriptor = IntPtr.Zero, absoluteDacl = IntPtr.Zero, absoluteSacl = IntPtr.Zero, absoluteOwner = IntPtr.Zero, absoluteGroup = IntPtr.Zero;\n        IntPtr accessDescriptor = IntPtr.Zero;
 
         using (SafeFileHandle handle = CreateFile(
             report.path, READ_CONTROL | FILE_READ_ATTRIBUTES,
@@ -286,6 +300,50 @@ public static class WindowsEffectiveAccessProbe
                 }
                 report.dacl_state = "PRESENT";
 
+                // GetSecurityInfo returns a self-relative security descriptor on Windows.
+                // AccessCheck requires an absolute SECURITY_DESCRIPTOR; convert explicitly
+                // and retain all backing buffers until every AccessCheck call has finished.
+                ushort descriptorControl;
+                uint descriptorRevision;
+                if (!GetSecurityDescriptorControl(descriptor, out descriptorControl, out descriptorRevision))
+                {
+                    report.unknown_findings.Add("GET_SECURITY_DESCRIPTOR_CONTROL_FAILED:" + Marshal.GetLastWin32Error());
+                    return JsonSerializer.Serialize(report);
+                }
+                if ((descriptorControl & SE_SELF_RELATIVE) != 0)
+                {
+                    report.security_descriptor_format = "SELF_RELATIVE_CONVERTED_TO_ABSOLUTE";
+                    uint absoluteSize = 0, daclSize = 0, saclSize = 0, ownerSize = 0, groupSize = 0;
+                    bool sizingResult = MakeAbsoluteSD(descriptor, IntPtr.Zero, ref absoluteSize,
+                        IntPtr.Zero, ref daclSize, IntPtr.Zero, ref saclSize,
+                        IntPtr.Zero, ref ownerSize, IntPtr.Zero, ref groupSize);
+                    int sizingError = Marshal.GetLastWin32Error();
+                    if (sizingResult || sizingError != ERROR_INSUFFICIENT_BUFFER ||
+                        absoluteSize == 0 || daclSize == 0 || ownerSize == 0 || groupSize == 0)
+                    {
+                        report.unknown_findings.Add("MAKE_ABSOLUTE_SD_SIZE_QUERY_FAILED:" + sizingError);
+                        return JsonSerializer.Serialize(report);
+                    }
+                    absoluteDescriptor = Marshal.AllocHGlobal((int)absoluteSize);
+                    if (daclSize > 0) absoluteDacl = Marshal.AllocHGlobal((int)daclSize);
+                    if (saclSize > 0) absoluteSacl = Marshal.AllocHGlobal((int)saclSize);
+                    if (ownerSize > 0) absoluteOwner = Marshal.AllocHGlobal((int)ownerSize);
+                    if (groupSize > 0) absoluteGroup = Marshal.AllocHGlobal((int)groupSize);
+                    if (!MakeAbsoluteSD(descriptor, absoluteDescriptor, ref absoluteSize,
+                        absoluteDacl, ref daclSize, absoluteSacl, ref saclSize,
+                        absoluteOwner, ref ownerSize, absoluteGroup, ref groupSize))
+                    {
+                        report.unknown_findings.Add("MAKE_ABSOLUTE_SD_FAILED:" + Marshal.GetLastWin32Error());
+                        return JsonSerializer.Serialize(report);
+                    }
+                    accessDescriptor = absoluteDescriptor;
+                }
+                else
+                {
+                    report.security_descriptor_format = "ABSOLUTE";
+                    accessDescriptor = descriptor;
+                }
+
                 GENERIC_MAPPING mapping = new GENERIC_MAPPING();
                 mapping.GenericRead = 0x00120089;
                 mapping.GenericWrite = 0x00120116;
@@ -294,7 +352,7 @@ public static class WindowsEffectiveAccessProbe
 
                 if (report.object_type == "FILE")
                 {
-                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "READ_DATA", 0x00000001));
+                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "READ_DATA", 0x00000001));
                     report.operations.Add(Check(descriptor, impersonationToken, mapping, "WRITE_DATA", 0x00000002));
                     report.operations.Add(Check(descriptor, impersonationToken, mapping, "APPEND_DATA", 0x00000004));
                     report.operations.Add(Check(descriptor, impersonationToken, mapping, "WRITE_ATTRIBUTES", 0x00000100));
@@ -336,6 +394,11 @@ public static class WindowsEffectiveAccessProbe
             }
             finally
             {
+                if (absoluteGroup != IntPtr.Zero) Marshal.FreeHGlobal(absoluteGroup);
+                if (absoluteOwner != IntPtr.Zero) Marshal.FreeHGlobal(absoluteOwner);
+                if (absoluteSacl != IntPtr.Zero) Marshal.FreeHGlobal(absoluteSacl);
+                if (absoluteDacl != IntPtr.Zero) Marshal.FreeHGlobal(absoluteDacl);
+                if (absoluteDescriptor != IntPtr.Zero) Marshal.FreeHGlobal(absoluteDescriptor);
                 if (descriptor != IntPtr.Zero) LocalFree(descriptor);
                 if (impersonationToken != IntPtr.Zero) CloseHandle(impersonationToken);
                 if (token != IntPtr.Zero) CloseHandle(token);
