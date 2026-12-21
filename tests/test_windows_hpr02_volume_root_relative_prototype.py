@@ -921,5 +921,80 @@ class HPR02FileOpenReparsePointRelativePrototype(unittest.TestCase):
                 print("HPR02_FILE_OPEN_REPARSE_POINT_EVIDENCE=" + json.dumps(evidence, sort_keys=True), file=sys.stderr)
 
 
+    def test_symlink_and_dangling_symlink_are_opened_as_reparse_objects_not_targets(self):
+        """Test-only: inspect directory symlink and dangling symlink by retained parent handle."""
+        if os.name != "nt":
+            self.skipTest("Windows-only symbolic-link reparse inspection")
+        kernel32, ntdll = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("ntdll")
+        _configure(kernel32, ntdll)
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-symlink-inspect-"))
+        target = root / "external-target"
+        target.mkdir()
+        sentinel = target / "sentinel.bin"
+        sentinel_bytes = b"HPR02_SYMLINK_SENTINEL\\x00" * 8
+        sentinel.write_bytes(sentinel_bytes)
+        sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
+        live_link = root / "live-directory-link"
+        dangling_link = root / "dangling-directory-link"
+        missing_target = root / "target-does-not-exist"
+        parent_handle = None
+        handles = []
+        succeeded = False
+        evidence = {
+            "test": "relative FILE_OPEN_REPARSE_POINT inspection for directory and dangling symlinks",
+            "scope": "Disposable NTFS fixture; test-only; no production integration.",
+            "expected_symlink_tag": "0xA000000C",
+            "sentinel_sha256_before": sentinel_hash,
+        }
+        try:
+            os.symlink(str(target), str(live_link), target_is_directory=True)
+            os.symlink(str(missing_target), str(dangling_link), target_is_directory=True)
+            self.assertTrue(os.path.islink(live_link))
+            self.assertTrue(os.path.islink(dangling_link))
+            self.assertFalse(missing_target.exists())
+
+            parent_handle = _win32_open_dir(kernel32, str(root))
+            for label, link in (("live", live_link), ("dangling", dangling_link)):
+                status, handle = _open_relative_inspect_reparse(ntdll, parent_handle, link.name)
+                evidence[label + "_open_status"] = "0x%08X" % status
+                self.assertEqual(status, 0, json.dumps(evidence, sort_keys=True))
+                handles.append(handle)
+                metadata = _assert_handle(kernel32, handle, label + " symbolic link object")
+                evidence[label + "_handle"] = metadata
+                self.assertTrue(metadata["is_reparse_point"], json.dumps(metadata, sort_keys=True))
+                self.assertEqual(metadata["reparse_tag"], "0xA000000C", json.dumps(metadata, sort_keys=True))
+                self.assertFalse(metadata["file_attributes"] & 0x10 == 0,
+                                 "Expected directory symbolic-link object attributes")
+                # Critical invariant: a reparse-point handle is inspected and rejected;
+                # it is never supplied as RootDirectory for another open.
+                evidence[label + "_reparse_handle_reused_as_root_directory"] = False
+
+            evidence["external_lock_exists"] = (target / ".foq6.runtime.lock").exists()
+            evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
+            self.assertFalse(evidence["external_lock_exists"])
+            self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
+            evidence["result"] = "PASS_LIVE_AND_DANGLING_SYMLINK_OBJECTS_OPENED_AND_TAGGED"
+            succeeded = True
+        finally:
+            for handle in reversed(handles):
+                if handle and handle != INVALID_HANDLE_VALUE:
+                    kernel32.CloseHandle(handle)
+            if parent_handle:
+                kernel32.CloseHandle(parent_handle)
+            evidence["fixture"] = str(root)
+            evidence["sentinel_sha256_after_cleanup_check"] = (
+                hashlib.sha256(sentinel.read_bytes()).hexdigest() if sentinel.exists() else None
+            )
+            artifact_dir = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "hpr02-traversal-boundary"
+            artifact_dir.mkdir(parents=True, exist_ok=True)
+            evidence_path = artifact_dir / "HPR02_SYMLINK_REPARSE_EVIDENCE.json"
+            evidence_path.write_text(json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8")
+            print("HPR02_SYMLINK_REPARSE_EVIDENCE=" + json.dumps(evidence, sort_keys=True))
+            if succeeded:
+                shutil.rmtree(root, ignore_errors=True)
+            else:
+                print("HPR02_SYMLINK_REPARSE_FIXTURE_PRESERVED=" + str(root), file=sys.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
