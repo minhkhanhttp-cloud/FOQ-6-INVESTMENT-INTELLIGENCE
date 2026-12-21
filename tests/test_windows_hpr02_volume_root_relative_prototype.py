@@ -878,7 +878,7 @@ class HPR02FileOpenReparsePointRelativePrototype(unittest.TestCase):
             evidence["actor"] = actor_evidence
             self.assertTrue(actor_evidence["junction_installed"])
 
-            reparse_status, reparse_handle = _open_relative_inspect_reparse_point(
+            reparse_status, reparse_handle = _open_relative_inspect_reparse(
                 ntdll, parent_handle, "data"
             )
             evidence["reparse_open_status"] = "0x%08X" % reparse_status
