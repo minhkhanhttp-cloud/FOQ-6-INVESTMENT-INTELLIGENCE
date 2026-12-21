@@ -1,0 +1,59 @@
+$ErrorActionPreference = "Stop"
+if (-not $IsWindows) { throw "HPR-02 impersonation fixture must run on Windows." }
+if (-not (Get-Command New-LocalUser -ErrorAction SilentlyContinue)) { throw "New-LocalUser is unavailable; a fabricated token is not an acceptable substitute." }
+
+$root = Join-Path $env:TEMP ("foq6-hpr02-impersonation-" + [guid]::NewGuid().ToString("N"))
+$userName = "foq6imp" + [guid]::NewGuid().ToString("N").Substring(0, 11)
+$plainPassword = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(36)) + "aA1!"
+$securePassword = ConvertTo-SecureString $plainPassword -AsPlainText -Force
+$userCreated = $false
+
+function Set-FixtureAcl([string]$Path, [System.Security.Principal.SecurityIdentifier]$ProcessSid, [System.Security.Principal.SecurityIdentifier]$FixtureSid, [bool]$IsDirectory) {
+    $acl = Get-Acl -LiteralPath $Path
+    $acl.SetAccessRuleProtection($true, $false)
+    foreach ($existing in @($acl.Access)) { [void]$acl.RemoveAccessRuleAll($existing) }
+    $inheritance = if ($IsDirectory) { [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit } else { [System.Security.AccessControl.InheritanceFlags]::None }
+    $propagation = [System.Security.AccessControl.PropagationFlags]::None
+    $allow = [System.Security.AccessControl.AccessControlType]::Allow
+    $acl.AddAccessRule([System.Security.AccessControl.FileSystemAccessRule]::new($ProcessSid, [System.Security.AccessControl.FileSystemRights]::FullControl, $inheritance, $propagation, $allow))
+    $acl.AddAccessRule([System.Security.AccessControl.FileSystemAccessRule]::new($FixtureSid, [System.Security.AccessControl.FileSystemRights]::ReadAndExecute, $inheritance, $propagation, $allow))
+    $systemSid = [System.Security.Principal.SecurityIdentifier]::new("S-1-5-18")
+    $acl.AddAccessRule([System.Security.AccessControl.FileSystemAccessRule]::new($systemSid, [System.Security.AccessControl.FileSystemRights]::FullControl, $inheritance, $propagation, $allow))
+    Set-Acl -LiteralPath $Path -AclObject $acl
+}
+
+try {
+    New-LocalUser -Name $userName -Password $securePassword -AccountNeverExpires -PasswordNeverExpires -UserMayNotChangePassword -Description "Disposable FOQ-6 HPR-02 impersonation test identity" | Out-Null
+    $userCreated = $true
+    $fixtureUser = Get-LocalUser -Name $userName
+    $fixtureSid = [System.Security.Principal.SecurityIdentifier]::new($fixtureUser.Sid.Value)
+    $processSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+
+    New-Item -ItemType Directory -Path $root | Out-Null
+    $file = Join-Path $root "permission-probe.txt"
+    Set-Content -LiteralPath $file -Value "HPR-02 disposable impersonation ACL sentinel" -NoNewline
+    Set-FixtureAcl -Path $root -ProcessSid $processSid -FixtureSid $fixtureSid -IsDirectory $true
+    Set-FixtureAcl -Path $file -ProcessSid $processSid -FixtureSid $fixtureSid -IsDirectory $false
+
+    Add-Type -Path @((Join-Path $PSScriptRoot "windows_token_acquisition_probe.cs"), (Join-Path $PSScriptRoot "windows_hpr02_impersonation_fixture.cs"))
+    $json = [Hpr02ImpersonationFixture]::Run($userName, $plainPassword, $file)
+    $report = $json | ConvertFrom-Json
+    Write-Host ("HPR02_IMPERSONATION_FIXTURE=" + ($report | ConvertTo-Json -Depth 12 -Compress))
+
+    if ($report.status -ne "UNKNOWN") { throw "Impersonation fixture must remain UNKNOWN." }
+    if ($report.token_source -ne "THREAD_IMPERSONATION") { throw "OpenThreadToken was not used." }
+    if ($report.process_user_sid -eq $report.impersonated_user_sid) { throw "Fixture did not use a distinct user SID." }
+    if ($report.selected_token_report.token_source -ne "THREAD_IMPERSONATION") { throw "Selected token report does not prove the thread-token branch." }
+    if ($report.selected_token_report.token_user_sid -ne $report.impersonated_user_sid) { throw "Selected token SID mismatch." }
+    if (-not $report.permissions.thread_read_allowed) { throw "Impersonated identity should be allowed to read the fixture." }
+    if ($report.permissions.thread_write_allowed) { throw "Impersonated identity unexpectedly has write access." }
+    if ($report.permissions.thread_write_error -ne 5) { throw "Expected ERROR_ACCESS_DENIED (5) for impersonated write; got $($report.permissions.thread_write_error)." }
+    if (-not $report.permissions.process_write_after_revert_allowed) { throw "Process identity should regain write access after RevertToSelf." }
+    Write-Host "Real impersonation identity selected by OpenThreadToken; differential ACL access observed. Overall ACL/HPR-02 status remains UNKNOWN/FAIL."
+}
+finally {
+    if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction Stop }
+    if ($userCreated) { Remove-LocalUser -Name $userName -ErrorAction Stop }
+    $plainPassword = $null
+    if ($securePassword) { $securePassword.Dispose() }
+}
