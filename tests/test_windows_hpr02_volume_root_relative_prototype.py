@@ -194,6 +194,16 @@ def _open_relative_inspect_reparse(ntdll, parent, component: str, share_access=F
     _ = keepalive
     return status & 0xFFFFFFFF, child
 
+def _require_ordinary_directory_root(kernel32, handle):
+    """Test guard: reject non-directories and all reparse-point handles as RootDirectory."""
+    metadata = _handle_metadata(kernel32, handle)
+    if not (metadata["file_attributes"] & 0x10):
+        raise ValueError("RootDirectory candidate is not a directory")
+    if metadata["is_reparse_point"]:
+        raise ValueError("RootDirectory candidate is a reparse point")
+    return metadata
+
+
 def _assert_handle(kernel32, h, label):
     if not h or h == INVALID_HANDLE_VALUE: raise AssertionError(label + ": invalid handle")
     return _handle_metadata(kernel32, h)
@@ -967,6 +977,9 @@ class HPR02FileOpenReparsePointRelativePrototype(unittest.TestCase):
                                  "Expected directory symbolic-link object attributes")
                 # Critical invariant: a reparse-point handle is inspected and rejected;
                 # it is never supplied as RootDirectory for another open.
+                with self.assertRaisesRegex(ValueError, "reparse point"):
+                    _require_ordinary_directory_root(kernel32, handle)
+                evidence[label + "_root_directory_reuse_guard_rejected"] = True
                 evidence[label + "_reparse_handle_reused_as_root_directory"] = False
 
             evidence["external_lock_exists"] = (target / ".foq6.runtime.lock").exists()
