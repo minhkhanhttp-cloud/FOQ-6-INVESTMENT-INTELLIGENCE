@@ -320,10 +320,18 @@ public static class WindowsEffectiveAccessProbe
                         IntPtr.Zero, ref daclSize, IntPtr.Zero, ref saclSize,
                         IntPtr.Zero, ref ownerSize, IntPtr.Zero, ref groupSize);
                     int sizingError = Marshal.GetLastWin32Error();
+                    // Owner, group, and SACL components may legitimately be absent;
+                    // MakeAbsoluteSD reports zero size for those components. A present
+                    // DACL must have storage, while the absolute descriptor itself must
+                    // always have a non-zero size.
                     if (sizingResult || sizingError != ERROR_INSUFFICIENT_BUFFER ||
-                        absoluteSize == 0 || daclSize == 0 || ownerSize == 0 || groupSize == 0)
+                        absoluteSize == 0 || daclSize == 0)
                     {
-                        report.unknown_findings.Add("MAKE_ABSOLUTE_SD_SIZE_QUERY_FAILED:" + sizingError);
+                        report.unknown_findings.Add(
+                            "MAKE_ABSOLUTE_SD_SIZE_QUERY_FAILED:" + sizingError +
+                            ":ABS=" + absoluteSize + ":DACL=" + daclSize +
+                            ":SACL=" + saclSize + ":OWNER=" + ownerSize +
+                            ":GROUP=" + groupSize);
                         return JsonSerializer.Serialize(report);
                     }
                     absoluteDescriptor = Marshal.AllocHGlobal((int)absoluteSize);
