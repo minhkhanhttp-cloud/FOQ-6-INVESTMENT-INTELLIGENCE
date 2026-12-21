@@ -38,3 +38,12 @@ The step runs in the existing \`hpr02-api-contract\` matrix on \`windows-2022\` 
 ## Decision
 
 A mechanism-only PASS is not a provisioning PASS and cannot change the HPR-02 decision. The unchanged \`tests/test_windows_hpr02_race.py\` remains the mandatory production gate. No pathname fallback, runtime modification, merge, or rollout is authorized by this probe.
+
+
+## Integrated configured-root composition
+
+The disposable integrated chain test in `tests/test_windows_hpr02_volume_root_relative_prototype.py` now consumes the same independently supplied Volume GUID and expected serial. It opens that exact root, validates its handle-bound serial (and optional root File ID), then traverses the runner temporary fixture path component-by-component using retained parent-relative handles. After the final data-directory handle is retained, the actor replaces the data pathname with a junction to an external target. The probe creates and byte-range-locks `.foq6.runtime.lock` relative to the retained final data handle, then requires the lock to exist only under the parked original directory and not under the external target; it also verifies the external sentinel remains unchanged.
+
+If required configuration is missing, this integrated test writes `HPR02_CONFIGURED_TRUSTED_ROOT_INTEGRATED_EVIDENCE.json` with `result=BLOCKED`, `discovery_used=false`, and `fallback_used=false`, then skips without selecting a runner-discovered root. A successful integrated mechanism result still records `provisioning_status=NOT_QUALIFIED`; the independent origin and governance of CI variables remain outside what the probe can prove.
+
+This is test-only composition evidence, not a production fix or a complete HPR-02 pass. The pre-existing runner-volume inventory/prototype tests remain separately labeled as observations and do not confer trusted-root status.
