@@ -203,3 +203,16 @@ Implementation commits:
 - `5551cf3543306a319064709f26ce55c8c426c8f4` — corrected TOKEN_MANDATORY_LABEL parsing and TOKEN_STATISTICS offsets.
 
 The Windows run that started during these successive pushes was cancelled by a newer commit before completing the final parser revision. Therefore the new parser is **not yet CI-qualified**; the next Windows Smoke run must target the final commit and its logs must be inspected. HPR-02 remains FAIL / BLOCKED until the unchanged production race gate passes.
+
+
+## Windows Smoke Test #494 — structured token metadata result
+
+Run [50761893831](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50761893831), head `c71d981cbae408fcff7fdfc572ccb3cfcc383ec6):
+- Both HPR-02 isolated API-probe jobs passed: Windows Server 2022 and windows-latest.
+- The disposable real impersonation fixture and the new retained-token metadata comparison completed successfully; the PowerShell assertions passed.
+- Original and duplicate handles matched for token type (`IMPERSONATION`), impersonation level (`SECURITY_IMPERSONATION`), user SID, all parsed group SID/attribute entries, restricted SID list, integrity SID/attributes, mandatory policy, and privilege LUID/attribute entries.
+- The fixture's `TokenId` differed between original and duplicate handles, while `AuthenticationId` and `ModifiedId` matched in this run. This is why token instance identifiers are reported separately and are not semantic-equivalence gates.
+- Both retained handles continued to return the same filesystem AccessCheck decisions after `RevertToSelf`: READ_DATA allowed and WRITE_DATA denied. Target file identity remained stable.
+- The Windows Smoke workflow still failed overall because the unchanged production parent-directory junction race returned `FAIL_REDIRECTED_ACQUISITION`; the log states that `RuntimeProcessLock` was acquired through the parent junction and records the external target lock. This remains the blocking production failure.
+
+Interpretation: the test fixture now provides positive evidence that `DuplicateToken` preserved the enumerated semantic security fields for this disposable impersonation token. It does not establish universal equivalence for all token classes, dynamic token mutation, every Windows version, Authz semantics, or production authorization. The probe remains diagnostic and reports UNKNOWN. HPR-02 remains FAIL / BLOCKED.
