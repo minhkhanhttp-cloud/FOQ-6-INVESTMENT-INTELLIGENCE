@@ -41,7 +41,7 @@ public static class Hpr02ImpersonationFixture
     public static string Run(string user, string password, string path)
     {
         string processSid;
-        using (WindowsIdentity processIdentity = WindowsIdentity.GetCurrent(TokenAccessLevels.Process))
+        using (WindowsIdentity processIdentity = WindowsIdentity.GetCurrent())
             processSid = processIdentity.User == null ? null : processIdentity.User.Value;
 
         IntPtr primary = IntPtr.Zero, impersonation = IntPtr.Zero;
