@@ -194,3 +194,33 @@ Reviewed head: `bd265e70d35f53b8a0d970c66a8cb9db210c6c7a`.
 **Assessment:** #412 adds useful evidence for the native relative rename path and disposable NTFS process-recovery behavior, but it does not close trusted-anchor authentication, token/effective-access qualification, actual power-loss durability, or the production pathname race. The production race still fails before these independent unknowns can be considered closed.
 
 **Decision unchanged:** HPR-02 remains **FAIL / BLOCKED**. PR #54 and #56 remain Draft/Open. No change to `foq6/process_lock.py`, no pathname fallback, no race-test relaxation, no merge, and no rollout are authorized.
+
+
+## 8.5 Evidence reconciliation — exact-head Windows Smoke Test #471 / Quality Checks #638 (2026-12-21)
+
+Reviewed exact PR #57 head: `ee2929784cca3bfc51083e7ebd8a60393eed49f4`.
+
+### Correction to the earlier root-share gap statement
+
+Section 8.1 correctly described the narrower `test_read_only_ancestors_write_shared_leaf_persistent_lock_preserves_atomic_publish` case, whose root open uses the helper default share mode. However, the repository also contains the separate, broader `HPR02IntegratedVolumeRootChainTests.test_volume_root_to_data_relative_chain_uses_read_only_ancestors_and_write_shared_data` at the same current head. Source inspection confirms that this integrated case:
+
+- Opens the volume-root handle explicitly with `FILE_SHARE_READ` only.
+- Traverses every component from the volume root using the immediately preceding retained parent handle and `OBJ_DONT_REPARSE`.
+- Includes a deterministic rename actor for the first component immediately below the volume root (the fixture root name), then for `anchor`, `tenant`, and `data`; each attempt is required to return `RENAME_BLOCKED` / WinError 32 before the child is opened.
+- Uses `FILE_SHARE_READ` on mutable ancestors and `FILE_SHARE_READ | FILE_SHARE_WRITE` only on the final data directory.
+- Creates the lock leaf relative to the retained data handle, performs the byte-range lock and same-handle PID metadata write/flush/identity recheck, and exercises updater journal publication/recovery plus SQLite backup and WAL/reopen behavior.
+- Checks that the external target receives no lock and its sentinel remains unchanged.
+
+Therefore the specific combined **test-only volume-root read-share + first-child rename attempt + restrictive ancestor + write-shared data + lock/PID/storage workflow** is already represented in source and was exercised by the integrated API-probe test. The separate `HPR02VolumeRootSharePinTests` remains a focused root-child rename test, not the only evidence for that boundary. Do not schedule a duplicate experiment solely to close the earlier 8.1 wording. This correction does not authenticate the volume root or qualify production integration.
+
+### Exact-head CI outcome
+
+- Windows Smoke Test run #471: [run 50728974500](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50728974500), exact head above, **FAIL overall**.
+- HPR-02 API probe on `windows-2022`: **SUCCESS**; native handle/reparse probes, traversal-boundary tests, volume-root parent-relative identity prototype, publication-handle probe, and handle-lifecycle probes completed successfully.
+- HPR-02 API probe on `windows-latest`: **SUCCESS**; the same probe stages completed successfully.
+- Windows Python 3.12 storage/recovery job: **FAIL overall** solely at the unchanged `Run HPR-02 parent-directory junction race qualification` step; the general regression and Windows file recovery stage subsequently completed successfully. The later token, impersonation, AccessCheck, native handle-relative open/identity/rename, and NTFS process-recovery stages also completed successfully. Local preflight, bootstrap/PowerShell CLI, and pre-upgrade guard were skipped by workflow conditions after the mandatory race failure.
+- Quality Checks #638: [run 50728974499](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50728974499), **SUCCESS**.
+- The AccessCheck fixture now reports PASS for READ grant / WRITE deny after the descriptor owner/group SID correction and the process-primary-token fallback was changed to pass its duplicated impersonation token. This closes that specific disposable-fixture diagnostic failure; it is not a complete deployment ACL/effective-access qualification.
+- The production race artifact `hpr02-windows-fixture-50728974500` records `FAIL_REDIRECTED_ACQUISITION`: the original data directory was parked with its identity preserved, the junction resolved to the external target, and `RuntimeProcessLock.acquire()` created the external `.foq6.runtime.lock`. The external sentinel remained unchanged. The unauthorized lock creation is sufficient to keep the production gate FAIL.
+
+**Decision:** the integrated root-share prototype gap described in earlier wording is closed for the exercised disposable Windows/NTFS fixture. HPR-02 remains **FAIL / BLOCKED** because the unchanged production acquisition still follows the replaced pathname. Trusted-anchor authentication/provisioning, authoritative native API supportability, complete deployment ACL policy, and actual power-loss durability remain separate open gates. PR #57 remains Draft/Open; no production edit, pathname fallback, race-test relaxation, merge, or rollout is authorized.

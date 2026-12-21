@@ -25,11 +25,31 @@ try {
         if ($report.assessment -ne "NATIVE_ACCESSCHECK_SPIKE_NOT_QUALIFIED") { throw "Unexpected native probe assessment." }
         if ($report.path -ne [IO.Path]::GetFullPath($target)) { throw "Probe reported an unexpected target path." }
         if (-not $report.identity_sid) { throw "Current token user SID was not reported." }
+        if ($report.token_source -notin @("THREAD_IMPERSONATION", "PROCESS_FALLBACK_NO_THREAD_TOKEN")) {
+            throw "Effective token source was not classified: $($report.token_source)"
+        }
+        if ($report.token_source -eq "PROCESS_FALLBACK_NO_THREAD_TOKEN" -and $report.thread_token_error -ne 1008) {
+            throw "Process-token fallback was not caused by ERROR_NO_TOKEN: $($report.thread_token_error)"
+        }
         if ($report.file_identity_before -ne $report.file_identity_after) { throw "Handle identity did not remain stable." }
         if ($report.reparse_point) { throw "Disposable fixture unexpectedly resolved as a reparse point." }
         if (@($report.operations).Count -lt 7) { throw "Native AccessCheck operation probes were not all emitted." }
         if (@($report.operations | Where-Object { -not $_.api_call_succeeded }).Count -gt 0) {
-            throw "One or more AccessCheck API calls failed; inspect the structured report."
+            throw "One or more filesystem-descriptor AccessCheck API calls failed; inspect the structured report."
+        }
+        if (@($report.baseline_accesscheck_operations).Count -ne 2) {
+            throw "The independent baseline AccessCheck control did not emit both operations."
+        }
+        if (@($report.baseline_accesscheck_operations | Where-Object { -not $_.api_call_succeeded }).Count -gt 0) {
+            throw "The independent baseline AccessCheck API calls failed; inspect token type and descriptor evidence."
+        }
+        $baselineRead = @($report.baseline_accesscheck_operations | Where-Object { $_.operation -eq "BASELINE_READ_DATA_EVERYONE" }) | Select-Object -First 1
+        $baselineWrite = @($report.baseline_accesscheck_operations | Where-Object { $_.operation -eq "BASELINE_WRITE_DATA_DENIED" }) | Select-Object -First 1
+        if ($null -eq $baselineRead -or -not $baselineRead.access_granted) {
+            throw "Baseline AccessCheck did not grant the expected READ_DATA control."
+        }
+        if ($null -eq $baselineWrite -or $baselineWrite.access_granted) {
+            throw "Baseline AccessCheck did not deny the expected WRITE_DATA control."
         }
     }
 
