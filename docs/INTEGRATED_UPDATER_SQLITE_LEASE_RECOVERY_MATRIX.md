@@ -1,0 +1,150 @@
+# Integrated Updater / SQLite / Lease / Recovery Crash Matrix v0.1
+
+## Status
+
+**Qualification specification only. Not production approval.**
+
+This matrix is a test-only continuation stacked on the disposable Windows NTFS qualification work (PR #46). It does not change runtime behavior, acquire a production lease, mutate a live database, perform application-file replacement, or authorize recovery.
+
+HPR-02 remains **FAIL / BLOCKED** independently. This work does not change `foq6/process_lock.py`, HPR-02 probes, acceptance criteria, or any open PR's merge state.
+
+## 1. Objective and system boundary
+
+Exercise the interaction of four independently implemented boundaries:
+
+1. **Held-handle lifecycle lease** — one process owns the OS-backed lease for the complete synthetic transaction; competing processes must not enter the protected section.
+2. **SQLite** — transaction atomicity, WAL recovery, integrity checks, and backup preservation.
+3. **Updater journal** — monotonic state transitions, checksum validation, same-directory pending-file publication, flush/read-back/replace, and post-publication verification.
+4. **Recovery/evidence inventory** — read-only classification of journal, pending files, SQLite main/WAL/SHM, backup/staging artifacts, and process/lease outcome.
+
+The test harness must use a unique disposable local directory per test invocation. It must refuse the repository root, FOQ-6 application/data roots, synchronized/network paths, reparse-point paths, and any caller-supplied path not explicitly confirmed disposable. No test may open or modify a user's existing database, backup, WAL/SHM, journal, or recovery artifact.
+
+## 2. Global invariants
+
+- The same lease instance remains held from preflight through journal inspection/publication, SQLite work, and final evidence capture. No release/reacquire gap is allowed inside one synthetic transaction.
+- A second process cannot enter the protected section while the first process holds the lease.
+- Abrupt process termination releases OS-owned handles eventually; the next process must acquire only after the OS confirms the prior ownership is gone. A timeout is BLOCKED, not permission to bypass the lease.
+- SQLite is opened with explicitly recorded journal mode and synchronous setting. Every test records the effective values, not merely requested values.
+- SQLite recovery must preserve committed transactions and reject/roll back uncommitted transactions according to SQLite's documented atomicity. `PRAGMA integrity_check` must return exactly `ok` after recovery.
+- Journal state and sequence are monotonic. A state transition is never inferred from the SQLite state alone or from a pending file alone.
+- A `.pending` file is evidence, never an automatically promotable journal candidate, even if schema- and checksum-valid.
+- No recovery path deletes, renames, truncates, overwrites, or auto-selects a journal, pending file, database, WAL/SHM, backup, or staging file.
+- Conflicting transaction IDs, generations, sequence numbers, checksums, or active-version observations stop recovery with an explicit conflict classification.
+- Every crash test records before/after SHA-256, size, path, file identity where available, process exit code/signal, journal inventory, SQLite integrity result, and lease reacquisition result.
+- Evidence is copied or emitted to the CI artifact channel before the test reports failure. Evidence capture failure is itself a test failure and must not trigger cleanup.
+- Cleanup is not part of the test's success path. The disposable test root and artifacts are retained for review; CI artifact retention is configured explicitly.
+
+## 3. Integrated scenario matrix
+
+| ID | Fault injection point | Expected post-restart observation | Required assertions |
+|---|---|---|---|
+| INT-01 | Process A holds lease; process B attempts acquisition | B remains excluded until A exits | Exactly one owner; no overlapping critical sections |
+| INT-02 | Kill A while lease is held, before SQLite begins | Lease becomes acquirable after OS handle release | B acquires through normal API; no stale-owner bypass |
+| INT-03 | Kill after SQLite BEGIN and one or more uncommitted writes | Uncommitted rows absent after reopen | Integrity `ok`; committed baseline intact; main/WAL/SHM preserved until evidence captured |
+| INT-04 | Kill immediately before COMMIT | Transaction is absent after recovery | Integrity `ok`; baseline row count/hash unchanged |
+| INT-05 | Kill immediately after COMMIT, before journal transition | Committed transaction remains | Journal remains at prior durable state; classifier reports cross-store lag, not automatic replay |
+| INT-06 | Kill during WAL checkpoint | SQLite recovers to a valid state | Integrity `ok`; no manual WAL/SHM deletion; record effective synchronous/journal mode |
+| INT-07 | Kill while writing journal pending bytes | Current journal remains valid or journal remains absent for initial publication | Partial pending retained; inventory reports pending recovery required |
+| INT-08 | Kill after pending flush, before read-back | Pending retained as evidence | No promotion; hashes and bytes captured |
+| INT-09 | Kill after read-back validation, before atomic replace | Old published journal remains authoritative for observation only | Pending retained; no sequence advancement inferred |
+| INT-10 | Kill immediately after atomic replace, before post-publish verification | New journal may be present; outcome classified by independent read-only validation | No speculative rollback; no cleanup |
+| INT-11 | Force post-publish checksum/schema mismatch in disposable fixture | Journal invalid / blocked | Original bytes retained; no rewrite from pending |
+| INT-12 | Create two valid pending files with different sequences/generations | Pending recovery required / conflict | Both files retained; selected candidate is null |
+| INT-13 | Pending transaction ID differs from published journal | Conflict / review required | Neither candidate is promoted; both hashes retained |
+| INT-14 | Published journal sequence moves backward or skips a transition | Journal validation failure | No write; prior journal bytes unchanged |
+| INT-15 | SQLite commit succeeds but journal write fails | Cross-store mismatch is surfaced | No silent journal advancement or database rollback |
+| INT-16 | Journal transition publishes but SQLite commit fails | Cross-store mismatch is surfaced | No automatic journal rollback or database repair |
+| INT-17 | Kill while backup is being created | Source database and any partial backup retained | Source hash stable; partial backup classified review-only; no overwrite |
+| INT-18 | Kill during restore to a new disposable destination | Source backup remains unchanged; destination classified incomplete/invalid | No restore over source or existing destination; integrity check before acceptance |
+| INT-19 | Run recovery inventory twice, then a third time | Identical classifications and unchanged evidence | Byte hashes, sizes, names and file identities unchanged |
+| INT-20 | Two processes race recovery inspection/publication | One lease owner; second process excluded | No overlapping writers; pending evidence blocks new publication |
+| INT-21 | Terminate process during evidence manifest creation | Original evidence files remain | Partial manifest retained and marked incomplete; no evidence file removed |
+| INT-22 | Restart after any prior crash scenario | Deterministic fail-closed classification | No auto-select, auto-promote, auto-rollback, auto-repair, or auto-delete |
+
+### Crash injection requirements
+
+Use real child processes for termination scenarios. The child must emit a durable phase marker immediately before each fault boundary; the controller must verify that marker before terminating the child. Use both graceful termination and forceful termination where the OS supports them. Python exceptions and mocked `os.replace` failures are useful unit tests but do not substitute for process-termination tests.
+
+For journal publication, expose test-only synchronization points around:
+- pending file creation;
+- partial write;
+- file flush;
+- read-back;
+- atomic replace;
+- post-replace validation.
+
+These hooks must be test-only and must not change the production API or weaken the existing lease precondition. If a boundary cannot be deterministically paused without changing production code, record it as NOT EXERCISED rather than claiming coverage.
+
+For SQLite, use a child process and a synthetic database with known committed baseline rows plus uniquely identifiable uncommitted rows. Test the configured rollback-journal and WAL modes separately. Do not infer power-loss behavior from process termination.
+
+## 4. Cross-store reconciliation oracle
+
+The test harness records a tuple after restart:
+
+`(lease, journal, pending[], sqlite_integrity, sqlite_commit_marker, active_version_observation, evidence_manifest)`
+
+The oracle may return only:
+
+- `CONSISTENT` — all independently observed durable facts agree;
+- `RECOVERY_REQUIRED` — an interrupted operation left evidence requiring explicit review;
+- `CONFLICT` — independently durable facts disagree;
+- `BLOCKED` — required observation or trust boundary unavailable;
+- `NOT_EXERCISED` — the test did not reach the intended fault boundary.
+
+The oracle must never return a recovery action. In particular, it must not choose a pending journal, replay a database transaction, change an active-version pointer, or delete artifacts.
+
+A journal `COMMITTED` state alone does not prove that the expected application version is active. An SQLite commit marker alone does not prove that the updater transaction completed. Until a separately qualified active-version observation exists, that field remains `UNKNOWN` and the overall result cannot be promoted to production PASS.
+
+## 5. Evidence manifest and preservation protocol
+
+Each run creates a unique evidence directory beneath the disposable root. The manifest is append-only where practical and contains:
+
+- run ID, scenario ID, UTC timestamps, OS build, Python/SQLite versions;
+- process IDs, parent IDs, exit codes, termination method, phase markers;
+- lease acquisition/release observations and elapsed wait;
+- journal state/sequence/transaction ID and checksum validation result;
+- every journal and pending path, size, SHA-256, and file identity where available;
+- SQLite database, WAL, SHM, backup, and restore-destination path, size, SHA-256, integrity result, effective journal mode and synchronous setting;
+- before/after inventories and explicit missing/unreadable classifications;
+- test result, failure reason, and artifact-upload result.
+
+Capture hashes before the fault where possible and immediately after restart before any recovery operation. Hashing must be read-only. If a file is unreadable, record `UNREADABLE`; do not replace that observation with an empty file or a guessed hash.
+
+The harness must upload evidence even when a scenario fails. A failed upload must fail the job and leave the runner-side evidence directory intact until the runner is discarded by CI. No `finally` block may remove evidence.
+
+## 6. Execution lanes
+
+| Lane | Environment | Required coverage | Meaning of PASS |
+|---|---|---|---|
+| L-UNIT | All supported Python CI platforms | Transition, checksum, classification, deterministic fault hooks | Logic regression only |
+| L-PROC | Windows + Linux CI | Child-process lease contention, abrupt process exit, SQLite crash recovery | Process-level behavior on those OS runners |
+| L-WIN | Windows Server 2022 and windows-latest | Windows handle lease, NTFS replace/flush, WAL recovery, artifact preservation | Hosted-runner qualification only |
+| L-TARGET | Explicitly provisioned disposable target Windows/NTFS machine | Same scenarios plus target filesystem/ACL configuration | Target-specific evidence only |
+
+A hosted-runner PASS does not certify a user's target machine. Process termination is not a power-loss test. Directory-entry durability and physical power-loss behavior remain UNKNOWN unless independently tested by an appropriate method.
+
+## 7. Release gates and stop conditions
+
+The integrated matrix is not complete until:
+1. Every scenario has a recorded result, including explicit NOT EXERCISED entries.
+2. Every required process-termination case runs on Windows and at least one non-Windows CI platform where supported.
+3. SQLite integrity and committed/uncommitted row assertions pass after each crash.
+4. Journal inventory never selects a pending candidate and never mutates evidence.
+5. All before/after evidence hashes match the expected preservation contract.
+6. The workflow uploads evidence for both PASS and FAIL scenarios.
+7. The exact commit, workflow run, OS build, SQLite version, artifacts, and test results are recorded.
+
+Stop and classify BLOCKED on any unexplained hash change, missing evidence, unreadable required artifact, lease overlap, journal/SQLite disagreement, ambiguous generation, or failed integrity check. Do not proceed to production design, updater implementation, application-file replacement, automatic recovery, merge, or rollout based only on this matrix.
+
+## 8. Implementation sequence
+
+1. Add a test-only integration harness and immutable synthetic fixtures.
+2. Implement deterministic child-process phase markers and termination controller.
+3. Add SQLite transaction/WAL crash scenarios.
+4. Add journal pending/replace crash scenarios using test-only fault hooks.
+5. Add cross-store reconciliation and repeated read-only recovery inventory checks.
+6. Add evidence manifest hashing and unconditional CI artifact upload.
+7. Run L-UNIT, L-PROC, then L-WIN on Windows Server 2022 and windows-latest.
+8. Review failures and preserve all evidence before changing any implementation.
+
+**Current disposition: SPECIFIED / NOT YET EXECUTED. Production status remains BLOCKED.**
