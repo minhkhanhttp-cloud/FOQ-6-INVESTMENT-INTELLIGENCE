@@ -51,7 +51,24 @@ public static class Hpr02ImpersonationFixture
             if (!SetThreadToken(IntPtr.Zero, impersonation))
                 throw new Win32Exception(Marshal.GetLastWin32Error(), "SetThreadToken failed for AccessCheck fixture.");
             threadImpersonating = true;
-            return WindowsEffectiveAccessProbe.Inspect(path);
+            string duringImpersonationJson = WindowsEffectiveAccessProbe.Inspect(path);
+            if (!RevertToSelf())
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "RevertToSelf failed before retained-token AccessCheck control.");
+            threadImpersonating = false;
+
+            // Reuse the exact impersonation token handle after the thread has reverted.
+            // This isolates AccessCheck's caller-thread context from the token being evaluated.
+            string afterRevertJson = WindowsEffectiveAccessProbe.CheckAccessCheckControl(impersonation);
+            using (JsonDocument during = JsonDocument.Parse(duringImpersonationJson))
+            using (JsonDocument after = JsonDocument.Parse(afterRevertJson))
+            {
+                return JsonSerializer.Serialize(new {
+                    status = "UNKNOWN",
+                    during_impersonation = during.RootElement.Clone(),
+                    after_revert_baseline = after.RootElement.Clone(),
+                    finding = "SAME_RETAINED_IMPERSONATION_TOKEN_TESTED_DURING_AND_AFTER_REVERT"
+                });
+            }
         }
         finally
         {
