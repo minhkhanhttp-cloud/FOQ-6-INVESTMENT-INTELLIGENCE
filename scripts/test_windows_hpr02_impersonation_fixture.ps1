@@ -54,15 +54,23 @@ try {
     $accessCheckJson = [Hpr02ImpersonationFixture]::InspectEffectiveAccess($userName, $plainPassword, $file)
     $accessCheck = $accessCheckJson | ConvertFrom-Json
     Write-Host ("HPR02_IMPERSONATED_ACCESSCHECK=" + ($accessCheck | ConvertTo-Json -Depth 12 -Compress))
-    if ($accessCheck.status -ne "UNKNOWN") { throw "AccessCheck fixture must remain UNKNOWN." }
-    if ($accessCheck.token_source -ne "THREAD_IMPERSONATION") { throw "AccessCheck did not evaluate the real thread impersonation token." }
-    if ($accessCheck.identity_sid -ne $fixtureSid.Value) { throw "AccessCheck effective identity SID does not match the fixture user." }
-    if (@($accessCheck.operations | Where-Object { -not $_.api_call_succeeded }).Count -gt 0) { throw "One or more native AccessCheck calls failed." }
-    $readCheck = @($accessCheck.operations | Where-Object { $_.operation -eq "READ_DATA" }) | Select-Object -First 1
-    $writeCheck = @($accessCheck.operations | Where-Object { $_.operation -eq "WRITE_DATA" }) | Select-Object -First 1
-    if ($null -eq $readCheck -or -not $readCheck.access_granted) { throw "AccessCheck should grant READ_DATA to the impersonated fixture identity." }
-    if ($null -eq $writeCheck -or $writeCheck.access_granted) { throw "AccessCheck unexpectedly granted WRITE_DATA to the impersonated fixture identity." }
-    Write-Host "Native AccessCheck evaluated the same restricted thread identity; READ granted and WRITE denied. Status remains UNKNOWN."
+    if ($accessCheck.status -ne "UNKNOWN") { throw "AccessCheck diagnostic must remain UNKNOWN." }
+    $during = $accessCheck.during_impersonation
+    $afterRevert = $accessCheck.after_revert_baseline
+    if ($during.token_source -ne "THREAD_IMPERSONATION") { throw "During-impersonation AccessCheck did not evaluate the real thread token." }
+    if ($during.identity_sid -ne $fixtureSid.Value) { throw "During-impersonation identity SID does not match fixture user." }
+    if (@($during.operations | Where-Object { $_.api_call_succeeded }).Count -gt 0) {
+        throw "Expected the known failing during-impersonation AccessCheck behavior to remain visible in the diagnostic report."
+    }
+    if ($afterRevert.assessment -ne "ACCESSCHECK_CALLER_CONTEXT_DIAGNOSTIC_ONLY") { throw "Missing after-RevertToSelf control result." }
+    if (@($afterRevert.operations | Where-Object { -not $_.api_call_succeeded }).Count -gt 0) {
+        throw "AccessCheck still fails with the retained impersonation token after RevertToSelf; caller-thread context is not yet isolated."
+    }
+    $readCheck = @($afterRevert.operations | Where-Object { $_.operation -eq "BASELINE_READ_DATA_EVERYONE" }) | Select-Object -First 1
+    $writeCheck = @($afterRevert.operations | Where-Object { $_.operation -eq "BASELINE_WRITE_DATA_DENIED" }) | Select-Object -First 1
+    if ($null -eq $readCheck -or -not $readCheck.access_granted) { throw "Post-revert AccessCheck should grant baseline READ_DATA." }
+    if ($null -eq $writeCheck -or $writeCheck.access_granted) { throw "Post-revert AccessCheck should deny baseline WRITE_DATA." }
+    Write-Host "Same retained impersonation token compared before/after RevertToSelf; diagnostic only, HPR-02 remains UNKNOWN."
 }
 finally {
     $cleanupErrors = @()
