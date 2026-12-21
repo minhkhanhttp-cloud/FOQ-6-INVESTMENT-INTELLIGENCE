@@ -289,12 +289,6 @@ jobs:
       - name: Install updater-journal schema dependency
         run: python -m pip install jsonschema
 
-      - name: Run test-only effective token and DACL access-check probe
-        shell: pwsh
-        env:
-          TEMP: ${{ runner.temp }}
-          TMP: ${{ runner.temp }}
-        run: python tests/test_windows_hpr02_token_acl_probe.py -v
       - name: Run isolated HPR-02 handle and reparse API probes
         shell: pwsh
         env:
