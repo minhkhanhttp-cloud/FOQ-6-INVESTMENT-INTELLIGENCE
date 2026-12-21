@@ -1,0 +1,232 @@
+"""Real child-process crash tests for the integrated lease/SQLite qualification.
+
+All databases and lock files are synthetic and isolated. CI may set
+FOQ6_TEST_EVIDENCE_ROOT to retain immutable evidence for artifact upload.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import uuid
+from pathlib import Path
+
+from foq6.process_lock import RuntimeAlreadyActive, RuntimeProcessLock
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _wait_for_file(path: Path, process: subprocess.Popen, timeout: float = 15.0) -> None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if path.is_file():
+            return
+        if process.poll() is not None:
+            stdout, stderr = process.communicate()
+            raise AssertionError(
+                f"Child exited before phase marker (code={process.returncode})\n"
+                f"stdout={stdout}\nstderr={stderr}"
+            )
+        time.sleep(0.025)
+    raise AssertionError(f"Timed out waiting for child phase marker: {path}")
+
+
+class IntegratedCrashHarnessTests(unittest.TestCase):
+    """Process termination, OS lease release, SQLite WAL recovery and evidence."""
+
+    def setUp(self):
+        configured = os.environ.get("FOQ6_TEST_EVIDENCE_ROOT")
+        if configured:
+            root = Path(configured).expanduser().resolve()
+            root.mkdir(parents=True, exist_ok=True)
+            self.evidence_root = root / f"run-{uuid.uuid4().hex}"
+            self.evidence_root.mkdir()
+            self._temporary = None
+        else:
+            self._temporary = tempfile.TemporaryDirectory(prefix="foq6-integrated-crash-")
+            self.evidence_root = Path(self._temporary.name)
+        self.addCleanup(self._write_manifest)
+        if self._temporary is not None:
+            self.addCleanup(self._temporary.cleanup)
+
+    def _write_manifest(self):
+        manifest = {
+            "schema_version": "0.1",
+            "run_id": self.evidence_root.name,
+            "python": sys.version,
+            "platform": sys.platform,
+            "evidence": [],
+            "status": "CAPTURED",
+        }
+        for path in sorted(self.evidence_root.rglob("*")):
+            if path.is_file() and path.name != "manifest.json":
+                try:
+                    manifest["evidence"].append({
+                        "path": str(path.relative_to(self.evidence_root)),
+                        "size_bytes": path.stat().st_size,
+                        "sha256": _sha256(path),
+                    })
+                except OSError as exc:
+                    manifest["evidence"].append({
+                        "path": str(path.relative_to(self.evidence_root)),
+                        "status": "UNREADABLE",
+                        "error": type(exc).__name__,
+                    })
+        target = self.evidence_root / "manifest.json"
+        target.write_text(json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")
+
+    def test_force_terminated_lease_owner_releases_os_lock_without_bypass(self):
+        root = self.evidence_root / "lease"
+        root.mkdir()
+        ready = root / "owner-ready.json"
+        child_code = r"""
+import json, os, sys, time
+from pathlib import Path
+from foq6.process_lock import RuntimeProcessLock
+root = Path(sys.argv[1])
+with RuntimeProcessLock(root) as lease:
+    marker = root / "owner-ready.json"
+    marker.write_text(json.dumps({"pid": os.getpid(), "acquired": lease.acquired}), encoding="utf-8")
+    while True:
+        time.sleep(0.1)
+"""
+        child = subprocess.Popen(
+            [sys.executable, "-c", child_code, str(root)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        try:
+            _wait_for_file(ready, child)
+            owner = json.loads(ready.read_text(encoding="utf-8"))
+            self.assertTrue(owner["acquired"])
+            self.assertNotEqual(owner["pid"], os.getpid())
+
+            with self.assertRaises(RuntimeAlreadyActive):
+                RuntimeProcessLock(root).acquire()
+
+            child.terminate()
+            child.wait(timeout=15)
+            self.assertNotEqual(child.returncode, 0, "Force termination unexpectedly looked like normal completion")
+
+            # The lock file is persistent evidence; ownership is determined by
+            # the OS-held lock, never by stale PID metadata or file presence.
+            lock_path = root / ".foq6.runtime.lock"
+            self.assertTrue(lock_path.is_file())
+            with RuntimeProcessLock(root) as successor:
+                self.assertTrue(successor.acquired)
+            self.assertTrue(lock_path.is_file())
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait(timeout=10)
+
+    def test_killed_sqlite_wal_writer_rolls_back_uncommitted_rows_and_preserves_evidence(self):
+        root = self.evidence_root / "sqlite-wal"
+        root.mkdir()
+        database = root / "synthetic.sqlite3"
+        ready = root / "writer-ready.json"
+
+        import sqlite3
+        connection = sqlite3.connect(database)
+        try:
+            self.assertEqual(connection.execute("PRAGMA journal_mode=WAL").fetchone()[0].lower(), "wal")
+            connection.execute("PRAGMA synchronous=FULL")
+            connection.execute("CREATE TABLE events (event_id TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            connection.execute("INSERT INTO events VALUES ('committed-baseline', 'keep')")
+            connection.commit()
+            self.assertEqual(connection.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+        finally:
+            connection.close()
+
+        child_code = r"""
+import json, os, sqlite3, sys, time
+from pathlib import Path
+db = Path(sys.argv[1])
+marker = Path(sys.argv[2])
+c = sqlite3.connect(db, timeout=5)
+c.execute("PRAGMA journal_mode=WAL")
+c.execute("PRAGMA synchronous=FULL")
+c.execute("BEGIN IMMEDIATE")
+c.execute("INSERT INTO events VALUES ('uncommitted-crash-row', 'must-rollback')")
+marker.write_text(json.dumps({
+    "pid": os.getpid(),
+    "journal_mode": c.execute("PRAGMA journal_mode").fetchone()[0],
+    "synchronous": c.execute("PRAGMA synchronous").fetchone()[0],
+    "phase": "AFTER_INSERT_BEFORE_COMMIT"
+}), encoding="utf-8")
+while True:
+    time.sleep(0.1)
+"""
+        child = subprocess.Popen(
+            [sys.executable, "-c", child_code, str(database), str(ready)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        preserved = root / "pre-recovery-evidence"
+        preserved.mkdir()
+        try:
+            _wait_for_file(ready, child)
+            phase = json.loads(ready.read_text(encoding="utf-8"))
+            self.assertEqual(phase["phase"], "AFTER_INSERT_BEFORE_COMMIT")
+            self.assertEqual(phase["journal_mode"].lower(), "wal")
+            self.assertEqual(int(phase["synchronous"]), 2)
+
+            child.terminate()
+            child.wait(timeout=15)
+            self.assertNotEqual(child.returncode, 0)
+
+            # Snapshot database sidecars before SQLite performs restart recovery.
+            observed = []
+            for source in (database, Path(str(database) + "-wal"), Path(str(database) + "-shm")):
+                if source.exists():
+                    target = preserved / source.name
+                    shutil.copy2(source, target)
+                    observed.append({
+                        "name": source.name,
+                        "source_size": source.stat().st_size,
+                        "snapshot_size": target.stat().st_size,
+                        "source_sha256": _sha256(source),
+                        "snapshot_sha256": _sha256(target),
+                    })
+            self.assertTrue(any(item["name"].endswith("-wal") for item in observed),
+                            "Expected WAL sidecar was not observable before recovery")
+            for item in observed:
+                self.assertEqual(item["source_sha256"], item["snapshot_sha256"])
+                self.assertEqual(item["source_size"], item["snapshot_size"])
+
+            # Reopening the DB triggers SQLite's own WAL recovery; no manual
+            # deletion, checkpoint, repair, or journal-mode change is performed.
+            recovered = sqlite3.connect(database)
+            try:
+                integrity = recovered.execute("PRAGMA integrity_check").fetchone()[0]
+                self.assertEqual(integrity, "ok")
+                rows = dict(recovered.execute("SELECT event_id, value FROM events"))
+                self.assertEqual(rows, {"committed-baseline": "keep"})
+                self.assertNotIn("uncommitted-crash-row", rows)
+            finally:
+                recovered.close()
+
+            # Recovery may legitimately consume/change WAL/SHM. The captured
+            # pre-recovery evidence copies must remain byte-identical.
+            for item in observed:
+                snapshot = preserved / item["name"]
+                self.assertTrue(snapshot.is_file())
+                self.assertEqual(_sha256(snapshot), item["snapshot_sha256"])
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait(timeout=10)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
