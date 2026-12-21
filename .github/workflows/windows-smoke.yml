@@ -220,3 +220,42 @@ jobs:
           $emptyAfterHash = (Get-FileHash -Algorithm SHA256 $emptyDatabase).Hash
           if ($emptyBeforeHash -ne $emptyAfterHash) { throw "Pre-upgrade guard modified the empty source database." }
           if (Test-Path $emptyBackup) { throw "Pre-upgrade guard created a backup from an empty database." }
+
+  integrated-process-sqlite-crash:
+    name: Integrated lease and SQLite crash tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-latest, ubuntu-latest]
+        python: ["3.12"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements-test.txt
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-test.txt
+
+      - name: Run real process-termination and SQLite WAL crash tests
+        env:
+          FOQ6_TEST_EVIDENCE_ROOT: ${{ runner.temp }}/foq6-integrated-evidence
+        run: python -m unittest discover -s tests -p test_integrated_crash_harness.py -v
+
+      - name: Upload crash evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: foq6-integrated-crash-evidence-${{ matrix.os }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/foq6-integrated-evidence/
+          if-no-files-found: error
+          retention-days: 30
