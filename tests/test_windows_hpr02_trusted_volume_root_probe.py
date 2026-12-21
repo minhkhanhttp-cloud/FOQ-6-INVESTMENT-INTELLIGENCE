@@ -64,6 +64,8 @@ def _artifact_path() -> Path:
 
 def _write_evidence(evidence: dict) -> None:
     path = _artifact_path()
+    suffix = "NEGATIVE" if "negative" in str(evidence.get("test", "")).lower() else "MECHANISM"
+    path = path.with_name(f"HPR02_TRUSTED_VOLUME_ROOT_{suffix}.json")
     path.write_text(json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8")
     print("HPR02_TRUSTED_VOLUME_ROOT_EVIDENCE=" +
           json.dumps(evidence, sort_keys=True))
