@@ -725,6 +725,33 @@ public static class WindowsEffectiveAccessProbe
         IntPtr p=IntPtr.Zero; if(sid==IntPtr.Zero || !ConvertSidToStringSid(sid,out p)) throw new Win32Exception(Marshal.GetLastWin32Error(),"SID conversion failed.");
         try { return Marshal.PtrToStringUni(p); } finally { if(p!=IntPtr.Zero) LocalFree(p); }
     }
+    private static string GroupAttributeNames(uint a)
+    {
+        List<string> names=new List<string>();
+        if((a&0x00000001)!=0) names.Add("MANDATORY");
+        if((a&0x00000002)!=0) names.Add("ENABLED_BY_DEFAULT");
+        if((a&0x00000004)!=0) names.Add("ENABLED");
+        if((a&0x00000008)!=0) names.Add("OWNER");
+        if((a&0x00000010)!=0) names.Add("USE_FOR_DENY_ONLY");
+        if((a&0x00000020)!=0) names.Add("INTEGRITY");
+        if((a&0x00000040)!=0) names.Add("INTEGRITY_ENABLED");
+        if((a&0x20000000)!=0) names.Add("RESOURCE");
+        if((a&0xC0000000)==0xC0000000) names.Add("LOGON_ID");
+        uint known=0xE000007F;
+        if((a&~known)!=0) names.Add("UNKNOWN_BITS_0x"+(a&~known).ToString("X8"));
+        return String.Join(",",names.ToArray());
+    }
+    private static string PrivilegeAttributeNames(uint a)
+    {
+        List<string> names=new List<string>();
+        if((a&0x00000001)!=0) names.Add("ENABLED_BY_DEFAULT");
+        if((a&0x00000002)!=0) names.Add("ENABLED");
+        if((a&0x00000004)!=0) names.Add("REMOVED");
+        if((a&0x80000000)!=0) names.Add("USED_FOR_ACCESS");
+        uint known=0x80000007;
+        if((a&~known)!=0) names.Add("UNKNOWN_BITS_0x"+(a&~known).ToString("X8"));
+        return String.Join(",",names.ToArray());
+    }
     private static List<string> SidAttrs(IntPtr token,int cls)
     {
         byte[] b=TokenInfo(token,cls); IntPtr p=Marshal.AllocHGlobal(b.Length);
@@ -732,7 +759,8 @@ public static class WindowsEffectiveAccessProbe
             int off=(int)Marshal.OffsetOf(typeof(TOKEN_GROUPS_HEADER),"First"), stride=Marshal.SizeOf(typeof(SID_AND_ATTRIBUTES));
             if(n>65536 || off+(long)n*stride>b.Length) throw new InvalidOperationException("SID array exceeds token buffer.");
             List<string> a=new List<string>(); for(int i=0;i<n;i++){ IntPtr q=IntPtr.Add(p,off+i*stride);
-                a.Add(SidText(Marshal.ReadIntPtr(q))+"|"+unchecked((uint)Marshal.ReadInt32(q,IntPtr.Size)).ToString("X8")); }
+                uint attrs=unchecked((uint)Marshal.ReadInt32(q,IntPtr.Size));
+                a.Add(SidText(Marshal.ReadIntPtr(q))+"|0x"+attrs.ToString("X8")+"|"+GroupAttributeNames(attrs)); }
             a.Sort(StringComparer.Ordinal); return a; }
         finally { Marshal.FreeHGlobal(p); }
     }
@@ -757,7 +785,7 @@ public static class WindowsEffectiveAccessProbe
             if(n>65536 || off+(long)n*stride>b.Length) throw new InvalidOperationException("Privilege array exceeds token buffer.");
             List<string> a=new List<string>(); for(int i=0;i<n;i++){ IntPtr q=IntPtr.Add(p,off+i*stride);
                 uint low=unchecked((uint)Marshal.ReadInt32(q)); int high=Marshal.ReadInt32(q,4); uint attrs=unchecked((uint)Marshal.ReadInt32(q,8));
-                a.Add(high.ToString("X8")+":"+low.ToString("X8")+"|"+attrs.ToString("X8")); }
+                a.Add(high.ToString("X8")+":"+low.ToString("X8")+"|0x"+attrs.ToString("X8")+"|"+PrivilegeAttributeNames(attrs)); }
             a.Sort(StringComparer.Ordinal); return a; }
         finally { Marshal.FreeHGlobal(p); }
     }
@@ -774,7 +802,7 @@ public static class WindowsEffectiveAccessProbe
     private static object TokenMetadata(IntPtr token)
     {
         string type=TokenTypeName(token); byte[] policy=TokenInfo(token,27); if(policy.Length<4) throw new InvalidOperationException("Mandatory policy too short.");
-        return new { token_type=type,impersonation_level=ImpLevel(token,type),user_sid=SingleSid(token,1),
+        return new { token_type=type,impersonation_level=ImpLevel(token,type),user_sid=SingleSid(token,1),user_sid_attributes=SingleSidAttribute(token,1),
             groups=SidAttrs(token,2),restricted_sids=SidAttrs(token,11),integrity_sid_and_attributes=SingleSidAttribute(token,25),
             mandatory_policy=BitConverter.ToUInt32(policy,0).ToString("X8"),privileges=PrivilegeAttrs(token),instance_identifiers=TokenStats(token) };
     }
@@ -786,7 +814,7 @@ public static class WindowsEffectiveAccessProbe
                 JsonElement a=da.RootElement,b=db.RootElement;
                 bool match=a.GetProperty("token_type").GetString()==b.GetProperty("token_type").GetString()
                     && a.GetProperty("impersonation_level").GetString()==b.GetProperty("impersonation_level").GetString()
-                    && a.GetProperty("user_sid").GetString()==b.GetProperty("user_sid").GetString()
+                    && a.GetProperty("user_sid").GetString()==b.GetProperty("user_sid").GetString()\n                    && a.GetProperty("user_sid_attributes").GetString()==b.GetProperty("user_sid_attributes").GetString()
                     && a.GetProperty("groups").ToString()==b.GetProperty("groups").ToString()
                     && a.GetProperty("restricted_sids").ToString()==b.GetProperty("restricted_sids").ToString()
                     && a.GetProperty("integrity_sid_and_attributes").ToString()==b.GetProperty("integrity_sid_and_attributes").ToString()
