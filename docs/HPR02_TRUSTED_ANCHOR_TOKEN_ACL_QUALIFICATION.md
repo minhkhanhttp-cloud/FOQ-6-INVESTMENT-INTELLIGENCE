@@ -89,3 +89,28 @@ No production adapter or change to foq6/process_lock.py until Gates A–C have r
 - Merge / rollout: **NOT AUTHORIZED**.
 
 Next work item: extend the existing C# AccessCheck spike with controlled allow/deny DACL fixtures and compare AccessCheck decisions against actual native opens under the selected effective token; add impersonation and restricted-token cases. Run on both Windows CI runners. Keep trusted-anchor provisioning as a separate gate; do not treat an ACL probe as proof that the anchor itself is trusted.
+
+## Follow-up source audit — effective-token mismatch
+
+A source-level audit of the existing C# AccessCheck spike found a concrete mismatch between the intended Gate B contract and the implementation:
+
+- `WindowsEffectiveAccessProbe.Inspect()` calls `OpenProcessToken(GetCurrentProcess(), ...)` directly.
+- It then duplicates that process token and passes the duplicate to `AccessCheck`.
+- It does not call `OpenThreadToken`, detect `ERROR_NO_TOKEN`, or select the thread impersonation token.
+- Therefore, on an impersonating thread, the AccessCheck result describes the process token rather than the thread's effective impersonation token. Matching user SID in the ordinary non-impersonating runner case does not close this gap.
+- The separate `Hpr02TokenAcquisitionProbe` does implement thread-token-first acquisition and strict `ERROR_NO_TOKEN`-only process fallback, but its selected token is not currently passed into the AccessCheck spike. The two probes are separate evidence paths, not an end-to-end token-to-ACL test.
+
+This is a qualification defect in the test harness, not a demonstrated production ACL defect. No production source or race test was changed.
+
+Required correction before claiming Gate B evidence:
+1. Refactor the AccessCheck spike to consume one explicitly selected effective token handle, obtained with the same thread-first / `ERROR_NO_TOKEN`-only fallback contract.
+2. Keep that selected token alive for both AccessCheck and the paired native open. Do not reacquire a potentially different token between the two operations.
+3. Run the paired native open on the same thread while the intended impersonation context is active; capture desired-access and share masks plus the native error.
+4. Add a controlled impersonation fixture where the thread token has deliberately different access from the process token. Assert that the AccessCheck and native-open outcomes follow the thread token, not the process token.
+5. Retain explicit UNKNOWN/FAIL behavior for unsupported token types, missing required token information, API errors, or mismatched AccessCheck/native-open results.
+
+## Latest workflow observation — commit 9a87de6
+
+- Quality Checks run #614 completed successfully.
+- Windows Smoke Test run #447 is not a full green result: the `windows-latest` HPR-02 API-probe job completed successfully, while the `windows-2022` HPR-02 API-probe job and the separate Windows storage/recovery job were cancelled before checkout/test execution.
+- Consequently, run #447 supplies one-runner test-only prototype evidence only. It does not re-run the unchanged production parent-directory junction-race test and does not qualify Gate B.
