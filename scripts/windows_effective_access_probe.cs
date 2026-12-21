@@ -741,6 +741,14 @@ public static class WindowsEffectiveAccessProbe
         byte[] b=TokenInfo(token,cls); IntPtr p=Marshal.AllocHGlobal(b.Length);
         try { Marshal.Copy(b,0,p,b.Length); return SidText(Marshal.ReadIntPtr(p)); } finally { Marshal.FreeHGlobal(p); }
     }
+    private static string SingleSidAttribute(IntPtr token,int cls)
+    {
+        byte[] b=TokenInfo(token,cls); IntPtr p=Marshal.AllocHGlobal(b.Length);
+        try { if(b.Length<IntPtr.Size+4) throw new InvalidOperationException("SID_AND_ATTRIBUTES buffer too short.");
+            Marshal.Copy(b,0,p,b.Length); return SidText(Marshal.ReadIntPtr(p))+"|"+
+                unchecked((uint)Marshal.ReadInt32(p,IntPtr.Size)).ToString("X8"); }
+        finally { Marshal.FreeHGlobal(p); }
+    }
     private static List<string> PrivilegeAttrs(IntPtr token)
     {
         byte[] b=TokenInfo(token,3); IntPtr p=Marshal.AllocHGlobal(b.Length);
@@ -760,14 +768,14 @@ public static class WindowsEffectiveAccessProbe
     { if(type!="IMPERSONATION") return "NOT_APPLICABLE"; byte[] b=TokenInfo(token,9); if(b.Length<4) throw new InvalidOperationException("Impersonation level too short.");
       switch(BitConverter.ToInt32(b,0)){case 0:return "SECURITY_ANONYMOUS";case 1:return "SECURITY_IDENTIFICATION";case 2:return "SECURITY_IMPERSONATION";case 3:return "SECURITY_DELEGATION";default:return "UNKNOWN";} }
     private static object TokenStats(IntPtr token)
-    { byte[] b=TokenInfo(token,10); if(b.Length<52) throw new InvalidOperationException("TOKEN_STATISTICS too short.");
+    { byte[] b=TokenInfo(token,10); if(b.Length<56) throw new InvalidOperationException("TOKEN_STATISTICS too short.");
       Func<int,string> l=off=>BitConverter.ToInt32(b,off+4).ToString("X8")+":"+BitConverter.ToUInt32(b,off).ToString("X8");
-      return new { token_id=l(0),authentication_id=l(8),modified_id=l(44) }; }
+      return new { token_id=l(0),authentication_id=l(8),modified_id=l(48) }; }
     private static object TokenMetadata(IntPtr token)
     {
         string type=TokenTypeName(token); byte[] policy=TokenInfo(token,27); if(policy.Length<4) throw new InvalidOperationException("Mandatory policy too short.");
         return new { token_type=type,impersonation_level=ImpLevel(token,type),user_sid=SingleSid(token,1),
-            groups=SidAttrs(token,2),restricted_sids=SidAttrs(token,11),integrity_sid_and_attributes=SidAttrs(token,25),
+            groups=SidAttrs(token,2),restricted_sids=SidAttrs(token,11),integrity_sid_and_attributes=SingleSidAttribute(token,25),
             mandatory_policy=BitConverter.ToUInt32(policy,0).ToString("X8"),privileges=PrivilegeAttrs(token),instance_identifiers=TokenStats(token) };
     }
     public static string CompareTokenMetadata(IntPtr originalToken,IntPtr duplicateToken)
