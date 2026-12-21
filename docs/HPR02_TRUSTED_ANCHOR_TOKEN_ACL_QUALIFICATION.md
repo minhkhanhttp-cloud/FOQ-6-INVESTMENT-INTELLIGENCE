@@ -36,7 +36,7 @@ Acceptance tests:
 
 ## Gate B — effective token and ACL qualification
 
-The current HPR-02 prototype does not yet prove effective access under the actual process/thread security token. Add a separate Windows-only, test-only probe before relying on the handle chain in production.
+The current HPR-02 prototype does not yet prove effective access under the actual process/thread security token. Existing test-only probes provide partial evidence, but the gate remains UNKNOWN and must not be used as a production authorization.
 
 Required evidence:
 1. Capture whether the thread is impersonating. Resolve the effective token using the thread token when present, otherwise the process token; record token type, impersonation level, user SID, enabled groups, restricted SIDs, integrity level, and relevant privileges. Do not log secrets or token handles.
@@ -72,13 +72,20 @@ No production adapter or change to foq6/process_lock.py until Gates A–C have r
 - updater journal atomic replace, backup publication, and SQLite behavior;
 - cleanup and handle-lifecycle guarantees.
 
+## Latest token/ACL probe findings (Windows CI run #445)
+
+- The existing PowerShell/C# token-acquisition probe exercises the real runner thread token path, including the strict ERROR_NO_TOKEN-only process fallback. Its real-run result is intentionally UNKNOWN; deterministic error seams pass. This is branch/identity evidence, not proof of effective ACL access.
+- The existing PowerShell/C# native AccessCheck spike uses GetSecurityInfo on a real disposable file and directory, duplicates a token, and invokes AccessCheck. In the recorded #445 run its AccessCheck calls succeeded, but the report deliberately remains UNKNOWN. It does not yet cover a controlled allow/deny DACL matrix, restricted-token cases, impersonated-thread AccessCheck, or side-by-side native open outcomes.
+- A separate Python ctypes duplicate was attempted and failed with WinError 1338 on both Windows runners, including after conversion to an absolute security descriptor. That duplicate has been removed from the workflow and deleted rather than leaving a known-failing parallel probe. The existing C# spike is retained as the supported test harness pending extension; this cleanup does not qualify Gate B.
+- The #445 Windows run still failed the unchanged production parent-directory junction race with FAIL_REDIRECTED_ACQUISITION. Prototype relative-handle and storage-consumer evidence remains separate and cannot override this result.
+
 ## Current decision
 
 - Production parent-directory junction race: **FAIL**.
 - HPR-02: **FAIL / BLOCKED**.
 - Test-only volume-root/relative-handle prototype: **PASS in recorded Windows CI runs**, but uses a runner-volume anchor and is not trusted provisioning.
-- Effective token / ACL qualification: **NOT YET IMPLEMENTED**.
+- Effective token / ACL qualification: **PARTIAL PROTOTYPE ONLY — UNKNOWN / NOT QUALIFIED**.
 - Production code: **NO CHANGE**.
 - Merge / rollout: **NOT AUTHORIZED**.
 
-Next work item: implement a dedicated test-only token/ACL probe and run it on both Windows CI runners. Keep trusted-anchor provisioning as a separate gate; do not treat an ACL probe as proof that the anchor itself is trusted.
+Next work item: extend the existing C# AccessCheck spike with controlled allow/deny DACL fixtures and compare AccessCheck decisions against actual native opens under the selected effective token; add impersonation and restricted-token cases. Run on both Windows CI runners. Keep trusted-anchor provisioning as a separate gate; do not treat an ACL probe as proof that the anchor itself is trusted.
