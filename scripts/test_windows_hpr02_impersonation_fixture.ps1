@@ -37,18 +37,6 @@ try {
 
     Add-Type -Path @((Join-Path $PSScriptRoot "windows_token_acquisition_probe.cs"), (Join-Path $PSScriptRoot "windows_effective_access_probe.cs"), (Join-Path $PSScriptRoot "windows_hpr02_impersonation_fixture.cs"))
     $json = [Hpr02ImpersonationFixture]::Run($userName, $plainPassword, $file)
-    $accessCheckJson = [Hpr02ImpersonationFixture]::InspectEffectiveAccess($userName, $plainPassword, $file)
-    $accessCheck = $accessCheckJson | ConvertFrom-Json
-    Write-Host ("HPR02_IMPERSONATED_ACCESSCHECK=" + ($accessCheck | ConvertTo-Json -Depth 12 -Compress))
-    if ($accessCheck.status -ne "UNKNOWN") { throw "AccessCheck fixture must remain UNKNOWN." }
-    if ($accessCheck.token_source -ne "THREAD_IMPERSONATION") { throw "AccessCheck did not evaluate the real thread impersonation token." }
-    if ($accessCheck.identity_sid -ne $fixtureSid.Value) { throw "AccessCheck effective identity SID does not match the fixture user." }
-    if (@($accessCheck.operations | Where-Object { -not $_.api_call_succeeded }).Count -gt 0) { throw "One or more native AccessCheck calls failed." }
-    $readCheck = @($accessCheck.operations | Where-Object { $_.operation -eq "READ_DATA" }) | Select-Object -First 1
-    $writeCheck = @($accessCheck.operations | Where-Object { $_.operation -eq "WRITE_DATA" }) | Select-Object -First 1
-    if ($null -eq $readCheck -or -not $readCheck.access_granted) { throw "AccessCheck should grant READ_DATA to the impersonated fixture identity." }
-    if ($null -eq $writeCheck -or $writeCheck.access_granted) { throw "AccessCheck unexpectedly granted WRITE_DATA to the impersonated fixture identity." }
-    Write-Host "Native AccessCheck evaluated the same restricted thread identity; READ granted and WRITE denied. Status remains UNKNOWN."
     $report = $json | ConvertFrom-Json
     Write-Host ("HPR02_IMPERSONATION_FIXTURE=" + ($report | ConvertTo-Json -Depth 12 -Compress))
 
@@ -62,6 +50,19 @@ try {
     if ($report.permissions.thread_write_error -ne 5) { throw "Expected ERROR_ACCESS_DENIED (5) for impersonated write; got $($report.permissions.thread_write_error)." }
     if (-not $report.permissions.process_write_after_revert_allowed) { throw "Process identity should regain write access after RevertToSelf." }
     Write-Host "Real impersonation identity selected by OpenThreadToken; differential ACL access observed. Overall ACL/HPR-02 status remains UNKNOWN/FAIL."
+
+    $accessCheckJson = [Hpr02ImpersonationFixture]::InspectEffectiveAccess($userName, $plainPassword, $file)
+    $accessCheck = $accessCheckJson | ConvertFrom-Json
+    Write-Host ("HPR02_IMPERSONATED_ACCESSCHECK=" + ($accessCheck | ConvertTo-Json -Depth 12 -Compress))
+    if ($accessCheck.status -ne "UNKNOWN") { throw "AccessCheck fixture must remain UNKNOWN." }
+    if ($accessCheck.token_source -ne "THREAD_IMPERSONATION") { throw "AccessCheck did not evaluate the real thread impersonation token." }
+    if ($accessCheck.identity_sid -ne $fixtureSid.Value) { throw "AccessCheck effective identity SID does not match the fixture user." }
+    if (@($accessCheck.operations | Where-Object { -not $_.api_call_succeeded }).Count -gt 0) { throw "One or more native AccessCheck calls failed." }
+    $readCheck = @($accessCheck.operations | Where-Object { $_.operation -eq "READ_DATA" }) | Select-Object -First 1
+    $writeCheck = @($accessCheck.operations | Where-Object { $_.operation -eq "WRITE_DATA" }) | Select-Object -First 1
+    if ($null -eq $readCheck -or -not $readCheck.access_granted) { throw "AccessCheck should grant READ_DATA to the impersonated fixture identity." }
+    if ($null -eq $writeCheck -or $writeCheck.access_granted) { throw "AccessCheck unexpectedly granted WRITE_DATA to the impersonated fixture identity." }
+    Write-Host "Native AccessCheck evaluated the same restricted thread identity; READ granted and WRITE denied. Status remains UNKNOWN."
 }
 finally {
     $cleanupErrors = @()
