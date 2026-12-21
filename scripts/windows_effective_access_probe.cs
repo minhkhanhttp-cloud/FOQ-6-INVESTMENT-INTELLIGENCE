@@ -210,7 +210,9 @@ public static class WindowsEffectiveAccessProbe
 
         IntPtr token = IntPtr.Zero;
         IntPtr impersonationToken = IntPtr.Zero;
-        IntPtr owner = IntPtr.Zero, group = IntPtr.Zero, dacl = IntPtr.Zero, sacl = IntPtr.Zero, descriptor = IntPtr.Zero;\n        IntPtr absoluteDescriptor = IntPtr.Zero, absoluteDacl = IntPtr.Zero, absoluteSacl = IntPtr.Zero, absoluteOwner = IntPtr.Zero, absoluteGroup = IntPtr.Zero;\n        IntPtr accessDescriptor = IntPtr.Zero;
+        IntPtr owner = IntPtr.Zero, group = IntPtr.Zero, dacl = IntPtr.Zero, sacl = IntPtr.Zero, descriptor = IntPtr.Zero;
+        IntPtr absoluteDescriptor = IntPtr.Zero, absoluteDacl = IntPtr.Zero, absoluteSacl = IntPtr.Zero, absoluteOwner = IntPtr.Zero, absoluteGroup = IntPtr.Zero;
+        IntPtr accessDescriptor = IntPtr.Zero;
 
         using (SafeFileHandle handle = CreateFile(
             report.path, READ_CONTROL | FILE_READ_ATTRIBUTES,
@@ -353,22 +355,22 @@ public static class WindowsEffectiveAccessProbe
                 if (report.object_type == "FILE")
                 {
                     report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "READ_DATA", 0x00000001));
-                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "WRITE_DATA", 0x00000002));
-                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "APPEND_DATA", 0x00000004));
-                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "WRITE_ATTRIBUTES", 0x00000100));
-                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "DELETE", 0x00010000));
+                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "WRITE_DATA", 0x00000002));
+                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "APPEND_DATA", 0x00000004));
+                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "WRITE_ATTRIBUTES", 0x00000100));
+                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "DELETE", 0x00010000));
                 }
                 else
                 {
-                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "LIST_DIRECTORY", 0x00000001));
-                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "CREATE_FILE", 0x00000002));
-                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "CREATE_DIRECTORY", 0x00000004));
-                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "DELETE_CHILD", 0x00000040));
-                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "WRITE_ATTRIBUTES", 0x00000100));
-                    report.operations.Add(Check(descriptor, impersonationToken, mapping, "DELETE", 0x00010000));
+                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "LIST_DIRECTORY", 0x00000001));
+                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "CREATE_FILE", 0x00000002));
+                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "CREATE_DIRECTORY", 0x00000004));
+                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "DELETE_CHILD", 0x00000040));
+                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "WRITE_ATTRIBUTES", 0x00000100));
+                    report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "DELETE", 0x00010000));
                 }
-                report.operations.Add(Check(descriptor, impersonationToken, mapping, "WRITE_DACL", 0x00040000));
-                report.operations.Add(Check(descriptor, impersonationToken, mapping, "TAKE_OWNERSHIP", 0x00080000));
+                report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "WRITE_DACL", 0x00040000));
+                report.operations.Add(Check(accessDescriptor, impersonationToken, mapping, "TAKE_OWNERSHIP", 0x00080000));
 
                 BY_HANDLE_FILE_INFORMATION after;
                 if (!GetFileInformationByHandle(handle, out after))
