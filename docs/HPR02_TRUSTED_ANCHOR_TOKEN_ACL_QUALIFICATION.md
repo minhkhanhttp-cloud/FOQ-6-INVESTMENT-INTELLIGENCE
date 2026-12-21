@@ -128,3 +128,37 @@ Commit `20db14d` updates the C# spike so it no longer unconditionally evaluates 
 This closes the previously identified process-token-only selection defect for the AccessCheck calls. It does **not** yet establish Gate B: the harness still lacks a deliberately impersonated thread fixture with process/thread permissions that differ, controlled allow/deny DACL cases, restricted-token cases, and a paired native open under the same impersonation context and desired-access mask. The probe status remains UNKNOWN and cannot authorize production.
 
 The target metadata handle is still opened by the probe before token selection; this is only a read-only descriptor-inspection fixture. It is not the native-open comparison required by Gate B.
+
+## Follow-up — retained original OpenThreadToken vs DuplicateToken after RevertToSelf (Windows Smoke Test #487)
+
+Reviewed PR head: `ece48fceec3eb5b7e18cf9176ed2d8d276ba690f`.
+
+The test-only impersonation fixture now retains two handles across `RevertToSelf`:
+
+1. The original impersonation-token handle returned directly by `OpenThreadToken` while the fixture thread is impersonating.
+2. A new `DuplicateToken` copy made from that exact retained `OpenThreadToken` handle (not from the original primary token).
+
+The test then evaluates both retained handles against the **same real filesystem security descriptor** after the current thread has reverted to the process identity. It also rechecks the target file identity before and after the paired AccessCheck operations.
+
+### Observed result
+
+Windows Smoke Test #487: [run 50756184209](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50756184209).
+
+- The original retained token SID and duplicate token SID both equal the disposable fixture user's SID.
+- The original token handle remains usable after `RevertToSelf`.
+- The duplicate token handle remains usable after `RevertToSelf`.
+- Against the same filesystem descriptor, both handles grant `READ_DATA` and deny `WRITE_DATA`.
+- `same_access_decisions=true`; target file identity is stable across the comparison.
+- During impersonation, the earlier direct-vs-duplicate AccessCheck comparison also produced matching READ-grant / WRITE-deny results.
+- The separate native-open fixture still observes read allowed and write denied under the impersonated thread, then process write allowed after `RevertToSelf`.
+- Both HPR-02 API-probe matrix jobs (Windows Server 2022 and windows-latest) passed; Quality Checks #654 passed; the regression/recovery stage passed.
+
+### Interpretation and limits
+
+For the tested disposable local NTFS file and requested READ_DATA / WRITE_DATA masks, no access-decision difference was observed between the retained original `OpenThreadToken` handle and its `DuplicateToken` copy, including after `RevertToSelf`. This rules out the specific hypothesis that the earlier AccessCheck failure was caused merely by using the original token handle rather than its duplicate in this fixture.
+
+It does **not** establish full token equivalence. The next token-specific qualification should compare the security-relevant token metadata (token type and impersonation level, user SID, enabled group SIDs and attributes, restricted SIDs, integrity SID, mandatory policy, and privileges), while treating token-instance identifiers such as TokenId/ModifiedId separately. It should also retain the native-open comparison under the same effective thread context and exact requested access masks. Any unavailable or ambiguous token information remains UNKNOWN.
+
+The Windows Smoke Test overall remains **FAIL** because the unchanged production parent-directory junction race still reports `FAIL_REDIRECTED_ACQUISITION`, with `external_lock_exists=true` and `external_lock_exists_after_release=true`. This token result cannot override that production gate.
+
+**Decision unchanged:** HPR-02 **FAIL / BLOCKED**; PR #57 Draft/Open; no changes to `foq6/process_lock.py` or `tests/test_windows_hpr02_race.py`; no pathname fallback, merge, or rollout.
