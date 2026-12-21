@@ -98,6 +98,27 @@ try {
         -not $duplicateRead.access_granted -or $duplicateWrite.access_granted) {
         throw "Retained original/duplicate token handles did not preserve the fixture READ-allow / WRITE-deny result."
     }
+    $metadata = $accessCheck.retained_token_metadata
+    if ($null -eq $metadata) { throw "Missing parsed semantic token metadata comparison." }
+    if ($metadata.assessment -ne "TOKEN_METADATA_SEMANTIC_COMPARISON_DIAGNOSTIC_ONLY") {
+        throw "Token metadata comparison did not complete: $($metadata.error)"
+    }
+    if (-not $metadata.semantic_fields_match) { throw "Original and duplicate token semantic security metadata differ." }
+    foreach ($token in @($metadata.original, $metadata.duplicate)) {
+        if ($token.token_type -ne "IMPERSONATION" -or $token.impersonation_level -ne "SECURITY_IMPERSONATION") {
+            throw "Retained token type/impersonation level does not match fixture expectation."
+        }
+        if ($token.user_sid -ne $fixtureSid.Value) { throw "Retained token user SID mismatch." }
+        if ([string]::IsNullOrWhiteSpace($token.mandatory_policy) -or
+            $null -eq $token.groups -or $null -eq $token.restricted_sids -or
+            $null -eq $token.integrity_sid_and_attributes -or $null -eq $token.privileges) {
+            throw "Token metadata comparison omitted a required semantic field."
+        }
+    }
+    if (-not $metadata.instance_identifiers_are_separate) {
+        throw "Token instance identifiers were not separated from semantic equality."
+    }
+    Write-Host ("HPR02_RETAINED_TOKEN_METADATA=" + ($metadata | ConvertTo-Json -Depth 16 -Compress))
     Write-Host "Original OpenThreadToken and its DuplicateToken copy remained usable after RevertToSelf and matched on the same filesystem descriptor; diagnostic only, HPR-02 remains UNKNOWN."
 
 }
