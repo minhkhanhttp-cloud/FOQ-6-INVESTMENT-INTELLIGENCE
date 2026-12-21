@@ -902,14 +902,21 @@ class HPR02FileOpenReparsePointRelativePrototype(unittest.TestCase):
                     kernel32.CloseHandle(handle)
             evidence["fixture"] = str(root)
             evidence["sentinel_sha256_after_cleanup_check"] = hashlib.sha256(sentinel.read_bytes()).hexdigest() if sentinel.exists() else None
-            (root / "HPR02_FILE_OPEN_REPARSE_POINT_EVIDENCE.json").write_text(
-                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
-            )
             if succeeded:
+                artifact_dir = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "hpr02-traversal-boundary"
+                artifact_dir.mkdir(parents=True, exist_ok=True)
+                evidence_path = artifact_dir / "HPR02_FILE_OPEN_REPARSE_POINT_EVIDENCE.json"
+                evidence_path.write_text(
+                    json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                )
+                print("HPR02_FILE_OPEN_REPARSE_POINT_EVIDENCE=" + json.dumps(evidence, sort_keys=True))
                 if data.exists() and os.path.samefile(data, target):
                     os.rmdir(data)
                 shutil.rmtree(root, ignore_errors=True)
             else:
+                (root / "HPR02_FILE_OPEN_REPARSE_POINT_EVIDENCE.json").write_text(
+                    json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+                )
                 print("HPR02_FILE_OPEN_REPARSE_POINT_FIXTURE_PRESERVED=" + str(root), file=sys.stderr)
                 print("HPR02_FILE_OPEN_REPARSE_POINT_EVIDENCE=" + json.dumps(evidence, sort_keys=True), file=sys.stderr)
 
