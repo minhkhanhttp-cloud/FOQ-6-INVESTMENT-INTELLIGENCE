@@ -45,7 +45,7 @@ jobs:
           python -m pip install -r requirements-test.txt
 
       - name: Run integrated process-termination and SQLite WAL tests
-        run: python -m unittest tests.test_integrated_crash_harness -v
+        run: python -m unittest discover -s tests -p test_integrated_crash_harness.py -v
 
       - name: Upload immutable crash evidence (including failed runs)
         if: always()
