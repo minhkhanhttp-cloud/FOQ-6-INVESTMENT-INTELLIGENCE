@@ -109,6 +109,16 @@ public static class WindowsEffectiveAccessProbe
         IntPtr securityDescriptor, out ushort control, out uint revision);
 
     [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool IsValidSecurityDescriptor(IntPtr securityDescriptor);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool GetSecurityDescriptorDacl(
+        IntPtr securityDescriptor, out bool daclPresent, out IntPtr dacl, out bool daclDefaulted);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool IsValidAcl(IntPtr acl);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
     private static extern bool MakeAbsoluteSD(
         IntPtr selfRelativeSecurityDescriptor,
         IntPtr absoluteSecurityDescriptor, ref uint absoluteSecurityDescriptorSize,
@@ -353,6 +363,26 @@ public static class WindowsEffectiveAccessProbe
                     report.security_descriptor_format = "ABSOLUTE";
                     accessDescriptor = descriptor;
                 }
+
+                // Validate the converted descriptor and its DACL independently before
+                // calling AccessCheck. ERROR_INVALID_SECURITY_DESCR must not be
+                // attributed to token selection without this structural evidence.
+                bool absoluteDescriptorValid = IsValidSecurityDescriptor(accessDescriptor);
+                bool absoluteDaclPresent = false, absoluteDaclDefaulted = false;
+                IntPtr absoluteDaclPointer = IntPtr.Zero;
+                bool absoluteDaclQueryOk = GetSecurityDescriptorDacl(
+                    accessDescriptor, out absoluteDaclPresent, out absoluteDaclPointer,
+                    out absoluteDaclDefaulted);
+                bool absoluteDaclValid = absoluteDaclQueryOk &&
+                    absoluteDaclPresent && absoluteDaclPointer != IntPtr.Zero &&
+                    IsValidAcl(absoluteDaclPointer);
+                report.unknown_findings.Add(
+                    "SD_VALIDATION:IS_VALID_SD=" + absoluteDescriptorValid +
+                    ":DACL_QUERY_OK=" + absoluteDaclQueryOk +
+                    ":DACL_PRESENT=" + absoluteDaclPresent +
+                    ":DACL_POINTER_NONZERO=" + (absoluteDaclPointer != IntPtr.Zero) +
+                    ":DACL_VALID=" + absoluteDaclValid +
+                    ":DACL_DEFAULTED=" + absoluteDaclDefaulted);
 
                 GENERIC_MAPPING mapping = new GENERIC_MAPPING();
                 mapping.GenericRead = 0x00120089;
