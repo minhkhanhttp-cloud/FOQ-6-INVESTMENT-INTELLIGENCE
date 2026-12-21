@@ -23,10 +23,6 @@ FILE_FLAG_OPEN_REPARSE_POINT = 0x00200000
 OPEN_EXISTING = 3
 FILE_SHARE_ALL = 0x7
 
-class FIND_VOLUME_DATA(ctypes.Structure):
-    _fields_ = [("name", wintypes.WCHAR *  MAX_PATH)]
-MAX_PATH = 260
-
 def _guid_root(value: str) -> str:
     return value.rstrip("\\") + "\\"
 
