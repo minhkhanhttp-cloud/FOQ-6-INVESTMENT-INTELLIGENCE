@@ -120,11 +120,11 @@ def _open_and_inspect(guid: str) -> tuple[int, str, int]:
 
 class HPR02TrustedVolumeRootProbe(unittest.TestCase):
     def test_negative_configuration_cases_fail_closed(self):
-        valid_guid = r"\\?\Volume{01234567-89ab-cdef-0123-456789abcdef}\\" 
+        valid_guid = "\\\\?\\Volume{01234567-89ab-cdef-0123-456789abcdef}\\"
         valid_serial = "0123456789ABCDEF"
         cases = [
             ("missing-guid", "", valid_serial, "", "INVALID_VOLUME_GUID"),
-            ("malformed-guid", r"C:\", valid_serial, "", "INVALID_VOLUME_GUID"),
+            ("malformed-guid", "C:\\", valid_serial, "", "INVALID_VOLUME_GUID"),
             ("missing-serial", valid_guid, "", "", "INVALID_EXPECTED_VOLUME_SERIAL"),
             ("malformed-serial", valid_guid, "1234", "", "INVALID_EXPECTED_VOLUME_SERIAL"),
             ("malformed-root-id", valid_guid, valid_serial, "1234", "INVALID_EXPECTED_ROOT_FILE_ID"),
