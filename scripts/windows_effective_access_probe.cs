@@ -120,6 +120,12 @@ public static class WindowsEffectiveAccessProbe
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool ConvertStringSidToSid(string stringSid, out IntPtr sid);
 
+    [StructLayout(LayoutKind.Sequential)] private struct SID_AND_ATTRIBUTES { public IntPtr Sid; public uint Attributes; }
+    [StructLayout(LayoutKind.Sequential)] private struct TOKEN_GROUPS_HEADER { public uint Count; public SID_AND_ATTRIBUTES First; }
+    [StructLayout(LayoutKind.Sequential)] private struct LUID_AND_ATTRIBUTES { public uint Low; public int High; public uint Attributes; }
+    [StructLayout(LayoutKind.Sequential)] private struct TOKEN_PRIVILEGES_HEADER { public uint Count; public LUID_AND_ATTRIBUTES First; }
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern bool ConvertSidToStringSid(IntPtr sid, out IntPtr text);
+    [DllImport("advapi32.dll", SetLastError = true)] private static extern bool GetTokenInformation(IntPtr token, int infoClass, IntPtr buffer, int length, out int returned);
     [DllImport("advapi32.dll", SetLastError = true)]
     private static extern bool AccessCheck(
         IntPtr securityDescriptor, IntPtr clientToken, uint desiredAccess,
@@ -701,6 +707,89 @@ public static class WindowsEffectiveAccessProbe
             if (absoluteDescriptor != IntPtr.Zero) Marshal.FreeHGlobal(absoluteDescriptor);
             if (descriptor != IntPtr.Zero) LocalFree(descriptor);
         }
+    }
+
+
+    private static byte[] TokenInfo(IntPtr token, int cls)
+    {
+        int n=0; GetTokenInformation(token,cls,IntPtr.Zero,0,out n); int e=Marshal.GetLastWin32Error();
+        if(n<=0 || e!=ERROR_INSUFFICIENT_BUFFER) throw new Win32Exception(e,"Token info sizing failed: "+cls);
+        IntPtr p=Marshal.AllocHGlobal(n);
+        try { int got; if(!GetTokenInformation(token,cls,p,n,out got)) throw new Win32Exception(Marshal.GetLastWin32Error(),"Token info failed: "+cls);
+            if(got<=0 || got>n) throw new InvalidOperationException("Invalid token info length: "+cls);
+            byte[] b=new byte[got]; Marshal.Copy(p,b,0,got); return b; }
+        finally { Marshal.FreeHGlobal(p); }
+    }
+    private static string SidText(IntPtr sid)
+    {
+        IntPtr p=IntPtr.Zero; if(sid==IntPtr.Zero || !ConvertSidToStringSid(sid,out p)) throw new Win32Exception(Marshal.GetLastWin32Error(),"SID conversion failed.");
+        try { return Marshal.PtrToStringUni(p); } finally { if(p!=IntPtr.Zero) LocalFree(p); }
+    }
+    private static List<string> SidAttrs(IntPtr token,int cls)
+    {
+        byte[] b=TokenInfo(token,cls); IntPtr p=Marshal.AllocHGlobal(b.Length);
+        try { Marshal.Copy(b,0,p,b.Length); uint n=unchecked((uint)Marshal.ReadInt32(p));
+            int off=(int)Marshal.OffsetOf(typeof(TOKEN_GROUPS_HEADER),"First"), stride=Marshal.SizeOf(typeof(SID_AND_ATTRIBUTES));
+            if(n>65536 || off+(long)n*stride>b.Length) throw new InvalidOperationException("SID array exceeds token buffer.");
+            List<string> a=new List<string>(); for(int i=0;i<n;i++){ IntPtr q=IntPtr.Add(p,off+i*stride);
+                a.Add(SidText(Marshal.ReadIntPtr(q))+"|"+unchecked((uint)Marshal.ReadInt32(q,IntPtr.Size)).ToString("X8")); }
+            a.Sort(StringComparer.Ordinal); return a; }
+        finally { Marshal.FreeHGlobal(p); }
+    }
+    private static string SingleSid(IntPtr token,int cls)
+    {
+        byte[] b=TokenInfo(token,cls); IntPtr p=Marshal.AllocHGlobal(b.Length);
+        try { Marshal.Copy(b,0,p,b.Length); return SidText(Marshal.ReadIntPtr(p)); } finally { Marshal.FreeHGlobal(p); }
+    }
+    private static List<string> PrivilegeAttrs(IntPtr token)
+    {
+        byte[] b=TokenInfo(token,3); IntPtr p=Marshal.AllocHGlobal(b.Length);
+        try { Marshal.Copy(b,0,p,b.Length); uint n=unchecked((uint)Marshal.ReadInt32(p));
+            int off=(int)Marshal.OffsetOf(typeof(TOKEN_PRIVILEGES_HEADER),"First"), stride=Marshal.SizeOf(typeof(LUID_AND_ATTRIBUTES));
+            if(n>65536 || off+(long)n*stride>b.Length) throw new InvalidOperationException("Privilege array exceeds token buffer.");
+            List<string> a=new List<string>(); for(int i=0;i<n;i++){ IntPtr q=IntPtr.Add(p,off+i*stride);
+                uint low=unchecked((uint)Marshal.ReadInt32(q)); int high=Marshal.ReadInt32(q,4); uint attrs=unchecked((uint)Marshal.ReadInt32(q,8));
+                a.Add(high.ToString("X8")+":"+low.ToString("X8")+"|"+attrs.ToString("X8")); }
+            a.Sort(StringComparer.Ordinal); return a; }
+        finally { Marshal.FreeHGlobal(p); }
+    }
+    private static string TokenTypeName(IntPtr token)
+    { byte[] b=TokenInfo(token,8); if(b.Length<4) throw new InvalidOperationException("TokenType too short.");
+      int v=BitConverter.ToInt32(b,0); return v==1?"PRIMARY":v==2?"IMPERSONATION":"UNKNOWN_"+v; }
+    private static string ImpLevel(IntPtr token,string type)
+    { if(type!="IMPERSONATION") return "NOT_APPLICABLE"; byte[] b=TokenInfo(token,9); if(b.Length<4) throw new InvalidOperationException("Impersonation level too short.");
+      switch(BitConverter.ToInt32(b,0)){case 0:return "SECURITY_ANONYMOUS";case 1:return "SECURITY_IDENTIFICATION";case 2:return "SECURITY_IMPERSONATION";case 3:return "SECURITY_DELEGATION";default:return "UNKNOWN";} }
+    private static object TokenStats(IntPtr token)
+    { byte[] b=TokenInfo(token,10); if(b.Length<52) throw new InvalidOperationException("TOKEN_STATISTICS too short.");
+      Func<int,string> l=off=>BitConverter.ToInt32(b,off+4).ToString("X8")+":"+BitConverter.ToUInt32(b,off).ToString("X8");
+      return new { token_id=l(0),authentication_id=l(8),modified_id=l(44) }; }
+    private static object TokenMetadata(IntPtr token)
+    {
+        string type=TokenTypeName(token); byte[] policy=TokenInfo(token,27); if(policy.Length<4) throw new InvalidOperationException("Mandatory policy too short.");
+        return new { token_type=type,impersonation_level=ImpLevel(token,type),user_sid=SingleSid(token,1),
+            groups=SidAttrs(token,2),restricted_sids=SidAttrs(token,11),integrity_sid_and_attributes=SidAttrs(token,25),
+            mandatory_policy=BitConverter.ToUInt32(policy,0).ToString("X8"),privileges=PrivilegeAttrs(token),instance_identifiers=TokenStats(token) };
+    }
+    public static string CompareTokenMetadata(IntPtr originalToken,IntPtr duplicateToken)
+    {
+        try {
+            string ja=JsonSerializer.Serialize(TokenMetadata(originalToken)), jb=JsonSerializer.Serialize(TokenMetadata(duplicateToken));
+            using(JsonDocument da=JsonDocument.Parse(ja)) using(JsonDocument db=JsonDocument.Parse(jb)) {
+                JsonElement a=da.RootElement,b=db.RootElement;
+                bool match=a.GetProperty("token_type").GetString()==b.GetProperty("token_type").GetString()
+                    && a.GetProperty("impersonation_level").GetString()==b.GetProperty("impersonation_level").GetString()
+                    && a.GetProperty("user_sid").GetString()==b.GetProperty("user_sid").GetString()
+                    && a.GetProperty("groups").ToString()==b.GetProperty("groups").ToString()
+                    && a.GetProperty("restricted_sids").ToString()==b.GetProperty("restricted_sids").ToString()
+                    && a.GetProperty("integrity_sid_and_attributes").ToString()==b.GetProperty("integrity_sid_and_attributes").ToString()
+                    && a.GetProperty("mandatory_policy").GetString()==b.GetProperty("mandatory_policy").GetString()
+                    && a.GetProperty("privileges").ToString()==b.GetProperty("privileges").ToString();
+                return JsonSerializer.Serialize(new { status="UNKNOWN",assessment="TOKEN_METADATA_SEMANTIC_COMPARISON_DIAGNOSTIC_ONLY",
+                    semantic_fields_match=match,original=a.Clone(),duplicate=b.Clone(),instance_identifiers_are_separate=true,
+                    limitations=new[]{"TokenId, AuthenticationId and ModifiedId are reported separately, not equality gates.","Diagnostic only; not production authorization qualification."} });
+            }
+        } catch(Exception ex) { return JsonSerializer.Serialize(new {status="UNKNOWN",assessment="TOKEN_METADATA_COMPARISON_INCOMPLETE",
+            semantic_fields_match=(bool?)null,error=ex.GetType().FullName+":"+ex.Message,missing_fields_remain_unknown=true}); }
     }
 
 }
