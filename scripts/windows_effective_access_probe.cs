@@ -248,6 +248,23 @@ public static class WindowsEffectiveAccessProbe
         }
     }
 
+    public static string CheckAccessCheckControl(IntPtr token)
+    {
+        List<string> findings = new List<string>();
+        GENERIC_MAPPING mapping = new GENERIC_MAPPING();
+        mapping.GenericRead = 0x00120089;
+        mapping.GenericWrite = 0x00120116;
+        mapping.GenericExecute = 0x001200A0;
+        mapping.GenericAll = 0x001F01FF;
+        List<OperationResult> operations = CheckKnownGoodAbsoluteDescriptor(token, mapping, findings);
+        return JsonSerializer.Serialize(new {
+            status = "UNKNOWN",
+            assessment = "ACCESSCHECK_CALLER_CONTEXT_DIAGNOSTIC_ONLY",
+            operations = operations,
+            findings = findings
+        });
+    }
+
     private static OperationResult Check(
         IntPtr descriptor, IntPtr token, GENERIC_MAPPING mapping, string name, uint mask)
     {
