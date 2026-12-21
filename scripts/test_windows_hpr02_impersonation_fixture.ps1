@@ -59,9 +59,13 @@ try {
     $afterRevert = $accessCheck.after_revert_baseline
     if ($during.token_source -ne "THREAD_IMPERSONATION") { throw "During-impersonation AccessCheck did not evaluate the real thread token." }
     if ($during.identity_sid -ne $fixtureSid.Value) { throw "During-impersonation identity SID does not match fixture user." }
-    if (@($during.operations | Where-Object { $_.api_call_succeeded }).Count -gt 0) {
-        throw "Expected the known failing during-impersonation AccessCheck behavior to remain visible in the diagnostic report."
+    if (@($during.operations | Where-Object { -not $_.api_call_succeeded }).Count -gt 0) {
+        throw "AccessCheck API failed against the file descriptor after owner/group SID qualification."
     }
+    $duringRead = @($during.operations | Where-Object { $_.operation -eq "READ_DATA" }) | Select-Object -First 1
+    $duringWrite = @($during.operations | Where-Object { $_.operation -eq "WRITE_DATA" }) | Select-Object -First 1
+    if ($null -eq $duringRead -or -not $duringRead.access_granted) { throw "Impersonated AccessCheck should grant fixture READ_DATA." }
+    if ($null -eq $duringWrite -or $duringWrite.access_granted) { throw "Impersonated AccessCheck should deny fixture WRITE_DATA." }
     if ($afterRevert.assessment -ne "ACCESSCHECK_CALLER_CONTEXT_DIAGNOSTIC_ONLY") { throw "Missing after-RevertToSelf control result." }
     if (@($afterRevert.operations | Where-Object { -not $_.api_call_succeeded }).Count -gt 0) {
         throw "AccessCheck still fails with the retained impersonation token after RevertToSelf; caller-thread context is not yet isolated."
