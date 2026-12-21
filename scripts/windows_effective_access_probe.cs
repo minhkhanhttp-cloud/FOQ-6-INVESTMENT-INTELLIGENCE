@@ -23,6 +23,7 @@ public static class WindowsEffectiveAccessProbe
     private const uint FILE_FLAG_OPEN_REPARSE_POINT = 0x00200000;
     private const int FileAttributeTagInfo = 9;
     private const uint OWNER_SECURITY_INFORMATION = 0x00000001;
+    private const uint GROUP_SECURITY_INFORMATION = 0x00000002;
     private const uint DACL_SECURITY_INFORMATION = 0x00000004;
     private const uint SE_FILE_OBJECT = 1;
     private const uint TOKEN_QUERY = 0x0008;
@@ -109,6 +110,12 @@ public static class WindowsEffectiveAccessProbe
 
     [DllImport("advapi32.dll", SetLastError = true)]
     private static extern bool SetSecurityDescriptorDacl(IntPtr securityDescriptor, bool daclPresent, IntPtr dacl, bool daclDefaulted);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool SetSecurityDescriptorOwner(IntPtr securityDescriptor, IntPtr owner, bool ownerDefaulted);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool SetSecurityDescriptorGroup(IntPtr securityDescriptor, IntPtr group, bool groupDefaulted);
 
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool ConvertStringSidToSid(string stringSid, out IntPtr sid);
@@ -225,6 +232,13 @@ public static class WindowsEffectiveAccessProbe
             if (!SetSecurityDescriptorDacl(securityDescriptor, true, acl, false))
             {
                 findings.Add("BASELINE_DACL_ASSIGNMENT_FAILED:" + Marshal.GetLastWin32Error());
+                return results;
+            }
+            // AccessCheck requires both owner and group SIDs in the descriptor.
+            if (!SetSecurityDescriptorOwner(securityDescriptor, everyoneSid, false) ||
+                !SetSecurityDescriptorGroup(securityDescriptor, everyoneSid, false))
+            {
+                findings.Add("BASELINE_OWNER_GROUP_ASSIGNMENT_FAILED:" + Marshal.GetLastWin32Error());
                 return results;
             }
             bool sdValid = IsValidSecurityDescriptor(securityDescriptor);
@@ -395,7 +409,7 @@ public static class WindowsEffectiveAccessProbe
                 }
 
                 uint status = GetSecurityInfo(handle, SE_FILE_OBJECT,
-                    OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
+                    OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
                     out owner, out group, out dacl, out sacl, out descriptor);
                 if (status != 0 || descriptor == IntPtr.Zero)
                 {
