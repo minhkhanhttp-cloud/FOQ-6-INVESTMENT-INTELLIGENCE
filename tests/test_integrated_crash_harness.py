@@ -182,7 +182,7 @@ while True:
             self.assertEqual(int(phase["synchronous"]), 2)
 
             child.terminate()
-            child.wait(timeout=15)
+            child.communicate(timeout=15)
             self.assertNotEqual(child.returncode, 0)
 
             # Snapshot database sidecars before SQLite performs restart recovery.
@@ -225,7 +225,7 @@ while True:
         finally:
             if child.poll() is None:
                 child.kill()
-                child.wait(timeout=10)
+                child.communicate(timeout=10)
 
 
 if __name__ == "__main__":
