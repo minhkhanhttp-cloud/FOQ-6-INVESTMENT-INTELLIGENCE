@@ -170,6 +170,30 @@ def _open_relative(ntdll, parent, component: str):
     _ = keepalive
     return status & 0xFFFFFFFF, child
 
+
+def _open_relative_inspect_reparse(ntdll, parent, component: str, share_access=FILE_SHARE_ALL):
+    """Open one relative component itself if it is a reparse point.
+
+    Deliberately avoids OBJ_DONT_REPARSE and FILE_DIRECTORY_FILE. The caller
+    must inspect the returned handle's attributes and reject reparse points
+    before reusing a handle as RootDirectory.
+    """
+    name, keepalive = _unicode(component)
+    oa = OBJECT_ATTRIBUTES(
+        ctypes.sizeof(OBJECT_ATTRIBUTES), parent, ctypes.pointer(name),
+        OBJ_CASE_INSENSITIVE, None, None,
+    )
+    iosb, child = IO_STATUS_BLOCK(), wintypes.HANDLE()
+    status = ntdll.NtCreateFile(
+        ctypes.byref(child), FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+        ctypes.byref(oa), ctypes.byref(iosb), None, FILE_ATTRIBUTE_NORMAL,
+        share_access, FILE_OPEN,
+        0x00200000 | FILE_SYNCHRONOUS_IO_NONALERT,  # FILE_OPEN_REPARSE_POINT
+        None, 0,
+    )
+    _ = keepalive
+    return status & 0xFFFFFFFF, child
+
 def _assert_handle(kernel32, h, label):
     if not h or h == INVALID_HANDLE_VALUE: raise AssertionError(label + ": invalid handle")
     return _handle_metadata(kernel32, h)
@@ -774,6 +798,120 @@ except BaseException as exc:
                 shutil.rmtree(fixture, ignore_errors=True)
             else:
                 print("HPR02_INTEGRATED_CHAIN_LOCK_FIXTURE_PRESERVED=" + str(fixture), file=sys.stderr)
+
+
+class HPR02FileOpenReparsePointRelativePrototype(unittest.TestCase):
+    def test_relative_file_open_reparse_point_opens_link_itself_for_handle_inspection(self):
+        """Compare a documented final-component reparse-open route.
+
+        This is test-only evidence. It omits OBJ_DONT_REPARSE and both
+        DIRECTORY_FILE create options, then decides from the returned handle
+        whether the component is an ordinary directory or a reparse point.
+        """
+        if os.name != "nt":
+            self.skipTest("Windows-only FILE_OPEN_REPARSE_POINT relative-open probe")
+        kernel32, ntdll = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("ntdll")
+        _configure(kernel32, ntdll)
+        root = Path(tempfile.mkdtemp(prefix="foq6-hpr02-open-reparse-relative-"))
+        data = root / "data"
+        nested = data / "nested"
+        target = root / "external-target"
+        parked = root / "data.original.parked"
+        data.mkdir(parents=True)
+        nested.mkdir()
+        target.mkdir()
+        sentinel = target / "sentinel.bin"
+        sentinel_bytes = b"HPR02_FILE_OPEN_REPARSE_POINT_SENTINEL\\x00" * 8
+        sentinel.write_bytes(sentinel_bytes)
+        sentinel_hash = hashlib.sha256(sentinel_bytes).hexdigest()
+        ready, done, error = root / "actor.ready", root / "actor.done", root / "actor.error"
+        parent_handle = None
+        ordinary_handle = None
+        nested_handle = None
+        reparse_handle = None
+        actor = None
+        succeeded = False
+        evidence = {
+            "test": "relative NtCreateFile FILE_OPEN_REPARSE_POINT without OBJ_DONT_REPARSE or DIRECTORY_FILE",
+            "scope": "Disposable fixture only; no production backend integration.",
+            "sentinel_sha256_before": sentinel_hash,
+        }
+        try:
+            parent_handle = _win32_open_dir(kernel32, str(root))
+            normal_status, ordinary_handle = _open_relative_inspect_reparse(
+                ntdll, parent_handle, "data"
+            )
+            evidence["ordinary_open_status"] = "0x%08X" % normal_status
+            self.assertEqual(normal_status, 0, json.dumps(evidence, sort_keys=True))
+            ordinary_meta = _assert_handle(kernel32, ordinary_handle, "ordinary data directory")
+            evidence["ordinary_component"] = ordinary_meta
+            self.assertTrue(ordinary_meta["file_attributes"] & 0x10, json.dumps(ordinary_meta))
+            self.assertFalse(ordinary_meta["is_reparse_point"], json.dumps(ordinary_meta))
+
+            nested_status, nested_handle = _open_relative_inspect_reparse(
+                ntdll, ordinary_handle, "nested"
+            )
+            evidence["nested_open_status"] = "0x%08X" % nested_status
+            self.assertEqual(nested_status, 0, json.dumps(evidence, sort_keys=True))
+            nested_meta = _assert_handle(kernel32, nested_handle, "nested directory")
+            self.assertTrue(nested_meta["file_attributes"] & 0x10, json.dumps(nested_meta))
+            self.assertFalse(nested_meta["is_reparse_point"], json.dumps(nested_meta))
+            kernel32.CloseHandle(nested_handle)
+            nested_handle = None
+            kernel32.CloseHandle(ordinary_handle)
+            ordinary_handle = None
+
+            actor = subprocess.Popen(
+                [sys.executable, "-c", _ACTOR, str(data), str(parked), str(target), str(ready), str(done), str(error)],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            ready.write_text("PARENT_HANDLE_RETAINED", encoding="ascii")
+            deadline = time.monotonic() + 25
+            while not done.exists() and not error.exists():
+                if actor.poll() is not None or time.monotonic() > deadline:
+                    out, err = actor.communicate(timeout=5)
+                    raise AssertionError("FILE_OPEN_REPARSE_POINT actor failed: " + (error.read_text(encoding="utf-8") if error.exists() else "") + out + err)
+                time.sleep(0.005)
+            actor_out, actor_err = actor.communicate(timeout=5)
+            self.assertEqual(actor.returncode, 0, actor_out + actor_err)
+            actor_evidence = json.loads(done.read_text(encoding="utf-8"))
+            evidence["actor"] = actor_evidence
+            self.assertTrue(actor_evidence["junction_installed"])
+
+            reparse_status, reparse_handle = _open_relative_inspect_reparse_point(
+                ntdll, parent_handle, "data"
+            )
+            evidence["reparse_open_status"] = "0x%08X" % reparse_status
+            self.assertEqual(reparse_status, 0, json.dumps(evidence, sort_keys=True))
+            reparse_meta = _assert_handle(kernel32, reparse_handle, "junction object itself")
+            evidence["opened_component"] = reparse_meta
+            self.assertTrue(reparse_meta["is_reparse_point"], json.dumps(reparse_meta))
+            self.assertEqual(reparse_meta["reparse_tag"], "0xA0000003", json.dumps(reparse_meta))
+            evidence["external_lock_exists"] = (target / ".foq6.runtime.lock").exists()
+            evidence["sentinel_sha256_after"] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
+            self.assertFalse(evidence["external_lock_exists"])
+            self.assertEqual(evidence["sentinel_sha256_after"], sentinel_hash)
+            evidence["result"] = "PASS_OPENED_REPARSE_OBJECT_AND_DETECTED_TAG"
+            succeeded = True
+        finally:
+            if actor is not None and actor.poll() is None:
+                actor.kill()
+                actor.wait(timeout=5)
+            for handle in (reparse_handle, nested_handle, ordinary_handle, parent_handle):
+                if handle and handle != INVALID_HANDLE_VALUE:
+                    kernel32.CloseHandle(handle)
+            evidence["fixture"] = str(root)
+            evidence["sentinel_sha256_after_cleanup_check"] = hashlib.sha256(sentinel.read_bytes()).hexdigest() if sentinel.exists() else None
+            (root / "HPR02_FILE_OPEN_REPARSE_POINT_EVIDENCE.json").write_text(
+                json.dumps(evidence, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            if succeeded:
+                if data.exists() and os.path.samefile(data, target):
+                    os.rmdir(data)
+                shutil.rmtree(root, ignore_errors=True)
+            else:
+                print("HPR02_FILE_OPEN_REPARSE_POINT_FIXTURE_PRESERVED=" + str(root), file=sys.stderr)
+                print("HPR02_FILE_OPEN_REPARSE_POINT_EVIDENCE=" + json.dumps(evidence, sort_keys=True), file=sys.stderr)
 
 
 if __name__ == "__main__":
