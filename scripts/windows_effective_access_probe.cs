@@ -814,7 +814,8 @@ public static class WindowsEffectiveAccessProbe
                 JsonElement a=da.RootElement,b=db.RootElement;
                 bool match=a.GetProperty("token_type").GetString()==b.GetProperty("token_type").GetString()
                     && a.GetProperty("impersonation_level").GetString()==b.GetProperty("impersonation_level").GetString()
-                    && a.GetProperty("user_sid").GetString()==b.GetProperty("user_sid").GetString()\n                    && a.GetProperty("user_sid_attributes").GetString()==b.GetProperty("user_sid_attributes").GetString()
+                    && a.GetProperty("user_sid").GetString()==b.GetProperty("user_sid").GetString()
+                    && a.GetProperty("user_sid_attributes").GetString()==b.GetProperty("user_sid_attributes").GetString()
                     && a.GetProperty("groups").ToString()==b.GetProperty("groups").ToString()
                     && a.GetProperty("restricted_sids").ToString()==b.GetProperty("restricted_sids").ToString()
                     && a.GetProperty("integrity_sid_and_attributes").ToString()==b.GetProperty("integrity_sid_and_attributes").ToString()
