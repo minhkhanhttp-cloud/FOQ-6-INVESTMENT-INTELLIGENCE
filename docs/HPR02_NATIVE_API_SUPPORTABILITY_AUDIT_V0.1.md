@@ -231,3 +231,46 @@ This distinction matters: the probe's success is not evidence that the operation
 6. Preserve the independent `NtCreateFile` + `OBJ_DONT_REPARSE` supportability question. Resolving rename semantics does not resolve the directory traversal API contract or trusted-anchor authentication.
 
 **Decision:** Native handle-relative rename is a documented-semantic candidate with an unresolved user-mode supportability gate. It remains test-only. No production updater or `RuntimeProcessLock` integration is authorized.
+
+
+## 12. Alternative final-component inspection route — FILE_OPEN_REPARSE_POINT (2026-12-21)
+
+A separate test-only probe was added in `tests/test_windows_hpr02_volume_root_relative_prototype.py` to compare a route that does not pass `OBJ_DONT_REPARSE` and does not combine `FILE_DIRECTORY_FILE` with `FILE_OPEN_REPARSE_POINT`.
+
+### 12.1 Documentation reconciliation
+
+The current Microsoft user-mode `NtCreateFile (winternl.h)` reference states that:
+
+- `NtCreateFile` is the user-mode equivalent of the WDK `ZwCreateFile` function.
+- A non-NULL `OBJECT_ATTRIBUTES.RootDirectory` is a directory handle obtained by a preceding `NtCreateFile`, and the object name is relative to it.
+- The documented `Attributes` values are zero or `OBJ_CASE_INSENSITIVE` (the page does not list `OBJ_DONT_REPARSE`).
+- The page says not to specify FILE_READ_DATA, FILE_WRITE_DATA, FILE_APPEND_DATA or FILE_EXECUTE when opening a directory; it does not prohibit FILE_READ_ATTRIBUTES for directory inspection.
+
+The general `OBJECT_ATTRIBUTES` page separately documents `OBJ_DONT_REPARSE`, but this does not remove the narrower function-page ambiguity already recorded in sections 1–3.
+
+A Microsoft external moderator response dated 2026-11-03 further distinguishes the supported pieces: the individual parameters `OBJ_CASE_INSENSITIVE`, `FILE_READ_ATTRIBUTES`, `FILE_OPEN`, and `FILE_OPEN_REPARSE_POINT` are consistent with the user-mode function documentation when neither `FILE_DIRECTORY_FILE` nor `FILE_NON_DIRECTORY_FILE` is specified. The returned handle does not itself enforce that the object is a directory; the caller must inspect the handle attributes. With `FILE_OPEN_REPARSE_POINT`, the final reparse-point component is opened directly rather than following normal reparse processing. A handle may be reused as `RootDirectory` only after confirming it is a directory and not a reparse point. The moderator also states that the published material does not provide a single normative guarantee for the exact combination across all Windows versions, filesystems and filter drivers; a Microsoft Support case is the route for a formal support statement.
+
+Sources:
+- Microsoft Learn, [NtCreateFile (winternl.h)](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntcreatefile).
+- Microsoft Learn, [OBJECT_ATTRIBUTES (ntdef.h)](https://learn.microsoft.com/en-us/windows/win32/api/ntdef/ns-ntdef-_object_attributes).
+- Microsoft Q&A, [Is NtCreateFile with FILE_OPEN_REPARSE_POINT supported for relative directory opens on Windows 11?](https://learn.microsoft.com/en-us/answers/questions/6059405/is-ntcreatefile-with-file-open-reparse-point-suppo), moderator response 2026-11-03.
+
+### 12.2 Test-only empirical result
+
+Exact PR #57 head `1278f8993543003f57b9e9940a10d2a94c4307a2`, Windows Smoke Test run #50729516315:
+
+- `windows-2022`: the new `test_relative_file_open_reparse_point_opens_link_itself_for_handle_inspection` passed. Evidence: normal directory and nested child opens returned NTSTATUS `0x00000000`; after a deterministic actor replaced the visible child with a junction, the relative open returned `0x00000000`, and the opened handle reported `FILE_ATTRIBUTE_REPARSE_POINT` with tag `0xA0000003` (mount-point junction). The external lock was absent and the sentinel SHA-256 was unchanged.
+- `windows-latest`: the same test passed with the same result: ordinary/nested relative opens succeeded, the opened junction handle reported reparse tag `0xA0000003`, no external lock was created, and the sentinel hash remained unchanged.
+- Both API-probe jobs completed SUCCESS; Quality Checks for this exact head completed SUCCESS. The Windows storage/recovery job still separately fails the unchanged production parent-junction race.
+- The probe now emits `HPR02_FILE_OPEN_REPARSE_POINT_EVIDENCE` and preserves a success evidence JSON file in the traversal artifact directory.
+
+This result supports a promising alternative *inspection mechanism* for the final component. It does not establish that every intermediate component, filter-driver reparse implementation, cloud/offline file, or supported Windows/filesystem combination has identical behavior. It does not replace the need for restrictive ancestor pinning, trusted-anchor authentication, ACL authorization, API supportability review, and actual production integration. In particular, do not treat this two-runner result as a blanket API support guarantee or change the existing production path on its basis.
+
+### 12.3 Follow-up qualification boundary
+
+1. Compare this final-component open-and-inspect approach with the existing `OBJ_DONT_REPARSE` approach at each parent/child boundary, including junction, symlink, mount point and dangling reparse cases supported by the fixture.
+2. Confirm that no reparse handle is ever reused as `RootDirectory`; only verified ordinary directory handles may advance the chain.
+3. Preserve exact NTSTATUS, `IO_STATUS_BLOCK.Status`, attributes, reparse tag, volume + 128-bit file ID, and actor/sentinel evidence.
+4. Obtain authoritative Microsoft support clarification for the precise user-mode API combination and declared Windows/filesystem/filter matrix before any production dependency is selected.
+
+**Decision:** this alternative probe is **PASS on the two tested disposable Windows runners**, while the broad API supportability gate remains **NOT QUALIFIED**. HPR-02 remains **FAIL / BLOCKED** due the independently reproducible production pathname race. No production edit, pathname fallback, race-test relaxation, merge or rollout is authorized.
