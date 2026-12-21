@@ -162,3 +162,18 @@ It does **not** establish full token equivalence. The next token-specific qualif
 The Windows Smoke Test overall remains **FAIL** because the unchanged production parent-directory junction race still reports `FAIL_REDIRECTED_ACQUISITION`, with `external_lock_exists=true` and `external_lock_exists_after_release=true`. This token result cannot override that production gate.
 
 **Decision unchanged:** HPR-02 **FAIL / BLOCKED**; PR #57 Draft/Open; no changes to `foq6/process_lock.py` or `tests/test_windows_hpr02_race.py`; no pathname fallback, merge, or rollout.
+
+
+## Windows Smoke Test #488 — repeated gate result and token metadata follow-up
+
+Reviewed head: `55c5907ac12e433f3616aafcde6411ae803421cf`.
+
+Run [50756431819](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50756431819):
+- Both isolated HPR-02 API-probe matrix jobs (Windows Server 2022 and windows-latest) passed, including the volume GUID mount-point probe, publication-handle probe, handle-lifecycle probes, and token/AccessCheck fixtures.
+- Regression/recovery tests passed.
+- The unchanged production parent-directory junction-race qualification failed with `FAIL_REDIRECTED_ACQUISITION`; the captured evidence reports `external_lock_exists=true` and `external_lock_exists_after_release=true`.
+- The run therefore remains a failed Windows Smoke Test. Passing isolated probes do not override the production race failure.
+
+The next token-specific experiment remains a semantic metadata comparison of the retained original `OpenThreadToken` handle and the `DuplicateToken` handle derived from it. Required fields are token type, impersonation level, user SID, group SIDs and attributes, restricted SIDs, integrity SID, mandatory policy, and privileges/attributes. Token instance identifiers (TokenId, AuthenticationId, ModifiedId) must be reported separately and must not be treated as identity-equivalence assertions. Variable-length token information must be parsed by structure and SID boundaries; raw buffer equality is not valid because structures contain pointers and padding. Missing/unsupported fields remain UNKNOWN.
+
+No production code or locked race test was changed. HPR-02 remains FAIL / BLOCKED; PR #57 remains Draft/Open; no pathname fallback, merge, or rollout.
