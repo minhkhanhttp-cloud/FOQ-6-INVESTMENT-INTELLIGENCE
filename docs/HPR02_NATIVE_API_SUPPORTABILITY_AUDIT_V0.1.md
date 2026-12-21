@@ -274,3 +274,21 @@ This result supports a promising alternative *inspection mechanism* for the fina
 4. Obtain authoritative Microsoft support clarification for the precise user-mode API combination and declared Windows/filesystem/filter matrix before any production dependency is selected.
 
 **Decision:** this alternative probe is **PASS on the two tested disposable Windows runners**, while the broad API supportability gate remains **NOT QUALIFIED**. HPR-02 remains **FAIL / BLOCKED** due the independently reproducible production pathname race. No production edit, pathname fallback, race-test relaxation, merge or rollout is authorized.
+
+### 12.4 Directory symlink and dangling-symlink probes — exact head 758b801b
+
+The test-only fixture was extended to create (a) a directory symbolic link to an existing external target and (b) a directory symbolic link whose target does not exist. Both entries were opened relative to a retained ordinary parent handle with the same final-component FILE_OPEN_REPARSE_POINT inspection route.
+
+Evidence from Windows Smoke Test run #50745680151:
+
+- windows-2022: both relative opens returned NTSTATUS 0x00000000; both returned handles reported FILE_ATTRIBUTE_REPARSE_POINT and tag 0xA000000C (IO_REPARSE_TAG_SYMLINK). The ordinary-directory RootDirectory guard rejected both handles. Neither handle was reused as RootDirectory; no external lock appeared; sentinel SHA-256 was identical before, after, and after cleanup.
+- windows-latest: the same two tests passed with the same NTSTATUS and reparse-tag classification; both handles were rejected by the RootDirectory guard; no external lock appeared; sentinel SHA-256 remained unchanged.
+- The Windows API-probe jobs completed SUCCESS on both runners, and Quality Checks for exact head 758b801b9152f1a5389705e96210e688f143e4d8 completed SUCCESS.
+
+These results add empirical coverage for live and dangling directory symbolic links on the hosted NTFS fixtures. They remain test-only, and do not establish behavior for all reparse tags, filesystems, Windows builds or minifilter stacks.
+
+**Important distinction — actual volume mount point not yet tested:** a junction and a volume mount point both use the mount-point reparse tag 0xA0000003, but tag equality alone does not prove that a fixture is a volume mount point. The current junction test does not create a separate volume-GUID mount point or inspect its mount-point substitute name. Therefore the follow-up item in 12.3 covering volume mount points remains OPEN; do not report it as passed.
+
+### 12.5 Updated decision
+
+The alternative final-component inspection prototype now has empirical PASS evidence for a junction, a live directory symlink, and a dangling directory symlink on two disposable hosted Windows runners. It still lacks a true volume-GUID mount-point fixture, authoritative API supportability confirmation, and production integration. HPR-02 remains **FAIL / BLOCKED** because the production parent-directory junction race is still independently failing. No production code change, pathname fallback, race-test relaxation, merge or rollout is authorized.
