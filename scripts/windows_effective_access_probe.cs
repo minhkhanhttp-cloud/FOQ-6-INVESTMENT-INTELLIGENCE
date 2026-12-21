@@ -585,4 +585,122 @@ public static class WindowsEffectiveAccessProbe
         }
         return JsonSerializer.Serialize(report);
     }
+
+    // Compare the exact retained OpenThreadToken handle with its DuplicateToken
+    // copy after RevertToSelf, against the same real filesystem security descriptor.
+    // This isolates token-handle semantics from the current thread impersonation state.
+    public static string CompareRetainedTokensAfterRevert(
+        string path, IntPtr originalThreadToken, IntPtr duplicateThreadToken)
+    {
+        IntPtr owner = IntPtr.Zero, group = IntPtr.Zero, dacl = IntPtr.Zero;
+        IntPtr sacl = IntPtr.Zero, descriptor = IntPtr.Zero;
+        IntPtr absoluteDescriptor = IntPtr.Zero, absoluteDacl = IntPtr.Zero;
+        IntPtr absoluteSacl = IntPtr.Zero, absoluteOwner = IntPtr.Zero, absoluteGroup = IntPtr.Zero;
+        SafeFileHandle handle = null;
+        try
+        {
+            handle = CreateFile(
+                Path.GetFullPath(path), READ_CONTROL | FILE_READ_ATTRIBUTES,
+                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                IntPtr.Zero, OPEN_EXISTING,
+                FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, IntPtr.Zero);
+            if (handle == null || handle.IsInvalid)
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Retained-token descriptor target open failed.");
+
+            BY_HANDLE_FILE_INFORMATION before;
+            FILE_ATTRIBUTE_TAG_INFO tag;
+            if (!GetFileInformationByHandle(handle, out before) ||
+                !GetFileInformationByHandleEx(handle, FileAttributeTagInfo, out tag,
+                    (uint)Marshal.SizeOf(typeof(FILE_ATTRIBUTE_TAG_INFO))))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Retained-token target identity query failed.");
+            if ((tag.FileAttributes & 0x400) != 0)
+                throw new InvalidOperationException("Retained-token target became a reparse point.");
+
+            uint status = GetSecurityInfo(handle, SE_FILE_OBJECT,
+                OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
+                out owner, out group, out dacl, out sacl, out descriptor);
+            if (status != 0 || descriptor == IntPtr.Zero || dacl == IntPtr.Zero)
+                throw new Win32Exception((int)status, "GetSecurityInfo failed for retained-token comparison.");
+
+            ushort control;
+            uint revision;
+            if (!GetSecurityDescriptorControl(descriptor, out control, out revision))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "GetSecurityDescriptorControl failed.");
+            IntPtr accessDescriptor = descriptor;
+            if ((control & SE_SELF_RELATIVE) != 0)
+            {
+                uint absSize = 0, daclSize = 0, saclSize = 0, ownerSize = 0, groupSize = 0;
+                bool sized = MakeAbsoluteSD(descriptor, IntPtr.Zero, ref absSize,
+                    IntPtr.Zero, ref daclSize, IntPtr.Zero, ref saclSize,
+                    IntPtr.Zero, ref ownerSize, IntPtr.Zero, ref groupSize);
+                int sizingError = Marshal.GetLastWin32Error();
+                if (sized || sizingError != ERROR_INSUFFICIENT_BUFFER || absSize == 0 || daclSize == 0)
+                    throw new Win32Exception(sizingError, "MakeAbsoluteSD size query failed.");
+                absoluteDescriptor = Marshal.AllocHGlobal((int)absSize);
+                if (daclSize > 0) absoluteDacl = Marshal.AllocHGlobal((int)daclSize);
+                if (saclSize > 0) absoluteSacl = Marshal.AllocHGlobal((int)saclSize);
+                if (ownerSize > 0) absoluteOwner = Marshal.AllocHGlobal((int)ownerSize);
+                if (groupSize > 0) absoluteGroup = Marshal.AllocHGlobal((int)groupSize);
+                if (!MakeAbsoluteSD(descriptor, absoluteDescriptor, ref absSize,
+                    absoluteDacl, ref daclSize, absoluteSacl, ref saclSize,
+                    absoluteOwner, ref ownerSize, absoluteGroup, ref groupSize))
+                    throw new Win32Exception(Marshal.GetLastWin32Error(), "MakeAbsoluteSD conversion failed.");
+                accessDescriptor = absoluteDescriptor;
+            }
+
+            if (!IsValidSecurityDescriptor(accessDescriptor))
+                throw new InvalidOperationException("Converted retained-token security descriptor is invalid.");
+            GENERIC_MAPPING mapping = new GENERIC_MAPPING();
+            mapping.GenericRead = 0x00120089;
+            mapping.GenericWrite = 0x00120116;
+            mapping.GenericExecute = 0x001200A0;
+            mapping.GenericAll = 0x001F01FF;
+
+            List<OperationResult> original = new List<OperationResult>();
+            List<OperationResult> duplicate = new List<OperationResult>();
+            foreach (uint mask in new uint[] { 0x00000001, 0x00000002 })
+            {
+                string name = mask == 1 ? "READ_DATA" : "WRITE_DATA";
+                original.Add(Check(accessDescriptor, originalThreadToken, mapping, name, mask));
+                duplicate.Add(Check(accessDescriptor, duplicateThreadToken, mapping, name, mask));
+            }
+
+            BY_HANDLE_FILE_INFORMATION after;
+            if (!GetFileInformationByHandle(handle, out after))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Retained-token target identity recheck failed.");
+            string beforeIdentity = Identity(before);
+            string afterIdentity = Identity(after);
+            return JsonSerializer.Serialize(new {
+                status = "UNKNOWN",
+                assessment = "RETAINED_THREAD_TOKEN_VS_DUPLICATE_AFTER_REVERT_DIAGNOSTIC_ONLY",
+                thread_context = "REVERTED_TO_SELF",
+                target_identity_before = beforeIdentity,
+                target_identity_after = afterIdentity,
+                target_identity_stable = beforeIdentity == afterIdentity,
+                original_thread_token_operations = original,
+                duplicate_thread_token_operations = duplicate,
+                same_access_decisions = original.Count == duplicate.Count &&
+                    original.Count == 2 &&
+                    original[0].api_call_succeeded && duplicate[0].api_call_succeeded &&
+                    original[1].api_call_succeeded && duplicate[1].api_call_succeeded &&
+                    original[0].access_granted == duplicate[0].access_granted &&
+                    original[1].access_granted == duplicate[1].access_granted,
+                limitations = new [] {
+                    "Diagnostic only: does not qualify all token groups, restricted SIDs, privileges, integrity levels, AuthzAccessCheck, or production ACL policy.",
+                    "The same filesystem descriptor is used for both retained token handles after RevertToSelf; this does not prove production authorization."
+                }
+            });
+        }
+        finally
+        {
+            if (handle != null) handle.Dispose();
+            if (absoluteGroup != IntPtr.Zero) Marshal.FreeHGlobal(absoluteGroup);
+            if (absoluteOwner != IntPtr.Zero) Marshal.FreeHGlobal(absoluteOwner);
+            if (absoluteSacl != IntPtr.Zero) Marshal.FreeHGlobal(absoluteSacl);
+            if (absoluteDacl != IntPtr.Zero) Marshal.FreeHGlobal(absoluteDacl);
+            if (absoluteDescriptor != IntPtr.Zero) Marshal.FreeHGlobal(absoluteDescriptor);
+            if (descriptor != IntPtr.Zero) LocalFree(descriptor);
+        }
+    }
+
 }
