@@ -340,6 +340,17 @@ jobs:
           RUNNER_TEMP: ${{ runner.temp }}
         run: python tests/test_windows_hpr02_real_volume_mount_point_probe.py -v
 
+      - name: Run configured trusted Volume GUID root mechanism probe (no discovery fallback)
+        shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+          RUNNER_TEMP: ${{ runner.temp }}
+          FOQ6_HPR02_TRUSTED_VOLUME_GUID: ${{ vars.FOQ6_HPR02_TRUSTED_VOLUME_GUID }}
+          FOQ6_HPR02_EXPECTED_VOLUME_SERIAL: ${{ vars.FOQ6_HPR02_EXPECTED_VOLUME_SERIAL }}
+          FOQ6_HPR02_EXPECTED_ROOT_FILE_ID: ${{ vars.FOQ6_HPR02_EXPECTED_ROOT_FILE_ID }}
+        run: python tests/test_windows_hpr02_trusted_volume_root_probe.py -v
+
       - name: Run duplicated-source and retained-target publication handle probe
         shell: pwsh
         env:
@@ -362,6 +373,16 @@ jobs:
         with:
           name: hpr02-traversal-boundary-${{ matrix.os }}-${{ github.run_id }}
           path: ${{ runner.temp }}/hpr02-traversal-boundary/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
+
+      - name: Preserve trusted Volume GUID root probe evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hpr02-trusted-volume-root-${{ matrix.os }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/hpr02-trusted-volume-root/
           if-no-files-found: warn
           include-hidden-files: true
           retention-days: 14
