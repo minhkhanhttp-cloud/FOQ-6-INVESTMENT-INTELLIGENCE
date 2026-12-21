@@ -506,8 +506,11 @@ public static class WindowsEffectiveAccessProbe
                 // First validate AccessCheck itself against a minimal, independently-built
                 // absolute descriptor. If this succeeds while the filesystem descriptor fails,
                 // focus the next investigation on GetSecurityInfo/MakeAbsoluteSD output.
+                // AccessCheck requires an impersonation token. When the selected
+                // effective token is a process primary token, use the duplicate
+                // impersonation token created above for this baseline control.
                 report.baseline_accesscheck_operations = CheckKnownGoodAbsoluteDescriptor(
-                    token, mapping, report.unknown_findings);
+                    impersonationToken, mapping, report.unknown_findings);
 
                 // Differential experiment: same absolute descriptor, same desired-access masks,
                 // first with the original OpenThreadToken handle, then with DuplicateToken output.
