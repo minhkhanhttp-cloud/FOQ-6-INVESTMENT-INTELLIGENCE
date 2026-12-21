@@ -332,6 +332,14 @@ jobs:
           RUNNER_TEMP: ${{ runner.temp }}
         run: python tests/test_windows_hpr02_volume_root_relative_prototype.py -v
 
+      - name: Run real Volume GUID mount-point probe (junction is not accepted)
+        shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: python tests/test_windows_hpr02_real_volume_mount_point_probe.py -v
+
       - name: Run duplicated-source and retained-target publication handle probe
         shell: pwsh
         env:
