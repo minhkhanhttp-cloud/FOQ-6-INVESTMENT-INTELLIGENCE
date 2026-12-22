@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 import platform
+import signal
 import subprocess
 import sys
 import time
@@ -88,6 +89,28 @@ def correlation_checks(
     )
 
 
+
+
+def append_journal(path: Path, record: dict[str, object]) -> None:
+    """Append one durable trial-state event; never rewrite prior events."""
+    payload = (json.dumps(record, sort_keys=True) + "\n").encode("utf-8")
+    fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+    with os.fdopen(fd, "ab") as stream:
+        stream.write(payload)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def write_manifest(evidence_dir: Path, manifest: dict[str, object]) -> Path:
+    """Publish the final summary exclusively; raw evidence remains untouched."""
+    manifest_path = evidence_dir / "manifest.json"
+    write_exclusive(
+        manifest_path,
+        (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8"),
+    )
+    return manifest_path
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--evidence-dir", required=True,
@@ -125,65 +148,84 @@ def main() -> int:
 
     run_started = time.time()
     records: list[dict[str, object]] = []
+    journal_path = evidence_dir / "trial-events.jsonl"
+    write_exclusive(journal_path, b"")
     cases = (
         [("LSI-01", "fsync", [])]
         + [("LSI-02", "rename_destination_absent", [])]
         + [("LSI-02", "rename_destination_exists", ["--destination-exists"])]
     )
-    for scenario, case, extra in cases:
-        for trial in range(1, args.trials + 1):
-            stem = f"{scenario.lower()}-{case}-trial-{trial:02d}"
-            stdout_path = evidence_dir / f"{stem}.stdout.json"
-            stderr_path = evidence_dir / f"{stem}.stderr.txt"
-            command = [
-                sys.executable, str(PROBES[scenario]),
-                "--timeout", str(args.timeout), *extra,
-            ]
-            started = time.time()
-            try:
-                completed = subprocess.run(
-                    command, cwd=ROOT, capture_output=True, text=True,
-                    timeout=max(90.0, args.timeout * 4), check=False,
-                )
-                stdout = completed.stdout
-                stderr = completed.stderr
-                exit_code = completed.returncode
-                timeout_error = None
-            except subprocess.TimeoutExpired as exc:
-                stdout = exc.stdout.decode(errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-                stderr = exc.stderr.decode(errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
-                exit_code = None
-                timeout_error = "runner subprocess timeout"
-            write_exclusive(stdout_path, stdout.encode("utf-8", errors="replace"))
-            write_exclusive(stderr_path, stderr.encode("utf-8", errors="replace"))
+    interrupted = False
+    original_handlers = {}
 
-            try:
-                probe_evidence = parse_json_output(stdout)
-            except ValueError as exc:
-                probe_evidence = {"scenario": scenario, "grade": "BLOCKED",
-                                  "parse_error": str(exc)}
-            grade = probe_evidence.get("grade")
-            correlated = correlation_checks(scenario, case, probe_evidence)
-            passed = grade == "CALL-IN-FLIGHT" and correlated and exit_code == 0
-            records.append({
-                "scenario": scenario,
-                "case": case,
-                "trial": trial,
-                "started_unix": started,
-                "finished_unix": time.time(),
-                "command": command,
-                "exit_code": exit_code,
-                "timeout_error": timeout_error,
-                "reported_grade": grade,
-                "correlation_checks_passed": correlated,
-                "runner_result": "PASS" if passed else "BLOCKED",
-                "stdout_file": stdout_path.name,
-                "stderr_file": stderr_path.name,
-            })
+    def interrupt_handler(signum, frame):
+        raise KeyboardInterrupt(f"received signal {signum}")
+
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        original_handlers[sig] = signal.signal(sig, interrupt_handler)
+
+    try:
+        for scenario, case, extra in cases:
+            for trial in range(1, args.trials + 1):
+                stem = f"{scenario.lower()}-{case}-trial-{trial:02d}"
+                stdout_path = evidence_dir / f"{stem}.stdout.json"
+                stderr_path = evidence_dir / f"{stem}.stderr.txt"
+                command = [
+                    sys.executable, str(PROBES[scenario]),
+                    "--timeout", str(args.timeout), *extra,
+                ]
+                started = time.time()
+                append_journal(journal_path, {
+                    "event": "trial_started", "scenario": scenario,
+                    "case": case, "trial": trial, "started_unix": started,
+                    "stdout_file": stdout_path.name,
+                    "stderr_file": stderr_path.name,
+                })
+                timeout_error = None
+                exit_code = None
+                try:
+                    with stdout_path.open("xb") as stdout_stream, stderr_path.open("xb") as stderr_stream:
+                        completed = subprocess.run(
+                            command, cwd=ROOT, stdout=stdout_stream,
+                            stderr=stderr_stream, timeout=max(90.0, args.timeout * 4),
+                            check=False,
+                        )
+                        exit_code = completed.returncode
+                except subprocess.TimeoutExpired:
+                    timeout_error = "runner subprocess timeout"
+                stdout = stdout_path.read_text(encoding="utf-8", errors="replace") if stdout_path.exists() else ""
+                try:
+                    probe_evidence = parse_json_output(stdout)
+                except ValueError as exc:
+                    probe_evidence = {"scenario": scenario, "grade": "BLOCKED",
+                                      "parse_error": str(exc)}
+                grade = probe_evidence.get("grade")
+                correlated = correlation_checks(scenario, case, probe_evidence)
+                passed = grade == "CALL-IN-FLIGHT" and correlated and exit_code == 0
+                record = {
+                    "scenario": scenario, "case": case, "trial": trial,
+                    "started_unix": started, "finished_unix": time.time(),
+                    "command": command, "exit_code": exit_code,
+                    "timeout_error": timeout_error, "reported_grade": grade,
+                    "correlation_checks_passed": correlated,
+                    "runner_result": "PASS" if passed else "BLOCKED",
+                    "stdout_file": stdout_path.name,
+                    "stderr_file": stderr_path.name,
+                }
+                records.append(record)
+                append_journal(journal_path, {
+                    "event": "trial_finished", "record": record,
+                })
+    except KeyboardInterrupt:
+        interrupted = True
+        print("INTERRUPTED: preserving completed trials and append-only trial journal", file=sys.stderr)
+    finally:
+        for sig, handler in original_handlers.items():
+            signal.signal(sig, handler)
 
     file_records = []
     for path in sorted(evidence_dir.iterdir()):
-        if path.is_file():
+        if path.is_file() and path.name != "manifest.json":
             file_records.append({
                 "path": path.name,
                 "size": path.stat().st_size,
@@ -204,7 +246,9 @@ def main() -> int:
                   "LSI-02/rename_destination_exists"],
         "passed_trials": passed_count,
         "total_trials": len(records),
-        "overall": "PASS" if passed_count == len(records) else "BLOCKED",
+        "overall": ("INTERRUPTED" if interrupted else ("PASS" if passed_count == len(records) else "BLOCKED")),
+        "interrupted": interrupted,
+        "trial_journal": journal_path.name,
         "records": records,
         "files": file_records,
         "limitations": [
@@ -214,8 +258,7 @@ def main() -> int:
             "A passing runner result does not qualify HPR-02.",
         ],
     }
-    manifest_path = evidence_dir / "manifest.json"
-    write_exclusive(manifest_path, (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode())
+    manifest_path = write_manifest(evidence_dir, manifest)
     print(json.dumps({
         "overall": manifest["overall"],
         "passed_trials": passed_count,
@@ -224,7 +267,7 @@ def main() -> int:
         "manifest": str(manifest_path),
         "manifest_sha256": sha256(manifest_path),
     }, indent=2, sort_keys=True))
-    return 0 if passed_count == len(records) else 2
+    return 130 if interrupted else (0 if passed_count == len(records) else 2)
 
 
 if __name__ == "__main__":
