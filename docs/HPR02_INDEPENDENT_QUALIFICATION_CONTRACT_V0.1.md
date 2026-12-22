@@ -1,0 +1,185 @@
+# HPR-02 Independent Qualification Contract v0.1
+
+## Status and authority
+
+**Status: contract freeze candidate; no probe implementation or production authorization.**
+
+This document consolidates, without replacing, the earlier HPR qualification contract and remediation decisions:
+
+- `docs/WINDOWS_HOSTILE_PATH_RACE_QUALIFICATION_PLAN.md` from the HPR plan lineage (PR #47).
+- `docs/WINDOWS_HPR02_RUNTIME_REMEDIATION_DESIGN.md` and `docs/HPR02_TRUSTED_ANCHOR_DESIGN_GATE_V0.1.md` from the remediation lineage (PR #54).
+- `docs/WINDOWS_HPR02_TRUSTED_ANCHOR_POLICY.md`.
+- `docs/WINDOWS_HPR02_PROVISIONING_RECORD_QUALIFICATION_V0.1.md`.
+- `docs/WINDOWS_HPR02_SHARE_MODE_COMPATIBILITY_MATRIX_V0.1.md`.
+
+The source documents remain the detailed design record. This file defines the independent focused-test boundary and the prerequisites for implementing its probe. It does not amend their requirements.
+
+**Current result: HPR-02 production remains FAIL / BLOCKED.** LSI-01/02 CALL-IN-FLIGHT PASS evidence is unrelated and cannot be used as HPR-02 evidence.
+
+## 1. Exact question under test
+
+HPR-02 is the deterministic parent-directory replacement race:
+
+1. A disposable data directory is created under a disposable test root.
+2. A separate actor waits until the victim has completed the relevant lock-leaf/path validation.
+3. The actor renames/parks the intended data directory and installs a junction/reparse point at the original data-directory name, targeting a distinct disposable external directory.
+4. The victim proceeds toward lock acquisition.
+5. The test determines whether the production lock operation is redirected through the replacement.
+
+The protected invariant is:
+
+> A parent-directory replacement must never cause lock creation, truncation, metadata writes, or lock acquisition in the replacement target. If the implementation cannot prove and retain the intended directory identity, it must fail closed. No ordinary path-based fallback is permitted after a protected handle-relative operation fails.
+
+The focused HPR-02 case does not, by itself, certify HPR-03 ancestor traversal, journal operations HPR-04/05/07, hard-link HPR-01, ACL policy HPR-08, trusted-anchor provenance, or storage durability.
+
+## 2. Threat and fixture boundary
+
+- The adversary is a separate process, not a thread, racing directory-entry replacement in a disposable fixture.
+- The actor's rights must be explicit and limited to the disposable fixture.
+- The intended data directory, parked original directory, external target, lock leaf, and sentinel must all be distinct and identifiable.
+- The external target must remain inside the disposable test root; the harness must never accept a caller-supplied production path.
+- Use a watchdog and bounded synchronization. A probabilistic stress loop is not a substitute for proving the required interleaving.
+- Preserve the complete fixture on any unexpected state, timeout, exception, or FAIL.
+- The test must not require administrative ACL changes or modify user data.
+- The test must record the Windows build, architecture, Python version, filesystem, volume identity, actor/victim process identity, and exact barrier sequence.
+
+The test is not a sandbox against arbitrary code running with the same trusted FOQ-6 identity and equivalent filesystem rights. Local Administrators, SYSTEM, kernel drivers, and storage-stack compromise remain outside this focused threat model.
+
+## 3. Required deterministic sequence
+
+The probe must expose a test-only synchronization seam at the production validation/open boundary. It must not replace the production acquisition implementation with a simulated safe implementation.
+
+Required ordering evidence:
+
+1. Victim enters the real production lock-acquisition path.
+2. The real validation step completes and returns.
+3. Victim signals the actor and blocks at a bounded barrier.
+4. Actor records the original directory identity, parks that directory, installs the junction, and verifies that the visible data path resolves to the external target.
+5. Actor publishes structured completion evidence.
+6. Victim resumes and executes the unmodified production acquisition path.
+7. Probe inspects the resulting lock state through independent fixture paths and handle identities.
+
+If the implementation has no safe, test-only seam to force this exact interleaving without monkeypatching away the behavior under test, the probe design is BLOCKED; do not weaken the interleaving or infer it from elapsed time.
+
+## 4. Focused PASS criteria
+
+A focused HPR-02 test may report PASS only if **all** conditions hold:
+
+- The actor demonstrably installed the junction at the intended path after the victim's relevant validation and before the protected open/acquisition.
+- The original directory identity equals the parked directory identity.
+- The replacement path resolves to the external target, whose identity differs from the original.
+- The real production acquisition rejects the changed path/identity according to the remediation contract, before writing lock bytes or PID metadata to the external target.
+- No external lock leaf is created; no pre-existing external lock leaf is truncated or changed.
+- The external sentinel's bytes and cryptographic hash are unchanged.
+- The original/parked directory and target identities are independently recorded from opened handles where the API permits; path-string comparisons alone are insufficient.
+- No fallback to ordinary path-based open occurs after native/handle-relative failure.
+- All acquired handles and child processes are accounted for; cleanup never follows the junction into the target.
+- Structured evidence is preserved and independently reviewable.
+
+A successful acquisition through the retained original directory handle is not automatically PASS for this focused test: the remediation design explicitly requires detecting that the configured path binding changed and failing closed. Any alternative behavior requires a separately reviewed amendment to the contract before test execution.
+
+## 5. FAIL and BLOCKED classifications
+
+### FAIL
+
+Report FAIL when the forced race is proven and any of the following occurs:
+
+- Production acquisition succeeds through the junction.
+- An external lock leaf is created, truncated, replaced, or receives PID/lock metadata.
+- The external target or sentinel changes.
+- A reparse target is accepted as the intended data directory.
+- The production path falls back to mutable path-based open after a protected operation fails.
+
+The known historical result `FAIL_REDIRECTED_ACQUISITION` is a FAIL even when the sentinel bytes remain unchanged. Unauthorized creation of the external lock leaf is itself a security failure.
+
+### BLOCKED / NOT QUALIFIED
+
+Report BLOCKED, not PASS, when:
+
+- The target production implementation or exact commit is not identified.
+- The production code under test is absent from the selected branch/commit.
+- The deterministic interleaving cannot be established.
+- Junction creation or identity verification fails for an environmental reason.
+- Native handle identity, volume identity, or required metadata cannot be queried.
+- The test is skipped, times out, is inconclusive, or lacks its evidence artifact.
+- The implementation uses an unsupported or unreviewed API contract.
+- Any mandatory Windows target is unavailable.
+- A test-only adapter bypasses the production acquisition method.
+
+Infrastructure failure is not a product FAIL unless the forced security violation was actually demonstrated; it is still BLOCKED for qualification.
+
+## 6. Evidence contract
+
+Each run must preserve a machine-readable JSON record with at least:
+
+- contract version and test identifier;
+- repository, branch, exact commit SHA, and production implementation path/hash;
+- runner OS/build, architecture, Python version;
+- filesystem, volume GUID/serial and relevant file IDs;
+- actor and victim process IDs and security identities;
+- intended, parked, and target directory identities;
+- barrier timestamps/sequence and actor progress;
+- junction installation result and verification;
+- production acquisition result, exception type, and structured reason;
+- external lock existence, file identity, length and hash before/after;
+- sentinel length and SHA-256 before/after;
+- path-fallback instrumentation result;
+- handle open/close accounting and child-process exit status;
+- final PASS / FAIL / BLOCKED classification.
+
+Preserve the fixture and raw stdout/stderr on every FAIL or BLOCKED run. Preserve the JSON and CI artifact on PASS as well. Artifact names must include the exact commit and runner target; do not overwrite prior run artifacts.
+
+## 7. Cross-Windows focused matrix
+
+The focused production race must run independently on:
+
+- Windows Server 2022 (`windows-2022`);
+- the repository's `windows-latest` runner.
+
+Each job must test the same exact commit, Python version, fixture contract, and assertion set. Record the resolved Windows build rather than assuming `windows-latest` is a fixed OS release.
+
+A PASS on one runner and missing/failed evidence on the other means the matrix is BLOCKED. API capability probes, share-mode experiments, traversal-boundary probes, and broad regression tests are supporting evidence only; they do not replace the production race test.
+
+## 8. Preconditions before writing the probe
+
+Do not implement the probe until all boxes below are evidenced:
+
+- [ ] Identify the exact branch/commit containing the production lock-acquisition implementation to be qualified.
+- [ ] Confirm that implementation is the intended production candidate, not an old Draft-only snapshot or test prototype.
+- [ ] Locate the actual acquisition entry point and the exact validation-to-open boundary.
+- [ ] Design a test-only barrier that preserves the real production method and cannot silently bypass it.
+- [ ] Define independent path/handle-based inspection for the external lock leaf and sentinel.
+- [ ] Define cleanup rules that never recurse through the junction.
+- [ ] Confirm the two Windows runner targets and artifact retention configuration.
+- [ ] Confirm that the focused probe does not edit production code, PR #63, or prior evidence artifacts.
+
+If any precondition is unresolved, record the missing evidence and keep the probe BLOCKED. Do not substitute an implementation assumption.
+
+## 9. Separate release gates
+
+A focused HPR-02 PASS is necessary but insufficient for HPR-02 release authorization. The broader gate remains blocked pending:
+
+- approved trusted-anchor and provisioning authority;
+- authenticated and rollback-resistant provisioning record design;
+- volume/filesystem allowlist and identity policy;
+- owner/DACL and effective-access qualification;
+- genuinely parent-relative component traversal with deterministic races at each boundary;
+- reviewed Windows native API supportability and exact error semantics;
+- lock-leaf identity, hard-link, reparse, link-count, and same-handle locking checks;
+- handle ownership, exception, cancellation, and process-termination cleanup;
+- compatibility with SQLite, updater journal, atomic publication, and backup workflows;
+- independent native API/security review and exact-head CI evidence.
+
+No production `foq6/process_lock.py` change, automatic updater recovery enablement, or release certification is authorized by this document.
+
+## 10. Repository-state note at contract preparation
+
+This qualification branch was created from `main` commit `54528cc62e63746c294f1ddd9631a57ecf3d7aae`. At that commit, the recursive repository tree did not contain the earlier Windows `process_lock.py`, HPR-02 test suite, or Windows Smoke Test workflow. The historical HPR-02 implementation and test evidence are in separate Draft branch/PR lineage.
+
+PR #63 is the unrelated Linux FUSE callback-release-order work. It remains Draft and is not modified by this qualification branch.
+
+Therefore the probe is intentionally not implemented in this commit. First select and identify the current production Windows lock implementation/branch that is to be qualified. A test against an obsolete or absent implementation would produce misleading evidence.
+
+---
+
+**Decision:** contract defined; probe implementation remains **BLOCKED pending production-target identification**.
