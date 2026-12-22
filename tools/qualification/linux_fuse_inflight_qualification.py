@@ -10,6 +10,7 @@ Run only in a disposable Linux VM with /dev/fuse and root mount permission.
 from __future__ import annotations
 
 import argparse
+import ctypes
 import hashlib
 import json
 import os
@@ -120,13 +121,29 @@ def terminate_process_group(process: subprocess.Popen[bytes], grace: float = 1.0
         process.wait()
 
 
+def _set_parent_death_signal(expected_parent_pid: int) -> None:
+    """Make a probe fail closed if SIGKILL terminates its runner.
+
+    Linux PR_SET_PDEATHSIG is delivered when the immediate runner parent exits.
+    The parent-PID check closes the race between fork and prctl.
+    """
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.prctl(1, signal.SIGKILL, 0, 0, 0) != 0:  # PR_SET_PDEATHSIG
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error))
+    if os.getppid() != expected_parent_pid:
+        os.kill(os.getpid(), signal.SIGKILL)
+
+
 def run_probe(
     command: list[str], cwd: Path, stdout_stream, stderr_stream, timeout: float
 ) -> tuple[int | None, bool]:
-    """Run a probe in an isolated session and clean up its entire process group."""
+    """Run a probe in its own session and bind its lifetime to this runner."""
+    parent_pid = os.getpid()
     process = subprocess.Popen(
         command, cwd=cwd, stdout=stdout_stream, stderr=stderr_stream,
         start_new_session=True,
+        preexec_fn=lambda: _set_parent_death_signal(parent_pid),
     )
     try:
         return process.wait(timeout=timeout), False
