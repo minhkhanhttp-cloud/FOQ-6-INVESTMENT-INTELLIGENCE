@@ -1,0 +1,159 @@
+# Low-Level Syscall-In-Flight Crash Injection Plan v0.1
+
+## Status and disposition
+
+**DESIGN ONLY — NOT EXECUTED — NOT A QUALIFICATION RESULT.**
+
+This document defines a test-only plan for creating deterministic process termination while a filesystem operation is still outstanding inside a syscall/native filesystem call. It does not claim that a process was terminated during an arbitrary kernel instruction, nor that hosted CI proves physical power-loss durability.
+
+HPR-02 remains **FAIL / BLOCKED**. PR #59 remains Draft/Open. No production runtime, updater, process-lock implementation, live database, application file, or recovery path may be modified or exercised by this plan.
+
+## 1. Terminology: what can and cannot be proven
+
+Use these separate evidence labels:
+
+- **BOUNDARY-BEFORE / BOUNDARY-AFTER**: process termination immediately before entering or after returning from the call.
+- **CALL-IN-FLIGHT**: the child has entered the filesystem call and the operation is demonstrably blocked awaiting a controlled filesystem response; the controller terminates the child before that response is released.
+- **KERNEL-INTERNAL-INSTRUCTION**: evidence that execution was interrupted at a particular internal kernel instruction or mutation point. The FUSE/oplock designs below do not prove this.
+- **POWER-LOSS**: loss of power or equivalent storage-controller/device-cache interruption. Process termination and hosted CI do not prove this.
+
+Only report CALL-IN-FLIGHT when the blocking event is observed independently and correlated to the child process and operation. Never relabel it KERNEL-INTERNAL-INSTRUCTION.
+
+## 2. LSI-01 — Linux FUSE fsync held-request probe
+
+### Topology
+
+- Dedicated disposable Linux VM or runner with FUSE support and mount permission.
+- A minimal test-only FUSE filesystem mounted under a fresh temporary directory.
+- A child process opens a synthetic file on that mount and calls the real `os.fsync(fd)`.
+- The FUSE daemon records the incoming FSYNC request (operation ID, inode, PID correlation token, monotonic timestamp) and deliberately withholds its reply.
+- The controller waits for the daemon's confirmed pending-request marker, independently verifies the child remains alive, then sends SIGKILL to that child.
+- The daemon records whether the kernel cancels the outstanding request and whether the mount remains responsive. Only after all evidence is captured may the daemon release/abort the request and unmount the disposable filesystem.
+
+### Assertions
+
+1. The child reached the real `os.fsync` call; this is not a monkeypatched Python function.
+2. The daemon received the corresponding FUSE FSYNC request and had not replied at termination time.
+3. The child was terminated while the request remained outstanding.
+4. The daemon records request cancellation, disconnect, or timeout exactly as observed; no expected result is hard-coded.
+5. A second disposable probe can mount and run after teardown; failure is BLOCKED, not a reason to bypass cleanup or filesystem safeguards.
+6. Capture file bytes, length, SHA-256, mount options, kernel/FUSE versions, request trace, process status, and all errors before recovery or remount.
+7. Do not infer stable-media persistence from the result. FUSE daemon acknowledgement and host page cache are not equivalent to power-loss-safe storage.
+
+## 3. LSI-02 — Linux FUSE rename held-request probe
+
+### Topology
+
+- Use a second independent FUSE fixture and two synthetic names in one directory.
+- Child creates and closes a complete source file, then invokes the real `os.replace(source, destination)`.
+- FUSE daemon receives the corresponding RENAME/RENAME2 request and blocks before replying.
+- Controller verifies that the request is outstanding and terminates the child before replying.
+- Daemon and controller independently snapshot directory entries, inode identities where available, sizes, and hashes after the operation is cancelled.
+
+### Assertions
+
+1. The child is blocked in the actual rename call, correlated with the pending FUSE request.
+2. The post-termination namespace is recorded as observed: source-only, destination-only, both, neither, or an unexpected state.
+3. No test assumes atomic visibility implies durable persistence.
+4. No cleanup, retry, or repair is allowed before evidence capture.
+5. Repeat the same test with a disposable destination that already exists; keep this a distinct scenario because replacement semantics differ.
+6. Record filesystem implementation/version and exact rename operation delivered by FUSE.
+
+The FUSE request hook is a controlled filesystem boundary. It demonstrates termination while the syscall is outstanding, not interruption at a selected instruction inside the kernel's rename implementation.
+
+## 4. LSI-03 — Windows NTFS rename/oplock probe
+
+### Topology
+
+- Dedicated disposable Windows Server 2022 VM, local NTFS volume, no production paths.
+- Test controller opens a synthetic destination with a documented sharing mode and requests a supported oplock using a test-only native helper.
+- Child process invokes the real rename/replacement operation against that destination using the exact API under test (record whether Python `os.replace`, `MoveFileExW`, or `SetFileInformationByHandle(FileRenameInfo[Ex])` is used).
+- Controller waits for an actual oplock-break notification correlated to the destination handle and confirms the child has not returned from the rename call.
+- Before acknowledging the break, controller terminates the child and records the native completion/error state, oplock state, handles, directory entries, and file identities.
+- Oplock acknowledgement/release and fixture teardown happen only after evidence capture.
+
+### Required controls
+
+- First prove that the selected oplock level is supported on the exact NTFS build and that the test handle's share flags permit the intended rename semantics.
+- Verify that the break notification is caused by the child operation, not by antivirus, indexing, backup, or unrelated activity.
+- Include a positive control where the controller acknowledges the oplock and the child completes normally.
+- Include a negative control where the child never issues rename and no break notification is expected.
+- Record API return values, GetLastError/NTSTATUS where applicable, process exit status, file IDs, volume serial, sizes, and hashes.
+
+### Limit
+
+An oplock break proves a cache-coherency coordination event. It does not by itself prove the exact internal NTFS metadata mutation point. Report CALL-IN-FLIGHT only if the child is confirmed waiting on the correlated operation. Do not claim KERNEL-INTERNAL-INSTRUCTION.
+
+## 5. LSI-04 — Windows flush path
+
+An oplock is not a valid substitute for a blocked `FlushFileBuffers` operation. A separate Windows flush probe requires a dedicated, reviewed test environment with a controllable storage/filter layer capable of holding the actual flush request outstanding.
+
+Do not install an unreviewed minifilter, patch kernel behavior, or alter a user's storage stack as part of ordinary CI. The probe must be isolated to a disposable VM and use a reviewed driver/signing/deployment procedure. If this environment is unavailable, record LSI-04 as **NOT EXERCISED / BLOCKED**.
+
+Evidence must distinguish:
+- user-mode API entry and return;
+- kernel request dispatch and completion, if independently observable;
+- lower storage stack completion, if instrumented;
+- device-cache flush semantics and actual power-loss protection, which require separate device/platform qualification.
+
+## 6. Shared evidence contract
+
+Each run emits an immutable evidence directory before teardown:
+
+- run ID, scenario ID, UTC and monotonic timestamps;
+- OS build, kernel build, filesystem type/version, mount/volume identity;
+- exact operation/API and arguments (redact no test-relevant fields; never include user data);
+- child PID, parent PID, process start identity, exit code/signal;
+- independent blocked-request event and correlation identifier;
+- request-entered, controller-terminate, request-cancelled/completed timestamps;
+- source/destination names, file IDs/inodes, sizes and SHA-256 before and after;
+- directory listing before and after;
+- handle/oplock state and native error codes;
+- evidence manifest with hashes for every evidence file;
+- explicit evidence grade: BOUNDARY, CALL-IN-FLIGHT, KERNEL-INTERNAL-INSTRUCTION, or POWER-LOSS.
+
+If evidence capture fails, the scenario fails. Do not delete or rewrite the evidence to make a rerun pass.
+
+## 7. Scenario matrix
+
+| ID | OS / fixture | Operation | Controlled hold | Intended grade |
+|---|---|---|---|---|
+| LSI-01 | Linux / FUSE | real fsync | pending FUSE FSYNC reply | CALL-IN-FLIGHT |
+| LSI-02 | Linux / FUSE | real replace/rename | pending FUSE RENAME reply | CALL-IN-FLIGHT |
+| LSI-03 | Windows Server 2022 / NTFS | native rename/replace | correlated oplock break before acknowledgement | CALL-IN-FLIGHT, only if child wait is independently confirmed |
+| LSI-04 | Windows Server 2022 / disposable storage stack | FlushFileBuffers | controlled lower-stack flush hold | CALL-IN-FLIGHT, only if independently instrumented |
+| LSI-05 | Each fixture | process termination | terminate while request is outstanding | corroborates LSI-01..04 |
+| LSI-06 | Each fixture | read-only inventory | repeated post-termination observation | evidence-preservation result |
+
+## 8. Acceptance gates
+
+A scenario is PASS only when:
+1. the exact intended API is called by a real child process;
+2. the external hold is observed and correlated to that child operation;
+3. termination occurs before the held request is released;
+4. process termination and request cancellation/completion are recorded;
+5. pre/post namespace and file evidence is captured without mutation;
+6. evidence manifest hashes verify;
+7. a fresh disposable fixture can be created and torn down safely;
+8. the result is reproducible on at least three independent runs on the same qualified image.
+
+Any missing correlation, timeout, unsupported oplock, missing privilege, FUSE unavailable, evidence loss, or unexpected fixture state is **BLOCKED / NOT EXERCISED**, never PASS.
+
+## 9. What this plan does not certify
+
+- Arbitrary kernel-internal instruction interruption.
+- NTFS/ext4/APFS implementation correctness for all crash points.
+- Controller, drive, firmware, volatile write-cache, or power-loss behavior.
+- SQLite checkpoint/backup internal crash points not separately instrumented.
+- Target-machine equivalence.
+- Production updater recovery or HPR-02.
+- Safety of any production file replacement or rollout.
+
+## 10. Next execution order
+
+1. Implement LSI-01 in a disposable Linux VM with FUSE; run positive, negative, and three repeated in-flight termination trials.
+2. Implement LSI-02 with source-absent and destination-present cases.
+3. Implement LSI-03 on a disposable Windows Server 2022 NTFS VM; first qualify oplock support and correlation.
+4. Keep LSI-04 blocked until a reviewed storage/filter test environment exists.
+5. Attach raw traces and evidence manifests to the draft PR. Update the PR's NOT EXERCISED list only for scenarios actually completed.
+6. Keep HPR-02 **FAIL / BLOCKED** and PR #59 Draft/Open until the user explicitly approves any change in disposition.
