@@ -19,7 +19,10 @@ def _safe_relative(value: object) -> bool:
     if not isinstance(value, str) or not value or "\\" in value:
         return False
     path = PurePosixPath(value)
-    return not path.is_absolute() and all(part not in ("", ".", "..") for part in path.parts)
+    parts = value.split("/")
+    windows_drive = len(parts[0]) >= 2 and parts[0][1] == ":"
+    return (not path.is_absolute() and not windows_drive
+            and all(part not in ("", ".", "..") for part in parts))
 
 
 def _read_regular(path: Path) -> tuple[bytes, os.stat_result]:
