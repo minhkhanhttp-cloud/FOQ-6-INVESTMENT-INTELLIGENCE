@@ -172,14 +172,32 @@ A focused HPR-02 PASS is necessary but insufficient for HPR-02 release authoriza
 
 No production `foq6/process_lock.py` change, automatic updater recovery enablement, or release certification is authorized by this document.
 
-## 10. Repository-state note at contract preparation
+## 10. Repository-state and candidate-target audit
 
-This qualification branch was created from `main` commit `54528cc62e63746c294f1ddd9631a57ecf3d7aae`. At that commit, the recursive repository tree did not contain the earlier Windows `process_lock.py`, HPR-02 test suite, or Windows Smoke Test workflow. The historical HPR-02 implementation and test evidence are in separate Draft branch/PR lineage.
+This qualification branch was created from `main` commit `54528cc62e63746c294f1ddd9631a57ecf3d7aae`. At that exact main commit, the recursive repository tree did not contain the Windows `foq6/process_lock.py`, HPR-02 race test, or Windows Smoke Test workflow.
+
+A follow-up branch/PR audit found the latest HPR-02 research lineage:
+
+- PR #56: `qualification/hpr02-run359-anchor-gate`.
+- PR #57: `qualification/hpr02-publication-handle-probe`.
+- PR #58: `qualification/hpr02-trusted-volume-guid-probe`, based on PR #57.
+- PR #58 head at audit: `qualification/hpr02-trusted-volume-guid-probe` (commit `dc5a68d66b35f550fb5c0af933373f1ef5d94b9a`).
+
+The PR #58 tree contains `foq6/process_lock.py`, `tests/test_windows_hpr02_race.py`, and `.github/workflows/windows-smoke.yml`. Source inspection confirms that its `RuntimeProcessLock.acquire()` still uses mutable path-based `open(self.path, "a+b")`; the deterministic parent-junction test remains present. The latest recorded HPR-02 evidence in that lineage explicitly retains `FAIL_REDIRECTED_ACQUISITION`. PR #58 is Draft and is not merged into main.
+
+The PR #58 branch is therefore a useful **historical vulnerable-baseline / research candidate**, not an established current-main production target. It is not safe to silently treat its source as the active production implementation. Its ancestry is substantially divergent from current main (compare reports 665 commits ahead and 2 behind), so a result from it must be labeled with its exact branch and commit.
 
 PR #63 is the unrelated Linux FUSE callback-release-order work. It remains Draft and is not modified by this qualification branch.
 
-Therefore the probe is intentionally not implemented in this commit. First select and identify the current production Windows lock implementation/branch that is to be qualified. A test against an obsolete or absent implementation would produce misleading evidence.
+### Target selection rule
+
+Before a new independent production probe is authored, the owner must select one of these explicitly:
+
+1. **Historical red-control only:** run a new independent test against the exact PR #58 head to confirm that the known vulnerable implementation is detected. This can validate the probe's ability to detect the historical failure, but cannot qualify current production.
+2. **Current production candidate:** identify the Windows runtime branch/commit intended for integration into the current mainline, then port the independent probe to that exact source without changing the production method.
+
+Do not conflate these outcomes. A red-control FAIL is an expected detection result, not a probe defect; a passing red-control would indicate that the test failed to detect the known vulnerability and must be investigated.
 
 ---
 
-**Decision:** contract defined; probe implementation remains **BLOCKED pending production-target identification**.
+**Decision:** contract defined; probe implementation remains **BLOCKED pending explicit target selection (historical red-control versus current production candidate)**.
