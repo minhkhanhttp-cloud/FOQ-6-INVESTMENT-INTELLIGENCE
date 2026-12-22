@@ -253,6 +253,95 @@ SQLiteObservationStore.restore(root / "verified-backup.sqlite3", root / "restore
                 child.kill()
                 child.communicate(timeout=10)
 
+    def test_killed_backup_after_hardlink_publish_preserves_both_names(self):
+        root = self.evidence_root / "backup-after-publish"
+        root.mkdir()
+        database = root / "source.sqlite3"
+        backup = root / "backup.sqlite3"
+        SQLiteObservationStore(database, StoragePolicy(min_free_disk_bytes=0))
+        source_before = (database.stat().st_size, _sha256(database))
+        ready = root / "backup-linked.json"
+        child_code = r"""
+import json, os, sys, time
+from pathlib import Path
+from foq6.storage import SQLiteObservationStore, StoragePolicy
+root = Path(sys.argv[1])
+store = SQLiteObservationStore(root / "source.sqlite3", StoragePolicy(min_free_disk_bytes=0))
+real_link = os.link
+def link_then_pause(source, target):
+    real_link(source, target)
+    (root / "backup-linked.json").write_text(json.dumps({"temp": str(source), "target": str(target)}), encoding="utf-8")
+    while True:
+        time.sleep(0.05)
+os.link = link_then_pause
+store.backup(root / "backup.sqlite3")
+"""
+        child = subprocess.Popen([sys.executable, "-c", child_code, str(root)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            _wait_for_file(ready, child)
+            phase = json.loads(ready.read_text(encoding="utf-8"))
+            temp_path, target = Path(phase["temp"]), Path(phase["target"])
+            self.assertTrue(temp_path.is_file())
+            self.assertTrue(target.is_file(), "Real hard-link publish must have created the backup destination")
+            self.assertTrue(os.path.samefile(temp_path, target), "Published destination and pending temp must be the same file identity")
+            self.assertEqual(_sha256(temp_path), _sha256(target))
+            child.terminate()
+            child.communicate(timeout=15)
+            self.assertNotEqual(child.returncode, 0)
+            self.assertEqual((database.stat().st_size, _sha256(database)), source_before)
+            candidates = find_recovery_temp_candidates(root, now=time.time() + 1, minimum_age_seconds=0)
+            self.assertTrue(any(item["path"] == str(temp_path) and item["kind"] == "backup_temp" for item in candidates))
+            self.assertTrue(temp_path.exists() and target.exists(), "Read-only inventory must preserve both hard-link names")
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.communicate(timeout=10)
+
+    def test_killed_restore_after_hardlink_publish_preserves_both_names(self):
+        root = self.evidence_root / "restore-after-publish"
+        root.mkdir()
+        database = root / "source.sqlite3"
+        backup = root / "verified-backup.sqlite3"
+        restored = root / "restored.sqlite3"
+        store = SQLiteObservationStore(database, StoragePolicy(min_free_disk_bytes=0))
+        store.backup(backup)
+        backup_before = (backup.stat().st_size, _sha256(backup))
+        ready = root / "restore-linked.json"
+        child_code = r"""
+import json, os, sys, time
+from pathlib import Path
+from foq6.storage import SQLiteObservationStore, StoragePolicy
+root = Path(sys.argv[1])
+real_link = os.link
+def link_then_pause(source, target):
+    real_link(source, target)
+    (root / "restore-linked.json").write_text(json.dumps({"temp": str(source), "target": str(target)}), encoding="utf-8")
+    while True:
+        time.sleep(0.05)
+os.link = link_then_pause
+SQLiteObservationStore.restore(root / "verified-backup.sqlite3", root / "restored.sqlite3", StoragePolicy(min_free_disk_bytes=0))
+"""
+        child = subprocess.Popen([sys.executable, "-c", child_code, str(root)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            _wait_for_file(ready, child)
+            phase = json.loads(ready.read_text(encoding="utf-8"))
+            temp_path, target = Path(phase["temp"]), Path(phase["target"])
+            self.assertTrue(temp_path.is_file())
+            self.assertTrue(target.is_file(), "Real hard-link publish must have created the restore destination")
+            self.assertTrue(os.path.samefile(temp_path, target), "Published destination and pending temp must be the same file identity")
+            self.assertEqual(_sha256(temp_path), _sha256(target))
+            child.terminate()
+            child.communicate(timeout=15)
+            self.assertNotEqual(child.returncode, 0)
+            self.assertEqual((backup.stat().st_size, _sha256(backup)), backup_before)
+            candidates = find_recovery_temp_candidates(root, now=time.time() + 1, minimum_age_seconds=0)
+            self.assertTrue(any(item["path"] == str(temp_path) and item["kind"] == "restore_temp" for item in candidates))
+            self.assertTrue(temp_path.exists() and target.exists(), "Read-only inventory must preserve both hard-link names")
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.communicate(timeout=10)
+
     def test_force_terminated_lease_owner_releases_os_lock_without_bypass(self):
         root = self.evidence_root / "lease"
         root.mkdir()
