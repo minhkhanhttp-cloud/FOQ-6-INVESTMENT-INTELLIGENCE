@@ -262,7 +262,7 @@ def main() -> int:
             else "BLOCKED"
         )
 
-        # Unmount before TemporaryDirectory removes the mountpoint.
+        # Unmount before removing the private temporary fixture.
         phase = "before_unmount"
         unmount = shutil_which("fusermount3") or shutil_which("fusermount")
         if os.path.ismount(mountpoint):
@@ -294,15 +294,21 @@ def main() -> int:
         if mountpoint is not None and os.path.ismount(mountpoint):
             unmount = shutil_which("fusermount3") or shutil_which("fusermount")
             if unmount:
-                result = subprocess.run([unmount, "-u", str(mountpoint)],
-                                        capture_output=True, text=True, timeout=10)
-                evidence["unmount_returncode"] = result.returncode
-                evidence["unmount_stderr"] = result.stderr
+                try:
+                    result = subprocess.run([unmount, "-u", str(mountpoint)],
+                                            capture_output=True, text=True, timeout=10)
+                    evidence["unmount_returncode"] = result.returncode
+                    evidence["unmount_stderr"] = result.stderr
+                except Exception as exc:
+                    evidence["unmount_error"] = repr(exc)
             else:
                 evidence["unmount_error"] = "fusermount3/fusermount not found"
 
         if temp_root is not None and temp_root.exists():
-            shutil.rmtree(temp_root, ignore_errors=False)
+            try:
+                shutil.rmtree(temp_root, ignore_errors=False)
+            except Exception as exc:
+                evidence["temp_cleanup_error"] = repr(exc)
     evidence["finished_unix"] = time.time()
     print(json.dumps(evidence, indent=2, sort_keys=True))
     return 0 if evidence["grade"] == "CALL-IN-FLIGHT" else 2
