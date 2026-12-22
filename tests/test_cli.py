@@ -166,10 +166,15 @@ class LocalCliTests(unittest.TestCase):
                 self.assertEqual(result["state"], "BLOCKED")
                 self.assertEqual(result["reason"], "RUNTIME_LOCK_HELD")
             finally:
-                if child.poll() is None:
-                    child.stdin.write("\n")
-                    child.stdin.flush()
-                    child.wait(timeout=10)
+                try:
+                    if child.poll() is None:
+                        child.stdin.write("\n")
+                        child.stdin.flush()
+                        child.wait(timeout=10)
+                finally:
+                    for stream in (child.stdin, child.stdout, child.stderr):
+                        if stream is not None:
+                            stream.close()
 
 
     def test_prepare_upgrade_holds_lease_and_creates_verified_external_backup(self):
