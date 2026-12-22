@@ -64,6 +64,9 @@ jobs:
         id: fuse-qualification
         shell: bash
         run: |
+          # GitHub's bash shell enables errexit (-e) by default. Disable it so a
+          # failing qualification still reaches read-only inventory and archive.
+          set +e
           set -uo pipefail
           evidence="$RUNNER_TEMP/foq6-lsi-fuse-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           archive="$RUNNER_TEMP/foq6-lsi-fuse-evidence.tar.gz"
