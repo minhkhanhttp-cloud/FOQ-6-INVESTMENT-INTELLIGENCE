@@ -11,7 +11,7 @@ The command is strictly read-only:
 - It never creates, reconstructs, replaces, truncates, renames, or deletes a manifest or raw evidence file.
 - It does not repair or append to `trial-events.jsonl`.
 - It hashes every readable regular file under the evidence root, including a present manifest.
-- It does not follow symlinks. A symlink, unreadable file, changed-during-read file, or unsupported filesystem object is surfaced as an issue and blocks a clean result.
+- It does not follow symlinks or Windows reparse points, including reparse points in parent path components. A symlink/reparse point, unreadable file, changed-during-read file, or unsupported filesystem object is surfaced as an issue and blocks a clean result.
 - It emits the inventory report to stdout only.
 
 Run against a quiescent evidence directory after the runner and all descendants have stopped. This utility does not acquire the FOQ-6 runner lease and cannot prevent another process from changing the directory concurrently. It detects some read-time identity/metadata changes and fails closed, but it is not a filesystem snapshot or a cryptographic provenance attestation.
