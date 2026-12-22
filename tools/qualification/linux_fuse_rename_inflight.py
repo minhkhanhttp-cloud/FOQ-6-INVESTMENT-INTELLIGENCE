@@ -21,6 +21,7 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 from pathlib import Path
 
 try:
@@ -42,6 +43,7 @@ class HeldRenameFilesystem(Operations):
         self.callback_error: str | None = None
         self.rename_args: tuple[str, str] | None = None
         self.rename_request_context: dict[str, int] | None = None
+        self.callback_phase = "NOT_ENTERED"
 
     def getattr(self, path: str, fh: int | None = None):
         now = time.time()
@@ -70,6 +72,7 @@ class HeldRenameFilesystem(Operations):
         return self.files[path][offset:offset + size]
 
     def rename(self, old: str, new: str):
+        self.callback_phase = "callback_entered"
         uid, gid, pid = fuse_get_context()
         self.rename_request_context = {
             "uid": int(uid),
@@ -77,13 +80,17 @@ class HeldRenameFilesystem(Operations):
             "pid": int(pid),
         }
         self.rename_args = (old, new)
+        self.callback_phase = "waiting_for_controller_release"
         self.rename_entered.set()
         if not self.release_rename.wait(timeout=60):
+            self.callback_phase = "controller_release_timeout"
             self.callback_error = "controller did not release held FUSE rename within 60s"
             raise FuseOSError(errno.ETIMEDOUT)
+        self.callback_phase = "controller_released_callback"
         self.rename_replied.set()
         # Deliberately do not mutate the synthetic namespace. The controller
         # has already killed the caller and captured the pre-reply namespace.
+        self.callback_phase = "callback_reply_raised_EINTR"
         raise FuseOSError(errno.EINTR)
 
 
@@ -151,7 +158,8 @@ def main() -> int:
         "python": sys.version,
         "started_unix": time.time(),
     }
-    daemon_errors: list[str] = []
+    daemon_errors: list[dict[str, str]] = []
+    phase = "initializing"
     child: subprocess.Popen[str] | None = None
     mountpoint: Path | None = None
     try:
@@ -163,20 +171,23 @@ def main() -> int:
                 try:
                     FUSE(fs, str(mountpoint), foreground=True, nothreads=False)
                 except BaseException as exc:
-                    daemon_errors.append(repr(exc))
+                    daemon_errors.append({"error": repr(exc), "traceback": traceback.format_exc()})
 
             daemon = threading.Thread(target=serve, name="foq6-lsi02-fuse", daemon=True)
             daemon.start()
             wait_for(lambda: os.path.ismount(mountpoint), args.timeout, "FUSE mount")
 
+            phase = "fuse_mounted"
             source = mountpoint / "source.bin"
             destination = mountpoint / "destination.bin"
             probe_pid = os.getpid()
+            phase = "starting_child"
             child = subprocess.Popen(
                 [sys.executable, "-c", CHILD, str(source), str(destination)],
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                 preexec_fn=lambda: _set_parent_death_signal(probe_pid),
             )
+            phase = "child_started_waiting_for_rename_request"
             if not fs.rename_entered.wait(args.timeout):
                 raise TimeoutError("FUSE daemon did not receive RENAME request")
             if child.poll() is not None:
@@ -193,8 +204,12 @@ def main() -> int:
             )
             evidence["child_alive_while_request_held"] = child.poll() is None
             evidence["termination_signal"] = "SIGKILL"
+            phase = "before_child_kill"
             child.kill()
+            phase = "child_kill_returned"
+            phase = "before_child_communicate"
             out, err = child.communicate(timeout=args.timeout)
+            phase = "child_communicate_returned"
             evidence["child_returncode"] = child.returncode
             evidence["child_stdout"] = out
             evidence["child_stderr"] = err
@@ -211,9 +226,14 @@ def main() -> int:
             evidence["namespace_names_before_reply"] = sorted(fs.files)
             evidence["callback_namespace_mutated"] = False
 
+            phase = "before_fuse_callback_release"
             fs.release_rename.set()
+            phase = "fuse_callback_release_signaled"
+            phase = "before_wait_fuse_callback_reply"
             wait_for(lambda: fs.rename_replied.is_set() or bool(daemon_errors),
                      args.timeout, "held RENAME callback reply")
+            phase = "fuse_callback_reply_observed"
+            evidence["fuse_callback_phase"] = fs.callback_phase
             evidence["daemon_errors"] = daemon_errors
             evidence["callback_error"] = fs.callback_error
             evidence["grade"] = (
@@ -226,6 +246,7 @@ def main() -> int:
                 else "BLOCKED"
             )
 
+            phase = "before_unmount"
             unmount = which("fusermount3") or which("fusermount")
             if os.path.ismount(mountpoint):
                 if not unmount:
@@ -237,7 +258,13 @@ def main() -> int:
                 if result.returncode != 0:
                     raise RuntimeError("FUSE unmount failed")
     except Exception as exc:
+        evidence["failure_phase"] = phase
         evidence["error"] = repr(exc)
+        evidence["error_type"] = type(exc).__name__
+        evidence["error_errno"] = getattr(exc, "errno", None)
+        evidence["traceback"] = traceback.format_exc()
+        evidence["fuse_callback_phase_at_failure"] = fs.callback_phase
+        evidence["fuse_daemon_errors_at_failure"] = daemon_errors
         evidence["grade"] = "BLOCKED"
     finally:
         if child is not None and child.poll() is None:
