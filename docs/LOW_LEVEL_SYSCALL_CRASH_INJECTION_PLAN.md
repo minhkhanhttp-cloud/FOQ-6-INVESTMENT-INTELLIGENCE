@@ -43,8 +43,9 @@ Only report CALL-IN-FLIGHT when the blocking event is observed independently and
 ### Request-to-process correlation requirement
 
 Both Linux reference probes now capture the FUSE request context from
-`fuse_get_context()` inside the held FSYNC/RENAME callback, including the
-kernel-reported caller PID, UID, and GID. The evidence records the child PID
+`fuse_get_context()` inside the held FSYNC/RENAME callback. The fusepy API
+returns a `(uid, gid, pid)` tuple; the probes unpack that exact contract and
+record the kernel-reported caller PID, UID, and GID. The evidence records the child PID
 and an explicit PID equality result. The qualification runner fails closed
 unless the callback PID equals the exact child PID that is independently
 observed alive while the request is held and then terminated before reply.
