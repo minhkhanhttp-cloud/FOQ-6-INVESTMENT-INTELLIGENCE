@@ -82,8 +82,10 @@ def correlation_checks(
             evidence.get("scenario") == "LSI-01"
             and evidence.get("fsync_request_observed") is True
             and evidence.get("child_alive_while_request_held") is True
-            and evidence.get("child_terminated_before_fsync_reply") is True
-            and evidence.get("child_returncode") is not None
+            and evidence.get("kill_sent_while_fsync_held") is True
+            and evidence.get("fuse_callback_phase") == "callback_reply_returned"
+            and evidence.get("child_terminated_after_fsync_reply") is True
+            and evidence.get("child_returncode") == -9
             and request_pid_matches_child(evidence)
         )
     expected_case = {
@@ -98,8 +100,10 @@ def correlation_checks(
         and evidence.get("rename_request_observed") is True
         and evidence.get("rename_arguments") == ["/source.bin", "/destination.bin"]
         and evidence.get("child_alive_while_request_held") is True
-        and evidence.get("child_terminated_before_rename_reply") is True
-        and evidence.get("child_returncode") is not None
+        and evidence.get("kill_sent_while_rename_held") is True
+        and evidence.get("fuse_callback_phase") == "callback_reply_raised_EINTR"
+        and evidence.get("child_terminated_after_rename_reply") is True
+        and evidence.get("child_returncode") == -9
         and request_pid_matches_child(evidence)
     )
 

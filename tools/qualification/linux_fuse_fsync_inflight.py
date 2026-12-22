@@ -5,9 +5,10 @@ This is an opt-in qualification tool, not a unit test. It requires Linux,
 FUSE device access, fusepy, and fusermount3. It creates a private temporary
 mount and synthetic file; it never accepts a caller-supplied data path.
 
-A PASS means only that a child was terminated while its fsync request was
-held outstanding by this FUSE filesystem. It does not prove power-loss
-durability or interruption at an arbitrary kernel instruction.
+A CALL-IN-FLIGHT grade means SIGKILL was sent while the child's fsync request
+was held outstanding, the FUSE callback was then released, and the child
+exited after the callback reply. It does not prove power-loss durability or
+interruption at an arbitrary kernel instruction.
 """
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ import os
 import platform
 import signal
 import subprocess
+import shutil
 import sys
 import tempfile
 import threading
@@ -173,101 +175,106 @@ def main() -> int:
     fuse_thread: threading.Thread | None = None
     child: subprocess.Popen[str] | None = None
     mountpoint: Path | None = None
+    temp_root: Path | None = None
     daemon_error: list[dict[str, str]] = []
     phase = "initializing"
 
     try:
-        with tempfile.TemporaryDirectory(prefix="foq6-lsi01-") as temp:
-            root = Path(temp)
-            mountpoint = root / "mnt"
-            mountpoint.mkdir()
-            evidence["fixture_root"] = str(root)
-            evidence["mountpoint"] = str(mountpoint)
+        temp_root = Path(tempfile.mkdtemp(prefix="foq6-lsi01-"))
+        root = temp_root
+        mountpoint = root / "mnt"
+        mountpoint.mkdir()
+        evidence["fixture_root"] = str(root)
+        evidence["mountpoint"] = str(mountpoint)
 
-            def serve() -> None:
-                try:
-                    FUSE(fs, str(mountpoint), foreground=True, nothreads=False)
-                except BaseException as exc:  # capture daemon failure for evidence
-                    daemon_error.append({"error": repr(exc), "traceback": traceback.format_exc()})
+        def serve() -> None:
+            try:
+                FUSE(fs, str(mountpoint), foreground=True, nothreads=False)
+            except BaseException as exc:  # capture daemon failure for evidence
+                daemon_error.append({"error": repr(exc), "traceback": traceback.format_exc()})
 
-            fuse_thread = threading.Thread(target=serve, name="foq6-fuse-daemon", daemon=True)
-            fuse_thread.start()
-            wait_until(lambda: mountpoint is not None and os.path.ismount(mountpoint),
-                       args.timeout, "FUSE mount")
+        fuse_thread = threading.Thread(target=serve, name="foq6-fuse-daemon", daemon=True)
+        fuse_thread.start()
+        wait_until(lambda: mountpoint is not None and os.path.ismount(mountpoint),
+                   args.timeout, "FUSE mount")
 
-            phase = "fuse_mounted"
-            probe = mountpoint / "probe.bin"
-            probe_pid = os.getpid()
-            phase = "starting_child"
-            child = subprocess.Popen(
-                [sys.executable, "-c", CHILD, str(probe)],
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                preexec_fn=lambda: _set_parent_death_signal(probe_pid),
-            )
+        phase = "fuse_mounted"
+        probe = mountpoint / "probe.bin"
+        probe_pid = os.getpid()
+        phase = "starting_child"
+        child = subprocess.Popen(
+            [sys.executable, "-c", CHILD, str(probe)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            preexec_fn=lambda: _set_parent_death_signal(probe_pid),
+        )
 
-            phase = "child_started_waiting_for_fsync_request"
-            if not fs.fsync_entered.wait(args.timeout):
-                raise TimeoutError("FUSE daemon did not receive FSYNC request")
-            if child.poll() is not None:
-                out, err = child.communicate()
-                raise RuntimeError(f"child exited before controller kill: {out!r} {err!r}")
+        phase = "child_started_waiting_for_fsync_request"
+        if not fs.fsync_entered.wait(args.timeout):
+            raise TimeoutError("FUSE daemon did not receive FSYNC request")
+        if child.poll() is not None:
+            out, err = child.communicate()
+            raise RuntimeError(f"child exited before controller kill: {out!r} {err!r}")
 
-            evidence["fsync_request_observed"] = True
-            evidence["child_pid"] = child.pid
-            evidence["fuse_request_context"] = fs.fsync_request_context
-            evidence["fuse_request_pid_matches_child"] = (
-                fs.fsync_request_context is not None
-                and fs.fsync_request_context["pid"] == child.pid
-            )
-            evidence["child_alive_while_request_held"] = child.poll() is None
-            evidence["fuse_file_size_at_hold"] = len(fs.data)
-            evidence["fuse_file_sha256_at_hold"] = sha256(bytes(fs.data))
-            evidence["termination_signal"] = "SIGKILL"
-            phase = "before_child_kill"
-            child.kill()
-            phase = "child_kill_returned"
-            phase = "before_child_communicate"
-            out, err = child.communicate(timeout=args.timeout)
-            phase = "child_communicate_returned"
-            evidence["child_returncode"] = child.returncode
-            evidence["child_stdout"] = out
-            evidence["child_stderr"] = err
-            evidence["child_terminated_before_fsync_reply"] = not fs.fsync_returned.is_set()
+        evidence["fsync_request_observed"] = True
+        evidence["child_pid"] = child.pid
+        evidence["fuse_request_context"] = fs.fsync_request_context
+        evidence["fuse_request_pid_matches_child"] = (
+            fs.fsync_request_context is not None
+            and fs.fsync_request_context["pid"] == child.pid
+        )
+        evidence["child_alive_while_request_held"] = child.poll() is None
+        evidence["fuse_file_size_at_hold"] = len(fs.data)
+        evidence["fuse_file_sha256_at_hold"] = sha256(bytes(fs.data))
+        evidence["termination_signal"] = "SIGKILL"
+        phase = "before_child_kill"
+        child.kill()
+        phase = "child_kill_returned"
+        evidence["kill_sent_while_fsync_held"] = not fs.fsync_returned.is_set()
 
-            # Release the FUSE callback only after the child is confirmed dead.
-            phase = "before_fuse_callback_release"
-            fs.release_fsync.set()
-            phase = "fuse_callback_release_signaled"
-            phase = "before_wait_fuse_callback_reply"
-            wait_until(lambda: fs.fsync_returned.is_set() or bool(daemon_error),
-                       args.timeout, "FUSE callback release")
-            phase = "fuse_callback_reply_observed"
-            evidence["fuse_callback_phase"] = fs.callback_phase
-            evidence["fuse_callback_error"] = fs.callback_error
-            evidence["fuse_daemon_errors"] = daemon_error
-            evidence["fuse_file_size_after"] = len(fs.data)
-            evidence["fuse_file_sha256_after"] = sha256(bytes(fs.data))
-            evidence["grade"] = (
-                "CALL-IN-FLIGHT"
-                if evidence["child_alive_while_request_held"]
-                and evidence["child_terminated_before_fsync_reply"]
-                and evidence["fuse_request_pid_matches_child"]
-                and child.returncode is not None
-                else "BLOCKED"
-            )
+        # Unblock the held FUSE request before waiting for the killed worker.
+        phase = "before_fuse_callback_release"
+        fs.release_fsync.set()
+        phase = "fuse_callback_release_signaled"
+        phase = "before_wait_fuse_callback_reply"
+        wait_until(lambda: fs.fsync_returned.is_set() or bool(daemon_error),
+                   args.timeout, "FUSE callback release")
+        phase = "fuse_callback_reply_observed"
+        evidence["fuse_callback_phase"] = fs.callback_phase
 
-            # Unmount before TemporaryDirectory removes the mountpoint.
-            phase = "before_unmount"
-            unmount = shutil_which("fusermount3") or shutil_which("fusermount")
-            if os.path.ismount(mountpoint):
-                if not unmount:
-                    raise RuntimeError("fusermount3/fusermount not found")
-                result = subprocess.run([unmount, "-u", str(mountpoint)],
-                                        capture_output=True, text=True, timeout=10)
-                evidence["unmount_returncode"] = result.returncode
-                evidence["unmount_stderr"] = result.stderr
-                if result.returncode != 0:
-                    raise RuntimeError("FUSE unmount failed; inspect evidence before cleanup")
+        phase = "before_child_communicate"
+        out, err = child.communicate(timeout=args.timeout)
+        phase = "child_communicate_returned"
+        evidence["child_returncode"] = child.returncode
+        evidence["child_stdout"] = out
+        evidence["child_stderr"] = err
+        evidence["child_terminated_after_fsync_reply"] = (
+            child.returncode is not None and fs.fsync_returned.is_set()
+        )
+        evidence["fuse_callback_error"] = fs.callback_error
+        evidence["fuse_daemon_errors"] = daemon_error
+        evidence["fuse_file_size_after"] = len(fs.data)
+        evidence["fuse_file_sha256_after"] = sha256(bytes(fs.data))
+        evidence["grade"] = (
+            "CALL-IN-FLIGHT"
+            if evidence["child_alive_while_request_held"]
+            and evidence["kill_sent_while_fsync_held"]
+            and evidence["child_terminated_after_fsync_reply"]
+            and evidence["fuse_request_pid_matches_child"]
+            else "BLOCKED"
+        )
+
+        # Unmount before removing the private temporary fixture.
+        phase = "before_unmount"
+        unmount = shutil_which("fusermount3") or shutil_which("fusermount")
+        if os.path.ismount(mountpoint):
+            if not unmount:
+                raise RuntimeError("fusermount3/fusermount not found")
+            result = subprocess.run([unmount, "-u", str(mountpoint)],
+                                    capture_output=True, text=True, timeout=10)
+            evidence["unmount_returncode"] = result.returncode
+            evidence["unmount_stderr"] = result.stderr
+            if result.returncode != 0:
+                raise RuntimeError("FUSE unmount failed; inspect evidence before cleanup")
     except Exception as exc:
         evidence["failure_phase"] = phase
         evidence["error"] = repr(exc)
@@ -278,23 +285,31 @@ def main() -> int:
         evidence["fuse_daemon_errors_at_failure"] = daemon_error
         evidence["grade"] = "BLOCKED"
     finally:
+        fs.release_fsync.set()
         if child is not None and child.poll() is None:
             child.kill()
             try:
                 child.communicate(timeout=5)
             except subprocess.TimeoutExpired:
                 pass
-        fs.release_fsync.set()
         if mountpoint is not None and os.path.ismount(mountpoint):
             unmount = shutil_which("fusermount3") or shutil_which("fusermount")
             if unmount:
-                result = subprocess.run([unmount, "-u", str(mountpoint)],
-                                        capture_output=True, text=True, timeout=10)
-                evidence["unmount_returncode"] = result.returncode
-                evidence["unmount_stderr"] = result.stderr
+                try:
+                    result = subprocess.run([unmount, "-u", str(mountpoint)],
+                                            capture_output=True, text=True, timeout=10)
+                    evidence["unmount_returncode"] = result.returncode
+                    evidence["unmount_stderr"] = result.stderr
+                except Exception as exc:
+                    evidence["unmount_error"] = repr(exc)
             else:
                 evidence["unmount_error"] = "fusermount3/fusermount not found"
 
+        if temp_root is not None and temp_root.exists():
+            try:
+                shutil.rmtree(temp_root, ignore_errors=False)
+            except Exception as exc:
+                evidence["temp_cleanup_error"] = repr(exc)
     evidence["finished_unix"] = time.time()
     print(json.dumps(evidence, indent=2, sort_keys=True))
     return 0 if evidence["grade"] == "CALL-IN-FLIGHT" else 2
