@@ -209,6 +209,18 @@ def main() -> int:
                 and child.returncode is not None
                 else "BLOCKED"
             )
+
+            # Unmount before TemporaryDirectory removes the mountpoint.
+            unmount = shutil_which("fusermount3") or shutil_which("fusermount")
+            if os.path.ismount(mountpoint):
+                if not unmount:
+                    raise RuntimeError("fusermount3/fusermount not found")
+                result = subprocess.run([unmount, "-u", str(mountpoint)],
+                                        capture_output=True, text=True, timeout=10)
+                evidence["unmount_returncode"] = result.returncode
+                evidence["unmount_stderr"] = result.stderr
+                if result.returncode != 0:
+                    raise RuntimeError("FUSE unmount failed; inspect evidence before cleanup")
     except Exception as exc:
         evidence["error"] = repr(exc)
         evidence["grade"] = "BLOCKED"
