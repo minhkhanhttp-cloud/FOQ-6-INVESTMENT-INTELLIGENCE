@@ -17,6 +17,7 @@ import os
 import platform
 import signal
 import subprocess
+import shutil
 import sys
 import tempfile
 import threading
@@ -162,105 +163,107 @@ def main() -> int:
     phase = "initializing"
     child: subprocess.Popen[str] | None = None
     mountpoint: Path | None = None
+    temp_root: Path | None = None
     try:
-        with tempfile.TemporaryDirectory(prefix="foq6-lsi02-") as temp:
-            mountpoint = Path(temp) / "mnt"
-            mountpoint.mkdir()
+        temp_root = Path(tempfile.mkdtemp(prefix="foq6-lsi02-"))
+        root = temp_root
+        mountpoint = Path(temp) / "mnt"
+        mountpoint.mkdir()
 
-            def serve() -> None:
-                try:
-                    FUSE(fs, str(mountpoint), foreground=True, nothreads=False)
-                except BaseException as exc:
-                    daemon_errors.append({"error": repr(exc), "traceback": traceback.format_exc()})
+        def serve() -> None:
+            try:
+                FUSE(fs, str(mountpoint), foreground=True, nothreads=False)
+            except BaseException as exc:
+                daemon_errors.append({"error": repr(exc), "traceback": traceback.format_exc()})
 
-            daemon = threading.Thread(target=serve, name="foq6-lsi02-fuse", daemon=True)
-            daemon.start()
-            wait_for(lambda: os.path.ismount(mountpoint), args.timeout, "FUSE mount")
+        daemon = threading.Thread(target=serve, name="foq6-lsi02-fuse", daemon=True)
+        daemon.start()
+        wait_for(lambda: os.path.ismount(mountpoint), args.timeout, "FUSE mount")
 
-            phase = "fuse_mounted"
-            source = mountpoint / "source.bin"
-            destination = mountpoint / "destination.bin"
-            probe_pid = os.getpid()
-            phase = "starting_child"
-            child = subprocess.Popen(
-                [sys.executable, "-c", CHILD, str(source), str(destination)],
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                preexec_fn=lambda: _set_parent_death_signal(probe_pid),
-            )
-            phase = "child_started_waiting_for_rename_request"
-            if not fs.rename_entered.wait(args.timeout):
-                raise TimeoutError("FUSE daemon did not receive RENAME request")
-            if child.poll() is not None:
-                out, err = child.communicate()
-                raise RuntimeError(f"child exited before termination: {out!r} {err!r}")
+        phase = "fuse_mounted"
+        source = mountpoint / "source.bin"
+        destination = mountpoint / "destination.bin"
+        probe_pid = os.getpid()
+        phase = "starting_child"
+        child = subprocess.Popen(
+            [sys.executable, "-c", CHILD, str(source), str(destination)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            preexec_fn=lambda: _set_parent_death_signal(probe_pid),
+        )
+        phase = "child_started_waiting_for_rename_request"
+        if not fs.rename_entered.wait(args.timeout):
+            raise TimeoutError("FUSE daemon did not receive RENAME request")
+        if child.poll() is not None:
+            out, err = child.communicate()
+            raise RuntimeError(f"child exited before termination: {out!r} {err!r}")
 
-            evidence["rename_request_observed"] = True
-            evidence["rename_arguments"] = fs.rename_args
-            evidence["child_pid"] = child.pid
-            evidence["fuse_request_context"] = fs.rename_request_context
-            evidence["fuse_request_pid_matches_child"] = (
-                fs.rename_request_context is not None
-                and fs.rename_request_context["pid"] == child.pid
-            )
-            evidence["child_alive_while_request_held"] = child.poll() is None
-            evidence["termination_signal"] = "SIGKILL"
-            phase = "before_child_kill"
-            child.kill()
-            phase = "child_kill_returned"
-            evidence["kill_sent_while_rename_held"] = not fs.rename_replied.is_set()
+        evidence["rename_request_observed"] = True
+        evidence["rename_arguments"] = fs.rename_args
+        evidence["child_pid"] = child.pid
+        evidence["fuse_request_context"] = fs.rename_request_context
+        evidence["fuse_request_pid_matches_child"] = (
+            fs.rename_request_context is not None
+            and fs.rename_request_context["pid"] == child.pid
+        )
+        evidence["child_alive_while_request_held"] = child.poll() is None
+        evidence["termination_signal"] = "SIGKILL"
+        phase = "before_child_kill"
+        child.kill()
+        phase = "child_kill_returned"
+        evidence["kill_sent_while_rename_held"] = not fs.rename_replied.is_set()
 
-            # Snapshot the FUSE daemon's synthetic namespace before replying.
-            # This is the state at the held request boundary, not post-kernel
-            # mutation evidence. No repair or retry is performed.
-            snapshot = {
-                name: {"size": len(data), "sha256": digest(data)}
-                for name, data in sorted(fs.files.items())
-            }
-            evidence["namespace_snapshot_before_reply"] = snapshot
-            evidence["namespace_names_before_reply"] = sorted(fs.files)
-            evidence["callback_namespace_mutated"] = False
+        # Snapshot the FUSE daemon's synthetic namespace before replying.
+        # This is the state at the held request boundary, not post-kernel
+        # mutation evidence. No repair or retry is performed.
+        snapshot = {
+            name: {"size": len(data), "sha256": digest(data)}
+            for name, data in sorted(fs.files.items())
+        }
+        evidence["namespace_snapshot_before_reply"] = snapshot
+        evidence["namespace_names_before_reply"] = sorted(fs.files)
+        evidence["callback_namespace_mutated"] = False
 
-            phase = "before_fuse_callback_release"
-            fs.release_rename.set()
-            phase = "fuse_callback_release_signaled"
-            phase = "before_wait_fuse_callback_reply"
-            wait_for(lambda: fs.rename_replied.is_set() or bool(daemon_errors),
-                     args.timeout, "held RENAME callback reply")
-            phase = "fuse_callback_reply_observed"
-            evidence["fuse_callback_phase"] = fs.callback_phase
-            evidence["daemon_errors"] = daemon_errors
-            evidence["callback_error"] = fs.callback_error
+        phase = "before_fuse_callback_release"
+        fs.release_rename.set()
+        phase = "fuse_callback_release_signaled"
+        phase = "before_wait_fuse_callback_reply"
+        wait_for(lambda: fs.rename_replied.is_set() or bool(daemon_errors),
+                 args.timeout, "held RENAME callback reply")
+        phase = "fuse_callback_reply_observed"
+        evidence["fuse_callback_phase"] = fs.callback_phase
+        evidence["daemon_errors"] = daemon_errors
+        evidence["callback_error"] = fs.callback_error
 
-            phase = "before_child_communicate"
-            out, err = child.communicate(timeout=args.timeout)
-            phase = "child_communicate_returned"
-            evidence["child_returncode"] = child.returncode
-            evidence["child_stdout"] = out
-            evidence["child_stderr"] = err
-            evidence["child_terminated_after_rename_reply"] = (
-                child.returncode is not None and fs.rename_replied.is_set()
-            )
-            evidence["grade"] = (
-                "CALL-IN-FLIGHT"
-                if evidence["child_alive_while_request_held"]
-                and evidence["kill_sent_while_rename_held"]
-                and evidence["child_terminated_after_rename_reply"]
-                and evidence["fuse_request_pid_matches_child"]
-                and fs.rename_args == ("/source.bin", "/destination.bin")
-                else "BLOCKED"
-            )
+        phase = "before_child_communicate"
+        out, err = child.communicate(timeout=args.timeout)
+        phase = "child_communicate_returned"
+        evidence["child_returncode"] = child.returncode
+        evidence["child_stdout"] = out
+        evidence["child_stderr"] = err
+        evidence["child_terminated_after_rename_reply"] = (
+            child.returncode is not None and fs.rename_replied.is_set()
+        )
+        evidence["grade"] = (
+            "CALL-IN-FLIGHT"
+            if evidence["child_alive_while_request_held"]
+            and evidence["kill_sent_while_rename_held"]
+            and evidence["child_terminated_after_rename_reply"]
+            and evidence["fuse_request_pid_matches_child"]
+            and fs.rename_args == ("/source.bin", "/destination.bin")
+            else "BLOCKED"
+        )
 
-            phase = "before_unmount"
-            unmount = which("fusermount3") or which("fusermount")
-            if os.path.ismount(mountpoint):
-                if not unmount:
-                    raise RuntimeError("fusermount3/fusermount not found")
-                result = subprocess.run([unmount, "-u", str(mountpoint)],
-                                        capture_output=True, text=True, timeout=10)
-                evidence["unmount_returncode"] = result.returncode
-                evidence["unmount_stderr"] = result.stderr
-                if result.returncode != 0:
-                    raise RuntimeError("FUSE unmount failed")
+        phase = "before_unmount"
+        unmount = which("fusermount3") or which("fusermount")
+        if os.path.ismount(mountpoint):
+            if not unmount:
+                raise RuntimeError("fusermount3/fusermount not found")
+            result = subprocess.run([unmount, "-u", str(mountpoint)],
+                                    capture_output=True, text=True, timeout=10)
+            evidence["unmount_returncode"] = result.returncode
+            evidence["unmount_stderr"] = result.stderr
+            if result.returncode != 0:
+                raise RuntimeError("FUSE unmount failed")
     except Exception as exc:
         evidence["failure_phase"] = phase
         evidence["error"] = repr(exc)
@@ -271,13 +274,13 @@ def main() -> int:
         evidence["fuse_daemon_errors_at_failure"] = daemon_errors
         evidence["grade"] = "BLOCKED"
     finally:
+        fs.release_rename.set()
         if child is not None and child.poll() is None:
             child.kill()
             try:
                 child.communicate(timeout=5)
             except subprocess.TimeoutExpired:
                 pass
-        fs.release_rename.set()
         if mountpoint is not None and os.path.ismount(mountpoint):
             unmount = which("fusermount3") or which("fusermount")
             if unmount:
@@ -291,6 +294,8 @@ def main() -> int:
             else:
                 evidence["final_unmount_error"] = "fusermount3/fusermount not found"
 
+        if temp_root is not None and temp_root.exists():
+            shutil.rmtree(temp_root, ignore_errors=False)
     evidence["finished_unix"] = time.time()
     print(json.dumps(evidence, indent=2, sort_keys=True))
     return 0 if evidence["grade"] == "CALL-IN-FLIGHT" else 2
