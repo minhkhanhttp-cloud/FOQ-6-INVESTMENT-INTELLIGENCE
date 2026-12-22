@@ -217,3 +217,10 @@ The runner executes nine trials by default: three LSI-01 FSYNC trials, three LSI
 The runner's PASS is limited to repeated **CALL-IN-FLIGHT** observations according to the existing FUSE callback contract. It does not establish post-kernel namespace mutation state, KERNEL-INTERNAL-INSTRUCTION, power-loss durability, or production recovery. Run only in a disposable Linux VM after reviewing the harnesses and confirming FUSE mount permission. Do not upload evidence containing unrelated host information; use only the synthetic fixture environment.
 
 The runner and documentation are source changes only until executed on a disposable Linux VM. LSI-01 and both LSI-02 cases remain **NOT EXERCISED** until the complete nine-trial run and manifest verification are independently reviewed.
+
+
+### Runner interruption and process-tree handling
+
+The repeatable runner starts each probe in a new POSIX session/process group. On a runner timeout, SIGINT, or SIGTERM, it sends SIGTERM to the whole probe process group, allows a bounded one-second unwind interval, then sends SIGKILL to any remaining members and waits for the direct child. The append-only trial journal is written before each launch; direct stdout/stderr files preserve partial output. A handled SIGINT/SIGTERM produces an INTERRUPTED manifest. SIGKILL, host failure, or power loss can still prevent final manifest publication; in that case, preserve the evidence directory and inspect the journal without modifying it.
+
+The process-tree unit test is exercised only on Linux/POSIX CI. Hosted CI validates this cleanup helper with a synthetic parent/grandchild process; it does not execute either FUSE filesystem probe. The FUSE runtime qualification remains NOT EXERCISED until the nine-trial command above runs on a disposable Linux VM.
