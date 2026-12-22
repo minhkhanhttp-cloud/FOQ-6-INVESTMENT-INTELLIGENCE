@@ -219,3 +219,10 @@ The tests establish the two intended cross-store disagreement classifications
 under hosted CI process termination. They do not establish power-loss ordering,
 hardware cache durability, or the correctness of any production recovery action.
 The classifier remains test-only and read-only.
+
+
+## Multiple pending-generation qualification
+
+A test-only case now creates two independently schema/checksum-valid `.pending` files with distinct transaction identities beside a valid published journal. The real read-only inventory must enumerate both in deterministic filename order, return `PENDING_RECOVERY_REQUIRED`, and keep `selected_candidate` null. A subsequent write attempt must fail with `JOURNAL_PENDING_RECOVERY_REQUIRED`. SHA-256 and byte-size snapshots of the target and both pending files must remain unchanged across repeated inspection and the blocked write attempt.
+
+This verifies inventory and fail-closed behavior for multiple valid pending generations; it does not establish which generation is correct, reconcile transaction identity with an active-version pointer, or authorize recovery. No generation is promoted.
