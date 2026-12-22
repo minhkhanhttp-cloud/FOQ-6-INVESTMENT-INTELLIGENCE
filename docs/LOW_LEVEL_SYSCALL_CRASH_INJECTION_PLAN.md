@@ -42,24 +42,30 @@ Only report CALL-IN-FLIGHT when the blocking event is observed independently and
 
 ## 3. LSI-02 — Linux FUSE rename held-request probe
 
-### Topology
+### Topology and current reference harness
 
-- Use a second independent FUSE fixture and two synthetic names in one directory.
-- Child creates and closes a complete source file, then invokes the real `os.replace(source, destination)`.
-- FUSE daemon receives the corresponding RENAME/RENAME2 request and blocks before replying.
-- Controller verifies that the request is outstanding and terminates the child before replying.
-- Daemon and controller independently snapshot directory entries, inode identities where available, sizes, and hashes after the operation is cancelled.
+A first opt-in harness is provided at `tools/qualification/linux_fuse_rename_inflight.py`. It uses a fresh in-memory FUSE fixture containing a synthetic source and, optionally, a synthetic pre-existing destination. A real child process invokes `os.replace(source, destination)`. The FUSE `rename` callback records the exact source/destination pair and blocks before replying. The controller verifies that the child remains alive, sends SIGKILL, records the child exit status, snapshots the daemon's in-memory namespace, and only then releases the callback with an interruption error.
 
-### Assertions
+Run only in a disposable Linux VM after reviewing the harness and mount policy:
 
-1. The child is blocked in the actual rename call, correlated with the pending FUSE request.
-2. The post-termination namespace is recorded as observed: source-only, destination-only, both, neither, or an unexpected state.
-3. No test assumes atomic visibility implies durable persistence.
-4. No cleanup, retry, or repair is allowed before evidence capture.
-5. Repeat the same test with a disposable destination that already exists; keep this a distinct scenario because replacement semantics differ.
-6. Record filesystem implementation/version and exact rename operation delivered by FUSE.
+```sh
+python3 -m pip install fusepy
+sudo python3 tools/qualification/linux_fuse_rename_inflight.py --timeout 20
+sudo python3 tools/qualification/linux_fuse_rename_inflight.py --timeout 20 --destination-exists
+```
 
-The FUSE request hook is a controlled filesystem boundary. It demonstrates termination while the syscall is outstanding, not interruption at a selected instruction inside the kernel's rename implementation.
+The first invocation tests an absent destination; the second tests replacement of an existing synthetic destination. Both are separate evidence cases.
+
+### Evidence interpretation and limitations
+
+- The namespace snapshot is the FUSE daemon's in-memory state **while the RENAME callback is held and before the callback performs any mutation**. It is not a post-kernel-mutation snapshot and must not be described as one.
+- The harness demonstrates that the child is blocked in the real `os.replace` syscall path awaiting a FUSE RENAME response. It does not prove that the kernel has partially changed directory metadata.
+- The callback deliberately does not perform the rename after release. The child is already terminated; the error release exists only to let the FUSE request unwind.
+- The current implementation targets the fusepy/libfuse callback contract `rename(old, new)`; a platform exposing a different callback ABI is BLOCKED until explicitly adapted and reviewed.
+- No cleanup, retry, repair, or namespace mutation is permitted before the held-state snapshot.
+- Record the exact OS/kernel, libfuse/fusepy versions, command line, stdout/stderr, child status, callback arguments, namespace snapshot, and unmount result.
+
+This is a controlled filesystem request boundary. It demonstrates termination while the syscall is outstanding, not interruption at a selected instruction inside the kernel's rename implementation, and not power-loss durability. The harness is committed but has **not been executed** in a disposable VM; LSI-02 remains **NOT EXERCISED**.
 
 ## 4. LSI-03 — Windows NTFS rename/oplock probe
 
@@ -189,3 +195,8 @@ A return code of zero reports only the harness's **CALL-IN-FLIGHT** criterion. I
 ### Current implementation qualification
 
 The reference harness is committed but has **not been executed** in this session. It has not yet been exercised on a disposable Linux VM, reviewed against multiple fusepy/libfuse versions, or independently audited. Therefore LSI-01 remains **NOT EXERCISED** until a real VM run produces retained evidence and a reviewer verifies the request/termination correlation.
+
+
+## 12. LSI-02 reference harness execution status
+
+The LSI-02 reference harness is committed but not run in this session. No Linux FUSE request trace, repeated trial, or runtime evidence is available. Its implementation status is not a qualification result; LSI-02 remains **NOT EXERCISED / BLOCKED** pending disposable-VM execution and independent review.
