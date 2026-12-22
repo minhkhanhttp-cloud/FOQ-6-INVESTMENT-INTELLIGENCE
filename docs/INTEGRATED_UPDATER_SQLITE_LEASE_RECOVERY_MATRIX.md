@@ -238,3 +238,13 @@ A test-only fixture writes non-database bytes to a synthetic SQLite path while r
 The integrated lease/SQLite crash harness now validates each generated evidence manifest immediately after writing it. The test-only verifier fails closed on unsupported/incomplete manifest metadata, missing integrity fields, absolute or parent-traversal paths, duplicate entries, missing files, symlink evidence files, and size/SHA-256 mismatches. A dedicated negative test proves that altered evidence bytes and a parent-traversal path are rejected. The manifest itself is not recursively included in its own evidence list; its integrity is provided by the CI artifact transport and artifact digest.
 
 This is a test-harness integrity check, not a cryptographic signature or provenance attestation. It does not establish tamper resistance after an artifact is downloaded, and it does not qualify backup/restore interruption. CI verification of this addition is pending until the exact new head SHA completes all required lanes.
+
+
+## Interrupted SQLite backup / restore publication probes (2026-12-22)
+
+Two additional test-only child-process scenarios now terminate a process after SQLite's backup API has populated and validated its same-directory temporary file, but immediately before the atomic no-overwrite publish step:
+
+- **BKR-01:** interrupted backup leaves the original database byte-identical, does not create the requested backup destination, and leaves the `.tmp` file visible to the read-only recovery-temp inventory as `backup_temp`.
+- **BKR-02:** interrupted restore leaves the verified backup byte-identical, does not create the requested restore destination, and leaves the `.restore` file visible to the read-only recovery-temp inventory as `restore_temp`.
+
+The child-process fault hook is a test-only monkeypatch of `_publish_new_file`; no production storage code is modified. The recovery inventory is asserted not to delete the abandoned temporary file. These probes cover the boundary after copy/validation and before publication; they do **not** terminate inside SQLite's backup-copy operation, during hard-link publication, or during temp-file cleanup. CI verification on all three OS lanes is pending for the commits introducing these tests.
