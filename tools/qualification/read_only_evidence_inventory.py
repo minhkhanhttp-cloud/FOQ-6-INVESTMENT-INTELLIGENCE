@@ -15,6 +15,12 @@ import stat
 from pathlib import Path, PurePosixPath
 
 
+def _is_reparse_point(metadata: os.stat_result) -> bool:
+    flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    attributes = getattr(metadata, "st_file_attributes", 0)
+    return stat.S_ISLNK(metadata.st_mode) or bool(attributes & flag)
+
+
 def _safe_relative(value: object) -> bool:
     if not isinstance(value, str) or not value or "\\" in value:
         return False
@@ -27,8 +33,8 @@ def _safe_relative(value: object) -> bool:
 
 def _read_regular(path: Path) -> tuple[bytes, os.stat_result]:
     before = path.lstat()
-    if not stat.S_ISREG(before.st_mode):
-        raise OSError("not a regular file")
+    if _is_reparse_point(before) or not stat.S_ISREG(before.st_mode):
+        raise OSError("not a regular non-reparse file")
     flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
     if hasattr(os, "O_NOFOLLOW"):
         flags |= os.O_NOFOLLOW
@@ -71,8 +77,8 @@ def _walk(root: Path) -> tuple[list[dict], list[dict]]:
             relative = path.relative_to(root).as_posix()
             try:
                 metadata = entry.stat(follow_symlinks=False)
-                if stat.S_ISLNK(metadata.st_mode):
-                    issues.append({"path": relative, "issue": "SYMLINK_NOT_FOLLOWED"})
+                if _is_reparse_point(metadata):
+                    issues.append({"path": relative, "issue": "REPARSE_POINT_NOT_FOLLOWED"})
                 elif stat.S_ISDIR(metadata.st_mode):
                     stack.append(path)
                 elif stat.S_ISREG(metadata.st_mode):
@@ -216,13 +222,19 @@ def _manifest_inventory(root: Path, files: list[dict], files_by_path: dict[str, 
 
 def inventory_evidence_directory(directory: str | Path) -> dict:
     """Return a read-only inventory. No files are created, repaired, renamed or removed."""
-    root = Path(directory).expanduser()
+    root = Path(os.path.abspath(Path(directory).expanduser()))
     try:
+        for component in (root, *root.parents):
+            component_meta = component.lstat()
+            if _is_reparse_point(component_meta):
+                return {"overall": "BLOCKED", "root": str(root),
+                        "error": f"evidence path contains a symlink/reparse point: {component}",
+                        "files": [], "issues": []}
         root_meta = root.lstat()
     except OSError as exc:
         return {"overall": "BLOCKED", "root": str(root), "error": str(exc), "files": [], "issues": []}
-    if stat.S_ISLNK(root_meta.st_mode) or not stat.S_ISDIR(root_meta.st_mode):
-        return {"overall": "BLOCKED", "root": str(root), "error": "evidence root must be a real directory, not a symlink", "files": [], "issues": []}
+    if not stat.S_ISDIR(root_meta.st_mode):
+        return {"overall": "BLOCKED", "root": str(root), "error": "evidence root must be a real directory", "files": [], "issues": []}
 
     files, issues = _walk(root)
     by_path = {item["path"]: item for item in files}
