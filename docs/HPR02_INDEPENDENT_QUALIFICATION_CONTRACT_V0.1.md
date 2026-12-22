@@ -251,3 +251,34 @@ All of these reviewed PRs are Draft/open. The branches are stacked and have diff
 
 **Next permitted engineering step:** prepare a separately reviewed production-remediation proposal only after selecting and approving the target integration branch and resolving the open design gates: trusted-anchor enrollment (TA-01), complete handle-chain acquisition (HC-01), supported user-mode API contract, ancestor/leaf share-mode compatibility, and exact fail-closed/error/cleanup semantics. Do not copy a test prototype into production or use a pathname fallback. Until those decisions are made, HPR-02 production status remains **BLOCKED**; the historical vulnerable baseline remains **FAIL**.
 
+
+
+## 14. TA-01 / HC-01 evidence crosswalk and share-mode audit (2026-12-22)
+
+A focused review of the trusted-anchor, provisioning-record, ACL, native-API, and share-mode artifacts was completed. This section records evidence classification; it does not change the gates or authorize production implementation.
+
+### TA-01 — trusted-anchor authentication
+
+- The provisioning-record contract and candidate schema/parser establish only a strict structural format and test-only cross-field checks. The contract explicitly leaves issuer authority, verification-key custody, canonical authenticated bytes, key rotation/revocation, rollback resistance, freshness, and authorized migration/re-enrollment unresolved.
+- The record's authentication state is explicitly `NOT_QUALIFIED`. A schema-valid record, checksum, volume GUID, serial, or file ID is not proof of provenance.
+- The ACL plan's read-only inventory is diagnostic only: an obvious broad write-capable allow ACE may produce `BLOCKED`; absence of such an ACE remains `UNKNOWN`. Effective access for the intended runtime token, including group attributes, restricted SIDs, privileges, integrity level, deny ordering, and AccessCheck/Authz semantics, is not qualified.
+- Therefore TA-01 remains **OPEN / NOT QUALIFIED**. No runtime enrollment consumer or automatic re-enrollment may be implemented on this evidence.
+
+### HC-01 — handle-chain and leaf integrity
+
+- Disposable Windows prototypes provide positive mechanism evidence for parent-relative traversal, per-component file identity checks, reparse rejection, and retained-handle resistance to tested rename attempts on the tested hosted NTFS fixtures.
+- The share-mode test source contains six isolated tests: independent-process lock contention, SQLite WAL/rollback-journal compatibility, same-directory `os.replace` compatibility, SQLite backup/restore, OS lock release after holder termination, and lock-leaf replacement blocking while a handle omits delete sharing.
+- In Windows Smoke Test #356 (run ID `50471671223`, exact head `1b0e3a6f831cbbea5c08e66933436d7f10660eb4)), the share-mode/SQLite step and the API-probe jobs completed successfully on both `windows-2022` and `windows-latest`. The overall workflow nevertheless failed at the separate production-path HPR-02 race, which detected redirected acquisition. The successful share-mode step is fixture compatibility evidence only; SQLite and `os.replace` still used path-based operations and do not qualify handle-relative production publication or journal I/O.
+- The directory-chain no-delete-share policy and lock-leaf policy remain candidate policies, not frozen production masks. Full supported-deployment compatibility, every ancestor boundary, actual production call sites, and exact native API support remain open.
+- Therefore HC-01 has **PARTIAL PROTOTYPE EVIDENCE / NOT PRODUCTION QUALIFIED**.
+
+### Combined disposition and next decision boundary
+
+| Gate | Current classification | Blocking evidence |
+|---|---|---|
+| TA-01 provenance/authentication | OPEN / NOT QUALIFIED | No approved issuer/enrollment/key lifecycle/anti-rollback protocol; effective ACL authorization UNKNOWN |
+| HC-01 handle-chain | PARTIAL PROTOTYPE EVIDENCE | No approved starting anchor, complete production handle chain, supported API contract, or frozen share policy |
+| HPR-02 production race | FAIL / BLOCKED | Historical production path still redirects; no fixed current-main candidate selected or qualified |
+
+The next implementation-independent decision is to select and approve the provisioning authority/deployment model and the supported Windows/filesystem matrix. Only then can the record-authentication and effective-access designs be reviewed against a concrete trust boundary. In parallel, native API supportability and handle-relative publication must be resolved before a production implementation proposal is authored. Do not convert prototype results into PASS, add a path-based fallback, or modify `foq6/process_lock.py` in this phase.
+
