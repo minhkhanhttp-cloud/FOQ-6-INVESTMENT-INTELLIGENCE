@@ -268,3 +268,8 @@ Unlike BKR-01/BKR-02, these tests invoke the actual `_publish_new_file` method a
 ## Journal file-fsync completion boundary (2026-12-22)
 
 Added **JCR-06**, which wraps the real `os.fsync` in the disposable child process, calls the real fsync first, then pauses immediately after it returns and before the journal writer closes the file, reads back the pending bytes, or attempts `os.replace`. The parent terminates the child at that marker and reuses the read-only inventory oracle to verify that the previous published journal remains `LEASED`, the pending generation is preserved as evidence, no candidate is selected, repeated inventory is stable, and no evidence bytes change. This is a post-syscall boundary probe, not termination inside the kernel fsync call. The new case is pending CI verification.
+
+
+## SQLite WAL truncate-checkpoint completion boundary (2026-12-22)
+
+Added **CKP-01**: a child process holds the real lifecycle lease, commits a synthetic row in WAL mode with `synchronous=FULL`, executes the real `PRAGMA wal_checkpoint(TRUNCATE)`, records the returned checkpoint tuple, and pauses immediately after the checkpoint statement returns. The parent terminates the child at that point, snapshots any remaining DB/WAL/SHM files before reopening SQLite, reacquires the lifecycle lease, then verifies `integrity_check=ok`, both committed rows remain, and pre-open evidence snapshots are unchanged. This tests the post-checkpoint completion boundary; it does not interrupt SQLite inside its checkpoint implementation and does not claim power-loss durability. CI verification is pending.
