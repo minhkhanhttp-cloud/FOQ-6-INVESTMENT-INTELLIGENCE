@@ -15,7 +15,7 @@ import tempfile
 import time
 import unittest
 import uuid
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from foq6.process_lock import RuntimeAlreadyActive, RuntimeProcessLock
 from foq6.recovery import find_recovery_temp_candidates
@@ -32,9 +32,12 @@ def _sha256(path: Path) -> str:
 
 def _verify_evidence_manifest(root: Path) -> None:
     """Fail closed if a captured manifest is unsafe, incomplete, or tampered."""
+    root = root.resolve(strict=True)
     manifest_path = root / "manifest.json"
+    if manifest_path.is_symlink() or not manifest_path.is_file():
+        raise AssertionError("Evidence manifest is missing or is a symlink")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if manifest.get("schema_version") != "0.1" or manifest.get("status") != "CAPTURED":
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != "0.1" or manifest.get("status") != "CAPTURED":
         raise AssertionError("Unsupported or incomplete evidence manifest")
     entries = manifest.get("evidence")
     if not isinstance(entries, list):
@@ -43,17 +46,37 @@ def _verify_evidence_manifest(root: Path) -> None:
     for entry in entries:
         if not isinstance(entry, dict) or not {"path", "size_bytes", "sha256"}.issubset(entry):
             raise AssertionError("Evidence entry is missing required integrity fields")
-        relative = Path(entry["path"])
-        if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+        raw_path = entry["path"]
+        if not isinstance(raw_path, str) or not raw_path:
+            raise AssertionError("Evidence path must be a non-empty string")
+        relative = Path(raw_path)
+        windows_relative = PureWindowsPath(raw_path)
+        if relative.is_absolute() or windows_relative.is_absolute() or windows_relative.drive or ".." in relative.parts or ".." in windows_relative.parts or not relative.parts:
             raise AssertionError("Evidence path escapes the manifest root")
         normalized = relative.as_posix()
         if normalized in seen or normalized == "manifest.json":
             raise AssertionError("Duplicate or recursive manifest evidence path")
         seen.add(normalized)
         target = root / relative
-        if target.is_symlink() or not target.is_file():
-            raise AssertionError(f"Evidence file is missing or is a symlink: {normalized}")
-        if target.stat().st_size != entry["size_bytes"] or _sha256(target) != entry["sha256"]:
+        current = root
+        for part in relative.parts:
+            current = current / part
+            if current.is_symlink():
+                raise AssertionError(f"Evidence path traverses a symlink: {normalized}")
+        try:
+            resolved_target = target.resolve(strict=True)
+            resolved_target.relative_to(root)
+        except (OSError, ValueError):
+            raise AssertionError(f"Evidence path escapes the manifest root or is missing: {normalized}")
+        if not resolved_target.is_file():
+            raise AssertionError(f"Evidence file is not a regular file: {normalized}")
+        size_bytes = entry["size_bytes"]
+        digest = entry["sha256"]
+        if not isinstance(size_bytes, int) or isinstance(size_bytes, bool) or size_bytes < 0:
+            raise AssertionError(f"Evidence size is invalid: {normalized}")
+        if not isinstance(digest, str) or len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
+            raise AssertionError(f"Evidence SHA-256 is invalid: {normalized}")
+        if resolved_target.stat().st_size != size_bytes or _sha256(resolved_target) != digest:
             raise AssertionError(f"Evidence integrity mismatch: {normalized}")
 
 
