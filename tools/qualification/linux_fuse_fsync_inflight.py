@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 
 try:
-    from fuse import FUSE, FuseOSError, Operations
+    from fuse import FUSE, FuseOSError, Operations, fuse_get_context
 except ImportError as exc:  # pragma: no cover - environment dependent
     raise SystemExit(
         "BLOCKED: install fusepy and the system libfuse package before running"
@@ -42,6 +42,7 @@ class HeldFsyncFilesystem(Operations):
         self.release_fsync = threading.Event()
         self.fsync_returned = threading.Event()
         self.callback_error: str | None = None
+        self.fsync_request_context: dict[str, int] | None = None
 
     def getattr(self, path: str, fh: int | None = None):
         now = time.time()
@@ -86,6 +87,12 @@ class HeldFsyncFilesystem(Operations):
     def fsync(self, path: str, datasync: bool, fh: int):
         if path != "/probe.bin":
             raise FuseOSError(errno.ENOENT)
+        context = fuse_get_context()
+        self.fsync_request_context = {
+            "uid": int(context["uid"]),
+            "gid": int(context["gid"]),
+            "pid": int(context["pid"]),
+        }
         self.fsync_entered.set()
         if not self.release_fsync.wait(timeout=30):
             self.callback_error = "controller did not release held FUSE fsync within 30s"
@@ -196,6 +203,11 @@ def main() -> int:
 
             evidence["fsync_request_observed"] = True
             evidence["child_pid"] = child.pid
+            evidence["fuse_request_context"] = fs.fsync_request_context
+            evidence["fuse_request_pid_matches_child"] = (
+                fs.fsync_request_context is not None
+                and fs.fsync_request_context["pid"] == child.pid
+            )
             evidence["child_alive_while_request_held"] = child.poll() is None
             evidence["fuse_file_size_at_hold"] = len(fs.data)
             evidence["fuse_file_sha256_at_hold"] = sha256(bytes(fs.data))
@@ -219,6 +231,7 @@ def main() -> int:
                 "CALL-IN-FLIGHT"
                 if evidence["child_alive_while_request_held"]
                 and evidence["child_terminated_before_fsync_reply"]
+                and evidence["fuse_request_pid_matches_child"]
                 and child.returncode is not None
                 else "BLOCKED"
             )
