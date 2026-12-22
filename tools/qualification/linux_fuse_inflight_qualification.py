@@ -61,6 +61,18 @@ def parse_json_output(stdout: str) -> dict[str, object]:
     raise ValueError("probe stdout did not contain a valid scenario evidence JSON object")
 
 
+def request_pid_matches_child(evidence: dict[str, object]) -> bool:
+    """Fail closed unless the kernel FUSE request PID equals the child PID."""
+    context = evidence.get("fuse_request_context")
+    child_pid = evidence.get("child_pid")
+    return (
+        evidence.get("fuse_request_pid_matches_child") is True
+        and isinstance(context, dict)
+        and isinstance(child_pid, int)
+        and context.get("pid") == child_pid
+    )
+
+
 def correlation_checks(
     scenario: str, case: str, evidence: dict[str, object]
 ) -> bool:
@@ -72,8 +84,7 @@ def correlation_checks(
             and evidence.get("child_alive_while_request_held") is True
             and evidence.get("child_terminated_before_fsync_reply") is True
             and evidence.get("child_returncode") is not None
-            and evidence.get("fuse_request_pid_matches_child") is True
-            and evidence.get("fuse_request_context", {}).get("pid") == evidence.get("child_pid")
+            and request_pid_matches_child(evidence)
         )
     expected_case = {
         "rename_destination_absent": "destination_absent",
@@ -89,8 +100,7 @@ def correlation_checks(
         and evidence.get("child_alive_while_request_held") is True
         and evidence.get("child_terminated_before_rename_reply") is True
         and evidence.get("child_returncode") is not None
-        and evidence.get("fuse_request_pid_matches_child") is True
-        and evidence.get("fuse_request_context", {}).get("pid") == evidence.get("child_pid")
+        and request_pid_matches_child(evidence)
     )
 
 
