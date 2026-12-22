@@ -407,5 +407,109 @@ raise SystemExit(runner.main())
                     runner_process.wait()
 
 
+    def test_external_sigterm_preserves_partial_child_stdout_stderr_and_manifest_hashes(self):
+        """SIGTERM after flushed partial output must preserve exact raw bytes."""
+        with tempfile.TemporaryDirectory(prefix="foq6-partial-output-sigterm-") as directory:
+            root = Path(directory)
+            evidence_dir = root / "evidence"
+            pid_file = root / "probe.pid"
+            probe_script = root / "partial_probe.py"
+            expected_stdout = b'{"grade":"CALL-IN-FLIGHT","phase":"started"'
+            expected_stderr = b"probe: entered held phase; response pending"
+            probe_script.write_text(
+                """import os, pathlib, signal, sys, time
+signal.signal(signal.SIGTERM, signal.SIG_IGN)
+sys.stdout.buffer.write(%r)
+sys.stdout.buffer.flush()
+sys.stderr.buffer.write(%r)
+sys.stderr.buffer.flush()
+pathlib.Path(os.environ["FOQ6_TEST_CHILD_PID_FILE"]).write_text(str(os.getpid()))
+time.sleep(60)
+""" % (expected_stdout, expected_stderr),
+                encoding="utf-8",
+            )
+            harness = r"""
+import importlib.util, os, pathlib, sys
+runner_path, evidence_dir, probe_path, pid_file = sys.argv[1:]
+spec = importlib.util.spec_from_file_location("runner_under_test", runner_path)
+runner = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(runner)
+original_exists = pathlib.Path.exists
+def exists_with_fuse(path):
+    if str(path) == "/dev/fuse":
+        return True
+    return original_exists(path)
+pathlib.Path.exists = exists_with_fuse
+os.environ["FOQ6_TEST_CHILD_PID_FILE"] = pid_file
+runner.os.geteuid = lambda: 0
+runner.PROBES = {"LSI-01": pathlib.Path(probe_path), "LSI-02": pathlib.Path(probe_path)}
+sys.argv = ["linux_fuse_inflight_qualification.py", "--evidence-dir", evidence_dir,
+            "--trials", "3", "--timeout", "1"]
+raise SystemExit(runner.main())
+"""
+            command = [
+                sys.executable, "-c", harness, str(RUNNER_PATH),
+                str(evidence_dir), str(probe_script), str(pid_file),
+            ]
+            runner_process = subprocess.Popen(command, cwd=ROOT)
+            try:
+                deadline = time.monotonic() + 8.0
+                while time.monotonic() < deadline:
+                    if pid_file.exists():
+                        break
+                    if runner_process.poll() is not None:
+                        self.fail(f"runner exited before partial output: {runner_process.returncode}")
+                    time.sleep(0.05)
+                else:
+                    self.fail("probe did not flush partial stdout/stderr before SIGTERM")
+
+                child_pid = int(pid_file.read_text(encoding="utf-8"))
+                runner_process.send_signal(signal.SIGTERM)
+                self.assertEqual(runner_process.wait(timeout=8.0), 130)
+
+                deadline = time.monotonic() + 3.0
+                child_state = proc_state(child_pid)
+                while time.monotonic() < deadline and child_state not in (None, "Z"):
+                    time.sleep(0.05)
+                    child_state = proc_state(child_pid)
+                self.assertIn(child_state, (None, "Z"), "SIGTERM cleanup left probe executing")
+
+                stdout_path = evidence_dir / "lsi-01-fsync-trial-01.stdout.json"
+                stderr_path = evidence_dir / "lsi-01-fsync-trial-01.stderr.txt"
+                self.assertEqual(stdout_path.read_bytes(), expected_stdout)
+                self.assertEqual(stderr_path.read_bytes(), expected_stderr)
+
+                manifest_path = evidence_dir / "manifest.json"
+                journal_path = evidence_dir / "trial-events.jsonl"
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                events = [
+                    json.loads(line)
+                    for line in journal_path.read_text(encoding="utf-8").splitlines()
+                ]
+                self.assertEqual(manifest["overall"], "INTERRUPTED")
+                self.assertTrue(manifest["interrupted"])
+                self.assertEqual(manifest["total_trials"], 0)
+                self.assertEqual([event["event"] for event in events], ["trial_started"])
+                self.assertEqual(events[0]["stdout_file"], stdout_path.name)
+                self.assertEqual(events[0]["stderr_file"], stderr_path.name)
+
+                inventory = {item["path"]: item for item in manifest["files"]}
+                for path, expected in (
+                    (stdout_path, expected_stdout),
+                    (stderr_path, expected_stderr),
+                    (journal_path, None),
+                ):
+                    item = inventory[path.name]
+                    raw = path.read_bytes()
+                    if expected is not None:
+                        self.assertEqual(raw, expected)
+                    self.assertEqual(len(raw), item["size"])
+                    self.assertEqual(RUNNER.sha256(path), item["sha256"])
+            finally:
+                if runner_process.poll() is None:
+                    runner_process.kill()
+                    runner_process.wait()
+
+
 if __name__ == "__main__":
     unittest.main()
