@@ -263,3 +263,8 @@ Two additional child-process probes now exercise the narrow post-publication cle
 - **BKR-04:** restore applies the same interruption after destination hard-link creation and before temp unlink. Both names remain the same file identity, the source backup remains unchanged, and inventory reports `restore_temp` without cleanup.
 
 Unlike BKR-01/BKR-02, these tests invoke the actual `_publish_new_file` method and intercept only after the real OS hard-link operation has completed. They do not kill inside the kernel hard-link syscall or qualify power-loss durability. CI verification is pending for the new commits.
+
+
+## Journal file-fsync completion boundary (2026-12-22)
+
+Added **JCR-06**, which wraps the real `os.fsync` in the disposable child process, calls the real fsync first, then pauses immediately after it returns and before the journal writer closes the file, reads back the pending bytes, or attempts `os.replace`. The parent terminates the child at that marker and reuses the read-only inventory oracle to verify that the previous published journal remains `LEASED`, the pending generation is preserved as evidence, no candidate is selected, repeated inventory is stable, and no evidence bytes change. This is a post-syscall boundary probe, not termination inside the kernel fsync call. The new case is pending CI verification.
