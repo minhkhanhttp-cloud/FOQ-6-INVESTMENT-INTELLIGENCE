@@ -70,11 +70,11 @@ class HeldRenameFilesystem(Operations):
         return self.files[path][offset:offset + size]
 
     def rename(self, old: str, new: str):
-        context = fuse_get_context()
+        uid, gid, pid = fuse_get_context()
         self.rename_request_context = {
-            "uid": int(context["uid"]),
-            "gid": int(context["gid"]),
-            "pid": int(context["pid"]),
+            "uid": int(uid),
+            "gid": int(gid),
+            "pid": int(pid),
         }
         self.rename_args = (old, new)
         self.rename_entered.set()
