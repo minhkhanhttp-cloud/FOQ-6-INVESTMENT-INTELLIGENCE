@@ -24,7 +24,7 @@ import time
 from pathlib import Path
 
 try:
-    from fuse import FUSE, FuseOSError, Operations
+    from fuse import FUSE, FuseOSError, Operations, fuse_get_context
 except ImportError as exc:  # pragma: no cover - environment dependent
     raise SystemExit("BLOCKED: install fusepy and the system libfuse package") from exc
 
@@ -41,6 +41,7 @@ class HeldRenameFilesystem(Operations):
         self.rename_replied = threading.Event()
         self.callback_error: str | None = None
         self.rename_args: tuple[str, str] | None = None
+        self.rename_request_context: dict[str, int] | None = None
 
     def getattr(self, path: str, fh: int | None = None):
         now = time.time()
@@ -69,6 +70,12 @@ class HeldRenameFilesystem(Operations):
         return self.files[path][offset:offset + size]
 
     def rename(self, old: str, new: str):
+        context = fuse_get_context()
+        self.rename_request_context = {
+            "uid": int(context["uid"]),
+            "gid": int(context["gid"]),
+            "pid": int(context["pid"]),
+        }
         self.rename_args = (old, new)
         self.rename_entered.set()
         if not self.release_rename.wait(timeout=60):
@@ -179,6 +186,11 @@ def main() -> int:
             evidence["rename_request_observed"] = True
             evidence["rename_arguments"] = fs.rename_args
             evidence["child_pid"] = child.pid
+            evidence["fuse_request_context"] = fs.rename_request_context
+            evidence["fuse_request_pid_matches_child"] = (
+                fs.rename_request_context is not None
+                and fs.rename_request_context["pid"] == child.pid
+            )
             evidence["child_alive_while_request_held"] = child.poll() is None
             evidence["termination_signal"] = "SIGKILL"
             child.kill()
@@ -209,6 +221,7 @@ def main() -> int:
                 if evidence["child_alive_while_request_held"]
                 and evidence["child_terminated_before_rename_reply"]
                 and child.returncode is not None
+                and evidence["fuse_request_pid_matches_child"]
                 and fs.rename_args == ("/source.bin", "/destination.bin")
                 else "BLOCKED"
             )
