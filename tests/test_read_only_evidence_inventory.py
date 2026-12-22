@@ -190,5 +190,22 @@ os.kill(os.getpid(), signal.SIGKILL)
 
 
 
+    def test_reparse_point_in_parent_path_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            real_parent = base / "real"
+            evidence = real_parent / "evidence"
+            evidence.mkdir(parents=True)
+            alias = base / "alias"
+            try:
+                alias.symlink_to(real_parent, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("directory symlinks unavailable")
+            report = inventory_evidence_directory(alias / "evidence")
+            self.assertEqual(report["overall"], "BLOCKED")
+            self.assertIn("symlink/reparse point", report["error"])
+
+
+
 if __name__ == "__main__":
     unittest.main()
