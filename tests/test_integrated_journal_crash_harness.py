@@ -205,5 +205,51 @@ class IntegratedJournalCrashTests(unittest.TestCase):
             sqlite_committed=False, pending_count=0, integrity="corrupt"), "BLOCKED")
 
 
+    def test_multiple_valid_pending_generations_are_inventory_only_and_block_writes(self):
+        import hashlib
+        from foq6.updater_journal_store import _canonical_bytes, _with_checksum
+
+        with tempfile.TemporaryDirectory(prefix="foq6-multiple-pending-") as folder:
+            root = Path(folder)
+            target = root / "transaction.json"
+            with RuntimeProcessLock(root) as lease:
+                write_journal_atomic(target, record(), data_directory=root, lifecycle_lease=lease)
+
+            pending_records = [
+                record("PREFLIGHT_OK", 1),
+                dict(record("PREFLIGHT_OK", 1), transaction_id="integrated-crash-tx-other"),
+            ]
+            pending_paths = [
+                root / ".transaction.json.generation-a.pending",
+                root / ".transaction.json.generation-b.pending",
+            ]
+            for pending_path, value in zip(pending_paths, pending_records):
+                pending_path.write_bytes(_canonical_bytes(_with_checksum(value)))
+
+            def snapshot(item):
+                data = item.read_bytes()
+                return (len(data), hashlib.sha256(data).hexdigest())
+
+            before = {item.name: snapshot(item) for item in [target, *pending_paths]}
+            with RuntimeProcessLock(root) as lease:
+                first = inspect_journal_recovery(target, data_directory=root, lifecycle_lease=lease)
+                second = inspect_journal_recovery(target, data_directory=root, lifecycle_lease=lease)
+                self.assertEqual(first, second)
+                self.assertEqual(first["status"], "PENDING_RECOVERY_REQUIRED")
+                self.assertIsNone(first["selected_candidate"])
+                self.assertEqual(
+                    [item["name"] for item in first["pending_files"]],
+                    [item.name for item in sorted(pending_paths, key=lambda item: item.name.casefold())],
+                )
+                self.assertTrue(all(item["valid_journal"] for item in first["pending_files"]))
+                with self.assertRaisesRegex(JournalPersistenceError, "PENDING_RECOVERY_REQUIRED"):
+                    write_journal_atomic(
+                        target, record("PREFLIGHT_OK", 1),
+                        data_directory=root, lifecycle_lease=lease,
+                    )
+            after = {item.name: snapshot(item) for item in [target, *pending_paths]}
+            self.assertEqual(before, after, "inspection or blocked writer changed recovery evidence")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
