@@ -157,3 +157,35 @@ Any missing correlation, timeout, unsupported oplock, missing privilege, FUSE un
 4. Keep LSI-04 blocked until a reviewed storage/filter test environment exists.
 5. Attach raw traces and evidence manifests to the draft PR. Update the PR's NOT EXERCISED list only for scenarios actually completed.
 6. Keep HPR-02 **FAIL / BLOCKED** and PR #59 Draft/Open until the user explicitly approves any change in disposition.
+
+
+## 11. LSI-01 reference harness
+
+A first opt-in harness is provided at `tools/qualification/linux_fuse_fsync_inflight.py`.
+
+### Preconditions
+
+- Disposable Linux VM; do not run on a production host.
+- Root or equivalent mount capability, `/dev/fuse`, `fusermount3` (or `fusermount`), libfuse, and Python package `fusepy`.
+- The test creates a private `TemporaryDirectory` and mounts only beneath it. It does not accept a user data path.
+- Run only after reviewing the script and the VM's mount/security policy.
+
+Example setup and invocation (distribution package names vary):
+
+```sh
+python3 -m pip install fusepy
+sudo python3 tools/qualification/linux_fuse_fsync_inflight.py --timeout 20
+```
+
+The harness:
+1. starts a minimal in-memory FUSE filesystem;
+2. launches a real child that writes a synthetic file and calls `os.fsync`;
+3. waits for the FUSE daemon's actual FSYNC callback to enter and hold;
+4. confirms the child is still alive, then sends SIGKILL before replying to the callback;
+5. releases the callback, unmounts before temporary-directory cleanup, and prints a JSON evidence record.
+
+A return code of zero reports only the harness's **CALL-IN-FLIGHT** criterion. It is not a durability certification. A nonzero return, missing device, unsupported mount, timeout, or unmount failure is BLOCKED. Preserve the complete stdout/stderr and host/kernel details with the run record.
+
+### Current implementation qualification
+
+The reference harness is committed but has **not been executed** in this session. It has not yet been exercised on a disposable Linux VM, reviewed against multiple fusepy/libfuse versions, or independently audited. Therefore LSI-01 remains **NOT EXERCISED** until a real VM run produces retained evidence and a reviewer verifies the request/termination correlation.
