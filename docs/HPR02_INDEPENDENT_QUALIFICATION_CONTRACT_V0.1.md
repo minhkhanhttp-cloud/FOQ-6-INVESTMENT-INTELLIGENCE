@@ -282,3 +282,29 @@ A focused review of the trusted-anchor, provisioning-record, ACL, native-API, an
 
 The next implementation-independent decision is to select and approve the provisioning authority/deployment model and the supported Windows/filesystem matrix. Only then can the record-authentication and effective-access designs be reviewed against a concrete trust boundary. In parallel, native API supportability and handle-relative publication must be resolved before a production implementation proposal is authored. Do not convert prototype results into PASS, add a path-based fallback, or modify `foq6/process_lock.py` in this phase.
 
+
+
+## 15. Microsoft user-mode API documentation reconciliation (2026-12-22)
+
+A fresh review of Microsoft Learn references refines the native API supportability finding. It does not promote the candidate to production-qualified.
+
+### Documented pieces
+
+- Microsoft Learn's `OBJECT_ATTRIBUTES` reference documents `RootDirectory` as a directory/object-directory handle and says `ObjectName` is interpreted relative to it when non-NULL. The same reference defines `OBJ_DONT_REPARSE`: reparses encountered while parsing the associated object name cause failure with `STATUS_REPARSE_POINT_ENCOUNTERED`.
+- Microsoft's user-mode `NtCreateFile` reference independently documents directory-relative naming through `RootDirectory`, but its function-specific `Attributes` description says the value can be zero or `OBJ_CASE_INSENSITIVE`; it does not list `OBJ_DONT_REPARSE`.
+- The Win32 `CreateFileW` reference documents `FILE_FLAG_OPEN_REPARSE_POINT` as opening the reparse point itself rather than following normal reparse processing. It does not provide a `RootDirectory`-relative open parameter equivalent to `NtCreateFile`.
+
+### Supportability interpretation
+
+The general structure reference documents the semantics of `OBJ_DONT_REPARSE`, and the function reference documents `RootDirectory`-relative opens. However, the user-mode function page's narrower `Attributes` wording does not expressly confirm the combined `NtCreateFile + RootDirectory + OBJ_DONT_REPARSE` contract. The reviewed Microsoft Q&A discussion identifies this exact documentation discrepancy and reports a successful test on a specific Windows 11/NTFS configuration; that is useful compatibility evidence, not a normative cross-version or cross-filesystem guarantee.
+
+Accordingly, refine the earlier statement as follows: the general flag semantics and relative-root semantics are each documented, but their combined supported user-mode contract remains **NOT QUALIFIED**. Do not characterize the flag as wholly undocumented; do not infer universal behavior from a header definition or one platform test. The production design still requires either authoritative Microsoft clarification for the exact combination and supported OS/filesystem matrix, or a separately documented supported Win32 design that meets the same handle-relative and fail-closed invariants. `FILE_FLAG_OPEN_REPARSE_POINT` alone is not a substitute for rejecting intermediate reparses in a multi-component traversal.
+
+### References reviewed
+
+- Microsoft Learn, [OBJECT_ATTRIBUTES structure (ntdef.h)](https://learn.microsoft.com/en-us/windows/win32/api/ntdef/ns-ntdef-_object_attributes).
+- Microsoft Learn, [NtCreateFile function (winternl.h)](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntcreatefile).
+- Microsoft Learn, [CreateFileW function (fileapi.h)](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew).
+- Microsoft Q&A, [Is OBJ_DONT_REPARSE supported in OBJECT_ATTRIBUTES for user-mode NtCreateFile?](https://learn.microsoft.com/en-us/answers/questions/6042974/does-ntcreatefile-support-obj-dont-reparse-with-ro) — community/moderator discussion, treated as non-normative evidence only.
+
+This reconciliation changes no HPR-02 status: TA-01 remains OPEN; HC-01 remains PARTIAL PROTOTYPE EVIDENCE / NOT PRODUCTION QUALIFIED; production HPR-02 remains FAIL / BLOCKED.
