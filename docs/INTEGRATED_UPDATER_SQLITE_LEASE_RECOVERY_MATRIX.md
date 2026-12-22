@@ -253,3 +253,13 @@ The child-process fault hook is a test-only monkeypatch of `_publish_new_file`; 
 ## Evidence manifest verifier hardening (2026-12-22)
 
 The manifest verifier was tightened after reviewing cross-platform path semantics. It now rejects Windows drive-qualified / rooted paths as well as POSIX absolute paths and parent traversal; rejects symlinks at every path component (not only the leaf); resolves each evidence path and enforces containment under the manifest root; validates non-negative integer sizes and lowercase 64-character SHA-256 values; and rejects a missing or symlinked manifest itself. This remains test-only code. The new verifier hardening and BKR-01/BKR-02 probes are all pending CI on the exact current head SHA.
+
+
+## Crash after atomic no-overwrite publication, before temp unlink (2026-12-22)
+
+Two additional child-process probes now exercise the narrow post-publication cleanup window using the real `SQLiteObservationStore._publish_new_file` implementation and a wrapper around the real `os.link` call:
+
+- **BKR-03:** backup creates the destination hard link, then the child is terminated before the temporary name is unlinked. Both names must remain, `os.path.samefile` must confirm the same file identity, content hashes must match, the live source DB must remain unchanged, and read-only inventory must classify the surviving `.tmp` as `backup_temp` without deleting either name.
+- **BKR-04:** restore applies the same interruption after destination hard-link creation and before temp unlink. Both names remain the same file identity, the source backup remains unchanged, and inventory reports `restore_temp` without cleanup.
+
+Unlike BKR-01/BKR-02, these tests invoke the actual `_publish_new_file` method and intercept only after the real OS hard-link operation has completed. They do not kill inside the kernel hard-link syscall or qualify power-loss durability. CI verification is pending for the new commits.
