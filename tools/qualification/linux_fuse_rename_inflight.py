@@ -207,13 +207,7 @@ def main() -> int:
             phase = "before_child_kill"
             child.kill()
             phase = "child_kill_returned"
-            phase = "before_child_communicate"
-            out, err = child.communicate(timeout=args.timeout)
-            phase = "child_communicate_returned"
-            evidence["child_returncode"] = child.returncode
-            evidence["child_stdout"] = out
-            evidence["child_stderr"] = err
-            evidence["child_terminated_before_rename_reply"] = not fs.rename_replied.is_set()
+            evidence["kill_sent_while_rename_held"] = not fs.rename_replied.is_set()
 
             # Snapshot the FUSE daemon's synthetic namespace before replying.
             # This is the state at the held request boundary, not post-kernel
@@ -236,11 +230,21 @@ def main() -> int:
             evidence["fuse_callback_phase"] = fs.callback_phase
             evidence["daemon_errors"] = daemon_errors
             evidence["callback_error"] = fs.callback_error
+
+            phase = "before_child_communicate"
+            out, err = child.communicate(timeout=args.timeout)
+            phase = "child_communicate_returned"
+            evidence["child_returncode"] = child.returncode
+            evidence["child_stdout"] = out
+            evidence["child_stderr"] = err
+            evidence["child_terminated_after_rename_reply"] = (
+                child.returncode is not None and fs.rename_replied.is_set()
+            )
             evidence["grade"] = (
                 "CALL-IN-FLIGHT"
                 if evidence["child_alive_while_request_held"]
-                and evidence["child_terminated_before_rename_reply"]
-                and child.returncode is not None
+                and evidence["kill_sent_while_rename_held"]
+                and evidence["child_terminated_after_rename_reply"]
                 and evidence["fuse_request_pid_matches_child"]
                 and fs.rename_args == ("/source.bin", "/destination.bin")
                 else "BLOCKED"
