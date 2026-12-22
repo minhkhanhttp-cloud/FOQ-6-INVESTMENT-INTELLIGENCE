@@ -419,3 +419,39 @@ jobs:
           if-no-files-found: warn
           include-hidden-files: true
           retention-days: 14
+
+  hpr02-independent-red-control:
+    name: HPR-02 independent red control (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - windows-2022
+          - windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run independent HPR-02 vulnerable-baseline red control
+        shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: python tests/test_hpr02_independent_red_control.py -v
+
+      - name: Preserve independent HPR-02 red-control evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hpr02-independent-red-control-${{ matrix.os }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/foq6-hpr02-red-control-*/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
