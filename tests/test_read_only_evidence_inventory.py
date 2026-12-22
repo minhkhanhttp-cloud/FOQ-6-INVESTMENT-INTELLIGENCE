@@ -156,7 +156,7 @@ os.kill(os.getpid(), signal.SIGKILL)
                 self.skipTest("symlinks unavailable")
             report = inventory_evidence_directory(root)
             self.assertEqual(report["overall"], "BLOCKED")
-            self.assertIn({"path": "linked.bin", "issue": "SYMLINK_NOT_FOLLOWED"}, report["issues"])
+            self.assertIn({"path": "linked.bin", "issue": "REPARSE_POINT_NOT_FOLLOWED"}, report["issues"])
             self.assertNotIn("linked.bin", {item["path"] for item in report["files"]})
 
     def test_symlink_root_is_blocked(self):
