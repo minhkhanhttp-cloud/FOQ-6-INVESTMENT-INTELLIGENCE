@@ -224,3 +224,10 @@ The runner and documentation are source changes only until executed on a disposa
 The repeatable runner starts each probe in a new POSIX session/process group. On a runner timeout, SIGINT, or SIGTERM, it sends SIGTERM to the whole probe process group, allows a bounded one-second unwind interval, then sends SIGKILL to any remaining members and waits for the direct child. The append-only trial journal is written before each launch; direct stdout/stderr files preserve partial output. A handled SIGINT/SIGTERM produces an INTERRUPTED manifest. SIGKILL, host failure, or power loss can still prevent final manifest publication; in that case, preserve the evidence directory and inspect the journal without modifying it.
 
 The process-tree unit test is exercised only on Linux/POSIX CI. Hosted CI validates this cleanup helper with a synthetic parent/grandchild process; it does not execute either FUSE filesystem probe. The FUSE runtime qualification remains NOT EXERCISED until the nine-trial command above runs on a disposable Linux VM.
+
+
+### Runner SIGKILL supervision hardening
+
+The runner now applies Linux `PR_SET_PDEATHSIG=SIGKILL` to each probe child before executing it, with a parent-PID race check. This closes a critical lifecycle gap: SIGKILL cannot be caught by the runner, and without parent-death supervision a FUSE probe could otherwise outlive a killed runner and continue writing into the evidence directory. The child remains in its own process session for bounded process-group cleanup on handled timeout/SIGINT/SIGTERM; parent death independently kills the direct probe process.
+
+A Linux-only synthetic regression test kills the runner with SIGKILL and verifies that its probe child is no longer running. This tests process supervision only; it does not execute FUSE or establish evidence-directory quiescence against unrelated processes. The inventory must still be run only after the VM operator confirms that all runner/probe descendants and external writers have stopped.
