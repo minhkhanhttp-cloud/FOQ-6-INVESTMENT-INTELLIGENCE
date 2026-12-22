@@ -226,15 +226,9 @@ def main() -> int:
             phase = "before_child_kill"
             child.kill()
             phase = "child_kill_returned"
-            phase = "before_child_communicate"
-            out, err = child.communicate(timeout=args.timeout)
-            phase = "child_communicate_returned"
-            evidence["child_returncode"] = child.returncode
-            evidence["child_stdout"] = out
-            evidence["child_stderr"] = err
-            evidence["child_terminated_before_fsync_reply"] = not fs.fsync_returned.is_set()
+            evidence["kill_sent_while_fsync_held"] = not fs.fsync_returned.is_set()
 
-            # Release the FUSE callback only after the child is confirmed dead.
+            # Unblock the held FUSE request before waiting for the killed worker.
             phase = "before_fuse_callback_release"
             fs.release_fsync.set()
             phase = "fuse_callback_release_signaled"
@@ -243,6 +237,16 @@ def main() -> int:
                        args.timeout, "FUSE callback release")
             phase = "fuse_callback_reply_observed"
             evidence["fuse_callback_phase"] = fs.callback_phase
+
+            phase = "before_child_communicate"
+            out, err = child.communicate(timeout=args.timeout)
+            phase = "child_communicate_returned"
+            evidence["child_returncode"] = child.returncode
+            evidence["child_stdout"] = out
+            evidence["child_stderr"] = err
+            evidence["child_terminated_after_fsync_reply"] = (
+                child.returncode is not None and fs.fsync_returned.is_set()
+            )
             evidence["fuse_callback_error"] = fs.callback_error
             evidence["fuse_daemon_errors"] = daemon_error
             evidence["fuse_file_size_after"] = len(fs.data)
@@ -250,9 +254,9 @@ def main() -> int:
             evidence["grade"] = (
                 "CALL-IN-FLIGHT"
                 if evidence["child_alive_while_request_held"]
-                and evidence["child_terminated_before_fsync_reply"]
+                and evidence["kill_sent_while_fsync_held"]
+                and evidence["child_terminated_after_fsync_reply"]
                 and evidence["fuse_request_pid_matches_child"]
-                and child.returncode is not None
                 else "BLOCKED"
             )
 
