@@ -286,11 +286,15 @@ class LocalCliTests(unittest.TestCase):
                 self.assertEqual(json.loads(output.getvalue())["state"], "BLOCKED")
                 self.assertFalse(destination.exists())
             finally:
-                if child.poll() is None:
-                    child.stdin.write("\n")
-                    child.stdin.flush()
-                    child.wait(timeout=10)
-
+                try:
+                    if child.poll() is None:
+                        child.stdin.write("\n")
+                        child.stdin.flush()
+                        child.wait(timeout=10)
+                finally:
+                    for stream in (child.stdin, child.stdout, child.stderr):
+                        if stream is not None:
+                            stream.close()
 
     def test_successful_restore_releases_lifecycle_lease(self):
         with tempfile.TemporaryDirectory() as folder:
