@@ -101,6 +101,43 @@ def append_journal(path: Path, record: dict[str, object]) -> None:
         os.fsync(stream.fileno())
 
 
+def terminate_process_group(process: subprocess.Popen[bytes], grace: float = 1.0) -> None:
+    """Stop the complete probe process group, escalating from TERM to KILL."""
+    try:
+        os.killpg(process.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    # Give the probe and any descendants a bounded opportunity to unwind.
+    time.sleep(grace)
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    try:
+        process.wait(timeout=5.0)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
+
+
+def run_probe(
+    command: list[str], cwd: Path, stdout_stream, stderr_stream, timeout: float
+) -> tuple[int | None, bool]:
+    """Run a probe in an isolated session and clean up its entire process group."""
+    process = subprocess.Popen(
+        command, cwd=cwd, stdout=stdout_stream, stderr=stderr_stream,
+        start_new_session=True,
+    )
+    try:
+        return process.wait(timeout=timeout), False
+    except subprocess.TimeoutExpired:
+        terminate_process_group(process)
+        return None, True
+    except BaseException:
+        terminate_process_group(process)
+        raise
+
+
 def write_manifest(evidence_dir: Path, manifest: dict[str, object]) -> Path:
     """Publish the final summary exclusively; raw evidence remains untouched."""
     manifest_path = evidence_dir / "manifest.json"
@@ -185,14 +222,12 @@ def main() -> int:
                 exit_code = None
                 try:
                     with stdout_path.open("xb") as stdout_stream, stderr_path.open("xb") as stderr_stream:
-                        completed = subprocess.run(
-                            command, cwd=ROOT, stdout=stdout_stream,
-                            stderr=stderr_stream, timeout=max(90.0, args.timeout * 4),
-                            check=False,
+                        exit_code, timed_out = run_probe(
+                            command, ROOT, stdout_stream, stderr_stream,
+                            timeout=max(90.0, args.timeout * 4),
                         )
-                        exit_code = completed.returncode
-                except subprocess.TimeoutExpired:
-                    timeout_error = "runner subprocess timeout"
+                        if timed_out:
+                            timeout_error = "runner subprocess/process-group timeout"
                 stdout = stdout_path.read_text(encoding="utf-8", errors="replace") if stdout_path.exists() else ""
                 try:
                     probe_evidence = parse_json_output(stdout)
