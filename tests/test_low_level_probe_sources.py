@@ -96,7 +96,7 @@ class LowLevelProbeSourceTests(unittest.TestCase):
             self.assertEqual([event["event"] for event in events], ["trial_started"])
             self.assertFalse((Path(directory) / "manifest.json").exists())
 
-    @unittest.skipUnless(os.name == "posix", "POSIX process groups required")
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux /proc process-state check required")
     def test_probe_timeout_terminates_the_entire_process_group(self):
         import os
         import subprocess
