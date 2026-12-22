@@ -72,6 +72,8 @@ def correlation_checks(
             and evidence.get("child_alive_while_request_held") is True
             and evidence.get("child_terminated_before_fsync_reply") is True
             and evidence.get("child_returncode") is not None
+            and evidence.get("fuse_request_pid_matches_child") is True
+            and evidence.get("fuse_request_context", {}).get("pid") == evidence.get("child_pid")
         )
     expected_case = {
         "rename_destination_absent": "destination_absent",
@@ -87,9 +89,9 @@ def correlation_checks(
         and evidence.get("child_alive_while_request_held") is True
         and evidence.get("child_terminated_before_rename_reply") is True
         and evidence.get("child_returncode") is not None
+        and evidence.get("fuse_request_pid_matches_child") is True
+        and evidence.get("fuse_request_context", {}).get("pid") == evidence.get("child_pid")
     )
-
-
 
 
 def append_journal(path: Path, record: dict[str, object]) -> None:
