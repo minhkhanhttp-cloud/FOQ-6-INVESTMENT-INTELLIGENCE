@@ -201,3 +201,21 @@ Do not conflate these outcomes. A red-control FAIL is an expected detection resu
 ---
 
 **Decision:** contract defined; probe implementation remains **BLOCKED pending explicit target selection (historical red-control versus current production candidate)**.
+
+
+## 11. Historical red-control execution record (2026-12-22)
+
+The owner-selected historical red-control was executed on PR #65 against the exact PR #58 vulnerable baseline commit `dc5a68d66b35f550fb5c0af933373f1ef5d94b9a`. The red-control test code and workflow invocation were on commit `34b6a66722de12cceab7142471c7320990eabd12`; GitHub Actions checked out merge commit `afd056374f159a5ea1b8bacc99ffb6d4cd35770b`.
+
+Workflow Run #614 (Windows Smoke Test, run ID `51027799686`) produced these independent results:
+
+| Runner | Job | Test outcome | Evidence artifact |
+|---|---|---|---|
+| `windows-latest` | HPR-02 independent red control | `RED_CONTROL_DETECTED_REDIRECT` | `hpr02-independent-red-control-windows-latest-51027799686` (artifact ID `17532653809`, SHA-256 `5f46a0f51514d1546effe30e2c953ba0868b412e3cc3478601d0c95cfd2aa459`) |
+| `windows-2022` | HPR-02 independent red control | `RED_CONTROL_DETECTED_REDIRECT` | `hpr02-independent-red-control-windows-2022-51027799686` (artifact ID `17534175955`, SHA-256 `fb81efd6e579d6710f61e8cadfd7d293e3781e14c5209a8be63ca1a3a18c5ec1`) |
+
+Both evidence JSON records confirm: actor installed and verified the parent junction; the visible `data` path resolved to the external target; the historical `RuntimeProcessLock.acquire()` returned successfully; an external `.foq6.runtime.lock` leaf existed before and after release; and the external sentinel SHA-256 was unchanged. The original directory identity matched the parked directory identity. The classification is **`RED_CONTROL_DETECTED_REDIRECT`**, meaning the probe detected the historical vulnerability. It is not an HPR-02 security PASS.
+
+The Windows Smoke Test overall run remains failed because its pre-existing production qualification test `test_parent_junction_swap_before_path_open_fails_closed` also executed against this deliberately vulnerable historical baseline and correctly failed with: `RuntimeProcessLock acquired through the parent junction`. This is the expected negative baseline observation, not a reason to reclassify the red-control as failed. Quality Checks Run #787 (run ID `51027799784`) passed.
+
+**Disposition:** historical red-control is validated on both Windows targets. Current-main production qualification remains **BLOCKED**: the tested source is PR #58's divergent Draft lineage, not current `main`; no fixed production candidate has been selected or qualified. Preserve both artifacts unchanged. Do not merge PR #65 or infer a security fix from these results.
