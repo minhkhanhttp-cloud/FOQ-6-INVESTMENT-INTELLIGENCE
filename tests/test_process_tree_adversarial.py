@@ -327,15 +327,16 @@ except KeyboardInterrupt:
             pid_file = root / "probe.pid"
             probe_script = root / "held_probe.py"
             probe_script.write_text(
-                "import os, pathlib, signal, time\\n"
-                "signal.signal(signal.SIGTERM, signal.SIG_IGN)\\n"
-                "pathlib.Path(os.environ['FOQ6_TEST_CHILD_PID_FILE']).write_text(str(os.getpid()))\\n"
-                "time.sleep(60)\\n",
+                """import os, pathlib, signal, time
+signal.signal(signal.SIGTERM, signal.SIG_IGN)
+pathlib.Path(os.environ["FOQ6_TEST_CHILD_PID_FILE"]).write_text(str(os.getpid()))
+time.sleep(60)
+""",
                 encoding="utf-8",
             )
             harness = r"""
 import importlib.util, os, pathlib, sys
-runner_path, evidence_dir, probe_path = sys.argv[1:]
+runner_path, evidence_dir, probe_path, pid_file = sys.argv[1:]
 spec = importlib.util.spec_from_file_location("runner_under_test", runner_path)
 runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
@@ -344,7 +345,7 @@ def exists_with_fuse(path):
     if str(path) == "/dev/fuse":
         return True
     return original_exists(path)
-pathlib.Path.exists = exists_with_fuse
+os.environ["FOQ6_TEST_CHILD_PID_FILE"] = pid_file
 runner.os.geteuid = lambda: 0
 runner.PROBES = {"LSI-01": pathlib.Path(probe_path), "LSI-02": pathlib.Path(probe_path)}
 os.environ["FOQ6_TEST_CHILD_PID_FILE"] = sys.argv[4]
