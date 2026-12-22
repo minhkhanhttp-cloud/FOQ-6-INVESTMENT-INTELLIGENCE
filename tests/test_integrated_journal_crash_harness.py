@@ -17,6 +17,7 @@ from pathlib import Path
 
 from foq6.process_lock import RuntimeProcessLock
 from foq6.updater_journal_store import (
+    JournalPersistenceError,
     inspect_journal_recovery,
     write_journal_atomic,
 )
