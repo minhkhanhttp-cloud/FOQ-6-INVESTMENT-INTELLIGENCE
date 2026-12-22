@@ -275,10 +275,7 @@ except KeyboardInterrupt:
                 "--trials", "3",
                 "--timeout", "1",
             ]
-            with mock.patch.object(RUNNER.sys, "argv", argv), \\
-                 mock.patch.object(RUNNER.os, "geteuid", return_value=0), \\
-                 mock.patch.object(Path, "exists", exists_with_fuse), \\
-                 mock.patch.object(RUNNER, "run_probe", side_effect=interrupted_probe):
+            with mock.patch.object(RUNNER.sys, "argv", argv), mock.patch.object(RUNNER.os, "geteuid", return_value=0), mock.patch.object(Path, "exists", exists_with_fuse), mock.patch.object(RUNNER, "run_probe", side_effect=interrupted_probe):
                 self.assertEqual(RUNNER.main(), 130)
 
             manifest_path = evidence_dir / "manifest.json"
