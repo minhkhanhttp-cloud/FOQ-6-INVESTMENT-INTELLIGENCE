@@ -511,5 +511,107 @@ raise SystemExit(runner.main())
                     runner_process.wait()
 
 
+    def test_sigkill_before_manifest_leaves_unsealed_partial_evidence(self):
+        """SIGKILL bypasses runner finalization; partial files must remain unsealed."""
+        with tempfile.TemporaryDirectory(prefix="foq6-runner-sigkill-") as directory:
+            root = Path(directory)
+            evidence_dir = root / "evidence"
+            pid_file = root / "probe.pid"
+            probe_script = root / "partial_probe.py"
+            expected_stdout = b'{"grade":"CALL-IN-FLIGHT","phase":"kernel-request-pending"'
+            expected_stderr = b"probe: partial diagnostic before forced runner death"
+            probe_script.write_text(
+                """import os, pathlib, signal, sys, time
+signal.signal(signal.SIGTERM, signal.SIG_IGN)
+sys.stdout.buffer.write(%r)
+sys.stdout.buffer.flush()
+sys.stderr.buffer.write(%r)
+sys.stderr.buffer.flush()
+pathlib.Path(os.environ["FOQ6_TEST_CHILD_PID_FILE"]).write_text(str(os.getpid()))
+time.sleep(60)
+""" % (expected_stdout, expected_stderr),
+                encoding="utf-8",
+            )
+            harness = r"""
+import importlib.util, os, pathlib, sys
+runner_path, evidence_dir, probe_path, pid_file = sys.argv[1:]
+spec = importlib.util.spec_from_file_location("runner_under_test", runner_path)
+runner = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(runner)
+original_exists = pathlib.Path.exists
+def exists_with_fuse(path):
+    if str(path) == "/dev/fuse":
+        return True
+    return original_exists(path)
+pathlib.Path.exists = exists_with_fuse
+os.environ["FOQ6_TEST_CHILD_PID_FILE"] = pid_file
+runner.os.geteuid = lambda: 0
+runner.PROBES = {"LSI-01": pathlib.Path(probe_path), "LSI-02": pathlib.Path(probe_path)}
+sys.argv = ["linux_fuse_inflight_qualification.py", "--evidence-dir", evidence_dir,
+            "--trials", "3", "--timeout", "1"]
+raise SystemExit(runner.main())
+"""
+            command = [
+                sys.executable, "-c", harness, str(RUNNER_PATH),
+                str(evidence_dir), str(probe_script), str(pid_file),
+            ]
+            runner_process = subprocess.Popen(command, cwd=ROOT)
+            child_pid = None
+            try:
+                deadline = time.monotonic() + 8.0
+                while time.monotonic() < deadline:
+                    if pid_file.exists():
+                        break
+                    if runner_process.poll() is not None:
+                        self.fail(f"runner exited before probe started: {runner_process.returncode}")
+                    time.sleep(0.05)
+                else:
+                    self.fail("probe did not flush partial output before SIGKILL")
+                child_pid = int(pid_file.read_text(encoding="utf-8"))
+
+                # SIGKILL cannot run the runner's KeyboardInterrupt/finally path.
+                runner_process.kill()
+                self.assertEqual(runner_process.wait(timeout=5.0), -signal.SIGKILL)
+
+                # The probe owns a separate session/process group; clean it up
+                # explicitly after proving runner death, so the test leaks no child.
+                try:
+                    os.killpg(child_pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                deadline = time.monotonic() + 3.0
+                child_state = proc_state(child_pid)
+                while time.monotonic() < deadline and child_state not in (None, "Z"):
+                    time.sleep(0.05)
+                    child_state = proc_state(child_pid)
+                self.assertIn(child_state, (None, "Z"), "test cleanup left probe executing")
+
+                stdout_path = evidence_dir / "lsi-01-fsync-trial-01.stdout.json"
+                stderr_path = evidence_dir / "lsi-01-fsync-trial-01.stderr.txt"
+                journal_path = evidence_dir / "trial-events.jsonl"
+                manifest_path = evidence_dir / "manifest.json"
+                self.assertFalse(manifest_path.exists(), "SIGKILL unexpectedly produced a sealed manifest")
+                self.assertEqual(stdout_path.read_bytes(), expected_stdout)
+                self.assertEqual(stderr_path.read_bytes(), expected_stderr)
+                events = [
+                    json.loads(line)
+                    for line in journal_path.read_text(encoding="utf-8").splitlines()
+                ]
+                self.assertEqual(len(events), 1)
+                self.assertEqual(events[0]["event"], "trial_started")
+                self.assertEqual(events[0]["stdout_file"], stdout_path.name)
+                self.assertEqual(events[0]["stderr_file"], stderr_path.name)
+                self.assertFalse(any(path.name == "manifest.json" for path in evidence_dir.iterdir()))
+            finally:
+                if runner_process.poll() is None:
+                    runner_process.kill()
+                    runner_process.wait()
+                if child_pid is not None:
+                    try:
+                        os.killpg(child_pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+
+
 if __name__ == "__main__":
     unittest.main()
