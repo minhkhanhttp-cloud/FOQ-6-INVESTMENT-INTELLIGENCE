@@ -262,7 +262,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: foq6-integrated-crash-evidence-${{ matrix.os }}-${{ github.run_id }}
+          # This path is a dedicated synthetic-evidence root; hidden files are
+          # manifest-listed crash remnants and must be retained for verification.
           path: ${{ runner.temp }}/foq6-integrated-evidence/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
 
