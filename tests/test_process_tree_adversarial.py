@@ -345,10 +345,10 @@ def exists_with_fuse(path):
     if str(path) == "/dev/fuse":
         return True
     return original_exists(path)
+pathlib.Path.exists = exists_with_fuse
 os.environ["FOQ6_TEST_CHILD_PID_FILE"] = pid_file
 runner.os.geteuid = lambda: 0
 runner.PROBES = {"LSI-01": pathlib.Path(probe_path), "LSI-02": pathlib.Path(probe_path)}
-os.environ["FOQ6_TEST_CHILD_PID_FILE"] = sys.argv[4]
 sys.argv = [
     "linux_fuse_inflight_qualification.py",
     "--evidence-dir", evidence_dir,
