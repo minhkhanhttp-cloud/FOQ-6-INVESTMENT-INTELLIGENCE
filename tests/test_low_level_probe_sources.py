@@ -40,6 +40,9 @@ class LowLevelProbeSourceTests(unittest.TestCase):
             "child_alive_while_request_held": True,
             "child_terminated_before_rename_reply": True,
             "child_returncode": -9,
+            "child_pid": 4321,
+            "fuse_request_context": {"uid": 1000, "gid": 1000, "pid": 4321},
+            "fuse_request_pid_matches_child": True,
         }
         self.assertTrue(RUNNER.correlation_checks(
             "LSI-02", "rename_destination_absent", evidence
@@ -57,10 +60,57 @@ class LowLevelProbeSourceTests(unittest.TestCase):
             "child_alive_while_request_held": True,
             "child_terminated_before_rename_reply": True,
             "child_returncode": -9,
+            "child_pid": 4321,
+            "fuse_request_context": {"uid": 1000, "gid": 1000, "pid": 4321},
+            "fuse_request_pid_matches_child": True,
         }
         self.assertFalse(RUNNER.correlation_checks(
             "LSI-02", "rename_destination_exists", evidence
         ))
+
+
+    def test_fsync_evidence_requires_kernel_request_pid_to_match_child(self):
+        evidence = {
+            "scenario": "LSI-01",
+            "fsync_request_observed": True,
+            "child_alive_while_request_held": True,
+            "child_terminated_before_fsync_reply": True,
+            "child_returncode": -9,
+            "child_pid": 4321,
+            "fuse_request_context": {"uid": 1000, "gid": 1000, "pid": 4321},
+            "fuse_request_pid_matches_child": True,
+        }
+        self.assertTrue(RUNNER.correlation_checks("LSI-01", "fsync", evidence))
+        evidence["fuse_request_context"]["pid"] = 9999
+        self.assertFalse(RUNNER.correlation_checks("LSI-01", "fsync", evidence))
+
+    def test_rename_evidence_requires_kernel_request_pid_to_match_child(self):
+        evidence = {
+            "scenario": "LSI-02",
+            "case": "destination_absent",
+            "rename_request_observed": True,
+            "rename_arguments": ["/source.bin", "/destination.bin"],
+            "child_alive_while_request_held": True,
+            "child_terminated_before_rename_reply": True,
+            "child_returncode": -9,
+            "child_pid": 4321,
+            "fuse_request_context": {"uid": 1000, "gid": 1000, "pid": 4321},
+            "fuse_request_pid_matches_child": True,
+        }
+        self.assertTrue(RUNNER.correlation_checks(
+            "LSI-02", "rename_destination_absent", evidence
+        ))
+        evidence["fuse_request_pid_matches_child"] = False
+        self.assertFalse(RUNNER.correlation_checks(
+            "LSI-02", "rename_destination_absent", evidence
+        ))
+
+    def test_fuse_probe_sources_capture_request_context(self):
+        for path in PROBES[:2]:
+            with self.subTest(probe=path.name):
+                source = path.read_text(encoding="utf-8")
+                self.assertIn("fuse_get_context", source)
+                self.assertIn('"pid": int(context["pid"])', source)
 
     def test_trial_journal_is_append_only_and_records_unfinished_trial(self):
         with tempfile.TemporaryDirectory() as directory:
