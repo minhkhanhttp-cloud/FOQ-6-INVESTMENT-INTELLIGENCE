@@ -51,6 +51,19 @@ class LowLevelProbeSourceTests(unittest.TestCase):
             "LSI-02", "rename_destination_exists", evidence
         ))
 
+    def test_missing_fuse_request_context_fails_closed(self):
+        evidence = {
+            "scenario": "LSI-01",
+            "fsync_request_observed": True,
+            "child_alive_while_request_held": True,
+            "child_terminated_before_fsync_reply": True,
+            "child_returncode": -9,
+            "child_pid": 4321,
+            "fuse_request_context": None,
+            "fuse_request_pid_matches_child": False,
+        }
+        self.assertFalse(RUNNER.correlation_checks("LSI-01", "fsync", evidence))
+
     def test_rename_evidence_must_match_the_expected_syscall_paths(self):
         evidence = {
             "scenario": "LSI-02",
