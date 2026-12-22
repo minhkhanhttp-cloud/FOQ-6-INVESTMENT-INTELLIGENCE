@@ -248,3 +248,8 @@ Two additional test-only child-process scenarios now terminate a process after S
 - **BKR-02:** interrupted restore leaves the verified backup byte-identical, does not create the requested restore destination, and leaves the `.restore` file visible to the read-only recovery-temp inventory as `restore_temp`.
 
 The child-process fault hook is a test-only monkeypatch of `_publish_new_file`; no production storage code is modified. The recovery inventory is asserted not to delete the abandoned temporary file. These probes cover the boundary after copy/validation and before publication; they do **not** terminate inside SQLite's backup-copy operation, during hard-link publication, or during temp-file cleanup. CI verification on all three OS lanes is pending for the commits introducing these tests.
+
+
+## Evidence manifest verifier hardening (2026-12-22)
+
+The manifest verifier was tightened after reviewing cross-platform path semantics. It now rejects Windows drive-qualified / rooted paths as well as POSIX absolute paths and parent traversal; rejects symlinks at every path component (not only the leaf); resolves each evidence path and enforces containment under the manifest root; validates non-negative integer sizes and lowercase 64-character SHA-256 values; and rejects a missing or symlinked manifest itself. This remains test-only code. The new verifier hardening and BKR-01/BKR-02 probes are all pending CI on the exact current head SHA.
