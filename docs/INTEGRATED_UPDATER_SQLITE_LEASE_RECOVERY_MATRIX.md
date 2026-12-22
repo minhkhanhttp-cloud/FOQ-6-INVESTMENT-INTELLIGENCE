@@ -226,3 +226,8 @@ The classifier remains test-only and read-only.
 A test-only case now creates two independently schema/checksum-valid `.pending` files with distinct transaction identities beside a valid published journal. The real read-only inventory must enumerate both in deterministic filename order, return `PENDING_RECOVERY_REQUIRED`, and keep `selected_candidate` null. A subsequent write attempt must fail with `JOURNAL_PENDING_RECOVERY_REQUIRED`. SHA-256 and byte-size snapshots of the target and both pending files must remain unchanged across repeated inspection and the blocked write attempt.
 
 This verifies inventory and fail-closed behavior for multiple valid pending generations; it does not establish which generation is correct, reconcile transaction identity with an active-version pointer, or authorize recovery. No generation is promoted.
+
+
+## Corrupt SQLite evidence qualification
+
+A test-only fixture writes non-database bytes to a synthetic SQLite path while retaining a valid journal under the lifecycle lease. SQLite integrity inspection must raise `DatabaseError`; the read-only cross-store oracle classifies the observation as `BLOCKED`. The test snapshots the corrupt file's size and SHA-256 and verifies both remain unchanged, with no WAL/SHM sidecars created. This is a preservation/classification check only; it does not attempt SQLite repair, restore, checkpoint, or recovery.
