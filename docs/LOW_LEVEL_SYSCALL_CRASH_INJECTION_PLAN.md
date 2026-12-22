@@ -238,3 +238,12 @@ A Linux-only synthetic regression test kills the runner with SIGKILL and verifie
 An opt-in job is defined in `.github/workflows/windows-smoke.yml`. It runs only when manually dispatching that workflow **and** the repository Actions variable `FOQ6_ENABLE_LINUX_FUSE_QUALIFICATION` is exactly `true`. It uses a fresh `ubuntu-24.04` hosted runner, installs FUSE prerequisites and fusepy, executes all nine trials, runs the read-only evidence inventory, and uploads a 30-day evidence archive even when the qualification step fails.
 
 The job fails closed if `/dev/fuse` is unavailable, the runner is not PASS, the inventory is not `INVENTORY_INTEGRITY_OK`, or evidence packaging fails. The variable is not enabled by this change; no FUSE mount or probe has been executed by merely adding this workflow. An operator must explicitly enable the repository variable and manually dispatch the workflow to request the test. Hosted-runner support and the actual FUSE/libfuse behavior remain unverified until that run completes and its artifact is independently reviewed.
+
+
+### Full runner → probe → syscall-worker lifetime chain
+
+The first parent-death-signal hardening covered only runner → probe. A second lifecycle review found that both FUSE probes launch a separate syscall worker (`fsync()` or `os.replace()`), which could outlive a killed probe unless it also has parent-death supervision.
+
+Both `linux_fuse_fsync_inflight.py` and `linux_fuse_rename_inflight.py` now set `PR_SET_PDEATHSIG=SIGKILL` on their syscall worker before exec, with the same expected-parent-PID race check. The Linux-only regression test now creates a synthetic three-level process tree (runner → probe → worker), SIGKILLs the runner, and verifies that both descendants are no longer running.
+
+This is process-lifetime containment, not a proof that every possible daemon/library helper or unrelated external writer has stopped. The operator must still verify the disposable VM is quiescent before inventory or artifact sealing. The FUSE opt-in variable remains disabled; no real FUSE probes have yet run.
