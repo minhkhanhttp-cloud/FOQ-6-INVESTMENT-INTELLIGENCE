@@ -276,6 +276,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Python for FUSE probes
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Install disposable-runner FUSE prerequisites
         shell: bash
         run: |
@@ -301,12 +306,12 @@ jobs:
           archive="$RUNNER_TEMP/foq6-lsi-fuse-evidence.tar.gz"
           inventory="$RUNNER_TEMP/foq6-lsi-fuse-inventory.json"
 
-          sudo python tools/qualification/linux_fuse_inflight_qualification.py \
+          sudo "$(command -v python)" tools/qualification/linux_fuse_inflight_qualification.py \
             --trials 3 --timeout 30 --evidence-dir "$evidence"
           runner_status=$?
 
           if [ -d "$evidence" ]; then
-            sudo python tools/qualification/read_only_evidence_inventory.py \
+            sudo "$(command -v python)" tools/qualification/read_only_evidence_inventory.py \
               --evidence-dir "$evidence" > "$inventory"
             inventory_status=$?
             sudo tar -czf "$archive" -C "$(dirname "$evidence")" "$(basename "$evidence")"
