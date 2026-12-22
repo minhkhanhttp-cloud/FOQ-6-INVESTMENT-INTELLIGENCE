@@ -24,6 +24,7 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 from pathlib import Path
 
 try:
@@ -43,6 +44,7 @@ class HeldFsyncFilesystem(Operations):
         self.fsync_returned = threading.Event()
         self.callback_error: str | None = None
         self.fsync_request_context: dict[str, int] | None = None
+        self.callback_phase = "NOT_ENTERED"
 
     def getattr(self, path: str, fh: int | None = None):
         now = time.time()
@@ -87,17 +89,22 @@ class HeldFsyncFilesystem(Operations):
     def fsync(self, path: str, datasync: bool, fh: int):
         if path != "/probe.bin":
             raise FuseOSError(errno.ENOENT)
+        self.callback_phase = "callback_entered"
         uid, gid, pid = fuse_get_context()
         self.fsync_request_context = {
             "uid": int(uid),
             "gid": int(gid),
             "pid": int(pid),
         }
+        self.callback_phase = "waiting_for_controller_release"
         self.fsync_entered.set()
         if not self.release_fsync.wait(timeout=30):
+            self.callback_phase = "controller_release_timeout"
             self.callback_error = "controller did not release held FUSE fsync within 30s"
             raise FuseOSError(errno.ETIMEDOUT)
+        self.callback_phase = "controller_released_callback"
         self.fsync_returned.set()
+        self.callback_phase = "callback_reply_returned"
         return 0
 
     def flush(self, path: str, fh: int):
@@ -166,7 +173,8 @@ def main() -> int:
     fuse_thread: threading.Thread | None = None
     child: subprocess.Popen[str] | None = None
     mountpoint: Path | None = None
-    daemon_error: list[str] = []
+    daemon_error: list[dict[str, str]] = []
+    phase = "initializing"
 
     try:
         with tempfile.TemporaryDirectory(prefix="foq6-lsi01-") as temp:
@@ -180,21 +188,24 @@ def main() -> int:
                 try:
                     FUSE(fs, str(mountpoint), foreground=True, nothreads=False)
                 except BaseException as exc:  # capture daemon failure for evidence
-                    daemon_error.append(repr(exc))
+                    daemon_error.append({"error": repr(exc), "traceback": traceback.format_exc()})
 
             fuse_thread = threading.Thread(target=serve, name="foq6-fuse-daemon", daemon=True)
             fuse_thread.start()
             wait_until(lambda: mountpoint is not None and os.path.ismount(mountpoint),
                        args.timeout, "FUSE mount")
 
+            phase = "fuse_mounted"
             probe = mountpoint / "probe.bin"
             probe_pid = os.getpid()
+            phase = "starting_child"
             child = subprocess.Popen(
                 [sys.executable, "-c", CHILD, str(probe)],
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                 preexec_fn=lambda: _set_parent_death_signal(probe_pid),
             )
 
+            phase = "child_started_waiting_for_fsync_request"
             if not fs.fsync_entered.wait(args.timeout):
                 raise TimeoutError("FUSE daemon did not receive FSYNC request")
             if child.poll() is not None:
@@ -212,17 +223,26 @@ def main() -> int:
             evidence["fuse_file_size_at_hold"] = len(fs.data)
             evidence["fuse_file_sha256_at_hold"] = sha256(bytes(fs.data))
             evidence["termination_signal"] = "SIGKILL"
+            phase = "before_child_kill"
             child.kill()
+            phase = "child_kill_returned"
+            phase = "before_child_communicate"
             out, err = child.communicate(timeout=args.timeout)
+            phase = "child_communicate_returned"
             evidence["child_returncode"] = child.returncode
             evidence["child_stdout"] = out
             evidence["child_stderr"] = err
             evidence["child_terminated_before_fsync_reply"] = not fs.fsync_returned.is_set()
 
             # Release the FUSE callback only after the child is confirmed dead.
+            phase = "before_fuse_callback_release"
             fs.release_fsync.set()
+            phase = "fuse_callback_release_signaled"
+            phase = "before_wait_fuse_callback_reply"
             wait_until(lambda: fs.fsync_returned.is_set() or bool(daemon_error),
                        args.timeout, "FUSE callback release")
+            phase = "fuse_callback_reply_observed"
+            evidence["fuse_callback_phase"] = fs.callback_phase
             evidence["fuse_callback_error"] = fs.callback_error
             evidence["fuse_daemon_errors"] = daemon_error
             evidence["fuse_file_size_after"] = len(fs.data)
@@ -237,6 +257,7 @@ def main() -> int:
             )
 
             # Unmount before TemporaryDirectory removes the mountpoint.
+            phase = "before_unmount"
             unmount = shutil_which("fusermount3") or shutil_which("fusermount")
             if os.path.ismount(mountpoint):
                 if not unmount:
@@ -248,7 +269,13 @@ def main() -> int:
                 if result.returncode != 0:
                     raise RuntimeError("FUSE unmount failed; inspect evidence before cleanup")
     except Exception as exc:
+        evidence["failure_phase"] = phase
         evidence["error"] = repr(exc)
+        evidence["error_type"] = type(exc).__name__
+        evidence["error_errno"] = getattr(exc, "errno", None)
+        evidence["traceback"] = traceback.format_exc()
+        evidence["fuse_callback_phase_at_failure"] = fs.callback_phase
+        evidence["fuse_daemon_errors_at_failure"] = daemon_error
         evidence["grade"] = "BLOCKED"
     finally:
         if child is not None and child.poll() is None:
