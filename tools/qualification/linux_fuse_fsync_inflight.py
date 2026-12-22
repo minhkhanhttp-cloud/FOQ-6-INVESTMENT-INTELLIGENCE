@@ -87,11 +87,11 @@ class HeldFsyncFilesystem(Operations):
     def fsync(self, path: str, datasync: bool, fh: int):
         if path != "/probe.bin":
             raise FuseOSError(errno.ENOENT)
-        context = fuse_get_context()
+        uid, gid, pid = fuse_get_context()
         self.fsync_request_context = {
-            "uid": int(context["uid"]),
-            "gid": int(context["gid"]),
-            "pid": int(context["pid"]),
+            "uid": int(uid),
+            "gid": int(gid),
+            "pid": int(pid),
         }
         self.fsync_entered.set()
         if not self.release_fsync.wait(timeout=30):
