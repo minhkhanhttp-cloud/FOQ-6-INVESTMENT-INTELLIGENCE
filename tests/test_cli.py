@@ -244,7 +244,7 @@ class LocalCliTests(unittest.TestCase):
             finally:
                 try:
                     if child.poll() is None:
-                        child.stdin.write("\\n")
+                        child.stdin.write("\n")
                         child.stdin.flush()
                         child.wait(timeout=10)
                 finally:
