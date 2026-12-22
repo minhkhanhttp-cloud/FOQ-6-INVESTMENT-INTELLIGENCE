@@ -232,3 +232,22 @@ A follow-up ancestry and source audit was performed to determine whether an earl
 
 **Disposition:** PR #39 is an ancestor implementation in the same research lineage, not a current-main production candidate and not a qualified HPR-02 fix. Its old green CI must not be used as security evidence for the parent-junction race. Current `main` remains at `54528cc62e63746c294f1ddd9631a57ecf3d7aae` and its recursive tree still has no `foq6/process_lock.py`. The owner must identify the exact implementation intended for integration before a production HPR-02 qualification can begin.
 
+## 13. Runtime implementation stack audit (2026-12-22)
+
+A repository-wide open-PR and branch audit was performed after the PR #39 / PR #58 ancestry check. The Windows lifecycle implementation is present only in a Draft stacked research sequence; none of the reviewed changes is an approved or merged current-main production candidate.
+
+Relevant stack:
+
+- PR #39 introduces `foq6/process_lock.py` and uses mutable pathname `open(self.path, "a+b")`.
+- PRs #40–#43 add lease-release tests, updater lifecycle/journal contracts, and ACL qualification. They are stacked on PR #39 and do not replace its lock-leaf open primitive.
+- PR #44 adds `require_runtime_lease(...)` and journal lease enforcement. Source inspection confirms its inherited `RuntimeProcessLock.acquire()` still opens the lock leaf by mutable pathname. This closes a journal API precondition gap, not HPR-02.
+- PRs #45–#53 add lifecycle-race, NTFS, hostile-path, API-probe, and HPR-01/HPR-02 planning work. They are qualification/research branches, not a production remediation.
+- PR #54 adds the deterministic HPR-02 race and extensive test-only prototypes. Its recorded production-path race remains redirected acquisition; it does not provide a qualified replacement for `RuntimeProcessLock.acquire()`.
+- PRs #55–#58 add token, trusted-anchor, publication-handle, and Volume GUID probes. Their stated scope is test-only; PR #58 explicitly leaves production lock code unchanged and its red-control detects the vulnerable redirect.
+
+All of these reviewed PRs are Draft/open. The branches are stacked and have different base commits; their CI results must be interpreted against the exact tested head/merge commit and must not be combined as if they were a single integrated production build.
+
+**Candidate determination:** no reviewed PR in this stack qualifies as a fixed production candidate. PR #39 is the original lock implementation; PR #44 is an API-level lease enforcement addition that inherits the same vulnerable open; PR #54–#58 are qualification research. Current `main` remains unchanged and has no runtime lock implementation.
+
+**Next permitted engineering step:** prepare a separately reviewed production-remediation proposal only after selecting and approving the target integration branch and resolving the open design gates: trusted-anchor enrollment (TA-01), complete handle-chain acquisition (HC-01), supported user-mode API contract, ancestor/leaf share-mode compatibility, and exact fail-closed/error/cleanup semantics. Do not copy a test prototype into production or use a pathname fallback. Until those decisions are made, HPR-02 production status remains **BLOCKED**; the historical vulnerable baseline remains **FAIL**.
+
