@@ -30,14 +30,13 @@ with (root / "probe.stdout").open("wb") as out, (root / "probe.stderr").open("wb
 """
             runner = subprocess.Popen(
                 [sys.executable, "-c", parent_code, str(root)],
-                cwd=repository, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                cwd=repository, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )
             try:
                 deadline = time.monotonic() + 10
                 while time.monotonic() < deadline and not marker.exists():
                     if runner.poll() is not None:
-                        _, stderr = runner.communicate()
-                        self.fail(f"runner exited before launching probe: {stderr!r}")
+                        self.fail(f"runner exited before launching probe (code={runner.returncode})")
                     time.sleep(0.02)
                 self.assertTrue(marker.is_file(), "probe did not publish its PID marker")
                 probe_pid = int(marker.read_text(encoding="ascii"))
