@@ -29,7 +29,7 @@ def _read_regular(path: Path) -> tuple[bytes, os.stat_result]:
     before = path.lstat()
     if not stat.S_ISREG(before.st_mode):
         raise OSError("not a regular file")
-    flags = os.O_RDONLY
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
     if hasattr(os, "O_NOFOLLOW"):
         flags |= os.O_NOFOLLOW
     fd = os.open(path, flags)
