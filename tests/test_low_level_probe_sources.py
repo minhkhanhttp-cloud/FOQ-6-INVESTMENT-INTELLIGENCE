@@ -6,6 +6,8 @@ claim that either low-level syscall probe has been executed.
 from __future__ import annotations
 
 import importlib.util
+import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -56,6 +58,40 @@ class LowLevelProbeSourceTests(unittest.TestCase):
         self.assertFalse(RUNNER.correlation_checks(
             "LSI-02", "rename_destination_exists", evidence
         ))
+
+    def test_trial_journal_is_append_only_and_records_unfinished_trial(self):
+        with tempfile.TemporaryDirectory() as directory:
+            journal = Path(directory) / "trial-events.jsonl"
+            RUNNER.append_journal(journal, {
+                "event": "trial_started", "scenario": "LSI-02",
+                "case": "rename_destination_exists", "trial": 1,
+            })
+            RUNNER.append_journal(journal, {
+                "event": "trial_finished", "record": {
+                    "runner_result": "BLOCKED", "exit_code": None,
+                },
+            })
+            events = [
+                json.loads(line)
+                for line in journal.read_text(encoding="utf-8").splitlines()
+            ]
+            self.assertEqual(len(events), 2)
+            self.assertEqual(events[0]["event"], "trial_started")
+            self.assertEqual(events[1]["event"], "trial_finished")
+
+    def test_interrupted_trial_journal_can_be_identified_without_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            journal = Path(directory) / "trial-events.jsonl"
+            RUNNER.append_journal(journal, {
+                "event": "trial_started", "scenario": "LSI-01",
+                "case": "fsync", "trial": 2,
+            })
+            events = [
+                json.loads(line)
+                for line in journal.read_text(encoding="utf-8").splitlines()
+            ]
+            self.assertEqual([event["event"] for event in events], ["trial_started"])
+            self.assertFalse((Path(directory) / "manifest.json").exists())
 
     def test_linux_fuse_qualification_sources_compile_without_optional_fuse_dependency(self):
         for path in PROBES:
