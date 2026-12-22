@@ -220,14 +220,13 @@ def main() -> int:
                 })
                 timeout_error = None
                 exit_code = None
-                try:
-                    with stdout_path.open("xb") as stdout_stream, stderr_path.open("xb") as stderr_stream:
-                        exit_code, timed_out = run_probe(
-                            command, ROOT, stdout_stream, stderr_stream,
-                            timeout=max(90.0, args.timeout * 4),
-                        )
-                        if timed_out:
-                            timeout_error = "runner subprocess/process-group timeout"
+                with stdout_path.open("xb") as stdout_stream, stderr_path.open("xb") as stderr_stream:
+                    exit_code, timed_out = run_probe(
+                        command, ROOT, stdout_stream, stderr_stream,
+                        timeout=max(90.0, args.timeout * 4),
+                    )
+                    if timed_out:
+                        timeout_error = "runner subprocess/process-group timeout"
                 stdout = stdout_path.read_text(encoding="utf-8", errors="replace") if stdout_path.exists() else ""
                 try:
                     probe_evidence = parse_json_output(stdout)
