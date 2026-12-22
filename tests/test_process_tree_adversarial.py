@@ -244,5 +244,83 @@ except KeyboardInterrupt:
         self.assertEqual(process.wait_calls, 2)
 
 
+    def test_runner_interrupt_preserves_completed_trial_journal_and_manifest(self):
+        """An interrupted run must seal a manifest over completed and partial evidence."""
+        with tempfile.TemporaryDirectory(prefix="foq6-runner-interrupt-") as directory:
+            parent = Path(directory)
+            evidence_dir = parent / "evidence"
+            original_exists = Path.exists
+
+            def exists_with_fuse(path):
+                if str(path) == "/dev/fuse":
+                    return True
+                return original_exists(path)
+
+            calls = 0
+
+            def interrupted_probe(command, cwd, stdout_stream, stderr_stream, timeout):
+                nonlocal calls
+                calls += 1
+                if calls == 1:
+                    stdout_stream.write(b'{"grade":"BLOCKED"}\\n')
+                    stdout_stream.flush()
+                    stderr_stream.write(b"first trial completed\\n")
+                    stderr_stream.flush()
+                    return 1, False
+                raise KeyboardInterrupt("injected between trial start and completion")
+
+            argv = [
+                "linux_fuse_inflight_qualification.py",
+                "--evidence-dir", str(evidence_dir),
+                "--trials", "3",
+                "--timeout", "1",
+            ]
+            with mock.patch.object(RUNNER.sys, "argv", argv), \\
+                 mock.patch.object(RUNNER.os, "geteuid", return_value=0), \\
+                 mock.patch.object(Path, "exists", exists_with_fuse), \\
+                 mock.patch.object(RUNNER, "run_probe", side_effect=interrupted_probe):
+                self.assertEqual(RUNNER.main(), 0)
+
+            manifest_path = evidence_dir / "manifest.json"
+            journal_path = evidence_dir / "trial-events.jsonl"
+            self.assertTrue(manifest_path.is_file())
+            self.assertTrue(journal_path.is_file())
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            events = [
+                json.loads(line)
+                for line in journal_path.read_text(encoding="utf-8").splitlines()
+            ]
+
+            self.assertEqual(manifest["overall"], "INTERRUPTED")
+            self.assertTrue(manifest["interrupted"])
+            self.assertEqual(manifest["total_trials"], 1)
+            self.assertEqual(len(manifest["records"]), 1)
+            self.assertEqual(
+                [event["event"] for event in events],
+                ["trial_started", "trial_finished", "trial_started"],
+            )
+            self.assertEqual(calls, 2)
+
+            # The first trial's record and raw streams are retained and hashed.
+            recorded_names = {item["path"] for item in manifest["files"]}
+            self.assertIn("trial-events.jsonl", recorded_names)
+            self.assertIn("lsi-01-fsync-trial-01.stdout.json", recorded_names)
+            self.assertIn("lsi-01-fsync-trial-01.stderr.txt", recorded_names)
+            for item in manifest["files"]:
+                path = evidence_dir / item["path"]
+                self.assertTrue(path.is_file(), item["path"])
+                self.assertEqual(path.stat().st_size, item["size"])
+                self.assertEqual(RUNNER.sha256(path), item["sha256"])
+
+            # The interrupted second trial has only a start event and empty
+            # raw streams; it is not falsely represented as a completed trial.
+            partial_stdout = evidence_dir / "lsi-01-fsync-trial-02.stdout.json"
+            partial_stderr = evidence_dir / "lsi-01-fsync-trial-02.stderr.txt"
+            self.assertTrue(partial_stdout.is_file())
+            self.assertTrue(partial_stderr.is_file())
+            self.assertEqual(partial_stdout.read_bytes(), b"")
+            self.assertEqual(partial_stderr.read_bytes(), b"")
+
+
 if __name__ == "__main__":
     unittest.main()
