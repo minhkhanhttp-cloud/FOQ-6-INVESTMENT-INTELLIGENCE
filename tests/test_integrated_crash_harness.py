@@ -28,6 +28,33 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _verify_evidence_manifest(root: Path) -> None:
+    """Fail closed if a captured manifest is unsafe, incomplete, or tampered."""
+    manifest_path = root / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("schema_version") != "0.1" or manifest.get("status") != "CAPTURED":
+        raise AssertionError("Unsupported or incomplete evidence manifest")
+    entries = manifest.get("evidence")
+    if not isinstance(entries, list):
+        raise AssertionError("Evidence manifest entries must be a list")
+    seen = set()
+    for entry in entries:
+        if not isinstance(entry, dict) or not {"path", "size_bytes", "sha256"}.issubset(entry):
+            raise AssertionError("Evidence entry is missing required integrity fields")
+        relative = Path(entry["path"])
+        if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+            raise AssertionError("Evidence path escapes the manifest root")
+        normalized = relative.as_posix()
+        if normalized in seen or normalized == "manifest.json":
+            raise AssertionError("Duplicate or recursive manifest evidence path")
+        seen.add(normalized)
+        target = root / relative
+        if target.is_symlink() or not target.is_file():
+            raise AssertionError(f"Evidence file is missing or is a symlink: {normalized}")
+        if target.stat().st_size != entry["size_bytes"] or _sha256(target) != entry["sha256"]:
+            raise AssertionError(f"Evidence integrity mismatch: {normalized}")
+
+
 def _wait_for_file(path: Path, process: subprocess.Popen, timeout: float = 15.0) -> None:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -86,6 +113,37 @@ class IntegratedCrashHarnessTests(unittest.TestCase):
                     })
         target = self.evidence_root / "manifest.json"
         target.write_text(json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")
+        _verify_evidence_manifest(self.evidence_root)
+
+    def test_evidence_manifest_rejects_tampering_and_path_escape(self):
+        root = self.evidence_root / "manifest-contract"
+        root.mkdir()
+        evidence = root / "captured.bin"
+        evidence.write_bytes(b"original-evidence")
+        manifest = {
+            "schema_version": "0.1",
+            "run_id": root.name,
+            "python": sys.version,
+            "platform": sys.platform,
+            "evidence": [{
+                "path": "captured.bin",
+                "size_bytes": evidence.stat().st_size,
+                "sha256": _sha256(evidence),
+            }],
+            "status": "CAPTURED",
+        }
+        manifest_path = root / "manifest.json"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        _verify_evidence_manifest(root)
+
+        evidence.write_bytes(b"tampered-evidence")
+        with self.assertRaisesRegex(AssertionError, "integrity mismatch"):
+            _verify_evidence_manifest(root)
+
+        manifest["evidence"][0]["path"] = "../outside.bin"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaisesRegex(AssertionError, "escapes"):
+            _verify_evidence_manifest(root)
 
     def test_force_terminated_lease_owner_releases_os_lock_without_bypass(self):
         root = self.evidence_root / "lease"
