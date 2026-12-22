@@ -319,5 +319,92 @@ except KeyboardInterrupt:
             self.assertEqual(partial_stderr.read_bytes(), b"")
 
 
+    def test_external_sigterm_during_runner_trial_seals_evidence_and_kills_probe(self):
+        """An OS signal during a real child wait must clean it up and seal evidence."""
+        with tempfile.TemporaryDirectory(prefix="foq6-runner-sigterm-") as directory:
+            root = Path(directory)
+            evidence_dir = root / "evidence"
+            pid_file = root / "probe.pid"
+            probe_script = root / "held_probe.py"
+            probe_script.write_text(
+                "import os, pathlib, signal, time\\n"
+                "signal.signal(signal.SIGTERM, signal.SIG_IGN)\\n"
+                "pathlib.Path(os.environ['FOQ6_TEST_CHILD_PID_FILE']).write_text(str(os.getpid()))\\n"
+                "time.sleep(60)\\n",
+                encoding="utf-8",
+            )
+            harness = r"""
+import importlib.util, os, pathlib, sys
+runner_path, evidence_dir, probe_path = sys.argv[1:]
+spec = importlib.util.spec_from_file_location("runner_under_test", runner_path)
+runner = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(runner)
+original_exists = pathlib.Path.exists
+def exists_with_fuse(path):
+    if str(path) == "/dev/fuse":
+        return True
+    return original_exists(path)
+pathlib.Path.exists = exists_with_fuse
+runner.os.geteuid = lambda: 0
+runner.PROBES = {"LSI-01": pathlib.Path(probe_path), "LSI-02": pathlib.Path(probe_path)}
+os.environ["FOQ6_TEST_CHILD_PID_FILE"] = sys.argv[4]
+sys.argv = [
+    "linux_fuse_inflight_qualification.py",
+    "--evidence-dir", evidence_dir,
+    "--trials", "3",
+    "--timeout", "1",
+]
+raise SystemExit(runner.main())
+"""
+            command = [
+                sys.executable, "-c", harness, str(RUNNER_PATH),
+                str(evidence_dir), str(probe_script), str(pid_file),
+            ]
+            runner_process = subprocess.Popen(command, cwd=ROOT)
+            try:
+                deadline = time.monotonic() + 8.0
+                while time.monotonic() < deadline:
+                    if pid_file.exists():
+                        break
+                    if runner_process.poll() is not None:
+                        self.fail(f"runner exited before probe started: {runner_process.returncode}")
+                    time.sleep(0.05)
+                else:
+                    self.fail("probe child did not start before SIGTERM deadline")
+
+                child_pid = int(pid_file.read_text(encoding="utf-8"))
+                runner_process.send_signal(signal.SIGTERM)
+                self.assertEqual(runner_process.wait(timeout=8.0), 130)
+
+                deadline = time.monotonic() + 3.0
+                child_state = proc_state(child_pid)
+                while time.monotonic() < deadline and child_state not in (None, "Z"):
+                    time.sleep(0.05)
+                    child_state = proc_state(child_pid)
+                self.assertIn(child_state, (None, "Z"), "SIGTERM cleanup left probe child executing")
+
+                manifest_path = evidence_dir / "manifest.json"
+                journal_path = evidence_dir / "trial-events.jsonl"
+                self.assertTrue(manifest_path.is_file())
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                events = [
+                    json.loads(line)
+                    for line in journal_path.read_text(encoding="utf-8").splitlines()
+                ]
+                self.assertEqual(manifest["overall"], "INTERRUPTED")
+                self.assertTrue(manifest["interrupted"])
+                self.assertEqual(manifest["total_trials"], 0)
+                self.assertEqual([event["event"] for event in events], ["trial_started"])
+                for item in manifest["files"]:
+                    path = evidence_dir / item["path"]
+                    self.assertTrue(path.is_file(), item["path"])
+                    self.assertEqual(path.stat().st_size, item["size"])
+                    self.assertEqual(RUNNER.sha256(path), item["sha256"])
+            finally:
+                if runner_process.poll() is None:
+                    runner_process.kill()
+                    runner_process.wait()
+
+
 if __name__ == "__main__":
     unittest.main()
