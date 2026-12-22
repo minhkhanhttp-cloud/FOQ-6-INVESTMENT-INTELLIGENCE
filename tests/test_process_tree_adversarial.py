@@ -65,7 +65,7 @@ class ProcessTreeAdversarialTests(unittest.TestCase):
                 "import json,os,signal,subprocess,sys,time,pathlib; "
                 "signal.signal(signal.SIGTERM, signal.SIG_IGN); "
                 "p=subprocess.Popen([sys.executable,'-c',sys.argv[1],sys.argv[2],sys.argv[3]]); "
-                "pathlib.Path(sys.argv[4]).write_text(json.dumps("
+                "pathlib.Path(sys.argv[5]).write_text(json.dumps("
                 "{'root':os.getpid(),'pgid':os.getpgrp()})); "
                 "time.sleep(60)"
             )
