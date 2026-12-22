@@ -444,7 +444,7 @@ jobs:
         env:
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
-        run: python tests/test_hpr02_independent_red_control.py -v
+        run: python -m unittest discover -s tests -p "test_hpr02_independent_red_control.py" -v
 
       - name: Preserve independent HPR-02 red-control evidence
         if: always()
