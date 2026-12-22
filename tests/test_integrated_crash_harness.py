@@ -143,7 +143,7 @@ class IntegratedCrashHarnessTests(unittest.TestCase):
     def test_evidence_manifest_rejects_tampering_and_path_escape(self):
         root = self.evidence_root / "manifest-contract"
         root.mkdir()
-        evidence = root / "captured.bin"
+        evidence = root / ".captured-hidden.bin"
         evidence.write_bytes(b"original-evidence")
         manifest = {
             "schema_version": "0.1",
@@ -151,7 +151,7 @@ class IntegratedCrashHarnessTests(unittest.TestCase):
             "python": sys.version,
             "platform": sys.platform,
             "evidence": [{
-                "path": "captured.bin",
+                "path": ".captured-hidden.bin",
                 "size_bytes": evidence.stat().st_size,
                 "sha256": _sha256(evidence),
             }],
