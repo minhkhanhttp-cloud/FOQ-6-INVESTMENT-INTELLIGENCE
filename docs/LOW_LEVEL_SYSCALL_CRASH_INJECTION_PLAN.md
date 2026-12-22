@@ -231,3 +231,10 @@ The process-tree unit test is exercised only on Linux/POSIX CI. Hosted CI valida
 The runner now applies Linux `PR_SET_PDEATHSIG=SIGKILL` to each probe child before executing it, with a parent-PID race check. This closes a critical lifecycle gap: SIGKILL cannot be caught by the runner, and without parent-death supervision a FUSE probe could otherwise outlive a killed runner and continue writing into the evidence directory. The child remains in its own process session for bounded process-group cleanup on handled timeout/SIGINT/SIGTERM; parent death independently kills the direct probe process.
 
 A Linux-only synthetic regression test kills the runner with SIGKILL and verifies that its probe child is no longer running. This tests process supervision only; it does not execute FUSE or establish evidence-directory quiescence against unrelated processes. The inventory must still be run only after the VM operator confirms that all runner/probe descendants and external writers have stopped.
+
+
+### Opt-in disposable GitHub-hosted Linux VM execution
+
+An opt-in job is defined in `.github/workflows/windows-smoke.yml`. It runs only when manually dispatching that workflow **and** the repository Actions variable `FOQ6_ENABLE_LINUX_FUSE_QUALIFICATION` is exactly `true`. It uses a fresh `ubuntu-24.04` hosted runner, installs FUSE prerequisites and fusepy, executes all nine trials, runs the read-only evidence inventory, and uploads a 30-day evidence archive even when the qualification step fails.
+
+The job fails closed if `/dev/fuse` is unavailable, the runner is not PASS, the inventory is not `INVENTORY_INTEGRITY_OK`, or evidence packaging fails. The variable is not enabled by this change; no FUSE mount or probe has been executed by merely adding this workflow. An operator must explicitly enable the repository variable and manually dispatch the workflow to request the test. Hosted-runner support and the actual FUSE/libfuse behavior remain unverified until that run completes and its artifact is independently reviewed.
