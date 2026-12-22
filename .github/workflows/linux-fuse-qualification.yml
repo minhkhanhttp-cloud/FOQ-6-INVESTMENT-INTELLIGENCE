@@ -1,0 +1,107 @@
+name: FOQ-6 Linux FUSE In-flight Qualification
+
+run-name: Linux FUSE qualification (${{ inputs.source_ref }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: "Branch containing the FUSE qualification probes"
+        required: true
+        type: string
+        default: "test/integrated-updater-crash-matrix-v0.1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foq6-linux-fuse-qualification
+  cancel-in-progress: false
+
+jobs:
+  linux-fuse-inflight-qualification:
+    name: Opt-in Linux FUSE in-flight qualification
+    if: ${{ vars.FOQ6_ENABLE_LINUX_FUSE_QUALIFICATION == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Validate requested source branch
+        env:
+          SOURCE_REF: ${{ inputs.source_ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git check-ref-format --branch "$SOURCE_REF"
+          git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" "$SOURCE_REF" >/dev/null
+
+      - name: Checkout selected qualification source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+
+      - name: Set up Python for FUSE probes
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install disposable-runner FUSE prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes fuse3 libfuse2t64
+          python -m pip install --upgrade pip
+          python -m pip install fusepy
+          if ! test -c /dev/fuse; then
+            sudo modprobe fuse || true
+          fi
+          if ! test -c /dev/fuse; then
+            echo "BLOCKED: /dev/fuse is unavailable on this hosted runner."
+            exit 2
+          fi
+
+      - name: Run repeated LSI-01 and LSI-02 probes and read-only inventory
+        id: fuse-qualification
+        shell: bash
+        run: |
+          set -uo pipefail
+          evidence="$RUNNER_TEMP/foq6-lsi-fuse-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          archive="$RUNNER_TEMP/foq6-lsi-fuse-evidence.tar.gz"
+          inventory="$RUNNER_TEMP/foq6-lsi-fuse-inventory.json"
+
+          sudo "$(command -v python)" tools/qualification/linux_fuse_inflight_qualification.py \
+            --trials 3 --timeout 30 --evidence-dir "$evidence"
+          runner_status=$?
+
+          if [ -d "$evidence" ]; then
+            sudo "$(command -v python)" tools/qualification/read_only_evidence_inventory.py \
+              --evidence-dir "$evidence" > "$inventory"
+            inventory_status=$?
+            sudo tar -czf "$archive" -C "$(dirname "$evidence")" "$(basename "$evidence")"
+            archive_status=$?
+            sudo chmod 0644 "$archive"
+          else
+            printf '{"overall":"BLOCKED","reason":"runner did not create evidence directory"}\n' > "$inventory"
+            inventory_status=2
+            archive_status=1
+          fi
+
+          echo "runner_status=$runner_status" >> "$GITHUB_OUTPUT"
+          echo "inventory_status=$inventory_status" >> "$GITHUB_OUTPUT"
+          echo "archive_status=$archive_status" >> "$GITHUB_OUTPUT"
+          echo "Evidence inventory:"
+          cat "$inventory"
+          test "$runner_status" -eq 0
+          test "$inventory_status" -eq 0
+          test "$archive_status" -eq 0
+
+      - name: Upload FUSE qualification evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: foq6-lsi-fuse-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/foq6-lsi-fuse-evidence.tar.gz
+            ${{ runner.temp }}/foq6-lsi-fuse-inventory.json
+          if-no-files-found: warn
+          retention-days: 30
