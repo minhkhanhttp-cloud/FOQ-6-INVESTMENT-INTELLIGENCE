@@ -231,3 +231,10 @@ This verifies inventory and fail-closed behavior for multiple valid pending gene
 ## Corrupt SQLite evidence qualification
 
 A test-only fixture writes non-database bytes to a synthetic SQLite path while retaining a valid journal under the lifecycle lease. SQLite integrity inspection must raise `DatabaseError`; the read-only cross-store oracle classifies the observation as `BLOCKED`. The test snapshots the corrupt file's size and SHA-256 and verifies both remain unchanged, with no WAL/SHM sidecars created. This is a preservation/classification check only; it does not attempt SQLite repair, restore, checkpoint, or recovery.
+
+
+## Evidence-manifest integrity qualification (2026-12-22)
+
+The integrated lease/SQLite crash harness now validates each generated evidence manifest immediately after writing it. The test-only verifier fails closed on unsupported/incomplete manifest metadata, missing integrity fields, absolute or parent-traversal paths, duplicate entries, missing files, symlink evidence files, and size/SHA-256 mismatches. A dedicated negative test proves that altered evidence bytes and a parent-traversal path are rejected. The manifest itself is not recursively included in its own evidence list; its integrity is provided by the CI artifact transport and artifact digest.
+
+This is a test-harness integrity check, not a cryptographic signature or provenance attestation. It does not establish tamper resistance after an artifact is downloaded, and it does not qualify backup/restore interruption. CI verification of this addition is pending until the exact new head SHA completes all required lanes.
