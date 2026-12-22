@@ -295,7 +295,10 @@ def main() -> int:
                 evidence["final_unmount_error"] = "fusermount3/fusermount not found"
 
         if temp_root is not None and temp_root.exists():
-            shutil.rmtree(temp_root, ignore_errors=False)
+            try:
+                shutil.rmtree(temp_root, ignore_errors=False)
+            except Exception as exc:
+                evidence["temp_cleanup_error"] = repr(exc)
     evidence["finished_unix"] = time.time()
     print(json.dumps(evidence, indent=2, sort_keys=True))
     return 0 if evidence["grade"] == "CALL-IN-FLIGHT" else 2
