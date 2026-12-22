@@ -205,5 +205,44 @@ class IntegratedSQLiteJournalReconciliationTests(unittest.TestCase):
         )
 
 
+    def test_corrupt_sqlite_database_is_blocked_and_preserved_without_recovery(self):
+        with tempfile.TemporaryDirectory(prefix="foq6-corrupt-sqlite-") as folder:
+            root = Path(folder)
+            journal_path = root / "transaction.json"
+            db_path = root / "state.sqlite3"
+            with RuntimeProcessLock(root) as lease:
+                write_journal_atomic(
+                    journal_path, base_record(),
+                    data_directory=root, lifecycle_lease=lease,
+                )
+                db_path.write_bytes(b"FOQ6-SYNTHETIC-CORRUPT-SQLITE-NOT-A-DATABASE\\x00\\xff")
+                before = (db_path.stat().st_size, digest(db_path))
+                inventory = inspect_journal_recovery(
+                    journal_path, data_directory=root, lifecycle_lease=lease
+                )
+                self.assertEqual(inventory["status"], "READY")
+                self.assertIsNone(inventory["selected_candidate"])
+
+                integrity = "error"
+                db = sqlite3.connect(db_path)
+                try:
+                    with self.assertRaises(sqlite3.DatabaseError):
+                        db.execute("PRAGMA integrity_check").fetchone()
+                except sqlite3.DatabaseError:
+                    integrity = "error"
+                finally:
+                    db.close()
+
+                observed = dict(inventory)
+                observed["record_state"] = base_record()["state"]
+                classification = cross_store_oracle(
+                    observed, None, len(inventory["pending_files"]), integrity
+                )
+                self.assertEqual(classification, "BLOCKED")
+                self.assertEqual(before, (db_path.stat().st_size, digest(db_path)))
+                self.assertFalse(Path(str(db_path) + "-wal").exists())
+                self.assertFalse(Path(str(db_path) + "-shm").exists())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
