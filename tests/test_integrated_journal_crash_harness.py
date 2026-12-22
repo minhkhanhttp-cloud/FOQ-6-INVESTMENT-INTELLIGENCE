@@ -93,6 +93,15 @@ with RuntimeProcessLock(root) as lease:
         with patch("foq6.updater_journal_store.tempfile.mkstemp", side_effect=hooked_mkstemp):
             store.write_journal_atomic(target, json.loads(sys.argv[3]),
                 data_directory=root, lifecycle_lease=lease)
+    elif mode == "after_file_fsync":
+        original = os.fsync
+        def hooked_fsync(fd):
+            result = original(fd)
+            pause("FILE_FSYNC_COMPLETED_BEFORE_READBACK")
+            return result
+        with patch("foq6.updater_journal_store.os.fsync", side_effect=hooked_fsync):
+            store.write_journal_atomic(target, json.loads(sys.argv[3]),
+                data_directory=root, lifecycle_lease=lease)
     elif mode == "before_replace":
         original = os.replace
         def hooked_replace(src, dst):
@@ -178,6 +187,14 @@ class IntegratedJournalCrashTests(unittest.TestCase):
                 if child.poll() is None:
                     child.kill()
                     child.communicate(timeout=10)
+
+    def test_termination_immediately_after_file_fsync_preserves_pending_evidence(self):
+        self._run_crash(
+            "after_file_fsync",
+            "FILE_FSYNC_COMPLETED_BEFORE_READBACK",
+            "LEASED",
+            True,
+        )
 
     def test_termination_after_pending_creation_preserves_partial_file(self):
         self._run_crash("pending_created", "PENDING_CREATED_BEFORE_WRITE", "LEASED", True)
