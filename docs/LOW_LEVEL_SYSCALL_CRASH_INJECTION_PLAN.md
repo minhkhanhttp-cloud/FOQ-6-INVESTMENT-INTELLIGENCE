@@ -40,6 +40,22 @@ Only report CALL-IN-FLIGHT when the blocking event is observed independently and
 6. Capture file bytes, length, SHA-256, mount options, kernel/FUSE versions, request trace, process status, and all errors before recovery or remount.
 7. Do not infer stable-media persistence from the result. FUSE daemon acknowledgement and host page cache are not equivalent to power-loss-safe storage.
 
+### Request-to-process correlation requirement
+
+Both Linux reference probes now capture the FUSE request context from
+`fuse_get_context()` inside the held FSYNC/RENAME callback, including the
+kernel-reported caller PID, UID, and GID. The evidence records the child PID
+and an explicit PID equality result. The qualification runner fails closed
+unless the callback PID equals the exact child PID that is independently
+observed alive while the request is held and then terminated before reply.
+
+Cross-platform regression tests validate the runner's fail-closed correlation
+contract and the source-level presence of the callback-context capture. These
+tests do not import fusepy, mount FUSE, or validate the runtime ABI. The first
+disposable Linux FUSE run must still verify that the installed fusepy/libfuse
+combination exposes the expected request context and reports the child's PID;
+a missing or mismatched PID is BLOCKED, not waived.
+
 ## 3. LSI-02 — Linux FUSE rename held-request probe
 
 ### Topology and current reference harness
