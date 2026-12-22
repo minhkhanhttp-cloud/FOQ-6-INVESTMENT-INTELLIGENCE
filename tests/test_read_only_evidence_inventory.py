@@ -92,7 +92,7 @@ os.kill(os.getpid(), signal.SIGKILL)
 
             report = inventory_evidence_directory(root)
 
-            self.assertEqual(report["overall"], "INVENTORY_INTEGRITY_OK")
+            self.assertEqual(report["overall"], "INVENTORY_INTEGRITY_OK", json.dumps(report, sort_keys=True))
             self.assertEqual(report["journal"]["status"], "JOURNAL_COMPLETE")
             self.assertEqual(report["manifest"]["status"], "MANIFEST_VALID")
             self.assertEqual(report["file_count"], 4)
