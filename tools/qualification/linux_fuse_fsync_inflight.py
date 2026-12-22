@@ -5,9 +5,10 @@ This is an opt-in qualification tool, not a unit test. It requires Linux,
 FUSE device access, fusepy, and fusermount3. It creates a private temporary
 mount and synthetic file; it never accepts a caller-supplied data path.
 
-A PASS means only that a child was terminated while its fsync request was
-held outstanding by this FUSE filesystem. It does not prove power-loss
-durability or interruption at an arbitrary kernel instruction.
+A CALL-IN-FLIGHT grade means SIGKILL was sent while the child's fsync request
+was held outstanding, the FUSE callback was then released, and the child
+exited after the callback reply. It does not prove power-loss durability or
+interruption at an arbitrary kernel instruction.
 """
 from __future__ import annotations
 
