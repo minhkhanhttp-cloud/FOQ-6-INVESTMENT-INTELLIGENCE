@@ -116,6 +116,98 @@ class ProcessTreeAdversarialTests(unittest.TestCase):
                 "a process in the timed-out process group remained alive",
             )
 
+
+    def test_runner_signal_interrupt_cleans_descendant_process_tree(self):
+        """SIGTERM to the runner must unwind run_probe and kill all probe descendants."""
+        with tempfile.TemporaryDirectory(prefix="foq6-signal-tree-") as directory:
+            root = Path(directory)
+            evidence = root / "pids.json"
+            ready = root / "ready"
+            child_evidence = root / "child.json"
+            grandchild_evidence = root / "grandchild.json"
+
+            grandchild_code = (
+                "import json,os,signal,sys,time,pathlib; "
+                "signal.signal(signal.SIGTERM,signal.SIG_IGN); "
+                "pathlib.Path(sys.argv[1]).write_text(json.dumps("
+                "{'pid':os.getpid(),'pgid':os.getpgrp()})); time.sleep(60)"
+            )
+            child_code = (
+                "import json,os,signal,subprocess,sys,time,pathlib; "
+                "signal.signal(signal.SIGTERM,signal.SIG_IGN); "
+                "subprocess.Popen([sys.executable,'-c',sys.argv[1],sys.argv[2]]); "
+                "pathlib.Path(sys.argv[3]).write_text(json.dumps("
+                "{'pid':os.getpid(),'pgid':os.getpgrp()})); time.sleep(60)"
+            )
+            root_code = (
+                "import json,os,signal,subprocess,sys,time,pathlib; "
+                "signal.signal(signal.SIGTERM,signal.SIG_IGN); "
+                "subprocess.Popen([sys.executable,'-c',sys.argv[1],sys.argv[2],sys.argv[3]]); "
+                "pathlib.Path(sys.argv[4]).write_text(json.dumps("
+                "{'pid':os.getpid(),'pgid':os.getpgrp()})); time.sleep(60)"
+            )
+            harness = r"""
+import importlib.util, pathlib, signal, sys
+runner_path, root, root_code, child_code, grandchild_code, grandchild_file, child_file, root_file, ready = sys.argv[1:]
+spec = importlib.util.spec_from_file_location("runner_under_test", runner_path)
+runner = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(runner)
+for sig in (signal.SIGINT, signal.SIGTERM):
+    signal.signal(sig, lambda signum, frame: (_ for _ in ()).throw(KeyboardInterrupt("signal")))
+command = [sys.executable, "-c", root_code, child_code, grandchild_code, grandchild_file, child_file, root_file]
+pathlib.Path(ready).write_text("ready")
+try:
+    with open(pathlib.Path(root) / "out", "wb") as out, open(pathlib.Path(root) / "err", "wb") as err:
+        runner.run_probe(command, pathlib.Path(root), out, err, 60.0)
+except KeyboardInterrupt:
+    raise SystemExit(130)
+"""
+            command = [
+                sys.executable, "-c", harness, str(RUNNER_PATH), str(root),
+                root_code, child_code, grandchild_code, str(grandchild_evidence),
+                str(child_evidence), str(evidence), str(ready),
+            ]
+            runner_process = subprocess.Popen(command, cwd=ROOT)
+            try:
+                deadline = time.monotonic() + 8.0
+                while time.monotonic() < deadline:
+                    if ready.exists() and evidence.exists() and child_evidence.exists() and grandchild_evidence.exists():
+                        break
+                    if runner_process.poll() is not None:
+                        self.fail(f"runner harness exited early: {runner_process.returncode}")
+                    time.sleep(0.05)
+                else:
+                    self.fail("process tree did not become ready before signal deadline")
+
+                records = [
+                    json.loads(evidence.read_text()),
+                    json.loads(child_evidence.read_text()),
+                    json.loads(grandchild_evidence.read_text()),
+                ]
+                pids = [record["pid"] for record in records]
+                pgids = {record["pgid"] for record in records}
+                self.assertEqual(len(set(pids)), 3)
+                self.assertEqual(pgids, {pids[0]})
+
+                runner_process.send_signal(signal.SIGTERM)
+                self.assertEqual(runner_process.wait(timeout=8.0), 130)
+
+                deadline = time.monotonic() + 3.0
+                remaining_live = {}
+                while time.monotonic() < deadline:
+                    remaining_live = {
+                        pid: proc_state(pid) for pid in pids
+                        if proc_state(pid) not in (None, "Z")
+                    }
+                    if not remaining_live:
+                        break
+                    time.sleep(0.05)
+                self.assertEqual(remaining_live, {}, "SIGTERM left a probe descendant executing")
+            finally:
+                if runner_process.poll() is None:
+                    runner_process.kill()
+                    runner_process.wait()
+
     def test_unexpected_wait_exception_still_terminates_process_group(self):
         class FakeProcess:
             pid = 424242
