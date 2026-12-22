@@ -123,7 +123,8 @@ class LowLevelProbeSourceTests(unittest.TestCase):
             with self.subTest(probe=path.name):
                 source = path.read_text(encoding="utf-8")
                 self.assertIn("fuse_get_context", source)
-                self.assertIn('"pid": int(context["pid"])', source)
+                self.assertIn("uid, gid, pid = fuse_get_context()", source)
+                self.assertIn('"pid": int(pid)', source)
 
     def test_trial_journal_is_append_only_and_records_unfinished_trial(self):
         with tempfile.TemporaryDirectory() as directory:
