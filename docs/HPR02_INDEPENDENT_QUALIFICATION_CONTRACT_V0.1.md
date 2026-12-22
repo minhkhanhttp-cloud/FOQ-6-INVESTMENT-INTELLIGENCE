@@ -219,3 +219,16 @@ Both evidence JSON records confirm: actor installed and verified the parent junc
 The Windows Smoke Test overall run remains failed because its pre-existing production qualification test `test_parent_junction_swap_before_path_open_fails_closed` also executed against this deliberately vulnerable historical baseline and correctly failed with: `RuntimeProcessLock acquired through the parent junction`. This is the expected negative baseline observation, not a reason to reclassify the red-control as failed. Quality Checks Run #787 (run ID `51027799784`) passed.
 
 **Disposition:** historical red-control is validated on both Windows targets. Current-main production qualification remains **BLOCKED**: the tested source is PR #58's divergent Draft lineage, not current `main`; no fixed production candidate has been selected or qualified. Preserve both artifacts unchanged. Do not merge PR #65 or infer a security fix from these results.
+
+
+## 12. Runtime-lock lineage audit (2026-12-22)
+
+A follow-up ancestry and source audit was performed to determine whether an earlier Windows runtime-lock PR could be treated as the intended production candidate.
+
+- PR #39, `fix/windows-single-instance-lock-v0.1`, is still Draft/open. Its head is `186cba970b4ae2626633d599a194d66cdd4513f0`; its base is `0f31892b20b1b0f68a8540a5122eb44797cae1ad`.
+- PR #39's `foq6/process_lock.py` implements `RuntimeProcessLock.acquire()` using mutable path-based `open(self.path, "a+b")`. Its successful historical CI (Windows Smoke Test Run #65, run ID `50431259575`; Quality Checks Run #231, run ID `50431259566`) predates the independent HPR-02 red-control and does not establish resistance to parent-directory replacement.
+- PR #58's branch is a direct descendant of PR #39's head: GitHub compare reports merge-base `186cba970b4ae2626633d599a194d66cdd4513f0`, `ahead_by=496`, and `behind_by=0`. PR #58 is also Draft/open and is not merged into `main`.
+- On PR #58's descendant source, the independent red-control on PR #65 detected the redirected acquisition on both Windows runners (Run #614, run ID `51027799686`). This is consistent with the mutable path-open design inherited from PR #39; it does not imply that PR #39 itself was separately tested by Run #614.
+
+**Disposition:** PR #39 is an ancestor implementation in the same research lineage, not a current-main production candidate and not a qualified HPR-02 fix. Its old green CI must not be used as security evidence for the parent-junction race. Current `main` remains at `54528cc62e63746c294f1ddd9631a57ecf3d7aae` and its recursive tree still has no `foq6/process_lock.py`. The owner must identify the exact implementation intended for integration before a production HPR-02 qualification can begin.
+
