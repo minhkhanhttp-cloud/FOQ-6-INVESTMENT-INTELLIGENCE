@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -92,6 +95,40 @@ class LowLevelProbeSourceTests(unittest.TestCase):
             ]
             self.assertEqual([event["event"] for event in events], ["trial_started"])
             self.assertFalse((Path(directory) / "manifest.json").exists())
+
+    @unittest.skipUnless(os.name == "posix", "POSIX process groups required")
+    def test_probe_timeout_terminates_the_entire_process_group(self):
+        import os
+        import subprocess
+        import sys
+        import time
+
+        with tempfile.TemporaryDirectory() as directory:
+            marker = Path(directory) / "grandchild.pid"
+            child_code = (
+                "import subprocess,sys,time,pathlib; "
+                "p=subprocess.Popen([sys.executable,'-c','import time; time.sleep(60)']); "
+                "pathlib.Path(sys.argv[1]).write_text(str(p.pid)); "
+                "time.sleep(60)"
+            )
+            command = [sys.executable, "-c", child_code, str(marker)]
+            with (Path(directory) / "out").open("wb") as stdout_stream, \
+                 (Path(directory) / "err").open("wb") as stderr_stream:
+                exit_code, timed_out = RUNNER.run_probe(
+                    command, Path(directory), stdout_stream, stderr_stream, 0.5
+                )
+            self.assertTrue(timed_out)
+            self.assertIsNone(exit_code)
+            descendant_pid = int(marker.read_text(encoding="utf-8"))
+            # A killed descendant may briefly remain as a zombie until reaped by init.
+            try:
+                os.kill(descendant_pid, 0)
+            except ProcessLookupError:
+                pass
+            else:
+                stat_path = Path(f"/proc/{descendant_pid}/stat")
+                if stat_path.exists():
+                    self.assertEqual(stat_path.read_text().split()[2], "Z")
 
     def test_linux_fuse_qualification_sources_compile_without_optional_fuse_dependency(self):
         for path in PROBES:
