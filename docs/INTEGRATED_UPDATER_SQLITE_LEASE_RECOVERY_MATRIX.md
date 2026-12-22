@@ -187,3 +187,35 @@ and quality checks must also finish before this PR's CI disposition is final.
 pure oracle unit cases JCR-05 are CI-PASS on the three hosted lanes. Overall
 integrated qualification remains INCOMPLETE / BLOCKED; HPR-02 remains FAIL /
 BLOCKED. This is not production approval.
+
+## 10. Executed SQLite / journal cross-store crash qualification (2026-12-22)
+
+Two new tests now exercise the real SQLite and journal APIs under one continuous
+held lifecycle lease, with process termination at the cross-store boundary.
+Each scenario uses a unique disposable directory and synthetic transaction ID.
+
+| Test | Crash boundary | Durable observations | Oracle |
+|---|---|---|---|
+| XSR-01 | SQLite transaction marker committed; process terminated before journal transition | SQLite marker is present; journal remains LEASED; journal inventory valid; no pending candidate | RECOVERY_REQUIRED |
+| XSR-02 | Journal transition to PREFLIGHT_OK published; SQLite marker inserted but not committed; process terminated | Journal is PREFLIGHT_OK; SQLite marker absent after native WAL recovery; journal inventory valid | CONFLICT |
+
+Both tests assert that the same child-owned lease spans journal initialization,
+SQLite work, and the fault boundary. After termination the parent reacquires
+the lease normally, reads the journal through inspect_journal_recovery, checks
+SQLite integrity, and repeats read-only journal inventory three times. No
+recovery action is taken. Journal bytes remain unchanged by inventory.
+
+### CI evidence for XSR-01 / XSR-02
+
+Workflow run [#50946352332](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/actions/runs/50946352332):
+- Ubuntu latest: XSR-01 and XSR-02 both PASS.
+- Windows Server 2022: XSR-01 and XSR-02 both PASS.
+- Windows latest: XSR-01 and XSR-02 both PASS.
+- Journal harness: 4/4 PASS on each of the same three lanes.
+- Lease/SQLite harness: 2/2 PASS on each of the same three lanes.
+- Evidence artifact upload succeeded on the completed Ubuntu and Windows Server 2022 lanes; Windows latest upload status is pending final job completion at the time this section was authored.
+
+The tests establish the two intended cross-store disagreement classifications
+under hosted CI process termination. They do not establish power-loss ordering,
+hardware cache durability, or the correctness of any production recovery action.
+The classifier remains test-only and read-only.
