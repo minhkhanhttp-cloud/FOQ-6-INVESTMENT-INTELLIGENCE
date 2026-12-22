@@ -386,6 +386,86 @@ with RuntimeProcessLock(root) as lease:
                 child.kill()
                 child.communicate(timeout=10)
 
+    def test_killed_process_immediately_after_wal_truncate_checkpoint_preserves_committed_state(self):
+        root = self.evidence_root / "sqlite-checkpoint"
+        root.mkdir()
+        database = root / "checkpoint.sqlite3"
+        ready = root / "checkpoint-complete.json"
+        import sqlite3
+
+        connection = sqlite3.connect(database)
+        try:
+            self.assertEqual(connection.execute("PRAGMA journal_mode=WAL").fetchone()[0].lower(), "wal")
+            connection.execute("PRAGMA synchronous=FULL")
+            connection.execute("CREATE TABLE events (event_id TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            connection.execute("INSERT INTO events VALUES ('baseline', 'keep')")
+            connection.commit()
+        finally:
+            connection.close()
+
+        child_code = r"""
+import json, os, sqlite3, sys, time
+from pathlib import Path
+from foq6.process_lock import RuntimeProcessLock
+root = Path(sys.argv[1])
+database = root / "checkpoint.sqlite3"
+marker = root / "checkpoint-complete.json"
+with RuntimeProcessLock(root):
+    connection = sqlite3.connect(database, timeout=5)
+    connection.execute("PRAGMA journal_mode=WAL")
+    connection.execute("PRAGMA synchronous=FULL")
+    connection.execute("INSERT INTO events VALUES ('checkpointed-commit', 'keep')")
+    connection.commit()
+    checkpoint = connection.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+    marker.write_text(json.dumps({
+        "pid": os.getpid(),
+        "phase": "TRUNCATE_CHECKPOINT_RETURNED",
+        "checkpoint": list(checkpoint),
+        "database_size": database.stat().st_size,
+        "wal_exists": Path(str(database) + "-wal").exists(),
+        "wal_size": Path(str(database) + "-wal").stat().st_size if Path(str(database) + "-wal").exists() else 0,
+    }), encoding="utf-8")
+    while True:
+        time.sleep(0.05)
+"""
+        child = subprocess.Popen([sys.executable, "-c", child_code, str(root)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            _wait_for_file(ready, child)
+            phase = json.loads(ready.read_text(encoding="utf-8"))
+            self.assertEqual(phase["phase"], "TRUNCATE_CHECKPOINT_RETURNED")
+            self.assertEqual(phase["checkpoint"][0], 0, "Checkpoint must not report a busy reader/writer")
+            self.assertGreaterEqual(phase["checkpoint"][2], 0)
+            child.terminate()
+            child.communicate(timeout=15)
+            self.assertNotEqual(child.returncode, 0)
+
+            evidence_root = self.evidence_root / "sqlite-checkpoint-pre-open-evidence"
+            evidence_root.mkdir()
+            observed = []
+            for source in (database, Path(str(database) + "-wal"), Path(str(database) + "-shm")):
+                if source.exists():
+                    target = evidence_root / source.name
+                    shutil.copy2(source, target)
+                    observed.append((target, _sha256(target), target.stat().st_size))
+            self.assertTrue(any(path.name == database.name for path, _, _ in observed))
+
+            with RuntimeProcessLock(root):
+                recovered = sqlite3.connect(database)
+                try:
+                    self.assertEqual(recovered.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+                    rows = dict(recovered.execute("SELECT event_id, value FROM events"))
+                    self.assertEqual(rows, {"baseline": "keep", "checkpointed-commit": "keep"})
+                finally:
+                    recovered.close()
+            for snapshot, digest, size in observed:
+                self.assertTrue(snapshot.is_file())
+                self.assertEqual(snapshot.stat().st_size, size)
+                self.assertEqual(_sha256(snapshot), digest)
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.communicate(timeout=10)
+
     def test_killed_sqlite_wal_writer_rolls_back_uncommitted_rows_and_preserves_evidence(self):
         root = self.evidence_root / "sqlite-wal"
         root.mkdir()
