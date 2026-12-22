@@ -18,6 +18,8 @@ import uuid
 from pathlib import Path
 
 from foq6.process_lock import RuntimeAlreadyActive, RuntimeProcessLock
+from foq6.recovery import find_recovery_temp_candidates
+from foq6.storage import SQLiteObservationStore, StoragePolicy
 
 
 def _sha256(path: Path) -> str:
@@ -144,6 +146,89 @@ class IntegratedCrashHarnessTests(unittest.TestCase):
         manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
         with self.assertRaisesRegex(AssertionError, "escapes"):
             _verify_evidence_manifest(root)
+
+    def test_killed_backup_before_publish_preserves_source_and_reports_temp(self):
+        root = self.evidence_root / "backup-interruption"
+        root.mkdir()
+        database = root / "source.sqlite3"
+        backup = root / "backup.sqlite3"
+        policy = StoragePolicy(min_free_disk_bytes=0)
+        SQLiteObservationStore(database, policy)
+        source_before = (database.stat().st_size, _sha256(database))
+        ready = root / "backup-ready.json"
+        child_code = r"""
+import json, sys, time
+from pathlib import Path
+from foq6.storage import SQLiteObservationStore, StoragePolicy
+root = Path(sys.argv[1])
+store = SQLiteObservationStore(root / "source.sqlite3", StoragePolicy(min_free_disk_bytes=0))
+def pause_before_publish(temp_path, target):
+    (root / "backup-ready.json").write_text(json.dumps({"temp": str(temp_path), "target": str(target)}), encoding="utf-8")
+    while True:
+        time.sleep(0.05)
+SQLiteObservationStore._publish_new_file = staticmethod(pause_before_publish)
+store.backup(root / "backup.sqlite3")
+"""
+        child = subprocess.Popen([sys.executable, "-c", child_code, str(root)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            _wait_for_file(ready, child)
+            phase = json.loads(ready.read_text(encoding="utf-8"))
+            temp_path = Path(phase["temp"])
+            self.assertTrue(temp_path.is_file())
+            child.terminate()
+            child.communicate(timeout=15)
+            self.assertNotEqual(child.returncode, 0)
+            self.assertFalse(backup.exists(), "Interrupted backup must not publish a destination")
+            self.assertEqual((database.stat().st_size, _sha256(database)), source_before)
+            candidates = find_recovery_temp_candidates(root, now=time.time() + 1, minimum_age_seconds=0)
+            self.assertTrue(any(item["path"] == str(temp_path) and item["kind"] == "backup_temp" for item in candidates))
+            self.assertTrue(temp_path.is_file(), "Recovery inventory must not delete the interrupted temp")
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.communicate(timeout=10)
+
+    def test_killed_restore_before_publish_preserves_backup_and_reports_temp(self):
+        root = self.evidence_root / "restore-interruption"
+        root.mkdir()
+        database = root / "source.sqlite3"
+        backup = root / "verified-backup.sqlite3"
+        restored = root / "restored.sqlite3"
+        policy = StoragePolicy(min_free_disk_bytes=0)
+        store = SQLiteObservationStore(database, policy)
+        store.backup(backup)
+        backup_before = (backup.stat().st_size, _sha256(backup))
+        ready = root / "restore-ready.json"
+        child_code = r"""
+import json, sys, time
+from pathlib import Path
+from foq6.storage import SQLiteObservationStore, StoragePolicy
+root = Path(sys.argv[1])
+def pause_before_publish(temp_path, target):
+    (root / "restore-ready.json").write_text(json.dumps({"temp": str(temp_path), "target": str(target)}), encoding="utf-8")
+    while True:
+        time.sleep(0.05)
+SQLiteObservationStore._publish_new_file = staticmethod(pause_before_publish)
+SQLiteObservationStore.restore(root / "verified-backup.sqlite3", root / "restored.sqlite3", StoragePolicy(min_free_disk_bytes=0))
+"""
+        child = subprocess.Popen([sys.executable, "-c", child_code, str(root)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            _wait_for_file(ready, child)
+            phase = json.loads(ready.read_text(encoding="utf-8"))
+            temp_path = Path(phase["temp"])
+            self.assertTrue(temp_path.is_file())
+            child.terminate()
+            child.communicate(timeout=15)
+            self.assertNotEqual(child.returncode, 0)
+            self.assertFalse(restored.exists(), "Interrupted restore must not publish a destination")
+            self.assertEqual((backup.stat().st_size, _sha256(backup)), backup_before)
+            candidates = find_recovery_temp_candidates(root, now=time.time() + 1, minimum_age_seconds=0)
+            self.assertTrue(any(item["path"] == str(temp_path) and item["kind"] == "restore_temp" for item in candidates))
+            self.assertTrue(temp_path.is_file(), "Recovery inventory must not delete the interrupted temp")
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.communicate(timeout=10)
 
     def test_force_terminated_lease_owner_releases_os_lock_without_bypass(self):
         root = self.evidence_root / "lease"
