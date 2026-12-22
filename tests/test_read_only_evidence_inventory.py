@@ -173,5 +173,22 @@ os.kill(os.getpid(), signal.SIGKILL)
             self.assertEqual(report["overall"], "BLOCKED")
 
 
+    def test_manifest_parent_traversal_and_windows_drive_paths_are_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "trial-events.jsonl").write_text("", encoding="utf-8")
+            manifest = {"files": [
+                {"path": "../outside.bin", "size": 1, "sha256": "0" * 64},
+                {"path": "C:/outside.bin", "size": 1, "sha256": "0" * 64},
+            ]}
+            (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+            report = inventory_evidence_directory(root)
+
+            self.assertEqual(report["manifest"]["status"], "MANIFEST_MISMATCH")
+            self.assertEqual(len(report["manifest"]["invalid_entries"]), 2)
+
+
+
 if __name__ == "__main__":
     unittest.main()
