@@ -12,6 +12,7 @@ durability or interruption at an arbitrary kernel instruction.
 from __future__ import annotations
 
 import argparse
+import ctypes
 import errno
 import hashlib
 import json
@@ -122,6 +123,16 @@ def wait_until(predicate, timeout: float, description: str) -> None:
     raise TimeoutError(f"timed out waiting for {description}")
 
 
+def _set_parent_death_signal(expected_parent_pid: int) -> None:
+    """Kill the syscall worker if this probe process exits unexpectedly."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.prctl(1, signal.SIGKILL, 0, 0, 0) != 0:  # PR_SET_PDEATHSIG
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error))
+    if os.getppid() != expected_parent_pid:
+        os.kill(os.getpid(), signal.SIGKILL)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--timeout", type=float, default=20.0)
@@ -170,9 +181,11 @@ def main() -> int:
                        args.timeout, "FUSE mount")
 
             probe = mountpoint / "probe.bin"
+            probe_pid = os.getpid()
             child = subprocess.Popen(
                 [sys.executable, "-c", CHILD, str(probe)],
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                preexec_fn=lambda: _set_parent_death_signal(probe_pid),
             )
 
             if not fs.fsync_entered.wait(args.timeout):
