@@ -1,6 +1,7 @@
 """Linux runner supervision tests; synthetic process trees only."""
 from __future__ import annotations
 
+import ast
 import os
 import subprocess
 import sys
@@ -11,6 +12,29 @@ from pathlib import Path
 
 
 class FUSERunnerSupervisionTests(unittest.TestCase):
+    def test_fuse_probes_import_signal_for_pdeathsig(self):
+        repository = Path(__file__).resolve().parents[1]
+        for filename in (
+            "linux_fuse_inflight_qualification.py",
+            "linux_fuse_fsync_inflight.py",
+            "linux_fuse_rename_inflight.py",
+        ):
+            with self.subTest(filename=filename):
+                source = (repository / "tools" / "qualification" / filename).read_text(
+                    encoding="utf-8"
+                )
+                tree = ast.parse(source, filename=filename)
+                imported = {
+                    alias.name
+                    for node in ast.walk(tree)
+                    if isinstance(node, ast.Import)
+                    for alias in node.names
+                }
+                self.assertIn(
+                    "signal", imported,
+                    f"{filename} uses signal-based parent-death supervision and must import signal",
+                )
+
     @unittest.skipUnless(sys.platform.startswith("linux"), "Linux PR_SET_PDEATHSIG only")
     def test_runner_sigkill_stops_probe_and_syscall_worker(self):
         repository = Path(__file__).resolve().parents[1]
