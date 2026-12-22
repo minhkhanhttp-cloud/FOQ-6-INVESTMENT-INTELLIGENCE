@@ -200,3 +200,20 @@ The reference harness is committed but has **not been executed** in this session
 ## 12. LSI-02 reference harness execution status
 
 The LSI-02 reference harness is committed but not run in this session. No Linux FUSE request trace, repeated trial, or runtime evidence is available. Its implementation status is not a qualification result; LSI-02 remains **NOT EXERCISED / BLOCKED** pending disposable-VM execution and independent review.
+
+
+## 12. Repeatable LSI-01 / LSI-02 execution and evidence capture
+
+A test-only runner now repeats each FUSE case at least three times and retains each probe's stdout/stderr plus a SHA-256 manifest in a newly created evidence directory:
+
+```sh
+sudo python3 tools/qualification/linux_fuse_inflight_qualification.py \
+  --trials 3 --timeout 30 \
+  --evidence-dir ./qualification-evidence/lsi-fuse-$(date -u +%Y%m%dT%H%M%SZ)
+```
+
+The runner executes nine trials by default: three LSI-01 FSYNC trials, three LSI-02 rename trials with destination absent, and three LSI-02 rename trials with destination present. It refuses to overwrite an existing evidence directory, stores stdout and stderr separately for every trial, and writes `manifest.json` last. The manifest records per-trial process exit status, reported evidence grade, correlation checks, and SHA-256/size for each retained raw output file. A failed or unparsable trial is BLOCKED; evidence is not deleted on failure.
+
+The runner's PASS is limited to repeated **CALL-IN-FLIGHT** observations according to the existing FUSE callback contract. It does not establish post-kernel namespace mutation state, KERNEL-INTERNAL-INSTRUCTION, power-loss durability, or production recovery. Run only in a disposable Linux VM after reviewing the harnesses and confirming FUSE mount permission. Do not upload evidence containing unrelated host information; use only the synthetic fixture environment.
+
+The runner and documentation are source changes only until executed on a disposable Linux VM. LSI-01 and both LSI-02 cases remain **NOT EXERCISED** until the complete nine-trial run and manifest verification are independently reviewed.
