@@ -1,0 +1,286 @@
+#!/usr/bin/env python3
+"""Linux-only FUSE fsync-in-flight termination probe.
+
+This is an opt-in qualification tool, not a unit test. It requires Linux,
+FUSE device access, fusepy, and fusermount3. It creates a private temporary
+mount and synthetic file; it never accepts a caller-supplied data path.
+
+A PASS means only that a child was terminated while its fsync request was
+held outstanding by this FUSE filesystem. It does not prove power-loss
+durability or interruption at an arbitrary kernel instruction.
+"""
+from __future__ import annotations
+
+import argparse
+import ctypes
+import errno
+import hashlib
+import json
+import os
+import platform
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+try:
+    from fuse import FUSE, FuseOSError, Operations, fuse_get_context
+except ImportError as exc:  # pragma: no cover - environment dependent
+    raise SystemExit(
+        "BLOCKED: install fusepy and the system libfuse package before running"
+    ) from exc
+
+
+class HeldFsyncFilesystem(Operations):
+    def __init__(self) -> None:
+        self.data = bytearray()
+        self.created = False
+        self.fsync_entered = threading.Event()
+        self.release_fsync = threading.Event()
+        self.fsync_returned = threading.Event()
+        self.callback_error: str | None = None
+        self.fsync_request_context: dict[str, int] | None = None
+
+    def getattr(self, path: str, fh: int | None = None):
+        now = time.time()
+        if path == "/":
+            return dict(st_mode=(0o040755), st_nlink=2, st_size=0,
+                        st_ctime=now, st_mtime=now, st_atime=now)
+        if path == "/probe.bin" and self.created:
+            return dict(st_mode=(0o100600), st_nlink=1, st_size=len(self.data),
+                        st_ctime=now, st_mtime=now, st_atime=now)
+        raise FuseOSError(errno.ENOENT)
+
+    def readdir(self, path: str, fh: int):
+        if path != "/":
+            raise FuseOSError(errno.ENOENT)
+        return [".", "..", "probe.bin"] if self.created else [".", ".."]
+
+    def create(self, path: str, mode: int):
+        if path != "/probe.bin" or self.created:
+            raise FuseOSError(errno.EEXIST)
+        self.created = True
+        return 1
+
+    def open(self, path: str, flags: int):
+        if path != "/probe.bin" or not self.created:
+            raise FuseOSError(errno.ENOENT)
+        return 1
+
+    def write(self, path: str, data: bytes, offset: int, fh: int):
+        if path != "/probe.bin":
+            raise FuseOSError(errno.ENOENT)
+        end = offset + len(data)
+        if end > len(self.data):
+            self.data.extend(b"\x00" * (end - len(self.data)))
+        self.data[offset:end] = data
+        return len(data)
+
+    def read(self, path: str, size: int, offset: int, fh: int):
+        if path != "/probe.bin":
+            raise FuseOSError(errno.ENOENT)
+        return bytes(self.data[offset:offset + size])
+
+    def fsync(self, path: str, datasync: bool, fh: int):
+        if path != "/probe.bin":
+            raise FuseOSError(errno.ENOENT)
+        uid, gid, pid = fuse_get_context()
+        self.fsync_request_context = {
+            "uid": int(uid),
+            "gid": int(gid),
+            "pid": int(pid),
+        }
+        self.fsync_entered.set()
+        if not self.release_fsync.wait(timeout=30):
+            self.callback_error = "controller did not release held FUSE fsync within 30s"
+            raise FuseOSError(errno.ETIMEDOUT)
+        self.fsync_returned.set()
+        return 0
+
+    def flush(self, path: str, fh: int):
+        return 0
+
+    def release(self, path: str, fh: int):
+        return 0
+
+
+CHILD = r"""
+import os, sys
+path = sys.argv[1]
+with open(path, "wb", buffering=0) as stream:
+    stream.write(b"FOQ6-FUSE-FSYNC-IN-FLIGHT\x00synthetic")
+    os.fsync(stream.fileno())
+print("UNEXPECTED: fsync returned before controller termination", flush=True)
+"""
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def wait_until(predicate, timeout: float, description: str) -> None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return
+        time.sleep(0.02)
+    raise TimeoutError(f"timed out waiting for {description}")
+
+
+def _set_parent_death_signal(expected_parent_pid: int) -> None:
+    """Kill the syscall worker if this probe process exits unexpectedly."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.prctl(1, signal.SIGKILL, 0, 0, 0) != 0:  # PR_SET_PDEATHSIG
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error))
+    if os.getppid() != expected_parent_pid:
+        os.kill(os.getpid(), signal.SIGKILL)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--timeout", type=float, default=20.0)
+    args = parser.parse_args()
+
+    if not sys.platform.startswith("linux"):
+        print("BLOCKED: this probe is Linux-only")
+        return 2
+    if not Path("/dev/fuse").exists():
+        print("BLOCKED: /dev/fuse is unavailable")
+        return 2
+    if os.geteuid() != 0:
+        print("BLOCKED: run inside a disposable Linux VM with FUSE mount permission")
+        return 2
+
+    evidence: dict[str, object] = {
+        "scenario": "LSI-01",
+        "grade": "NOT_EXERCISED",
+        "platform": platform.platform(),
+        "python": sys.version,
+        "started_unix": time.time(),
+    }
+    fs = HeldFsyncFilesystem()
+    fuse_thread: threading.Thread | None = None
+    child: subprocess.Popen[str] | None = None
+    mountpoint: Path | None = None
+    daemon_error: list[str] = []
+
+    try:
+        with tempfile.TemporaryDirectory(prefix="foq6-lsi01-") as temp:
+            root = Path(temp)
+            mountpoint = root / "mnt"
+            mountpoint.mkdir()
+            evidence["fixture_root"] = str(root)
+            evidence["mountpoint"] = str(mountpoint)
+
+            def serve() -> None:
+                try:
+                    FUSE(fs, str(mountpoint), foreground=True, nothreads=False)
+                except BaseException as exc:  # capture daemon failure for evidence
+                    daemon_error.append(repr(exc))
+
+            fuse_thread = threading.Thread(target=serve, name="foq6-fuse-daemon", daemon=True)
+            fuse_thread.start()
+            wait_until(lambda: mountpoint is not None and os.path.ismount(mountpoint),
+                       args.timeout, "FUSE mount")
+
+            probe = mountpoint / "probe.bin"
+            probe_pid = os.getpid()
+            child = subprocess.Popen(
+                [sys.executable, "-c", CHILD, str(probe)],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                preexec_fn=lambda: _set_parent_death_signal(probe_pid),
+            )
+
+            if not fs.fsync_entered.wait(args.timeout):
+                raise TimeoutError("FUSE daemon did not receive FSYNC request")
+            if child.poll() is not None:
+                out, err = child.communicate()
+                raise RuntimeError(f"child exited before controller kill: {out!r} {err!r}")
+
+            evidence["fsync_request_observed"] = True
+            evidence["child_pid"] = child.pid
+            evidence["fuse_request_context"] = fs.fsync_request_context
+            evidence["fuse_request_pid_matches_child"] = (
+                fs.fsync_request_context is not None
+                and fs.fsync_request_context["pid"] == child.pid
+            )
+            evidence["child_alive_while_request_held"] = child.poll() is None
+            evidence["fuse_file_size_at_hold"] = len(fs.data)
+            evidence["fuse_file_sha256_at_hold"] = sha256(bytes(fs.data))
+            evidence["termination_signal"] = "SIGKILL"
+            child.kill()
+            out, err = child.communicate(timeout=args.timeout)
+            evidence["child_returncode"] = child.returncode
+            evidence["child_stdout"] = out
+            evidence["child_stderr"] = err
+            evidence["child_terminated_before_fsync_reply"] = not fs.fsync_returned.is_set()
+
+            # Release the FUSE callback only after the child is confirmed dead.
+            fs.release_fsync.set()
+            wait_until(lambda: fs.fsync_returned.is_set() or bool(daemon_error),
+                       args.timeout, "FUSE callback release")
+            evidence["fuse_callback_error"] = fs.callback_error
+            evidence["fuse_daemon_errors"] = daemon_error
+            evidence["fuse_file_size_after"] = len(fs.data)
+            evidence["fuse_file_sha256_after"] = sha256(bytes(fs.data))
+            evidence["grade"] = (
+                "CALL-IN-FLIGHT"
+                if evidence["child_alive_while_request_held"]
+                and evidence["child_terminated_before_fsync_reply"]
+                and evidence["fuse_request_pid_matches_child"]
+                and child.returncode is not None
+                else "BLOCKED"
+            )
+
+            # Unmount before TemporaryDirectory removes the mountpoint.
+            unmount = shutil_which("fusermount3") or shutil_which("fusermount")
+            if os.path.ismount(mountpoint):
+                if not unmount:
+                    raise RuntimeError("fusermount3/fusermount not found")
+                result = subprocess.run([unmount, "-u", str(mountpoint)],
+                                        capture_output=True, text=True, timeout=10)
+                evidence["unmount_returncode"] = result.returncode
+                evidence["unmount_stderr"] = result.stderr
+                if result.returncode != 0:
+                    raise RuntimeError("FUSE unmount failed; inspect evidence before cleanup")
+    except Exception as exc:
+        evidence["error"] = repr(exc)
+        evidence["grade"] = "BLOCKED"
+    finally:
+        if child is not None and child.poll() is None:
+            child.kill()
+            try:
+                child.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
+        fs.release_fsync.set()
+        if mountpoint is not None and os.path.ismount(mountpoint):
+            unmount = shutil_which("fusermount3") or shutil_which("fusermount")
+            if unmount:
+                result = subprocess.run([unmount, "-u", str(mountpoint)],
+                                        capture_output=True, text=True, timeout=10)
+                evidence["unmount_returncode"] = result.returncode
+                evidence["unmount_stderr"] = result.stderr
+            else:
+                evidence["unmount_error"] = "fusermount3/fusermount not found"
+
+    evidence["finished_unix"] = time.time()
+    print(json.dumps(evidence, indent=2, sort_keys=True))
+    return 0 if evidence["grade"] == "CALL-IN-FLIGHT" else 2
+
+
+def shutil_which(name: str) -> str | None:
+    # Avoid a dependency on shell utilities or caller-controlled PATH commands.
+    for directory in os.environ.get("PATH", "").split(os.pathsep):
+        candidate = Path(directory) / name
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+    return None
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

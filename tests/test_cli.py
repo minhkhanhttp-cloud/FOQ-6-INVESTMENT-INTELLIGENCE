@@ -166,10 +166,15 @@ class LocalCliTests(unittest.TestCase):
                 self.assertEqual(result["state"], "BLOCKED")
                 self.assertEqual(result["reason"], "RUNTIME_LOCK_HELD")
             finally:
-                if child.poll() is None:
-                    child.stdin.write("\n")
-                    child.stdin.flush()
-                    child.wait(timeout=10)
+                try:
+                    if child.poll() is None:
+                        child.stdin.write("\n")
+                        child.stdin.flush()
+                        child.wait(timeout=10)
+                finally:
+                    for stream in (child.stdin, child.stdout, child.stderr):
+                        if stream is not None:
+                            stream.close()
 
 
     def test_prepare_upgrade_holds_lease_and_creates_verified_external_backup(self):
@@ -242,10 +247,15 @@ class LocalCliTests(unittest.TestCase):
                 self.assertEqual(result, 3)
                 self.assertFalse(backup.exists())
             finally:
-                if child.poll() is None:
-                    child.stdin.write("\n")
-                    child.stdin.flush()
-                    child.wait(timeout=10)
+                try:
+                    if child.poll() is None:
+                        child.stdin.write("\n")
+                        child.stdin.flush()
+                        child.wait(timeout=10)
+                finally:
+                    for stream in (child.stdin, child.stdout, child.stderr):
+                        if stream is not None:
+                            stream.close()
 
     def test_restore_is_blocked_when_runtime_lease_is_held(self):
         import subprocess
@@ -281,11 +291,15 @@ class LocalCliTests(unittest.TestCase):
                 self.assertEqual(json.loads(output.getvalue())["state"], "BLOCKED")
                 self.assertFalse(destination.exists())
             finally:
-                if child.poll() is None:
-                    child.stdin.write("\n")
-                    child.stdin.flush()
-                    child.wait(timeout=10)
-
+                try:
+                    if child.poll() is None:
+                        child.stdin.write("\n")
+                        child.stdin.flush()
+                        child.wait(timeout=10)
+                finally:
+                    for stream in (child.stdin, child.stdout, child.stderr):
+                        if stream is not None:
+                            stream.close()
 
     def test_successful_restore_releases_lifecycle_lease(self):
         with tempfile.TemporaryDirectory() as folder:
