@@ -167,7 +167,7 @@ def main() -> int:
     try:
         temp_root = Path(tempfile.mkdtemp(prefix="foq6-lsi02-"))
         root = temp_root
-        mountpoint = Path(temp) / "mnt"
+        mountpoint = root / "mnt"
         mountpoint.mkdir()
 
         def serve() -> None:
