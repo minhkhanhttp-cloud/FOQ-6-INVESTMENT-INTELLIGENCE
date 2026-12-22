@@ -279,7 +279,7 @@ except KeyboardInterrupt:
                  mock.patch.object(RUNNER.os, "geteuid", return_value=0), \\
                  mock.patch.object(Path, "exists", exists_with_fuse), \\
                  mock.patch.object(RUNNER, "run_probe", side_effect=interrupted_probe):
-                self.assertEqual(RUNNER.main(), 0)
+                self.assertEqual(RUNNER.main(), 130)
 
             manifest_path = evidence_dir / "manifest.json"
             journal_path = evidence_dir / "trial-events.jsonl"
