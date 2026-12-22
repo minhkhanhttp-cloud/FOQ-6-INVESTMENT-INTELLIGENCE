@@ -59,6 +59,35 @@ def parse_json_output(stdout: str) -> dict[str, object]:
     raise ValueError("probe stdout did not contain a valid scenario evidence JSON object")
 
 
+def correlation_checks(
+    scenario: str, case: str, evidence: dict[str, object]
+) -> bool:
+    """Validate that probe evidence belongs to the exact scheduled case."""
+    if scenario == "LSI-01":
+        return (
+            evidence.get("scenario") == "LSI-01"
+            and evidence.get("fsync_request_observed") is True
+            and evidence.get("child_alive_while_request_held") is True
+            and evidence.get("child_terminated_before_fsync_reply") is True
+            and evidence.get("child_returncode") is not None
+        )
+    expected_case = {
+        "rename_destination_absent": "destination_absent",
+        "rename_destination_exists": "destination_exists",
+    }.get(case)
+    return (
+        scenario == "LSI-02"
+        and expected_case is not None
+        and evidence.get("scenario") == "LSI-02"
+        and evidence.get("case") == expected_case
+        and evidence.get("rename_request_observed") is True
+        and evidence.get("rename_arguments") == ["/source.bin", "/destination.bin"]
+        and evidence.get("child_alive_while_request_held") is True
+        and evidence.get("child_terminated_before_rename_reply") is True
+        and evidence.get("child_returncode") is not None
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--evidence-dir", required=True,
@@ -134,22 +163,7 @@ def main() -> int:
                 probe_evidence = {"scenario": scenario, "grade": "BLOCKED",
                                   "parse_error": str(exc)}
             grade = probe_evidence.get("grade")
-            if scenario == "LSI-01":
-                correlated = (
-                    probe_evidence.get("scenario") == "LSI-01"
-                    and probe_evidence.get("fsync_request_observed") is True
-                    and probe_evidence.get("child_alive_while_request_held") is True
-                    and probe_evidence.get("child_terminated_before_fsync_reply") is True
-                    and probe_evidence.get("child_returncode") is not None
-                )
-            else:
-                correlated = (
-                    probe_evidence.get("scenario") == "LSI-02"
-                    and probe_evidence.get("rename_request_observed") is True
-                    and probe_evidence.get("child_alive_while_request_held") is True
-                    and probe_evidence.get("child_terminated_before_rename_reply") is True
-                    and probe_evidence.get("child_returncode") is not None
-                )
+            correlated = correlation_checks(scenario, case, probe_evidence)
             passed = grade == "CALL-IN-FLIGHT" and correlated and exit_code == 0
             records.append({
                 "scenario": scenario,
