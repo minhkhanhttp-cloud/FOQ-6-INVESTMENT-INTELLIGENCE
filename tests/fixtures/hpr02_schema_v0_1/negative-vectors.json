@@ -1,0 +1,392 @@
+{
+  "vector_set": "hpr02-schema-negative-vectors-v0.1",
+  "synthetic_only": true,
+  "vectors": [
+    {
+      "case_id": "unknown-root-property-run-manifest.schema.json",
+      "schema": "run-manifest.schema.json",
+      "source": "run-manifest.json",
+      "operation": "set",
+      "path": [
+        "unexpected_field"
+      ],
+      "value": true
+    },
+    {
+      "case_id": "unsupported-schema-version-run-manifest.schema.json",
+      "schema": "run-manifest.schema.json",
+      "source": "run-manifest.json",
+      "operation": "set",
+      "path": [
+        "schema_version"
+      ],
+      "value": "9.9.9"
+    },
+    {
+      "case_id": "unknown-root-property-test-case.schema.json",
+      "schema": "test-case.schema.json",
+      "source": "test-case.json",
+      "operation": "set",
+      "path": [
+        "unexpected_field"
+      ],
+      "value": true
+    },
+    {
+      "case_id": "unsupported-schema-version-test-case.schema.json",
+      "schema": "test-case.schema.json",
+      "source": "test-case.json",
+      "operation": "set",
+      "path": [
+        "schema_version"
+      ],
+      "value": "9.9.9"
+    },
+    {
+      "case_id": "unknown-root-property-event.schema.json",
+      "schema": "event.schema.json",
+      "source": "event.json",
+      "operation": "set",
+      "path": [
+        "unexpected_field"
+      ],
+      "value": true
+    },
+    {
+      "case_id": "unsupported-schema-version-event.schema.json",
+      "schema": "event.schema.json",
+      "source": "event.json",
+      "operation": "set",
+      "path": [
+        "schema_version"
+      ],
+      "value": "9.9.9"
+    },
+    {
+      "case_id": "unknown-root-property-sentinel-manifest.schema.json",
+      "schema": "sentinel-manifest.schema.json",
+      "source": "sentinel-manifest.json",
+      "operation": "set",
+      "path": [
+        "unexpected_field"
+      ],
+      "value": true
+    },
+    {
+      "case_id": "unsupported-schema-version-sentinel-manifest.schema.json",
+      "schema": "sentinel-manifest.schema.json",
+      "source": "sentinel-manifest.json",
+      "operation": "set",
+      "path": [
+        "schema_version"
+      ],
+      "value": "9.9.9"
+    },
+    {
+      "case_id": "unknown-root-property-assertion-result.schema.json",
+      "schema": "assertion-result.schema.json",
+      "source": "assertion-result.json",
+      "operation": "set",
+      "path": [
+        "unexpected_field"
+      ],
+      "value": true
+    },
+    {
+      "case_id": "unsupported-schema-version-assertion-result.schema.json",
+      "schema": "assertion-result.schema.json",
+      "source": "assertion-result.json",
+      "operation": "set",
+      "path": [
+        "schema_version"
+      ],
+      "value": "9.9.9"
+    },
+    {
+      "case_id": "unknown-root-property-final-result.schema.json",
+      "schema": "final-result.schema.json",
+      "source": "final-result.json",
+      "operation": "set",
+      "path": [
+        "unexpected_field"
+      ],
+      "value": true
+    },
+    {
+      "case_id": "unsupported-schema-version-final-result.schema.json",
+      "schema": "final-result.schema.json",
+      "source": "final-result.json",
+      "operation": "set",
+      "path": [
+        "schema_version"
+      ],
+      "value": "9.9.9"
+    },
+    {
+      "case_id": "invalid-run-manifest-timestamp",
+      "schema": "run-manifest.schema.json",
+      "source": "run-manifest.json",
+      "operation": "set",
+      "path": [
+        "created_at_utc"
+      ],
+      "value": "not-a-time"
+    },
+    {
+      "case_id": "invalid-event-timestamp",
+      "schema": "event.schema.json",
+      "source": "event.json",
+      "operation": "set",
+      "path": [
+        "occurred_at_utc"
+      ],
+      "value": "not-a-time"
+    },
+    {
+      "case_id": "invalid-sentinel-timestamp",
+      "schema": "sentinel-manifest.schema.json",
+      "source": "sentinel-manifest.json",
+      "operation": "set",
+      "path": [
+        "captured_at_utc"
+      ],
+      "value": "not-a-time"
+    },
+    {
+      "case_id": "invalid-final-result-timestamp",
+      "schema": "final-result.schema.json",
+      "source": "final-result.json",
+      "operation": "set",
+      "path": [
+        "finalized_at_utc"
+      ],
+      "value": "not-a-time"
+    },
+    {
+      "case_id": "malformed-run-manifest-digest",
+      "schema": "run-manifest.schema.json",
+      "source": "run-manifest.json",
+      "operation": "set",
+      "path": [
+        "harness",
+        "source_digest",
+        "value"
+      ],
+      "value": "abc"
+    },
+    {
+      "case_id": "malformed-sentinel-digest",
+      "schema": "sentinel-manifest.schema.json",
+      "source": "sentinel-manifest.json",
+      "operation": "set",
+      "path": [
+        "objects",
+        0,
+        "digest",
+        "value"
+      ],
+      "value": "not-a-sha256"
+    },
+    {
+      "case_id": "malformed-final-result-digest",
+      "schema": "final-result.schema.json",
+      "source": "final-result.json",
+      "operation": "set",
+      "path": [
+        "plan",
+        "content_digest",
+        "value"
+      ],
+      "value": "xyz"
+    },
+    {
+      "case_id": "sentinel-parent-traversal",
+      "schema": "sentinel-manifest.schema.json",
+      "source": "sentinel-manifest.json",
+      "operation": "set",
+      "path": [
+        "objects",
+        0,
+        "relative_path"
+      ],
+      "value": "../escape"
+    },
+    {
+      "case_id": "sentinel-absolute-path",
+      "schema": "sentinel-manifest.schema.json",
+      "source": "sentinel-manifest.json",
+      "operation": "set",
+      "path": [
+        "objects",
+        0,
+        "relative_path"
+      ],
+      "value": "/etc/passwd"
+    },
+    {
+      "case_id": "event-unapproved-detail",
+      "schema": "event.schema.json",
+      "source": "event.json",
+      "operation": "set",
+      "path": [
+        "details",
+        "secret"
+      ],
+      "value": "token=synthetic-not-real"
+    },
+    {
+      "case_id": "assertion-invalid-status",
+      "schema": "assertion-result.schema.json",
+      "source": "assertion-result.json",
+      "operation": "set",
+      "path": [
+        "status"
+      ],
+      "value": "PASS"
+    },
+    {
+      "case_id": "test-case-destructive-cleanup",
+      "schema": "test-case.schema.json",
+      "source": "test-case.json",
+      "operation": "set",
+      "path": [
+        "cleanup_policy"
+      ],
+      "value": "delete"
+    },
+    {
+      "case_id": "pass-with-invalid-evidence",
+      "schema": "final-result.schema.json",
+      "source": "final-result.json",
+      "operation": "set",
+      "path": [
+        "classification"
+      ],
+      "value": "PASS",
+      "followup_mutation": {
+        "operation": "set",
+        "path": [
+          "evidence_validation",
+          "valid"
+        ],
+        "value": false
+      }
+    },
+    {
+      "case_id": "pass-with-required-failure",
+      "schema": "final-result.schema.json",
+      "source": "final-result.json",
+      "operation": "set",
+      "path": [
+        "classification"
+      ],
+      "value": "PASS",
+      "followup_mutation": {
+        "operation": "set",
+        "path": [
+          "assertion_summary",
+          "required_failed"
+        ],
+        "value": 1
+      }
+    },
+    {
+      "case_id": "pass-with-sentinel-violation",
+      "schema": "final-result.schema.json",
+      "source": "final-result.json",
+      "operation": "set",
+      "path": [
+        "classification"
+      ],
+      "value": "PASS",
+      "followup_mutation": {
+        "operation": "set",
+        "path": [
+          "sentinel_comparison_summary",
+          "violations"
+        ],
+        "value": 1
+      }
+    },
+    {
+      "case_id": "pass-with-unproven-fault",
+      "schema": "final-result.schema.json",
+      "source": "final-result.json",
+      "operation": "set",
+      "path": [
+        "classification"
+      ],
+      "value": "PASS",
+      "followup_mutation": {
+        "operation": "set",
+        "path": [
+          "fault_activation_summary",
+          "unproven"
+        ],
+        "value": 1
+      }
+    },
+    {
+      "case_id": "zero-required-tests-outside-schema-only",
+      "schema": "final-result.schema.json",
+      "source": "final-result.json",
+      "operation": "set",
+      "path": [
+        "required_test_count"
+      ],
+      "value": 0,
+      "followup_mutation": {
+        "operation": "set",
+        "path": [
+          "tier"
+        ],
+        "value": "T1"
+      },
+      "third_mutation": {
+        "operation": "set",
+        "path": [
+          "profile"
+        ],
+        "value": "H"
+      }
+    },
+    {
+      "case_id": "not-applicable-subject-outside-schema-only",
+      "schema": "run-manifest.schema.json",
+      "source": "run-manifest.json",
+      "operation": "set",
+      "path": [
+        "execution",
+        "tier"
+      ],
+      "value": "T1",
+      "followup_mutation": {
+        "operation": "set",
+        "path": [
+          "execution",
+          "profile"
+        ],
+        "value": "H"
+      }
+    },
+    {
+      "case_id": "not-applicable-profile-outside-schema-only",
+      "schema": "run-manifest.schema.json",
+      "source": "run-manifest.json",
+      "operation": "set",
+      "path": [
+        "execution",
+        "profile"
+      ],
+      "value": "H",
+      "followup_mutation": {
+        "operation": "set",
+        "path": [
+          "execution",
+          "tier"
+        ],
+        "value": "T1"
+      }
+    }
+  ]
+}
