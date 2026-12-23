@@ -29,6 +29,7 @@ SCHEMA_TO_VECTOR = {
     "sentinel-manifest.schema.json": "sentinel-manifest.json",
     "assertion-result.schema.json": "assertion-result.json",
     "final-result.schema.json": "final-result.json",
+    "checksum-manifest.schema.json": "checksum-manifest.json",
 }
 
 
