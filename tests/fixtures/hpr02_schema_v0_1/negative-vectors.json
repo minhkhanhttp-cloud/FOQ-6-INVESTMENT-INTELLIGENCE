@@ -535,6 +535,67 @@
           "value": "T1"
         }
       ]
+    },
+    {
+      "case_id": "checksum-manifest-unknown-root-property",
+      "schema": "checksum-manifest.schema.json",
+      "source": "checksum-manifest.json",
+      "mutations": [
+        {
+          "operation": "set",
+          "path": [
+            "unrecognized"
+          ],
+          "value": true
+        }
+      ]
+    },
+    {
+      "case_id": "checksum-manifest-unsupported-version",
+      "schema": "checksum-manifest.schema.json",
+      "source": "checksum-manifest.json",
+      "mutations": [
+        {
+          "operation": "set",
+          "path": [
+            "schema_version"
+          ],
+          "value": "9.9.9"
+        }
+      ]
+    },
+    {
+      "case_id": "checksum-manifest-parent-traversal",
+      "schema": "checksum-manifest.schema.json",
+      "source": "checksum-manifest.json",
+      "mutations": [
+        {
+          "operation": "set",
+          "path": [
+            "artifacts",
+            0,
+            "relative_path"
+          ],
+          "value": "../escape"
+        }
+      ]
+    },
+    {
+      "case_id": "checksum-manifest-wrong-digest-scope",
+      "schema": "checksum-manifest.schema.json",
+      "source": "checksum-manifest.json",
+      "mutations": [
+        {
+          "operation": "set",
+          "path": [
+            "artifacts",
+            0,
+            "digest",
+            "scope"
+          ],
+          "value": "canonical_json_bytes"
+        }
+      ]
     }
   ]
 }
