@@ -33,7 +33,7 @@ class ReadOnlySchemaValidatorGuardTests(unittest.TestCase):
 
     def test_unpaired_surrogate_rejected(self):
         with self.assertRaises(ValueError):
-            _check_unicode_scalars({"value": "\\ud800"})
+            _check_unicode_scalars({"value": "\ud800"})
 
     def test_nested_non_finite_float_rejected(self):
         with self.assertRaises(ValueError):
