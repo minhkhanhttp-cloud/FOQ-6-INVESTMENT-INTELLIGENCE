@@ -61,5 +61,6 @@
   "blocked_conditions": [
     "Cross-record evidence validator not yet implemented"
   ],
-  "cleanup_policy": "preserve"
+  "cleanup_policy": "preserve",
+  "test_requirement": "required"
 }
