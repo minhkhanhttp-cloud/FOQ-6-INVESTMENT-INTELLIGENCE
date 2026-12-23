@@ -1,5 +1,6 @@
 """Unit tests for fail-closed parser guards; no fixture or host I/O."""
 import math
+import struct
 import unittest
 from pathlib import Path
 
@@ -20,6 +21,55 @@ class ReadOnlySchemaValidatorGuardTests(unittest.TestCase):
         self.assertEqual(report["vectors_passed"], 12)
         self.assertEqual(report["classification"], "PASS")
         self.assertEqual(report["side_effects"], "read-only")
+
+    def test_rfc8785_section_3_2_2_canonical_bytes(self):
+        value = {
+            "numbers": [333333333.33333329, 1e30, 4.50, 2e-3, 1e-27],
+            "string": "€$\\u000f\\nA'B\\\"\\\\\\\"/",
+            "literals": [None, True, False],
+        }
+        expected = b'{"literals":[null,true,false],"numbers":[333333333.3333333,1e+30,4.5,0.002,1e-27],"string":"€$\\\\u000f\\\\nA\'B\\\"\\\\\\\\\\\"/"}'
+        self.assertEqual(rfc8785.dumps(value), expected)
+
+    def test_rfc8785_appendix_b_number_samples(self):
+        vectors = {
+            "0000000000000000": "0",
+            "8000000000000000": "0",
+            "0000000000000001": "5e-324",
+            "8000000000000001": "-5e-324",
+            "7fefffffffffffff": "1.7976931348623157e+308",
+            "ffefffffffffffff": "-1.7976931348623157e+308",
+            "44b52d02c7e14af5": "9.999999999999997e+22",
+            "44b52d02c7e14af6": "1e+23",
+            "44b52d02c7e14af7": "1.0000000000000001e+23",
+            "3eb0c6f7a0b5ed8c": "9.999999999999997e-7",
+            "3eb0c6f7a0b5ed8d": "0.000001",
+            "41b3de4355555555": "333333333.3333333",
+            "becbf647612f3696": "-0.0000033333333333333333",
+            "43143ff3c1cb0959": "1424953923781206.2",
+        }
+        for ieee_hex, expected in vectors.items():
+            with self.subTest(ieee754=ieee_hex):
+                number = struct.unpack(">d", bytes.fromhex(ieee_hex))[0]
+                self.assertEqual(rfc8785.dumps(number).decode("ascii"), expected)
+
+    def test_rfc8785_property_order_uses_utf16_code_units(self):
+        value = {
+            "€": "Euro Sign",
+            "\\r": "Carriage Return",
+            "דּ": "Hebrew Letter Dalet With Dagesh",
+            "1": "One",
+            "😀": "Emoji: Grinning Face",
+            "\\u0080": "Control",
+            "ö": "Latin Small Letter O With Diaeresis",
+        }
+        canonical = rfc8785.dumps(value)
+        ordered = list(__import__("json").loads(canonical.decode("utf-8")).keys())
+        self.assertEqual(ordered, ["1", "\\r", "\\u0080", "ö", "€", "😀", "דּ"])
+
+    def test_jcs_rejects_non_finite_float(self):
+        with self.assertRaises(Exception):
+            rfc8785.dumps(float("inf"))
 
     def test_duplicate_object_members_rejected(self):
         with self.assertRaises(DuplicateKeyError):
