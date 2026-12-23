@@ -1,0 +1,3 @@
+# Isolated HPR-02 schema-tool dependencies; never install into FOQ-6 runtime.
+jsonschema==4.26.0
+rfc8785==0.1.4
