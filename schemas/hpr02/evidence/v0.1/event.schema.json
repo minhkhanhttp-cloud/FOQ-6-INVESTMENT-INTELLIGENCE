@@ -90,7 +90,85 @@
       "minLength": 1
     },
     "details": {
-      "type": "object"
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "message": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "reason_code": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
+        },
+        "artifact_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "step_status": {
+          "enum": [
+            "started",
+            "completed",
+            "failed",
+            "blocked"
+          ]
+        },
+        "fixture_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "digest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "algorithm",
+            "encoding",
+            "value",
+            "scope"
+          ],
+          "properties": {
+            "algorithm": {
+              "const": "sha256"
+            },
+            "encoding": {
+              "const": "hex_lower"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "scope": {
+              "enum": [
+                "raw_file_bytes",
+                "canonical_json_bytes",
+                "package_bytes"
+              ]
+            }
+          }
+        },
+        "identity_token": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "assertion_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "from_state": {
+          "type": "string",
+          "minLength": 1
+        },
+        "to_state": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     },
     "artifact_refs": {
       "type": "array",
