@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foq6.invalid/schemas/hpr02/evidence/v0.1/assertion-result.schema.json",
+  "title": "Assertion Result",
+  "type": "object",
+  "required": [
+    "record_type",
+    "schema_version",
+    "run_id",
+    "test_id",
+    "assertion_id",
+    "definition_ref",
+    "definition_version",
+    "observed",
+    "expected",
+    "operator",
+    "status",
+    "evidence_refs",
+    "required"
+  ],
+  "properties": {
+    "record_type": {
+      "const": "assertion_result"
+    },
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "test_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assertion_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "definition_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "definition_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "observed": {},
+    "expected": {},
+    "operator": {
+      "enum": [
+        "equals",
+        "not_equals",
+        "contains",
+        "not_contains",
+        "greater_than",
+        "less_than",
+        "exists",
+        "not_exists",
+        "sha256_equals"
+      ]
+    },
+    "status": {
+      "enum": [
+        "passed",
+        "failed",
+        "inconclusive"
+      ]
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "explanation": {
+      "type": "string"
+    },
+    "required": {
+      "type": "boolean"
+    }
+  }
+}
