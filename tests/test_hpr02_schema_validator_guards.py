@@ -1,6 +1,7 @@
 """Unit tests for fail-closed parser guards; no fixture or host I/O."""
 import math
 import unittest
+from pathlib import Path
 
 from tools.hpr02_schema_validator import (
     DuplicateKeyError,
@@ -8,10 +9,18 @@ from tools.hpr02_schema_validator import (
     _check_unicode_scalars,
     _pairs_no_duplicates,
     _reject_constant,
+    run,
 )
 
 
 class ReadOnlySchemaValidatorGuardTests(unittest.TestCase):
+    def test_t0_synthetic_schema_vectors_are_read_only_and_match_expectations(self):
+        report = run(Path.cwd())
+        self.assertEqual(report["vectors_total"], 12)
+        self.assertEqual(report["vectors_passed"], 12)
+        self.assertEqual(report["classification"], "PASS")
+        self.assertEqual(report["side_effects"], "read-only")
+
     def test_duplicate_object_members_rejected(self):
         with self.assertRaises(DuplicateKeyError):
             _pairs_no_duplicates([("x", 1), ("x", 2)])
