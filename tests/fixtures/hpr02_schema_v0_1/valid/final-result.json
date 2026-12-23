@@ -14,6 +14,11 @@
       "encoding": "hex_lower",
       "value": "0000000000000000000000000000000000000000000000000000000000000000",
       "scope": "canonical_json_bytes"
+    },
+    "canonicalization": {
+      "algorithm": "RFC8785",
+      "implementation": "rfc8785",
+      "version": "0.1.4"
     }
   },
   "plan": {
