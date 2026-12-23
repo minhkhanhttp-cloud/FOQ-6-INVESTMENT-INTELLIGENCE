@@ -1,0 +1,44 @@
+{
+  "record_type": "run_manifest",
+  "run_id": "schema-t0-synthetic-0001",
+  "created_at_utc": "2026-12-23T02:00:00Z",
+  "repository": {
+    "full_name": "minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE",
+    "commit_sha": "750a21b741cdf2dd848e896b3bca4e89680ce28a"
+  },
+  "harness": {
+    "version": "0.1.0",
+    "source_digest": {
+      "algorithm": "sha256",
+      "encoding": "hex_lower",
+      "value": "0000000000000000000000000000000000000000000000000000000000000000",
+      "scope": "canonical_json_bytes"
+    }
+  },
+  "plan": {
+    "version": "0.1.0",
+    "path": "docs/FOQ6_QUALIFICATION_EVIDENCE_SCHEMA_SPECIFICATION_V0.1.md",
+    "content_digest": {
+      "algorithm": "sha256",
+      "encoding": "hex_lower",
+      "value": "0000000000000000000000000000000000000000000000000000000000000000",
+      "scope": "canonical_json_bytes"
+    }
+  },
+  "subject": {
+    "status": "not_applicable"
+  },
+  "execution": {
+    "tier": "T0",
+    "profile": "SCHEMA_ONLY",
+    "event_type": "schema_validation",
+    "runner_identity": "synthetic-ci-runner"
+  },
+  "fixture_ids": [],
+  "evidence_policy": {
+    "append_only": true,
+    "retention_policy_id": "SYNTHETIC-RETENTION-01",
+    "redaction_policy_id": "SYNTHETIC-REDACTION-01",
+    "durability_policy_id": "SYNTHETIC-DURABILITY-01"
+  }
+}
