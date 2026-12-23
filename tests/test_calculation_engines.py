@@ -55,13 +55,31 @@ class SentimentEngineTests(unittest.TestCase):
             "author_cluster_id": author, "source_family_cluster_id": family,
         }
 
-    def test_single_positive_item_reaches_positive_bound(self):
+    def test_single_positive_item_is_warning_without_coverage_thresholds(self):
         result = calculate_sentiment(
             [self.item("i1", 2)], {"i1": "2026-12-15T10:00:00+07:00"},
             "2026-12-15T10:00:00+07:00", 7, "q-v1")
         self.assertAlmostEqual(result["sentiment_index"], 100.0)
         self.assertEqual(result["eligible_item_count"], 1)
         self.assertEqual(result["coverage"], "UNKNOWN")
+        self.assertEqual(result["status"], "PASS_WITH_WARNING")
+        self.assertIn("SAMPLE_COVERAGE_UNVERIFIED", result["quality_flags"])
+
+    def test_medium_coverage_can_pass_with_explicit_thresholds(self):
+        result = calculate_sentiment(
+            [self.item("i1", 2)], {"i1": "2026-12-15T10:00:00+07:00"},
+            "2026-12-15T10:00:00+07:00", 7, "q-v1",
+            coverage_thresholds={"high": 10, "medium": 1})
+        self.assertEqual(result["coverage"], "MEDIUM")
+        self.assertEqual(result["status"], "PASS")
+
+    def test_low_coverage_is_warning_even_with_numeric_index(self):
+        result = calculate_sentiment(
+            [self.item("i1", 2)], {"i1": "2026-12-15T10:00:00+07:00"},
+            "2026-12-15T10:00:00+07:00", 7, "q-v1",
+            coverage_thresholds={"high": 10, "medium": 5})
+        self.assertEqual(result["coverage"], "LOW")
+        self.assertEqual(result["status"], "PASS_WITH_WARNING")
 
     def test_author_cluster_prevents_repost_dominance(self):
         items = [self.item("i1", 2), self.item("i2", -2)]
@@ -98,7 +116,7 @@ class SentimentEngineTests(unittest.TestCase):
                                 {"i1": "2026-12-16T10:00:00+07:00"},
                                 "2026-12-15T10:00:00+07:00", 7, "q-v1")
 
-    def test_no_eligible_items_is_not_neutral_zero(self):
+    def test_no_eligible_items_is_unknown_not_neutral_zero(self):
         item = self.item("i1", "UNSCORABLE")
         result = calculate_sentiment([item], {}, "2026-12-15T10:00:00+07:00", 7, "q-v1")
         self.assertIsNone(result["sentiment_index"])
@@ -112,12 +130,13 @@ class MacroRiskEngineTests(unittest.TestCase):
         self.assertEqual(result["calculated_net_impulse"], 45)
         self.assertEqual(result["calculated_closing_outstanding"], 265)
         self.assertEqual(result["reconciliation_status"], "RECONCILED")
+        self.assertEqual(result["status"], "PASS")
 
-    def test_omo_residual_is_conflicted_not_reconciled(self):
+    def test_omo_residual_is_blocked_not_reconciled(self):
         result = calculate_omo_impulse(100, 20, 30, 5, 200, 266)
         self.assertEqual(result["reconciliation_status"], "CONFLICTED")
         self.assertIsNone(result["net_impulse"])
-        self.assertEqual(result["status"], "CONFLICTED")
+        self.assertEqual(result["status"], "BLOCKED")
         self.assertIn("OMO_STOCK_RECONCILIATION_RESIDUAL", result["quality_flags"])
 
     def test_negative_omo_flow_is_rejected(self):
@@ -133,6 +152,7 @@ class MacroRiskEngineTests(unittest.TestCase):
         self.assertEqual((result["advancing"], result["declining"], result["unchanged"]), (1, 1, 1))
         self.assertEqual(result["sector_breadth"]["BANK"]["eligible_count"], 2)
         self.assertEqual(result["coverage_ratio"], 1.0)
+        self.assertEqual(result["status"], "PASS")
 
     def test_invalid_constituent_is_not_counted_as_decliner(self):
         result = calculate_market_breadth([
@@ -170,6 +190,14 @@ class ChartEngineTests(unittest.TestCase):
         self.assertAlmostEqual(result["cmf20"], 2 / 3)
         self.assertAlmostEqual(result["obv"], 200)
         self.assertEqual(result["volume_basis"], "MATCHED_ON_EXCHANGE")
+        self.assertEqual(result["status"], "PASS")
+
+    def test_matched_volume_indicators_warn_when_cmf_unavailable(self):
+        result = calculate_volume_indicators(self.bars(), 20)
+        self.assertIsNotNone(result["ad"])
+        self.assertIsNotNone(result["obv"])
+        self.assertIsNone(result["cmf20"])
+        self.assertEqual(result["status"], "PASS_WITH_WARNING")
 
     def test_volume_profile_poc_tie_chooses_lower_price_bin(self):
         trades = [
