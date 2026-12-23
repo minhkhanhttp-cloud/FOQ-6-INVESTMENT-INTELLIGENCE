@@ -83,9 +83,11 @@ class HPR02CrossRecordValidatorTests(unittest.TestCase):
                 },
             }],
         }
+        manifest_bytes = json.dumps(checksum_manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
         checksum = validate_checksum_manifest(
-            checksum_manifest,
+            manifest_bytes,
             manifest_path="synthetic/checksum-manifest.json",
+            expected_manifest_digest=hashlib.sha256(manifest_bytes).hexdigest(),
             artifacts={"synthetic/assertion.json": artifact_bytes},
             expected_run_id=bundle["run_manifest"]["run_id"],
         )
