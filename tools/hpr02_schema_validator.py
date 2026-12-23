@@ -128,10 +128,18 @@ def run(root: Path) -> dict[str, Any]:
     if not root.is_dir():
         raise ValueError("repository root must be a directory")
 
-    expected_versions = {"jsonschema": "4.26.0", "rfc8785": "0.1.4"}
+    expected_versions = {
+        "attrs": "25.4.0",
+        "jsonschema": "4.26.0",
+        "jsonschema-specifications": "2025.9.1",
+        "referencing": "0.37.0",
+        "rpds-py": "0.30.0",
+        "rfc8785": "0.1.4",
+        "typing-extensions": "4.15.0",
+    }
     actual_versions = {
-        "jsonschema": importlib.metadata.version("jsonschema"),
-        "rfc8785": importlib.metadata.version("rfc8785"),
+        package: importlib.metadata.version(package)
+        for package in expected_versions
     }
     if actual_versions != expected_versions:
         raise RuntimeError(
