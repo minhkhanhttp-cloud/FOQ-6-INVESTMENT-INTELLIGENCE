@@ -2,13 +2,13 @@
 
 **Current state: schema-only T0 PASS; cross-record validator tests PASS; full evidence closure and HPR-02 qualification remain BLOCKED.**
 
-Reference contract: \`FOQ6_QUALIFICATION_EVIDENCE_SCHEMA_SPECIFICATION_V0.1.md\` on the independent qualification-contract branch.
+Reference contract: `FOQ6_QUALIFICATION_EVIDENCE_SCHEMA_SPECIFICATION_V0.1.md` on the independent qualification-contract branch.
 
 ## Confirmed implementation and test evidence
 
 - Six core JSON Schema Draft 2020-12 documents exist, with root and nested objects closed against undeclared properties.
 - One supplementary checksum-manifest schema defines the supporting inventory referenced by the six core records; it is not a seventh core evidence record.
-- RFC 8785 / \`rfc8785==0.1.4\` is selected and recorded in Run Manifest and Final Result harness identity.
+- RFC 8785 / `rfc8785==0.1.4` is selected and recorded in Run Manifest and Final Result harness identity.
 - Seven Python distributions are pinned and wheel hashes are enforced for Ubuntu 24.04 / CPython 3.12.12.
 - The read-only structural validator processes seven valid, seven missing-required-field, and 35 adversarial synthetic vectors.
 - Latest successful schema-only T0 run: **49/49 vectors passed**.
@@ -20,7 +20,7 @@ Reference contract: \`FOQ6_QUALIFICATION_EVIDENCE_SCHEMA_SPECIFICATION_V0.1.md\`
 - JSONL/parser and RFC 8785 tests: **19 passed** on the latest workflow.
 - The cross-record validator does not read files or perform filesystem operations; tests load synthetic records and pass them in memory.
 - T0 sets `PYTHONDONTWRITEBYTECODE=1` and finishes by asserting a clean Git worktree and no `__pycache__`/`.pyc` files; the latest read-only audit step passed.
-- Existing \`requirements-test.txt\` remains at its original \`jsonschema>=4.23,<5\` range and is not changed by the schema PR.
+- Existing `requirements-test.txt` remains at its original `jsonschema>=4.23,<5` range and is not changed by the schema PR.
 
 ## Current validation boundary
 
@@ -29,7 +29,7 @@ The successful 49/49 T0 run proves structural behavior of six core records plus 
 The in-memory cross-record validator correctly classifies the current synthetic bundle as **BLOCKED** because:
 - no after-sentinel capture is present;
 - the referenced checksum manifest is not present in the supplied artifact inventory;
-- no \`run_finalized\` event is present;
+- no `run_finalized` event is present;
 - the synthetic assertion evidence reference is unresolved;
 - the final record explicitly reports evidence validation as false;
 - the required test result itself is BLOCKED.
@@ -44,7 +44,7 @@ The test suite also constructs a separate complete synthetic bundle with a suppl
 | Test ID resolves to immutable qualification-plan snapshot | Test-case digest is checked; plan-to-test ID mapping is not loaded | Add immutable plan snapshot input and mapping validation |
 | Artifact/checksum manifest record model | Supplementary checksum-manifest schema and in-memory exact-byte verifier implemented; detached digest equality and artifact bytes are tested; cross-record tests consume its returned artifact inventory | Independently verify the checksum-manifest file's detached provenance and durable storage; integrate caller-side byte acquisition only after separate authorization |
 | Event JSONL parser and partial final line | In-memory parser implemented; complete line, terminal LF, truncation, duplicate keys, invalid UTF-8, blank lines and record type are tested | Integrate with cross-record input loading and independently verify append-only durability; no filesystem writer is authorized |
-| Full event lifecycle closure | \`run_created\` and \`run_finalized\` are checked; other transition semantics remain partial | Add transition matrix and event-type-specific sequence tests |
+| Full event lifecycle closure | `run_created` and `run_finalized` are checked; other transition semantics remain partial | Add transition matrix and event-type-specific sequence tests |
 | Sentinel metadata coverage | Before/after identity, object set, immutable content and normalized paths are checked | Add owner-class/mutation-policy reconciliation and unsupported metadata rules |
 | Secret detection/redaction | No real environment is collected; deterministic redaction scanner not yet implemented | Add synthetic-only secret-pattern policy tests before any evidence publication |
 | SQLite logical verification | Not implemented | Keep out of scope until separate synthetic-only contract and tests exist |
@@ -55,7 +55,7 @@ The test suite also constructs a separate complete synthetic bundle with a suppl
 
 ## Acceptance boundary
 
-- Schema-only T0 is PASS for the exact tested commit and 43 vectors.
+- Schema-only T0 is PASS for the exact tested commit and **49 vectors**.
 - Cross-record validator unit tests are PASS for the exact tested commit and synthetic bundle cases.
 - The current synthetic evidence bundle remains BLOCKED by design.
 - No real fixture has been created.
@@ -64,7 +64,7 @@ The test suite also constructs a separate complete synthetic bundle with a suppl
 
 ## Next gated sequence
 
-1. Freeze and independently review the six schemas, canonicalizer lock and 43-vector T0 evidence.
+1. Freeze and independently review the six schemas, canonicalizer lock and **49-vector** T0 evidence.
 2. Complete the checksum-manifest schema and read-only artifact resolver.
 3. Add plan-snapshot/test-ID mapping and full event JSONL framing validation.
 4. Expand sentinel metadata, fault transition, redaction and profile-downgrade adversarial tests.
