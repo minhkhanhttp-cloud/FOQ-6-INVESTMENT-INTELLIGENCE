@@ -51,6 +51,15 @@ All four runs report:
 
 The artifact SHA-256 values above are the digest metadata returned by GitHub's artifact listing API. Because the ZIP bytes were not downloaded and rehashed here, this audit does not independently reproduce those digest values. Their presence does not prove nested archive integrity, custody continuity, completeness, or semantic validity.
 
+
+### 3.1 Job-ID reconciliation against the Phase A.7 table
+
+The direct GitHub Actions job listing in Phase A.8 differs from two job IDs recorded in the Phase A.7 summary:
+- Run #4: Phase A.7 listed `157515130783`; GitHub's current run-job endpoint returns `157516325157`.
+- Run #5: Phase A.7 listed `157526080734`; GitHub's current run-job endpoint returns `157528073639`.
+
+The Phase A.8 table uses the directly returned job IDs. This is a correction to the run-to-job crosswalk, not a change to either workflow conclusion or probe outcome. The earlier Phase A.7 document is retained as a historical audit artifact and is not silently rewritten. The corrected IDs should be used for future retrieval of job logs/steps.
+
 The run/job conclusion `success` is a workflow execution status only. It must not replace the probe outcomes previously recorded in the Phase A.7 lineage table:
 - Run #2: probe BLOCKED 0/9.
 - Run #3: probe BLOCKED 0/9.
