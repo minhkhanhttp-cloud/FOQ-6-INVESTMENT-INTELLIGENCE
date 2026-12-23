@@ -14,6 +14,7 @@ from tools.hpr02_schema_validator import (
     _pairs_no_duplicates,
     _reject_constant,
     run,
+    parse_event_jsonl,
 )
 
 
@@ -77,6 +78,34 @@ class ReadOnlySchemaValidatorGuardTests(unittest.TestCase):
     def test_jcs_rejects_non_finite_float(self):
         with self.assertRaises(Exception):
             rfc8785.dumps(float("inf"))
+
+    def test_event_jsonl_accepts_complete_records(self):
+        data = b'{"record_type":"event","sequence":0}\n{"record_type":"event","sequence":1}\n'
+        self.assertEqual(len(parse_event_jsonl(data)), 2)
+
+    def test_event_jsonl_rejects_missing_terminal_newline(self):
+        with self.assertRaisesRegex(ValueError, "partial final event line"):
+            parse_event_jsonl(b'{"record_type":"event"}')
+
+    def test_event_jsonl_rejects_truncated_final_record(self):
+        with self.assertRaises(ValueError):
+            parse_event_jsonl(b'{"record_type":"event"\n')
+
+    def test_event_jsonl_rejects_duplicate_keys(self):
+        with self.assertRaises(DuplicateKeyError):
+            parse_event_jsonl(b'{"record_type":"event","record_type":"event"}\n')
+
+    def test_event_jsonl_rejects_invalid_utf8(self):
+        with self.assertRaises(UnicodeDecodeError):
+            parse_event_jsonl(b'{"record_type":"event","x":"\xff"}\n')
+
+    def test_event_jsonl_rejects_blank_lines(self):
+        with self.assertRaisesRegex(ValueError, "blank event JSONL line"):
+            parse_event_jsonl(b'{"record_type":"event"}\n\n')
+
+    def test_event_jsonl_rejects_non_event_records(self):
+        with self.assertRaisesRegex(ValueError, "not an event object"):
+            parse_event_jsonl(b'{"record_type":"result"}\n')
 
     def test_duplicate_object_members_rejected(self):
         with self.assertRaises(DuplicateKeyError):
