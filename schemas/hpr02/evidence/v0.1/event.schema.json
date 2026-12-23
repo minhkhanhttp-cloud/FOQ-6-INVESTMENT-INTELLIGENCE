@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foq6.invalid/schemas/hpr02/evidence/v0.1/event.schema.json",
+  "title": "Event",
+  "type": "object",
+  "required": [
+    "record_type",
+    "schema_version",
+    "run_id",
+    "event_id",
+    "sequence",
+    "occurred_at_utc",
+    "component",
+    "event_type",
+    "severity",
+    "details"
+  ],
+  "properties": {
+    "record_type": {
+      "const": "event"
+    },
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "occurred_at_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "component": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event_type": {
+      "enum": [
+        "run_created",
+        "environment_verified",
+        "fixture_created",
+        "precondition_passed",
+        "precondition_failed",
+        "step_started",
+        "step_completed",
+        "step_failed",
+        "fault_declared",
+        "fault_activated",
+        "fault_activation_unproven",
+        "sentinel_captured",
+        "sentinel_compared",
+        "evidence_flush_completed",
+        "evidence_validation_failed",
+        "cleanup_authorized",
+        "cleanup_refused",
+        "fixture_preserved",
+        "test_classified",
+        "run_finalized"
+      ]
+    },
+    "severity": {
+      "enum": [
+        "DEBUG",
+        "INFO",
+        "WARNING",
+        "ERROR",
+        "CRITICAL"
+      ]
+    },
+    "test_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "step_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "fault_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "details": {
+      "type": "object"
+    },
+    "artifact_refs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}
