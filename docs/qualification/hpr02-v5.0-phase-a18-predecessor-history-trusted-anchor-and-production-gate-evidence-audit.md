@@ -283,3 +283,34 @@ A.18 does not claim:
 - HPR-02 PASS, WP-00 closure, Phase A exit, Phase B authorization, implementation, deployment or production qualification.
 
 Historical CI success, prototype mechanism results, negative-input test passes, and documentation completeness must not be promoted into claims of production trust or authority.
+
+
+## 14. Supplemental evidence — PR #65 independent red control
+
+A subsequent bounded retrieval of PR #65's existing workflow records was completed after the initial A.18 snapshot. No workflow was dispatched by this audit.
+
+PR #65:
+- Head SHA: `34b6a66722de12cceab7142471c7320990eabd12`
+- Base: `qualification/hpr02-trusted-volume-guid-probe` (PR #58 head branch)
+- State: Open / Draft / not merged
+- Windows Smoke Test run: `51027799686` — completed / failure.
+- Quality Checks run: `51027799784` — completed / success.
+
+Detailed Windows Smoke Test job results:
+- Independent vulnerable-baseline red control on `windows-latest`: SUCCESS.
+- Independent vulnerable-baseline red control on `windows-2022`: SUCCESS.
+- HPR-02 API probe jobs on both runners: SUCCESS.
+- Windows Python 3.12 storage and recovery job: FAILURE.
+- Within that storage/recovery job, the mandatory `Run HPR-02 parent-directory junction race qualification` step: FAILURE.
+- Regression and Windows file recovery tests, which run as a separate gate after the HPR-02 failure, completed successfully.
+- Quality Checks `Schema and regression tests`: SUCCESS.
+
+### A18-F11 — Independent red control succeeds while mandatory production gate remains failed
+
+PR #65 provides an independently named vulnerable-baseline red-control test on two Windows runners. Its test job succeeded on both runners, while the unchanged mandatory parent-directory junction race qualification still failed in the same workflow run.
+
+This is a useful control result: the independent red control can execute and report success, but it does not remediate or supersede the production-path failure. The successful API probes and Quality Checks likewise remain separate evidence classes.
+
+**Disposition:** record the red-control evidence as a successful test-control execution only. Keep the production parent-junction race at FAIL. Do not infer that a green red-control job proves the production implementation is fixed, that the red control is an independent external verifier, or that HPR-02 is qualified.
+
+This supplemental evidence does not change any gate, authority, approval, branch or PR status recorded in A.18.
