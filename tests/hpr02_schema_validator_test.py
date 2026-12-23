@@ -20,8 +20,8 @@ from tools.hpr02_schema_validator import (
 class ReadOnlySchemaValidatorGuardTests(unittest.TestCase):
     def test_t0_synthetic_schema_vectors_are_read_only_and_match_expectations(self):
         report = run(Path.cwd())
-        self.assertEqual(report["vectors_total"], 12)
-        self.assertEqual(report["vectors_passed"], 12, report["vectors"])
+        self.assertEqual(report["vectors_total"], 43)
+        self.assertEqual(report["vectors_passed"], 43, report["vectors"])
         self.assertEqual(report["classification"], "PASS")
         self.assertEqual(report["side_effects"], "read-only")
 
