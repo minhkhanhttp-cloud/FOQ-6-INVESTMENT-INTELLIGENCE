@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections import Counter
 from typing import Any, Iterable
+from pathlib import PurePosixPath
 
 
 def validate_bundle(
@@ -24,6 +25,18 @@ def validate_bundle(
 
     def block(code: str) -> None:
         blocked.add(code)
+
+    def safe_relative_path(value: Any) -> bool:
+        if not isinstance(value, str) or not value or "\\" in value or "\x00" in value:
+            return False
+        path = PurePosixPath(value)
+        return (
+            not path.is_absolute()
+            and ".." not in path.parts
+            and "." not in path.parts
+            and ":" not in path.parts[0]
+            and path.as_posix() == value
+        )
 
     try:
         run_manifest = records["run_manifest"]
@@ -124,6 +137,9 @@ def validate_bundle(
             fail("ARTIFACT_PATH_DUPLICATE")
         known_artifact_ids = set(artifact_id_list)
         known_artifact_paths = set(artifact_path_list)
+        for artifact_path in artifact_path_list:
+            if not safe_relative_path(artifact_path):
+                fail("ARTIFACT_PATH_UNSAFE")
         for event in events:
             for ref in event.get("artifact_refs", []):
                 if ref not in known_artifact_ids:
@@ -133,6 +149,8 @@ def validate_bundle(
                 if ref not in known_artifact_ids:
                     block("ASSERTION_EVIDENCE_REFERENCE_MISSING")
         checksum_ref = final_result.get("checksum_manifest_ref")
+        if not safe_relative_path(checksum_ref):
+            fail("CHECKSUM_MANIFEST_PATH_UNSAFE")
         if not isinstance(checksum_ref, str) or checksum_ref not in known_artifact_paths:
             block("CHECKSUM_MANIFEST_MISSING")
 
@@ -151,9 +169,21 @@ def validate_bundle(
                 fail("SENTINEL_CAPTURE_DUPLICATE")
             sentinel_keys.add(key)
             sentinel_by_fixture.setdefault(fixture_id, {})[phase] = sentinel
+            if sentinel.get("capture_complete") is not True:
+                block("SENTINEL_CAPTURE_INCOMPLETE")
             objects = sentinel.get("objects", [])
             object_ids = [obj.get("object_id") for obj in objects]
             paths = [obj.get("relative_path") for obj in objects]
+            normalized_paths = []
+            for object_path in paths:
+                if not safe_relative_path(object_path):
+                    fail("SENTINEL_PATH_UNSAFE")
+                    continue
+                normalized_paths.append(PurePosixPath(object_path).as_posix())
+            if any(PurePosixPath(p).as_posix() != p for p in paths if isinstance(p, str)):
+                fail("SENTINEL_PATH_NOT_NORMALIZED")
+            if len(set(normalized_paths)) != len(normalized_paths):
+                fail("SENTINEL_PATH_NORMALIZATION_COLLISION")
             if len(set(object_ids)) != len(object_ids):
                 fail("SENTINEL_OBJECT_ID_DUPLICATE")
             if len(set(paths)) != len(paths):
@@ -167,6 +197,10 @@ def validate_bundle(
             if before is None or after is None:
                 block("SENTINEL_BEFORE_AFTER_PAIR_MISSING")
                 continue
+            if before.get("volume_identity") != after.get("volume_identity") or before.get("fixture_root_identity") != after.get("fixture_root_identity"):
+                fail("SENTINEL_ROOT_IDENTITY_MISMATCH")
+            if before.get("sequence", -1) >= after.get("sequence", -1):
+                fail("SENTINEL_CAPTURE_SEQUENCE_INVALID")
             before_objects = {obj["object_id"]: obj for obj in before.get("objects", [])}
             after_objects = {obj["object_id"]: obj for obj in after.get("objects", [])}
             if set(before_objects) != set(after_objects):
