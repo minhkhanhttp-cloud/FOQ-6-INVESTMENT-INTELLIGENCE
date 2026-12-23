@@ -42,7 +42,8 @@
       "test_id": "SCHEMA-STRUCT-001",
       "classification": "BLOCKED",
       "reason_codes": [
-        "CROSS_RECORD_VALIDATOR_PENDING"
+        "SENTINEL_AFTER_MISSING",
+        "CHECKSUM_MANIFEST_MISSING"
       ]
     }
   ],
@@ -53,7 +54,7 @@
     "required_inconclusive": 0
   },
   "sentinel_comparison_summary": {
-    "complete": true,
+    "complete": false,
     "violations": 0
   },
   "fault_activation_summary": {
@@ -64,14 +65,18 @@
   "evidence_validation": {
     "valid": false,
     "errors": [
-      "Synthetic vector only; evidence closure not executed"
+      "Synthetic-only bundle has no after-sentinel capture",
+      "Checksum manifest artifact is not present in the synthetic evidence bundle",
+      "No run_finalized event is present"
     ]
   },
   "checksum_manifest_ref": "synthetic/checksum-manifest-not-created.json",
   "cleanup_disposition": "not_applicable",
   "classification": "BLOCKED",
   "reason_codes": [
-    "CROSS_RECORD_VALIDATOR_PENDING"
+    "SENTINEL_AFTER_MISSING",
+    "CHECKSUM_MANIFEST_MISSING",
+    "RUN_FINALIZED_EVENT_MISSING"
   ],
   "explanation": "Schema shape vector only; not qualification evidence and not a PASS."
 }
