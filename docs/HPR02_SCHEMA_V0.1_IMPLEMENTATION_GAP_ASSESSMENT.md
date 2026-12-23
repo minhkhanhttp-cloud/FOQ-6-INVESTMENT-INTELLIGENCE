@@ -1,53 +1,68 @@
 # HPR-02 Schema v0.1 — Implementation Gap Assessment
 
-**Status: T0 schema-only structural test passes for the current 12 vectors. Full evidence-validator acceptance remains BLOCKED.**
+**Current state: schema-only T0 PASS; cross-record validator tests PASS; full evidence closure and HPR-02 qualification remain BLOCKED.**
 
 Reference contract: \`FOQ6_QUALIFICATION_EVIDENCE_SCHEMA_SPECIFICATION_V0.1.md\` on the independent qualification-contract branch.
 
-## Confirmed implementation
+## Confirmed implementation and test evidence
 
-- Six Draft 2020-12 schema files exist.
-- RFC 8785 / \`rfc8785==0.1.4\` is selected and recorded in run/final harness identity.
+- Six JSON Schema Draft 2020-12 documents exist, with root and nested objects closed against undeclared properties.
+- RFC 8785 / \`rfc8785==0.1.4\` is selected and recorded in Run Manifest and Final Result harness identity.
 - Seven Python distributions are pinned and wheel hashes are enforced for Ubuntu 24.04 / CPython 3.12.12.
-- A read-only structural validator validates six valid and six invalid synthetic records.
-- The first successful T0 run reported 12/12 expected outcomes.
-- The existing FOQ-6 quality/regression workflow passed on the clean schema PR revision.
-- Existing \`requirements-test.txt\` was restored to its original range and is not part of the schema PR diff.
+- The read-only structural validator processes six valid, six missing-required-field, and 31 adversarial synthetic vectors.
+- Latest successful schema-only T0 run: **43/43 vectors passed**.
+- RFC 8785 selected Appendix B number samples, section 3.2.2 bytes, UTF-16 property ordering, duplicate keys, non-finite values, unsafe integers, and invalid Unicode guards passed.
+- A pure in-memory cross-record validator now checks run/test identity, repository/harness/plan/subject/tier/profile consistency, fixture declarations, event ordering, assertion closure, required-test aggregation, fault proof, artifact references, sentinel pairs, immutable sentinel state, and relative path safety.
+- Cross-record tests cover both an intentionally incomplete bundle (must remain BLOCKED) and a complete synthetic bundle (may PASS), plus mismatch, ordering, missing-evidence, fault, assertion, path, and sentinel adversarial cases.
+- The cross-record validator does not read files or perform filesystem operations; tests load synthetic records and pass them in memory.
+- Existing \`requirements-test.txt\` remains at its original \`jsonschema>=4.23,<5\` range and is not changed by the schema PR.
 
-## Gaps against the normative evidence specification
+## Current validation boundary
+
+The successful 43/43 T0 run proves structural schema behavior and selected canonicalization vectors only. It does not establish evidence authenticity, completeness, durable storage, updater safety, filesystem crash behavior, or HPR-02 qualification.
+
+The in-memory cross-record validator correctly classifies the current synthetic bundle as **BLOCKED** because:
+- no after-sentinel capture is present;
+- the referenced checksum manifest is not present in the supplied artifact inventory;
+- no \`run_finalized\` event is present;
+- the synthetic assertion evidence reference is unresolved;
+- the final record explicitly reports evidence validation as false;
+- the required test result itself is BLOCKED.
+
+The test suite also constructs a separate complete synthetic bundle with a supplied artifact inventory to verify that the validator can reach PASS when all modeled closure conditions are satisfied. That is a logic test, not proof of artifact authenticity or durable storage.
+
+## Remaining gaps against the normative evidence specification
 
 | Requirement | Current state | Required next action |
 |---|---|---|
-| Opaque run IDs | Schema initially constrained identifier characters; pattern removed in current revision | Re-run T0 and verify no consumer parses IDs |
-| Canonicalizer recorded in harness identity | Added to Run Manifest and Final Result schemas and synthetic vectors | Verify matching identity across records |
-| Positive/negative schema vectors | 6 positive + 6 missing-required-field negatives | Expand to unknown fields, unsupported versions, malformed UTC, digest, path traversal and parser truncation |
-| Event sequence uniqueness/order | Not checked across multiple events | Implement cross-record validator |
-| Run/test/fixture/object/assertion ID uniqueness | Not checked across records | Implement cross-record validator |
-| Artifact reference closure | Not checked; no checksum-manifest record model yet | Define artifact/checksum manifest contract and resolver |
-| Repository/harness/plan/subject/tier/profile consistency | Not checked between Run Manifest and Final Result | Implement cross-record identity equality checks |
-| PASS aggregation | Schema now blocks several unsafe PASS states; counts and evidence closure remain cross-record concerns | Implement aggregation and adversarial PASS rejection tests |
-| Sentinel before/after invariants | Individual records only; no comparison engine | Implement read-only comparison over synthetic manifests |
-| Fault activation proof | Not verified | Implement required-fault declared/activated/unproven reconciliation |
-| Redaction and secret detection | Not implemented | Add bounded, deterministic secret-pattern policy tests; do not collect real environment data |
+| Test ID resolves to immutable qualification-plan snapshot | Test-case digest is checked; plan-to-test ID mapping is not loaded | Add immutable plan snapshot input and mapping validation |
+| Artifact/checksum manifest record model | References are checked against caller-supplied ID/path inventories; no checksum-manifest schema/parser yet | Define and validate manifest records, exact bytes, lengths, digests and path closure |
+| Event JSONL parser and partial final line | Individual event objects are validated; append-only JSONL framing/truncation is not implemented | Add read-only line parser and truncated/partial-line vectors |
+| Full event lifecycle closure | \`run_created\` and \`run_finalized\` are checked; other transition semantics remain partial | Add transition matrix and event-type-specific sequence tests |
+| Sentinel metadata coverage | Before/after identity, object set, immutable content and normalized paths are checked | Add owner-class/mutation-policy reconciliation and unsupported metadata rules |
+| Secret detection/redaction | No real environment is collected; deterministic redaction scanner not yet implemented | Add synthetic-only secret-pattern policy tests before any evidence publication |
 | SQLite logical verification | Not implemented | Keep out of scope until separate synthetic-only contract and tests exist |
-| Truncated JSON / partial event line | Parser fails closed for malformed JSON, but explicit file-vector coverage is incomplete | Add truncated and partial-line tests |
-| Zero required tests | Final-result schema now restricts zero required tests to T0/SCHEMA_ONLY | Add positive/negative vectors and cross-check run profile |
+| Profile downgrade and plan migration | Tier/profile equality and test permitted profiles are checked; downgrade history is not modeled | Add explicit profile-transition records and rejection tests |
+| Filesystem race/symlink/TOCTOU resistance | Structural validator rejects symlink path components; cross-record validator only handles logical relative paths | Independent review plus separate path-resolution qualification before any filesystem fixture |
+| Cross-platform JCS conformance | Linux CPython 3.12.12 tested | Add independent implementation and second-platform byte-for-byte comparison |
+| Evidence authenticity and durable storage | Not established by hashes or in-memory checks | Require provenance, artifact-service identity, retention and durability evidence |
 
 ## Acceptance boundary
 
-The successful 12/12 run proves only that the current structural schemas accept the six positive vectors and reject six records missing \`schema_version\`, while the pinned JCS package passes the current selected RFC vectors.
-
-It does **not** prove cross-record integrity, artifact authenticity/completeness, event ordering, sentinel comparison, result aggregation, redaction, durability, updater behavior, filesystem safety, or HPR-02 qualification.
-
-No fixture creation, T1, updater, cleanup, or fault injection is authorized by this assessment.
+- Schema-only T0 is PASS for the exact tested commit and 43 vectors.
+- Cross-record validator unit tests are PASS for the exact tested commit and synthetic bundle cases.
+- The current synthetic evidence bundle remains BLOCKED by design.
+- No real fixture has been created.
+- No T1, updater, cleanup, fault injection, installer/uninstaller, or production operation is authorized.
+- HPR-02 remains **FAIL / BLOCKED**.
 
 ## Next gated sequence
 
-1. Re-run schema-only T0 after the latest schema changes.
-2. Expand schema-level adversarial vectors and test parser truncation.
-3. Implement a separate read-only cross-record validator using in-memory/synthetic records only.
-4. Add negative tests for each cross-record invariant and unsafe PASS claim.
-5. Independently inspect the validator's filesystem access boundary and prove it has no write-capable code path.
-6. Keep fixture creation and T1 blocked until review explicitly accepts all preceding evidence.
+1. Freeze and independently review the six schemas, canonicalizer lock and 43-vector T0 evidence.
+2. Complete the checksum-manifest schema and read-only artifact resolver.
+3. Add plan-snapshot/test-ID mapping and full event JSONL framing validation.
+4. Expand sentinel metadata, fault transition, redaction and profile-downgrade adversarial tests.
+5. Independently inspect every validator path for writes, symlink traversal, unbounded reads, path escape, and false PASS conditions.
+6. Only after independent acceptance may a separate authorization request consider filesystem fixture creation. T1 remains a later, separately authorized gate.
 
-HPR-02 remains **FAIL / BLOCKED**.
+No updater, installer, cleanup, fault-injection, VM-control, TPM, or production operation is authorized by this sequence.
