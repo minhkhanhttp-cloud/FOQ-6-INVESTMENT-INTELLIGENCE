@@ -20,6 +20,9 @@ def validate_bundle(
     failures: set[str] = set()
     blocked: set[str] = set()
 
+    if type(records) is not dict or type(artifact_ids) not in (list, tuple) or type(artifact_paths) not in (list, tuple):
+        return _malformed()
+
     def fail(code: str) -> None:
         failures.add(code)
 
@@ -46,9 +49,9 @@ def validate_bundle(
         assertion_results = records["assertion_results"]
         final_result = records["final_result"]
 
-        if not all(isinstance(x, dict) for x in [run_manifest, final_result]):
+        if not all(type(x) is dict for x in [run_manifest, final_result]):
             return _malformed()
-        if not all(isinstance(x, list) for x in [test_cases, events, sentinels, assertion_results]):
+        if not all(type(x) is list for x in [test_cases, events, sentinels, assertion_results]):
             return _malformed()
         if not test_cases:
             block("TEST_CASES_MISSING")
@@ -59,7 +62,7 @@ def validate_bundle(
 
         all_records = [*test_cases, *events, *sentinels, *assertion_results, final_result]
         for record in all_records:
-            if not isinstance(record, dict) or record.get("run_id") != run_id:
+            if type(record) is not dict or record.get("run_id") != run_id:
                 fail("RUN_ID_MISMATCH")
 
         test_ids = [x.get("test_id") for x in test_cases]
