@@ -72,7 +72,7 @@ class ReadOnlySchemaValidatorGuardTests(unittest.TestCase):
         }
         canonical = rfc8785.dumps(value)
         ordered = list(json.loads(canonical.decode("utf-8")).keys())
-        self.assertEqual(ordered, ["1", "\r", "\u0080", "ö", "€", "😀", "דּ"])
+        self.assertEqual(ordered, ["\r", "1", "\u0080", "ö", "€", "😀", "דּ"])
 
     def test_jcs_rejects_non_finite_float(self):
         with self.assertRaises(Exception):
