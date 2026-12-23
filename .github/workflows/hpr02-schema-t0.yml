@@ -10,6 +10,8 @@ on:
       - "tests/fixtures/hpr02_schema_v0_1/**"
       - "tests/hpr02_schema_validator_test.py"
       - "tools/hpr02_schema_validator.py"
+      - "tools/hpr02_cross_record_validator.py"
+      - "tests/hpr02_cross_record_validator_test.py"
       - "requirements-hpr02-schema.lock"
       - ".github/workflows/hpr02-schema-t0.yml"
   pull_request:
@@ -74,3 +76,6 @@ jobs:
 
       - name: Run read-only schema validator against synthetic T0 vectors
         run: python tools/hpr02_schema_validator.py --repo-root .
+
+      - name: Run pure in-memory cross-record validator tests
+        run: python -m unittest discover -s tests -p 'hpr02_cross_record_validator_test.py' -v
