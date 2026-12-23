@@ -197,6 +197,39 @@ class HPR02CrossRecordValidatorTests(unittest.TestCase):
         self.assertEqual(result["classification"], "FAIL")
         self.assertIn("IMMUTABLE_SENTINEL_CHANGED", result["failures"])
 
+    def test_sentinel_path_normalization_is_enforced(self):
+        bundle = load_bundle()
+        bundle["sentinel_manifests"][0]["objects"][0]["relative_path"] = "fixture/./object.bin"
+        result = validate_bundle(bundle)
+        self.assertEqual(result["classification"], "FAIL")
+        self.assertIn("SENTINEL_PATH_UNSAFE", result["failures"])
+
+    def test_artifact_path_parent_traversal_fails(self):
+        bundle = load_bundle()
+        result = validate_bundle(bundle, artifact_paths=["../outside/checksum.json"])
+        self.assertEqual(result["classification"], "FAIL")
+        self.assertIn("ARTIFACT_PATH_UNSAFE", result["failures"])
+
+    def test_incomplete_sentinel_capture_is_blocked(self):
+        bundle = load_bundle()
+        bundle["sentinel_manifests"][0]["capture_complete"] = False
+        result = validate_bundle(bundle)
+        self.assertEqual(result["classification"], "BLOCKED")
+        self.assertIn("SENTINEL_CAPTURE_INCOMPLETE", result["blocked_reasons"])
+
+    def test_sentinel_root_identity_change_fails(self):
+        bundle = load_bundle()
+        after = copy.deepcopy(bundle["sentinel_manifests"][0])
+        after["capture_phase"] = "after"
+        after["sequence"] = 2
+        after["captured_at_utc"] = "2026-12-23T02:00:04Z"
+        after["volume_identity"] = "DIFFERENT-SYNTHETIC-VOLUME"
+        bundle["sentinel_manifests"].append(after)
+        bundle["final_result"]["sentinel_comparison_summary"] = {"complete": True, "violations": 0}
+        result = validate_bundle(bundle)
+        self.assertEqual(result["classification"], "FAIL")
+        self.assertIn("SENTINEL_ROOT_IDENTITY_MISMATCH", result["failures"])
+
     def test_pass_claim_with_incomplete_evidence_is_downgraded(self):
         bundle = load_bundle()
         bundle["final_result"]["classification"] = "PASS"
