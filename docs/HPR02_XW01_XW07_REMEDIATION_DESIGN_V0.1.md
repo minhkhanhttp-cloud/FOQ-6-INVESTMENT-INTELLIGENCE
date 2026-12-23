@@ -34,9 +34,10 @@ Extend the *validator call context*, not the evidence record, with an already-lo
 - `plan_snapshot.source_plan_digest`: exact digest envelope matching `run_manifest.plan.content_digest`;
 - `plan_snapshot.plan_version`: exact version matching `run_manifest.plan.version`;
 - `plan_snapshot.tests`: unique registry entries containing stable `test_id` and canonical `plan_section`;
-- `plan_snapshot.snapshot_digest`: digest of the canonical snapshot bytes, supplied and verified by the caller.
+- `plan_snapshot.snapshot_digest`: digest of the canonical snapshot bytes;
+- `plan_snapshot.artifact_id`: exact artifact ID for the snapshot in the already-verified run artifact inventory.
 
-The snapshot must be produced from an owner-reviewed mapping of the qualification plan. It must not be inferred from a mutable branch name, an unreviewed regex over arbitrary prose, or a Test Case's own claims. The plan snapshot bytes and their provenance must be retained as evidence by the eventual evidence-acquisition layer; that layer is out of scope here.
+The snapshot must be produced from an owner-reviewed mapping of the qualification plan. It must not be inferred from a mutable branch name, an unreviewed regex over arbitrary prose, or a Test Case's own claims. The exact snapshot bytes must be included in the run's checksum-manifest inventory; the caller must verify those bytes and the detached manifest before supplying the parsed snapshot to this in-memory validator. The validator must require `artifact_id` to resolve in the supplied verified artifact-ID set and must recompute/compare the canonical snapshot digest from the supplied in-memory snapshot representation. The source plan digest/version and snapshot digest therefore have separate, explicit roles. The evidence-acquisition layer that reads and verifies bytes remains out of scope here.
 
 ### Validator behavior
 
