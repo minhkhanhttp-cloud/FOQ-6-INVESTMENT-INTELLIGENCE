@@ -1,11 +1,12 @@
 """Read-only in-memory checksum-manifest verifier for HPR-02 evidence.
 
-The caller supplies already-read artifact bytes. This module performs no file,
-network, process, fixture, cleanup, or updater operations.
+The caller supplies raw manifest bytes and already-read artifact bytes. This
+module performs no file, network, process, fixture, cleanup, or updater I/O.
 """
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from pathlib import PurePosixPath
 from typing import Any, Mapping
@@ -24,14 +25,28 @@ def _safe_relative_path(value: Any) -> bool:
     )
 
 
+def _pairs_no_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON member: {key!r}")
+        result[key] = value
+    return result
+
+
+def _reject_constant(value: str) -> None:
+    raise ValueError(f"non-finite JSON constant is forbidden: {value}")
+
+
 def validate_checksum_manifest(
-    manifest: dict[str, Any],
+    manifest_bytes: bytes,
     *,
     manifest_path: str,
+    expected_manifest_digest: str,
     artifacts: Mapping[str, bytes],
     expected_run_id: str,
 ) -> dict[str, Any]:
-    """Verify exact path inventory, byte lengths and SHA-256 digests in memory."""
+    """Verify detached manifest bytes and exact artifact paths, lengths and SHA-256."""
     failures: set[str] = set()
     blocked: set[str] = set()
 
@@ -41,8 +56,32 @@ def validate_checksum_manifest(
     def block(code: str) -> None:
         blocked.add(code)
 
-    if not isinstance(manifest, dict) or not isinstance(artifacts, Mapping):
-        return _malformed()
+    if not isinstance(manifest_bytes, bytes) or not manifest_bytes:
+        block("CHECKSUM_MANIFEST_BYTES_MISSING")
+        return _result("BLOCKED", failures, blocked, [], [], 0)
+
+    manifest_digest_valid = (
+        isinstance(expected_manifest_digest, str)
+        and re.fullmatch(r"[0-9a-f]{64}", expected_manifest_digest) is not None
+        and hashlib.sha256(manifest_bytes).hexdigest() == expected_manifest_digest
+    )
+    if not manifest_digest_valid:
+        fail("CHECKSUM_MANIFEST_DETACHED_DIGEST_MISMATCH")
+
+    try:
+        manifest = json.loads(
+            manifest_bytes.decode("utf-8", errors="strict"),
+            object_pairs_hook=_pairs_no_duplicates,
+            parse_constant=_reject_constant,
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+        fail("CHECKSUM_MANIFEST_BYTES_INVALID")
+        manifest = None
+
+    if not isinstance(manifest, dict):
+        fail("CHECKSUM_MANIFEST_OBJECT_INVALID")
+        manifest = {}
+
     if not _safe_relative_path(manifest_path):
         fail("CHECKSUM_MANIFEST_PATH_UNSAFE")
     if set(manifest) != {"record_type", "schema_version", "run_id", "artifacts"}:
@@ -137,6 +176,21 @@ def validate_checksum_manifest(
     else:
         classification = "PASS"
 
+    verified_paths = sorted(paths)
+    if manifest_digest_valid and _safe_relative_path(manifest_path):
+        verified_paths.append(manifest_path)
+
+    return _result(classification, failures, blocked, artifact_ids, verified_paths, len(paths))
+
+
+def _result(
+    classification: str,
+    failures: set[str],
+    blocked: set[str],
+    artifact_ids: list[str],
+    artifact_paths: list[str],
+    artifacts_checked: int,
+) -> dict[str, Any]:
     return {
         "validator": "hpr02-checksum-manifest-validator",
         "validator_version": "0.1.0",
@@ -146,28 +200,12 @@ def validate_checksum_manifest(
         "failures": sorted(failures),
         "blocked_reasons": sorted(blocked),
         "artifact_ids": sorted(artifact_ids),
-        "artifact_paths": sorted([*paths, manifest_path]) if _safe_relative_path(manifest_path) else sorted(paths),
-        "artifacts_checked": len(paths),
+        "artifact_paths": sorted(artifact_paths),
+        "artifacts_checked": artifacts_checked,
         "limitations": [
-            "artifact provenance and durable storage are not established",
-            "manifest bytes require a detached provenance check by the caller",
+            "detached digest establishes byte identity, not artifact provenance",
+            "durable storage and retention are not established",
             "no filesystem reads or writes are performed",
             "this result is not an HPR-02 qualification result",
         ],
-    }
-
-
-def _malformed() -> dict[str, Any]:
-    return {
-        "validator": "hpr02-checksum-manifest-validator",
-        "validator_version": "0.1.0",
-        "scope": "in-memory-artifact-byte-integrity-only",
-        "side_effects": "none",
-        "classification": "BLOCKED",
-        "failures": [],
-        "blocked_reasons": ["MALFORMED_CHECKSUM_MANIFEST_INPUT"],
-        "artifact_ids": [],
-        "artifact_paths": [],
-        "artifacts_checked": 0,
-        "limitations": ["input could not be safely evaluated"],
     }
