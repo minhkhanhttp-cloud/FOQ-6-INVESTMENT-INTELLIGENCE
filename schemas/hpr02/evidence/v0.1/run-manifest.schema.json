@@ -213,28 +213,7 @@
             }
           }
         }
-      },
-      "allOf": [
-        {
-          "if": {
-            "properties": {
-              "status": {
-                "const": "not_applicable"
-              }
-            },
-            "required": [
-              "status"
-            ]
-          },
-          "then": {
-            "properties": {
-              "status": {
-                "const": "not_applicable"
-              }
-            }
-          }
-        }
-      ]
+      }
     },
     "execution": {
       "type": "object",
@@ -328,11 +307,15 @@
       },
       "then": {
         "properties": {
-          "tier": {
-            "const": "T0"
-          },
-          "profile": {
-            "const": "SCHEMA_ONLY"
+          "execution": {
+            "properties": {
+              "tier": {
+                "const": "T0"
+              },
+              "profile": {
+                "const": "SCHEMA_ONLY"
+              }
+            }
           }
         }
       }
