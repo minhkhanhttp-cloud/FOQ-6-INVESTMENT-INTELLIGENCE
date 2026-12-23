@@ -195,6 +195,19 @@ class HPR02ChecksumManifestValidatorTests(unittest.TestCase):
         self.assertEqual(result["classification"], "FAIL")
         self.assertIn("CHECKSUM_MANIFEST_BYTES_INVALID", result["failures"])
 
+    def test_invalid_artifact_inventory_input_is_blocked(self):
+        manifest, artifacts = make_case()
+        raw = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        result = validate_checksum_manifest(
+            raw,
+            manifest_path=MANIFEST_PATH,
+            expected_manifest_digest=hashlib.sha256(raw).hexdigest(),
+            artifacts=None,
+            expected_run_id=RUN_ID,
+        )
+        self.assertEqual(result["classification"], "BLOCKED")
+        self.assertIn("ARTIFACT_BYTE_INVENTORY_INVALID", result["blocked_reasons"])
+
     def test_missing_manifest_bytes_are_blocked(self):
         result = validate_checksum_manifest(
             b"",
