@@ -110,12 +110,20 @@ def validate_bundle(
             fail("EVENT_SEQUENCE_REORDERED")
         if sequences and sequences != list(range(sequences[0], sequences[0] + len(sequences))):
             fail("EVENT_SEQUENCE_GAP")
+        if events and events[0].get("event_type") != "run_created":
+            block("RUN_CREATED_EVENT_MISSING")
         if not any(event.get("event_type") == "run_finalized" for event in events):
             block("RUN_FINALIZED_EVENT_MISSING")
 
         # Artifact references must resolve inside this run's already verified artifact inventory.
-        known_artifact_ids = set(artifact_ids)
-        known_artifact_paths = set(artifact_paths)
+        artifact_id_list = list(artifact_ids)
+        artifact_path_list = list(artifact_paths)
+        if len(set(artifact_id_list)) != len(artifact_id_list):
+            fail("ARTIFACT_ID_DUPLICATE")
+        if len(set(artifact_path_list)) != len(artifact_path_list):
+            fail("ARTIFACT_PATH_DUPLICATE")
+        known_artifact_ids = set(artifact_id_list)
+        known_artifact_paths = set(artifact_path_list)
         for event in events:
             for ref in event.get("artifact_refs", []):
                 if ref not in known_artifact_ids:
@@ -251,6 +259,15 @@ def validate_bundle(
             result = result_by_id.get(case.get("test_id"), {})
             if result.get("classification") not in {"PASS", "FAIL", "BLOCKED", "NOT RUN"}:
                 fail("TEST_RESULT_CLASSIFICATION_INVALID")
+
+        for case in required_cases:
+            result = result_by_id.get(case.get("test_id"), {})
+            if result.get("classification") == "FAIL":
+                fail("REQUIRED_TEST_FAILED")
+            elif result.get("classification") in {"BLOCKED", "NOT RUN"}:
+                block("REQUIRED_TEST_NOT_PASS")
+            elif result.get("classification") != "PASS":
+                fail("REQUIRED_TEST_CLASSIFICATION_INVALID")
 
         # Required fault declarations need observable activation proof.
         required_faults: set[tuple[str, str]] = set()
