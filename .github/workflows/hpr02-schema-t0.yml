@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - test/hpr02-schema-implementation-v0.1
+      - test/hpr02-schema-implementation-v0.1-clean
     paths:
       - "schemas/hpr02/evidence/v0.1/**"
       - "tests/fixtures/hpr02_schema_v0_1/**"
