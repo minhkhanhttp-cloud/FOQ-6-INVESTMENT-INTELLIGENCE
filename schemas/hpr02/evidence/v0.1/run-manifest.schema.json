@@ -320,5 +320,6 @@
         }
       }
     }
-  ]
+  ],
+  "additionalProperties": false
 }
