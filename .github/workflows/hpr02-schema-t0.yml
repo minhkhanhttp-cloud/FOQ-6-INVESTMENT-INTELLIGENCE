@@ -8,7 +8,7 @@ on:
     paths:
       - "schemas/hpr02/evidence/v0.1/**"
       - "tests/fixtures/hpr02_schema_v0_1/**"
-      - "tests/test_hpr02_schema_validator_guards.py"
+      - "tests/hpr02_schema_validator_test.py"
       - "tools/hpr02_schema_validator.py"
       - "requirements-hpr02-schema.lock"
       - ".github/workflows/hpr02-schema-t0.yml"
@@ -17,7 +17,7 @@ on:
     paths:
       - "schemas/hpr02/evidence/v0.1/**"
       - "tests/fixtures/hpr02_schema_v0_1/**"
-      - "tests/test_hpr02_schema_validator_guards.py"
+      - "tests/hpr02_schema_validator_test.py"
       - "tools/hpr02_schema_validator.py"
       - "requirements-hpr02-schema.lock"
       - ".github/workflows/hpr02-schema-t0.yml"
@@ -70,7 +70,7 @@ jobs:
           PY
 
       - name: Run parser guards and RFC 8785 conformance vectors
-        run: python -m unittest discover -s tests -p 'test_hpr02_schema_validator_guards.py' -v
+        run: python -m unittest discover -s tests -p 'hpr02_schema_validator_test.py' -v
 
       - name: Run read-only schema validator against synthetic T0 vectors
         run: python tools/hpr02_schema_validator.py --repo-root .
