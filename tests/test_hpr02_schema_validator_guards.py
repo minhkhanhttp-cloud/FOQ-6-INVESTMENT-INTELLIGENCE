@@ -1,8 +1,11 @@
 """Unit tests for fail-closed parser guards; no fixture or host I/O."""
+import json
 import math
 import struct
 import unittest
 from pathlib import Path
+
+import rfc8785
 
 from tools.hpr02_schema_validator import (
     DuplicateKeyError,
@@ -25,10 +28,14 @@ class ReadOnlySchemaValidatorGuardTests(unittest.TestCase):
     def test_rfc8785_section_3_2_2_canonical_bytes(self):
         value = {
             "numbers": [333333333.33333329, 1e30, 4.50, 2e-3, 1e-27],
-            "string": "€$\\u000f\\nA'B\\\"\\\\\\\"/",
+            "string": "€$\u000f\nA'B\"\\\\\"/",
             "literals": [None, True, False],
         }
-        expected = b'{"literals":[null,true,false],"numbers":[333333333.3333333,1e+30,4.5,0.002,1e-27],"string":"€$\\\\u000f\\\\nA\'B\\\"\\\\\\\\\\\"/"}'
+        expected = (
+            '{"literals":[null,true,false],'
+            '"numbers":[333333333.3333333,1e+30,4.5,0.002,1e-27],'
+            '"string":"€$\\u000f\\nA\'B\\\"\\\\\\\\\\\"/"}'
+        ).encode("utf-8")
         self.assertEqual(rfc8785.dumps(value), expected)
 
     def test_rfc8785_appendix_b_number_samples(self):
@@ -56,16 +63,16 @@ class ReadOnlySchemaValidatorGuardTests(unittest.TestCase):
     def test_rfc8785_property_order_uses_utf16_code_units(self):
         value = {
             "€": "Euro Sign",
-            "\\r": "Carriage Return",
+            "\r": "Carriage Return",
             "דּ": "Hebrew Letter Dalet With Dagesh",
             "1": "One",
             "😀": "Emoji: Grinning Face",
-            "\\u0080": "Control",
+            "\u0080": "Control",
             "ö": "Latin Small Letter O With Diaeresis",
         }
         canonical = rfc8785.dumps(value)
-        ordered = list(__import__("json").loads(canonical.decode("utf-8")).keys())
-        self.assertEqual(ordered, ["1", "\\r", "\\u0080", "ö", "€", "😀", "דּ"])
+        ordered = list(json.loads(canonical.decode("utf-8")).keys())
+        self.assertEqual(ordered, ["1", "\r", "\u0080", "ö", "€", "😀", "דּ"])
 
     def test_jcs_rejects_non_finite_float(self):
         with self.assertRaises(Exception):
