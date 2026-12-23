@@ -26,8 +26,7 @@
     "run_id": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 128,
-      "pattern": "^[A-Za-z0-9._:-]+$"
+      "maxLength": 128
     },
     "created_at_utc": {
       "type": "string",
@@ -57,7 +56,8 @@
       "additionalProperties": false,
       "required": [
         "version",
-        "source_digest"
+        "source_digest",
+        "canonicalization"
       ],
       "properties": {
         "version": {
@@ -90,6 +90,26 @@
                 "canonical_json_bytes",
                 "package_bytes"
               ]
+            }
+          }
+        },
+        "canonicalization": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "algorithm",
+            "implementation",
+            "version"
+          ],
+          "properties": {
+            "algorithm": {
+              "const": "RFC8785"
+            },
+            "implementation": {
+              "const": "rfc8785"
+            },
+            "version": {
+              "const": "0.1.4"
             }
           }
         }
@@ -199,7 +219,7 @@
           "if": {
             "properties": {
               "status": {
-                "const": "identified"
+                "const": "not_applicable"
               }
             },
             "required": [
@@ -207,31 +227,10 @@
             ]
           },
           "then": {
-            "required": [
-              "product",
-              "build",
-              "package_digest"
-            ]
-          },
-          "else": {
-            "not": {
-              "anyOf": [
-                {
-                  "required": [
-                    "product"
-                  ]
-                },
-                {
-                  "required": [
-                    "build"
-                  ]
-                },
-                {
-                  "required": [
-                    "package_digest"
-                  ]
-                }
-              ]
+            "properties": {
+              "status": {
+                "const": "not_applicable"
+              }
             }
           }
         }
@@ -307,5 +306,36 @@
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "subject": {
+            "properties": {
+              "status": {
+                "const": "not_applicable"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "subject"
+        ]
+      },
+      "then": {
+        "properties": {
+          "tier": {
+            "const": "T0"
+          },
+          "profile": {
+            "const": "SCHEMA_ONLY"
+          }
+        }
+      }
+    }
+  ]
 }
