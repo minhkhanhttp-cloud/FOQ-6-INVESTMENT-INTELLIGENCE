@@ -93,4 +93,4 @@ jobs:
       - name: Assert validator/test worktree remained read-only
         run: |
           test -z "$(git status --porcelain)"
-          test -z "$(find . \\( -type d -name __pycache__ -o -type f -name '*.pyc' \\) -print -quit)"
+          test -z "$(find . \( -type d -name __pycache__ -o -type f -name '*.pyc' \) -print -quit)"
