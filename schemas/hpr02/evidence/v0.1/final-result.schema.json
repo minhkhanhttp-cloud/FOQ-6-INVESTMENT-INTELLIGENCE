@@ -1,0 +1,372 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foq6.invalid/schemas/hpr02/evidence/v0.1/final-result.schema.json",
+  "title": "Final Result",
+  "type": "object",
+  "required": [
+    "record_type",
+    "schema_version",
+    "run_id",
+    "finalized_at_utc",
+    "repository",
+    "harness",
+    "plan",
+    "subject",
+    "tier",
+    "profile",
+    "required_test_count",
+    "optional_test_count",
+    "test_results",
+    "assertion_summary",
+    "sentinel_comparison_summary",
+    "fault_activation_summary",
+    "evidence_validation",
+    "checksum_manifest_ref",
+    "cleanup_disposition",
+    "classification",
+    "reason_codes",
+    "explanation"
+  ],
+  "properties": {
+    "record_type": {
+      "const": "result"
+    },
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "finalized_at_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "full_name",
+        "commit_sha"
+      ],
+      "properties": {
+        "full_name": {
+          "type": "string",
+          "minLength": 3
+        },
+        "commit_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "harness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "source_digest"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "source_digest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "algorithm",
+            "encoding",
+            "value",
+            "scope"
+          ],
+          "properties": {
+            "algorithm": {
+              "const": "sha256"
+            },
+            "encoding": {
+              "const": "hex_lower"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "scope": {
+              "enum": [
+                "raw_file_bytes",
+                "canonical_json_bytes",
+                "package_bytes"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "content_digest"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "content_digest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "algorithm",
+            "encoding",
+            "value",
+            "scope"
+          ],
+          "properties": {
+            "algorithm": {
+              "const": "sha256"
+            },
+            "encoding": {
+              "const": "hex_lower"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "scope": {
+              "enum": [
+                "raw_file_bytes",
+                "canonical_json_bytes",
+                "package_bytes"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "identified",
+            "not_applicable"
+          ]
+        },
+        "product": {
+          "type": "string"
+        },
+        "build": {
+          "type": "string"
+        },
+        "package_digest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "algorithm",
+            "encoding",
+            "value",
+            "scope"
+          ],
+          "properties": {
+            "algorithm": {
+              "const": "sha256"
+            },
+            "encoding": {
+              "const": "hex_lower"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "scope": {
+              "enum": [
+                "raw_file_bytes",
+                "canonical_json_bytes",
+                "package_bytes"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "tier": {
+      "enum": [
+        "T0",
+        "T1",
+        "T2",
+        "T3"
+      ]
+    },
+    "profile": {
+      "enum": [
+        "L",
+        "H",
+        "SCHEMA_ONLY"
+      ]
+    },
+    "required_test_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "optional_test_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "test_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "test_id",
+          "classification"
+        ],
+        "properties": {
+          "test_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "classification": {
+            "enum": [
+              "PASS",
+              "FAIL",
+              "BLOCKED",
+              "NOT RUN"
+            ]
+          },
+          "reason_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "assertion_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required_total",
+        "required_passed",
+        "required_failed",
+        "required_inconclusive"
+      ],
+      "properties": {
+        "required_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "required_passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "required_failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "required_inconclusive": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "sentinel_comparison_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "complete",
+        "violations"
+      ],
+      "properties": {
+        "complete": {
+          "type": "boolean"
+        },
+        "violations": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "fault_activation_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required_total",
+        "proven",
+        "unproven"
+      ],
+      "properties": {
+        "required_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "proven": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unproven": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "evidence_validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "valid",
+        "errors"
+      ],
+      "properties": {
+        "valid": {
+          "type": "boolean"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "checksum_manifest_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cleanup_disposition": {
+      "enum": [
+        "preserved",
+        "not_applicable",
+        "separately_authorized"
+      ]
+    },
+    "classification": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "BLOCKED",
+        "NOT RUN"
+      ]
+    },
+    "reason_codes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
+      },
+      "uniqueItems": true
+    },
+    "explanation": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
