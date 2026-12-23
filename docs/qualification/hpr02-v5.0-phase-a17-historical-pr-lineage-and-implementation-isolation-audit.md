@@ -45,8 +45,8 @@ The audit does not execute code, workflows, tests, probes, migrations or filesys
 | Closed PRs | 1 |
 | Merged PRs | 0 |
 | Draft PRs | 50 |
-| PRs with implementation-bearing paths | 2 primary PRs (#65 and #67) |
-| PRs with documentation-only changed paths | 48 |
+| PRs with implementation-bearing paths | 3 total (#65, #66 and #67; #66 is closed) |
+| PRs with documentation-only changed paths | 47 |
 | PRs with stacked base branches inside the reviewed range | #68, #78, #79, #80, #81 |
 | Current working PR | #113, Open/Draft, documentation-only |
 
