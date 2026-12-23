@@ -71,6 +71,7 @@ FOQ-6 is a decision-support framework, not an automated trading system or a guar
 - `schemas/` — canonical machine-readable data contracts.
 - `foq6/` — deterministic data-quality checks, SI/MRD/CIE calculation engines, and the offline Phase 0.2B-0 user-file adapter; descriptive outputs, not trading signals.
 - `tests/` — test plan, regression cases, synthetic fixtures and runnable tests.
+- `docs/LOCAL_FIRST_RUNTIME_AND_STORAGE_BUDGET.md` — lightweight personal-computer deployment target, minimal dependencies, local storage tiers and disk/memory measurement gates.
 
 ## Governance and versioning
 
@@ -88,6 +89,10 @@ FOQ-6 is a decision-support framework, not an automated trading system or a guar
 - Consistency findings: `docs/CONSISTENCY_AUDIT.md`.
 - Regression plan and cases: `tests/TEST_PLAN.md` and `tests/TEST_CASES.md`.
 - Runnable tests: `python -m unittest discover -s tests -p 'test_*.py' -v`.
+
+## Local deployment target
+
+FOQ-6 is being kept local-first for single-user execution. The target is CPython 3.12 with a minimal dependency set (`requirements.txt`), standard-library calculations and no mandatory Docker/server/cloud service. Local databases, downloaded data and secrets are excluded from Git. See `docs/LOCAL_FIRST_RUNTIME_AND_STORAGE_BUDGET.md`; persistent provider-data storage remains disabled until the relevant rights are confirmed.
 
 ## Status
 

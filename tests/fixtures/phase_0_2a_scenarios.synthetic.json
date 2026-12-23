@@ -192,7 +192,12 @@
       "source_type": "MARKET_DATA",
       "verification_status": "VERIFIED",
       "quality_flags": [],
-      "lineage": []
+      "lineage": [],
+      "verification_evidence_ref": "fixture://verification/synthetic-only",
+      "verification_policy_id": "SYNTHETIC_FIXTURE_POLICY",
+      "verification_policy_version": "1.0.0",
+      "verification_scope": "SYNTHETIC_FIXTURES_ONLY",
+      "verification_evaluated_at": "2026-12-15T16:00:00+07:00"
     },
     "adjusted_close": {
       "observation_id": "SYN-ADJ-01",
@@ -212,7 +217,12 @@
       "source_type": "MARKET_DATA",
       "verification_status": "VERIFIED",
       "quality_flags": [],
-      "lineage": []
+      "lineage": [],
+      "verification_evidence_ref": "fixture://verification/synthetic-only",
+      "verification_policy_id": "SYNTHETIC_FIXTURE_POLICY",
+      "verification_policy_version": "1.0.0",
+      "verification_scope": "SYNTHETIC_FIXTURES_ONLY",
+      "verification_evaluated_at": "2026-12-15T16:00:00+07:00"
     }
   }
 }

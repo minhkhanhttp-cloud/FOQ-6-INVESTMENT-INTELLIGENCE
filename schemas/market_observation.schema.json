@@ -220,6 +220,43 @@
       "items": {
         "type": "string"
       }
+    },
+    "verification_evidence_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "description": "Immutable reference to verification evidence; not the evidence payload itself."
+    },
+    "verification_policy_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "verification_policy_version": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "verification_scope": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "description": "Provider/data-family/use-case scope covered by the verification decision."
+    },
+    "verification_evaluated_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
     }
   },
   "allOf": [
@@ -239,6 +276,52 @@
           "missing_reason": {
             "type": "string",
             "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verification_status": {
+            "enum": [
+              "VERIFIED",
+              "CROSS_CHECKED"
+            ]
+          }
+        },
+        "required": [
+          "verification_status"
+        ]
+      },
+      "then": {
+        "required": [
+          "verification_evidence_ref",
+          "verification_policy_id",
+          "verification_policy_version",
+          "verification_scope",
+          "verification_evaluated_at"
+        ],
+        "properties": {
+          "verification_evidence_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verification_policy_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verification_policy_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verification_scope": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verification_evaluated_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }

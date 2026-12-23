@@ -1,0 +1,23 @@
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Local FOQ-6 databases, downloaded market data and runtime artifacts
+/data/local/
+/runtime/
+*.sqlite
+*.sqlite3
+*.db
+*.wal
+*.shm
+
+# Credentials and machine-local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key

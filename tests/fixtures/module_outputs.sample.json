@@ -34,7 +34,7 @@
   },
   {
     "module": "MRD",
-    "status": "PASS",
+    "status": "PASS_WITH_WARNING",
     "as_of": "2026-12-15T10:00:00+07:00",
     "output_version": "0.1",
     "calculation_version": "mrd-1.0",
@@ -83,7 +83,7 @@
   },
   {
     "module": "CIE",
-    "status": "PASS",
+    "status": "PASS_WITH_WARNING",
     "as_of": "2026-12-15T15:00:00+07:00",
     "output_version": "0.1",
     "calculation_version": "cie-d1-1.0",

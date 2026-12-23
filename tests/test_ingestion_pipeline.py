@@ -22,6 +22,10 @@ from foq6.quality import validate_observation
 
 
 NOW = "2026-12-15T16:00:00+07:00"
+POLICY_REGISTRY = {"SYNTHETIC_FIXTURE_POLICY": {
+    "status": "ACTIVE", "version": "1.0.0",
+    "scopes": ["SYNTHETIC_FIXTURES_ONLY"],
+}}
 
 
 def make_capture(payload=b'{"synthetic":true}', status="REFERENCE_ONLY", reference="synthetic://raw/1"):
@@ -44,6 +48,11 @@ def make_observation(**overrides):
         "metric": "close", "value": 12500, "unit": "VND/share", "frequency": "1D",
         "source_name": "to-be-overridden", "source_type": "MARKET_DATA",
         "retrieved_at": NOW, "verification_status": "VERIFIED",
+        "verification_evidence_ref": "fixture://verification/synthetic-only",
+        "verification_policy_id": "SYNTHETIC_FIXTURE_POLICY",
+        "verification_policy_version": "1.0.0",
+        "verification_scope": "SYNTHETIC_FIXTURES_ONLY",
+        "verification_evaluated_at": NOW,
         "quality_flags": [], "lineage": [],
     }
     record.update(overrides)
@@ -252,7 +261,8 @@ class SnapshotAndPipelineTests(unittest.TestCase):
             quality_flags=sample["quality_flags"], source_name="Synthetic",
             source_type="MARKET_DATA", retrieved_at=NOW, retrieval_method="fixture",
             adapter_version="synthetic-0.2A", payload_reference="fixture://raw/module-1",
-            payload_reference_reader=lambda ref: b'{"close":12500}', schema_dir=SCHEMA_DIR)
+            payload_reference_reader=lambda ref: b'{"close":12500}',
+            verification_policy_registry=POLICY_REGISTRY, schema_dir=SCHEMA_DIR)
         self.assertEqual(module_run["run_manifest"]["status"], "PASS")
         self.assertEqual(module_run["run_manifest"]["input_observation_ids"], ["SYN-OBS-01"])
         self.assertEqual(module_run["module_output"]["data_lineage"],
@@ -272,7 +282,8 @@ class SnapshotAndPipelineTests(unittest.TestCase):
             source_name="Synthetic", source_type="MARKET_DATA", retrieved_at=NOW,
             retrieval_method="fixture", adapter_version="synthetic-0.2A",
             payload_reference="fixture://raw/blocked-cie",
-            payload_reference_reader=lambda ref: b'{"close":12500}', schema_dir=SCHEMA_DIR)
+            payload_reference_reader=lambda ref: b'{"close":12500}',
+            verification_policy_registry=POLICY_REGISTRY, schema_dir=SCHEMA_DIR)
         self.assertIsNone(result["module_output"])
         self.assertEqual(result["run_manifest"]["status"], "BLOCKED")
         self.assertIsNone(result["run_manifest"]["output_sha256"])
