@@ -34,7 +34,7 @@ def validate_bundle(
             not path.is_absolute()
             and ".." not in path.parts
             and "." not in path.parts
-            and ":" not in path.parts[0]
+            and ":" not in value
             and path.as_posix() == value
         )
 
