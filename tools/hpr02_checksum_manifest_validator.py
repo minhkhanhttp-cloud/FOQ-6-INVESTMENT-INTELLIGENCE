@@ -56,6 +56,8 @@ def validate_checksum_manifest(
     def block(code: str) -> None:
         blocked.add(code)
 
+    if not isinstance(artifacts, Mapping):
+        return _result("BLOCKED", failures, {"ARTIFACT_BYTE_INVENTORY_INVALID"}, [], [], 0)
     if not isinstance(manifest_bytes, bytes) or not manifest_bytes:
         block("CHECKSUM_MANIFEST_BYTES_MISSING")
         return _result("BLOCKED", failures, blocked, [], [], 0)
