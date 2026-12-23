@@ -214,28 +214,7 @@
             }
           }
         }
-      },
-      "allOf": [
-        {
-          "if": {
-            "properties": {
-              "status": {
-                "const": "not_applicable"
-              }
-            },
-            "required": [
-              "status"
-            ]
-          },
-          "then": {
-            "properties": {
-              "status": {
-                "const": "not_applicable"
-              }
-            }
-          }
-        }
-      ]
+      }
     },
     "tier": {
       "enum": [
