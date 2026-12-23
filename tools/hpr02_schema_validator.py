@@ -7,6 +7,7 @@ creates fixtures, modifies files, performs cleanup, or executes test actions.
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import importlib.metadata
 import json
@@ -20,6 +21,7 @@ import rfc8785
 
 SCHEMA_DIR = Path("schemas/hpr02/evidence/v0.1")
 VECTOR_DIR = Path("tests/fixtures/hpr02_schema_v0_1")
+ADVERSARIAL_VECTORS_PATH = VECTOR_DIR / "negative-vectors.json"
 SCHEMA_TO_VECTOR = {
     "run-manifest.schema.json": "run-manifest.json",
     "test-case.schema.json": "test-case.json",
@@ -75,6 +77,32 @@ def _check_safe_numbers(value: Any, location: str = "$") -> None:
     elif isinstance(value, dict):
         for key, item in value.items():
             _check_safe_numbers(item, f"{location}.{key}")
+
+
+
+def _apply_mutation(instance: dict[str, Any], mutation: dict[str, Any]) -> None:
+    if set(mutation) != {"operation", "path", "value"}:
+        raise ValueError("mutation must contain exactly operation, path, and value")
+    if mutation["operation"] != "set":
+        raise ValueError("only the allow-listed set mutation is supported")
+    path = mutation["path"]
+    if not isinstance(path, list) or not path or len(path) > 8:
+        raise ValueError("mutation path must be a non-empty list of at most 8 segments")
+    current: Any = instance
+    for segment in path[:-1]:
+        if isinstance(current, dict) and isinstance(segment, str) and segment in current:
+            current = current[segment]
+        elif isinstance(current, list) and isinstance(segment, int) and not isinstance(segment, bool) and 0 <= segment < len(current):
+            current = current[segment]
+        else:
+            raise ValueError(f"mutation path does not resolve safely: {path!r}")
+    final = path[-1]
+    if isinstance(current, dict) and isinstance(final, str):
+        current[final] = mutation["value"]
+    elif isinstance(current, list) and isinstance(final, int) and not isinstance(final, bool) and 0 <= final < len(current):
+        current[final] = mutation["value"]
+    else:
+        raise ValueError(f"mutation target is not an existing object/list location: {path!r}")
 
 
 def _safe_read_path(root: Path, relative: Path) -> Path:
@@ -147,9 +175,11 @@ def run(root: Path) -> dict[str, Any]:
         )
 
     rows: list[dict[str, Any]] = []
+    schema_cache: dict[str, dict[str, Any]] = {}
     for schema_name, vector_name in SCHEMA_TO_VECTOR.items():
         schema_path = _safe_read_path(root, SCHEMA_DIR / schema_name)
         schema = _load_json(schema_path)
+        schema_cache[schema_name] = schema
         for category in ("valid", "invalid"):
             filename = vector_name if category == "valid" else f"missing-schema-version-{vector_name}"
             record_path = _safe_read_path(root, VECTOR_DIR / category / filename)
@@ -169,6 +199,50 @@ def run(root: Path) -> dict[str, Any]:
                 "canonical_json_bytes": len(canonical),
                 "canonical_sha256": digest,
             })
+
+
+    adversarial_path = _safe_read_path(root, ADVERSARIAL_VECTORS_PATH)
+    adversarial = _load_json(adversarial_path)
+    if adversarial.get("vector_set") != "hpr02-schema-negative-vectors-v0.1":
+        raise ValueError("unsupported adversarial vector-set identifier")
+    if adversarial.get("synthetic_only") is not True:
+        raise ValueError("adversarial vectors must declare synthetic_only=true")
+    adversarial_vectors = adversarial.get("vectors")
+    if not isinstance(adversarial_vectors, list):
+        raise ValueError("adversarial vectors must be an array")
+    seen_case_ids: set[str] = set()
+    for vector in adversarial_vectors:
+        if not isinstance(vector, dict) or set(vector) != {"case_id", "schema", "source", "mutations"}:
+            raise ValueError("each adversarial vector must contain exactly case_id, schema, source, mutations")
+        case_id = vector["case_id"]
+        schema_name = vector["schema"]
+        if not isinstance(case_id, str) or not case_id or case_id in seen_case_ids:
+            raise ValueError("adversarial case_id must be non-empty and unique")
+        seen_case_ids.add(case_id)
+        if schema_name not in SCHEMA_TO_VECTOR or vector["source"] != SCHEMA_TO_VECTOR[schema_name]:
+            raise ValueError(f"adversarial vector references an unapproved schema/source: {case_id}")
+        mutations = vector["mutations"]
+        if not isinstance(mutations, list) or not mutations or len(mutations) > 4:
+            raise ValueError(f"adversarial vector must contain 1 to 4 mutations: {case_id}")
+        source_path = _safe_read_path(root, VECTOR_DIR / "valid" / vector["source"])
+        instance = copy.deepcopy(_load_json(source_path))
+        for mutation in mutations:
+            if not isinstance(mutation, dict):
+                raise ValueError(f"mutation must be an object: {case_id}")
+            _apply_mutation(instance, mutation)
+        errors = _validate_instance(schema_cache[schema_name], instance)
+        canonical = rfc8785.dumps(instance)
+        digest = hashlib.sha256(canonical).hexdigest()
+        rows.append({
+            "schema": str(SCHEMA_DIR / schema_name),
+            "vector": str(ADVERSARIAL_VECTORS_PATH) + "#" + case_id,
+            "expected_valid": False,
+            "actual_valid": not errors,
+            "vector_test_passed": bool(errors),
+            "validation_errors": errors,
+            "canonical_json_bytes": len(canonical),
+            "canonical_sha256": digest,
+        })
 
     passed = sum(row["vector_test_passed"] for row in rows)
     return {
