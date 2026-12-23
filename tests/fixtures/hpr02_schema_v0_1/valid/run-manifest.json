@@ -40,7 +40,9 @@
     "event_type": "schema_validation",
     "runner_identity": "synthetic-ci-runner"
   },
-  "fixture_ids": [],
+  "fixture_ids": [
+    "fixture-syn-001"
+  ],
   "evidence_policy": {
     "append_only": true,
     "retention_policy_id": "SYNTHETIC-RETENTION-01",
