@@ -19,7 +19,7 @@ Reference contract: \`FOQ6_QUALIFICATION_EVIDENCE_SCHEMA_SPECIFICATION_V0.1.md\`
 
 ## Current validation boundary
 
-The successful 43/43 T0 run proves structural schema behavior and selected canonicalization vectors only. It does not establish evidence authenticity, completeness, durable storage, updater safety, filesystem crash behavior, or HPR-02 qualification.
+The successful 43/43 T0 run proves structural schema behavior and selected canonicalization vectors only. The test-case `test_requirement` field is an implementation extension needed to reconcile required/optional test counts; it is not yet reflected in the normative contract and must be reconciled before adoption. It does not establish evidence authenticity, completeness, durable storage, updater safety, filesystem crash behavior, or HPR-02 qualification.
 
 The in-memory cross-record validator correctly classifies the current synthetic bundle as **BLOCKED** because:
 - no after-sentinel capture is present;
@@ -35,6 +35,7 @@ The test suite also constructs a separate complete synthetic bundle with a suppl
 
 | Requirement | Current state | Required next action |
 |---|---|---|
+| Required/optional test designation | Implementation adds required `test_requirement` so Final Result counts can be reconciled; the normative spec does not yet define this field | Explicitly accept this extension and update the normative specification before schema adoption |
 | Test ID resolves to immutable qualification-plan snapshot | Test-case digest is checked; plan-to-test ID mapping is not loaded | Add immutable plan snapshot input and mapping validation |
 | Artifact/checksum manifest record model | References are checked against caller-supplied ID/path inventories; no checksum-manifest schema/parser yet | Define and validate manifest records, exact bytes, lengths, digests and path closure |
 | Event JSONL parser and partial final line | Individual event objects are validated; append-only JSONL framing/truncation is not implemented | Add read-only line parser and truncated/partial-line vectors |
