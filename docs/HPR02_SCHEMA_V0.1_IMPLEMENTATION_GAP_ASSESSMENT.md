@@ -19,6 +19,7 @@ Reference contract: \`FOQ6_QUALIFICATION_EVIDENCE_SCHEMA_SPECIFICATION_V0.1.md\`
 - Cross-record tests: **21 passed**, covering both an intentionally incomplete bundle (must remain BLOCKED) and a complete synthetic bundle (may PASS), plus mismatch, ordering, missing-evidence, fault, assertion, path, and sentinel adversarial cases.
 - JSONL/parser and RFC 8785 tests: **19 passed** on the latest workflow.
 - The cross-record validator does not read files or perform filesystem operations; tests load synthetic records and pass them in memory.
+- T0 sets `PYTHONDONTWRITEBYTECODE=1` and finishes by asserting a clean Git worktree and no `__pycache__`/`.pyc` files; the latest read-only audit step passed.
 - Existing \`requirements-test.txt\` remains at its original \`jsonschema>=4.23,<5\` range and is not changed by the schema PR.
 
 ## Current validation boundary
