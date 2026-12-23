@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from tools.hpr02_cross_record_validator import validate_bundle
+from tools.hpr02_checksum_manifest_validator import validate_checksum_manifest
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,10 +65,35 @@ class HPR02CrossRecordValidatorTests(unittest.TestCase):
             "details": {"reason_code": "SYNTHETIC_COMPLETE_BUNDLE"},
         }
         bundle["events"].append(finalized)
+        import hashlib
+        artifact_bytes = b'{"synthetic":true}\n'
+        checksum_manifest = {
+            "record_type": "checksum_manifest",
+            "schema_version": "0.1.0",
+            "run_id": bundle["run_manifest"]["run_id"],
+            "artifacts": [{
+                "artifact_id": "artifact-synthetic-001",
+                "relative_path": "synthetic/assertion.json",
+                "byte_length": len(artifact_bytes),
+                "digest": {
+                    "algorithm": "sha256",
+                    "encoding": "hex_lower",
+                    "value": hashlib.sha256(artifact_bytes).hexdigest(),
+                    "scope": "raw_file_bytes",
+                },
+            }],
+        }
+        checksum = validate_checksum_manifest(
+            checksum_manifest,
+            manifest_path="synthetic/checksum-manifest.json",
+            artifacts={"synthetic/assertion.json": artifact_bytes},
+            expected_run_id=bundle["run_manifest"]["run_id"],
+        )
+        self.assertEqual(checksum["classification"], "PASS", checksum)
         result = validate_bundle(
             bundle,
-            artifact_ids=["artifact-synthetic-001"],
-            artifact_paths=["synthetic/checksum-manifest.json"],
+            artifact_ids=checksum["artifact_ids"],
+            artifact_paths=checksum["artifact_paths"],
         )
         self.assertEqual(result["classification"], "PASS", result)
         self.assertEqual(result["failures"], [])
