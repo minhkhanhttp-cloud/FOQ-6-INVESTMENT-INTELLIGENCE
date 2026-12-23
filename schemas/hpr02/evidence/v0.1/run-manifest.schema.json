@@ -193,7 +193,49 @@
             }
           }
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "identified"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "product",
+              "build",
+              "package_digest"
+            ]
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "product"
+                  ]
+                },
+                {
+                  "required": [
+                    "build"
+                  ]
+                },
+                {
+                  "required": [
+                    "package_digest"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
     },
     "execution": {
       "type": "object",
