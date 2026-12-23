@@ -124,8 +124,7 @@ def _safe_read_path(root: Path, relative: Path) -> Path:
     return resolved
 
 
-def _load_json(path: Path) -> Any:
-    raw = path.read_bytes()
+def _parse_json_bytes(raw: bytes) -> Any:
     text = raw.decode("utf-8", errors="strict")
     value = json.loads(
         text,
@@ -134,9 +133,34 @@ def _load_json(path: Path) -> Any:
     )
     _check_unicode_scalars(value)
     _check_safe_numbers(value)
+    return value
+
+
+def _load_json(path: Path) -> Any:
+    value = _parse_json_bytes(path.read_bytes())
     if not isinstance(value, dict):
         raise ValueError("evidence record must be a JSON object")
     return value
+
+
+def parse_event_jsonl(data: bytes) -> list[dict[str, Any]]:
+    """Parse a complete LF-terminated JSONL event stream in memory only."""
+    if not isinstance(data, bytes) or not data:
+        raise ValueError("event JSONL stream must be non-empty bytes")
+    if not data.endswith(b"\n"):
+        raise ValueError("partial final event line: stream lacks terminal LF")
+    lines = data.splitlines()
+    if not lines:
+        raise ValueError("event JSONL stream contains no records")
+    events: list[dict[str, Any]] = []
+    for line_number, line in enumerate(lines, start=1):
+        if not line:
+            raise ValueError(f"blank event JSONL line at {line_number}")
+        value = _parse_json_bytes(line)
+        if not isinstance(value, dict) or value.get("record_type") != "event":
+            raise ValueError(f"line {line_number} is not an event object")
+        events.append(value)
+    return events
 
 
 def _validate_instance(schema: dict[str, Any], instance: dict[str, Any]) -> list[str]:
