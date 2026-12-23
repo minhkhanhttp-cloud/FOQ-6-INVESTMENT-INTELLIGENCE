@@ -1,0 +1,294 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foq6.invalid/schemas/hpr02/evidence/v0.1/test-case.schema.json",
+  "title": "Test Case",
+  "type": "object",
+  "required": [
+    "record_type",
+    "schema_version",
+    "run_id",
+    "test_id",
+    "case_version",
+    "plan_digest",
+    "plan_section",
+    "permitted_tiers",
+    "permitted_profiles",
+    "environment_constraints",
+    "fixture_specification",
+    "preconditions",
+    "steps",
+    "faults",
+    "assertions",
+    "expected_result",
+    "blocked_conditions",
+    "cleanup_policy"
+  ],
+  "properties": {
+    "record_type": {
+      "const": "test_case"
+    },
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "test_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "case_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "plan_digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "encoding",
+        "value",
+        "scope"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "sha256"
+        },
+        "encoding": {
+          "const": "hex_lower"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "scope": {
+          "enum": [
+            "raw_file_bytes",
+            "canonical_json_bytes",
+            "package_bytes"
+          ]
+        }
+      }
+    },
+    "plan_section": {
+      "type": "string",
+      "minLength": 1
+    },
+    "permitted_tiers": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "T0",
+          "T1",
+          "T2",
+          "T3"
+        ]
+      }
+    },
+    "permitted_profiles": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "L",
+          "H",
+          "SCHEMA_ONLY"
+        ]
+      }
+    },
+    "environment_constraints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "platforms",
+        "python_versions"
+      ],
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "python_versions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "fixture_specification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "synthetic_data",
+        "fixture_ids",
+        "description"
+      ],
+      "properties": {
+        "synthetic_data": {
+          "const": true
+        },
+        "fixture_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "preconditions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "precondition_id",
+          "description"
+        ],
+        "properties": {
+          "precondition_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "step_id",
+          "operation",
+          "timeout_seconds",
+          "parameters"
+        ],
+        "properties": {
+          "step_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "operation": {
+            "enum": [
+              "validate_schema",
+              "validate_record",
+              "compare_digest",
+              "verify_inventory",
+              "aggregate_result",
+              "assert_value"
+            ]
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3600
+          },
+          "parameters": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "faults": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fault_id",
+          "fault_type",
+          "required"
+        ],
+        "properties": {
+          "fault_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fault_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "assertions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "assertion_id",
+          "operator",
+          "expected",
+          "required"
+        ],
+        "properties": {
+          "assertion_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "operator": {
+            "enum": [
+              "equals",
+              "not_equals",
+              "contains",
+              "not_contains",
+              "greater_than",
+              "less_than",
+              "exists",
+              "not_exists",
+              "sha256_equals"
+            ]
+          },
+          "expected": {},
+          "required": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "expected_result": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "BLOCKED",
+        "NOT RUN"
+      ]
+    },
+    "blocked_conditions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "cleanup_policy": {
+      "const": "preserve"
+    }
+  }
+}
