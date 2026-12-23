@@ -1,0 +1,65 @@
+{
+  "record_type": "test_case",
+  "schema_version": "0.1.0",
+  "run_id": "schema-t0-synthetic-0001",
+  "test_id": "SCHEMA-STRUCT-001",
+  "case_version": "0.1.0",
+  "plan_digest": {
+    "algorithm": "sha256",
+    "encoding": "hex_lower",
+    "value": "0000000000000000000000000000000000000000000000000000000000000000",
+    "scope": "canonical_json_bytes"
+  },
+  "plan_section": "Schema structural validation",
+  "permitted_tiers": [
+    "T0"
+  ],
+  "permitted_profiles": [
+    "SCHEMA_ONLY"
+  ],
+  "environment_constraints": {
+    "platforms": [
+      "ubuntu-latest"
+    ],
+    "python_versions": [
+      "3.13"
+    ]
+  },
+  "fixture_specification": {
+    "synthetic_data": true,
+    "fixture_ids": [
+      "fixture-syn-001"
+    ],
+    "description": "Synthetic JSON Schema validation vector only"
+  },
+  "preconditions": [
+    {
+      "precondition_id": "PRE-001",
+      "description": "No filesystem fixture creation; in-memory JSON objects only"
+    }
+  ],
+  "steps": [
+    {
+      "step_id": "STEP-001",
+      "operation": "validate_schema",
+      "timeout_seconds": 10,
+      "parameters": {
+        "schema_id": "run-manifest"
+      }
+    }
+  ],
+  "faults": [],
+  "assertions": [
+    {
+      "assertion_id": "ASSERT-001",
+      "operator": "equals",
+      "expected": "valid",
+      "required": true
+    }
+  ],
+  "expected_result": "BLOCKED",
+  "blocked_conditions": [
+    "Cross-record evidence validator not yet implemented"
+  ],
+  "cleanup_policy": "preserve"
+}
