@@ -169,5 +169,6 @@
         "observe_only"
       ]
     }
-  }
+  },
+  "additionalProperties": false
 }
