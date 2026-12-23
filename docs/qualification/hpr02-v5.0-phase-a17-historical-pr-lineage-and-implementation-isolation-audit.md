@@ -160,7 +160,7 @@ PR #66 also contains a 33-path schema/workflow/tool/test/fixture set, but it is 
 
 ### A17-F02 — Documentation branches are not normative by default
 
-PRs #64, #68–#64? No: PR #64 is included in the documentation proposal family; #68–#113 other than #65/#67 contain documentation-only changed paths in the inspected manifest. PR #77 contains 11 Markdown files. The fact that a proposal contains a complete specification, decision matrix, or audit does not establish owner acceptance.
+PR #64 and PRs #68–#113, excluding #65 and #67, contain documentation-only changed paths in the inspected manifest. PR #77 contains 11 Markdown files. The fact that a proposal contains a complete specification, decision matrix, or audit does not establish owner acceptance.
 
 **Disposition:** all proposal content remains non-normative unless an explicit valid approval record establishes otherwise.
 
