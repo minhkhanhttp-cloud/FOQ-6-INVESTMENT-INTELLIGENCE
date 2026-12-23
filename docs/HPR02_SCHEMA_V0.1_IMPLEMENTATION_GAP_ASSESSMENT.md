@@ -14,7 +14,7 @@ Reference contract: \`FOQ6_QUALIFICATION_EVIDENCE_SCHEMA_SPECIFICATION_V0.1.md\`
 - Latest successful schema-only T0 run: **49/49 vectors passed**.
 - RFC 8785 selected Appendix B number samples, section 3.2.2 bytes, UTF-16 property ordering, duplicate keys, non-finite values, unsafe integers, and invalid Unicode guards passed.
 - A fail-closed in-memory JSONL event parser rejects missing terminal LF, truncated records, duplicate keys, invalid UTF-8, blank lines and non-event records.
-- A read-only in-memory checksum-manifest verifier checks exact artifact paths, unique IDs/paths, byte lengths, SHA-256 digests, raw-byte scope, and rejects self-inclusion or unlisted/missing artifacts.
+- A read-only in-memory checksum-manifest verifier checks detached raw manifest bytes, duplicate JSON keys, expected detached SHA-256, exact artifact paths, unique IDs/paths, byte lengths, artifact SHA-256 digests, raw-byte scope, and rejects self-inclusion or unlisted/missing artifacts.
 - A pure in-memory cross-record validator now checks run/test identity, repository/harness/plan/subject/tier/profile consistency, fixture declarations, event ordering, assertion closure, required-test aggregation, fault proof, artifact references, sentinel pairs, immutable sentinel state, and relative path safety.
 - Cross-record tests: **21 passed**, covering both an intentionally incomplete bundle (must remain BLOCKED) and a complete synthetic bundle (may PASS), plus mismatch, ordering, missing-evidence, fault, assertion, path, and sentinel adversarial cases.
 - JSONL/parser and RFC 8785 tests: **19 passed** on the latest workflow.
@@ -23,7 +23,7 @@ Reference contract: \`FOQ6_QUALIFICATION_EVIDENCE_SCHEMA_SPECIFICATION_V0.1.md\`
 
 ## Current validation boundary
 
-The successful 49/49 T0 run proves structural behavior of six core records plus the supplementary checksum manifest, and selected canonicalization vectors only. The test-case `test_requirement` field is an implementation extension needed to reconcile required/optional test counts; it is not yet reflected in the normative contract and must be reconciled before adoption. It does not establish evidence authenticity, completeness, durable storage, updater safety, filesystem crash behavior, or HPR-02 qualification.
+The successful 49/49 T0 run proves structural behavior of six core records plus the supplementary checksum manifest, and selected canonicalization vectors only. Latest suites: 19 parser/JCS tests, 21 checksum-manifest tests and 21 cross-record tests passed. The test-case `test_requirement` field is an implementation extension needed to reconcile required/optional test counts; it is not yet reflected in the normative contract and must be reconciled before adoption. It does not establish evidence authenticity, completeness, durable storage, updater safety, filesystem crash behavior, or HPR-02 qualification.
 
 The in-memory cross-record validator correctly classifies the current synthetic bundle as **BLOCKED** because:
 - no after-sentinel capture is present;
@@ -41,7 +41,7 @@ The test suite also constructs a separate complete synthetic bundle with a suppl
 |---|---|---|
 | Required/optional test designation | Implementation adds required `test_requirement` so Final Result counts can be reconciled; the normative spec does not yet define this field | Explicitly accept this extension and update the normative specification before schema adoption |
 | Test ID resolves to immutable qualification-plan snapshot | Test-case digest is checked; plan-to-test ID mapping is not loaded | Add immutable plan snapshot input and mapping validation |
-| Artifact/checksum manifest record model | Supplementary checksum-manifest schema and in-memory exact-byte verifier implemented; cross-record tests consume its returned artifact inventory | Independently verify the checksum-manifest file's detached provenance and durable storage; integrate caller-side byte acquisition only after separate authorization |
+| Artifact/checksum manifest record model | Supplementary checksum-manifest schema and in-memory exact-byte verifier implemented; detached digest equality and artifact bytes are tested; cross-record tests consume its returned artifact inventory | Independently verify the checksum-manifest file's detached provenance and durable storage; integrate caller-side byte acquisition only after separate authorization |
 | Event JSONL parser and partial final line | In-memory parser implemented; complete line, terminal LF, truncation, duplicate keys, invalid UTF-8, blank lines and record type are tested | Integrate with cross-record input loading and independently verify append-only durability; no filesystem writer is authorized |
 | Full event lifecycle closure | \`run_created\` and \`run_finalized\` are checked; other transition semantics remain partial | Add transition matrix and event-type-specific sequence tests |
 | Sentinel metadata coverage | Before/after identity, object set, immutable content and normalized paths are checked | Add owner-class/mutation-policy reconciliation and unsupported metadata rules |
