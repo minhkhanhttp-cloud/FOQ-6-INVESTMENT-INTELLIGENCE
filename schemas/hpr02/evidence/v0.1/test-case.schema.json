@@ -21,7 +21,8 @@
     "assertions",
     "expected_result",
     "blocked_conditions",
-    "cleanup_policy"
+    "cleanup_policy",
+    "test_requirement"
   ],
   "properties": {
     "record_type": {
@@ -289,6 +290,12 @@
     },
     "cleanup_policy": {
       "const": "preserve"
+    },
+    "test_requirement": {
+      "enum": [
+        "required",
+        "optional"
+      ]
     }
   },
   "additionalProperties": false
