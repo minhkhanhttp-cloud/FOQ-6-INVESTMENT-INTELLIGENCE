@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - test/hpr02-schema-implementation-v0.1-clean
-    paths: &schema_paths
+    paths:
       - "schemas/hpr02/evidence/v0.1/**"
       - "tests/fixtures/hpr02_schema_v0_1/**"
       - "tests/hpr02_schema_validator_test.py"
@@ -17,7 +17,17 @@ on:
       - ".github/workflows/hpr02-schema-t0.yml"
   pull_request:
     branches: [main]
-    paths: *schema_paths
+    paths:
+      - "schemas/hpr02/evidence/v0.1/**"
+      - "tests/fixtures/hpr02_schema_v0_1/**"
+      - "tests/hpr02_schema_validator_test.py"
+      - "tests/hpr02_checksum_manifest_validator_test.py"
+      - "tests/hpr02_cross_record_validator_test.py"
+      - "tools/hpr02_schema_validator.py"
+      - "tools/hpr02_checksum_manifest_validator.py"
+      - "tools/hpr02_cross_record_validator.py"
+      - "requirements-hpr02-schema.lock"
+      - ".github/workflows/hpr02-schema-t0.yml"
 
 permissions:
   contents: read
