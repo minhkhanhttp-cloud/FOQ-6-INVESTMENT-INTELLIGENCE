@@ -12,6 +12,8 @@ on:
       - "tools/hpr02_schema_validator.py"
       - "tools/hpr02_cross_record_validator.py"
       - "tests/hpr02_cross_record_validator_test.py"
+      - "tools/hpr02_cross_record_validator.py"
+      - "tests/hpr02_cross_record_validator_test.py"
       - "requirements-hpr02-schema.lock"
       - ".github/workflows/hpr02-schema-t0.yml"
   pull_request:
