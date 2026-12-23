@@ -3,32 +3,21 @@ name: HPR-02 Schema-only T0
 on:
   push:
     branches:
-      - test/hpr02-schema-implementation-v0.1
       - test/hpr02-schema-implementation-v0.1-clean
-    paths:
+    paths: &schema_paths
       - "schemas/hpr02/evidence/v0.1/**"
       - "tests/fixtures/hpr02_schema_v0_1/**"
       - "tests/hpr02_schema_validator_test.py"
+      - "tests/hpr02_checksum_manifest_validator_test.py"
+      - "tests/hpr02_cross_record_validator_test.py"
       - "tools/hpr02_schema_validator.py"
-      - "tools/hpr02_cross_record_validator.py"
       - "tools/hpr02_checksum_manifest_validator.py"
-      - "tests/hpr02_checksum_manifest_validator_test.py"
-      - "tests/hpr02_cross_record_validator_test.py"
       - "tools/hpr02_cross_record_validator.py"
-      - "tools/hpr02_checksum_manifest_validator.py"
-      - "tests/hpr02_checksum_manifest_validator_test.py"
-      - "tests/hpr02_cross_record_validator_test.py"
       - "requirements-hpr02-schema.lock"
       - ".github/workflows/hpr02-schema-t0.yml"
   pull_request:
     branches: [main]
-    paths:
-      - "schemas/hpr02/evidence/v0.1/**"
-      - "tests/fixtures/hpr02_schema_v0_1/**"
-      - "tests/hpr02_schema_validator_test.py"
-      - "tools/hpr02_schema_validator.py"
-      - "requirements-hpr02-schema.lock"
-      - ".github/workflows/hpr02-schema-t0.yml"
+    paths: *schema_paths
 
 permissions:
   contents: read
