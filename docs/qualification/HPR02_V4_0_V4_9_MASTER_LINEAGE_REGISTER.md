@@ -381,3 +381,72 @@ No identifier has been renamed, merged, re-keyed, assigned canonical ownership, 
 ### 11.4 Next controlled work item
 
 The next work item is not another version reconstruction. It is a source-backed **v4.0–v4.9 invariant and requirement crosswalk**: map each source-defined invariant to its exact source version, subject/predicate/scope/time/authority/consequence, dependencies, duplicate or conflict candidates, and available approval evidence. Keep unresolved mappings UNKNOWN. No canonical IDs, supersession edges or baseline freeze decisions may be created by inference.
+
+
+## 12. Detailed source-verified identifier collision register
+
+This section records exact meanings from the recovered Library source. It identifies repeated labels and different object meanings; it does **not** decide canonical ownership, merge records, or supersede any invariant/test.
+
+### 12.1 RI-01–RI-16 — v4.1 vs v4.7
+
+| ID | v4.1 — Referential Integrity | v4.7 — Global Recovery Invariant | Source-level assessment |
+|---|---|---|---|
+| RI-01 | Unique Identity | Recovery must not overwrite committed history | Different obligation |
+| RI-02 | Unique Version | Recovery does not grant authority | Different obligation |
+| RI-03 | Existing Source | Recovery does not approve a decision | Different obligation |
+| RI-04 | Existing Target | Recovery does not activate Closure | Different obligation |
+| RI-05 | Type Compatibility | UNKNOWN cannot be inferred into PASS | Different obligation |
+| RI-06 | Version Binding | Missing events must not be filled by assumption | Different obligation |
+| RI-07 | Scope Compatibility | Snapshot does not prove completeness | Different obligation |
+| RI-08 | Temporal Validity | Hash does not prove authenticity | Different obligation |
+| RI-09 | No Invalid Reference | Replay does not replace normative review | Different obligation |
+| RI-10 | Provenance Binding | Rollback is limited to uncommitted transactions | Different obligation |
+| RI-11 | Relationship Identity | A committed event is amended only by a new event | Different obligation |
+| RI-12 | Historical Preservation | Compensation links to the original event | Different obligation |
+| RI-13 | No Silent Replacement | Every recovery action has a journal | Different obligation |
+| RI-14 | Revocation Propagation | Recovery action has idempotency control | Different obligation |
+| RI-15 | Bidirectional Consistency | Stale snapshot cannot be used to commit | Different obligation |
+| RI-16 | No Self-Validation | Concurrent recovery must be controlled | Different obligation |
+
+**Finding:** the same 16 textual IDs map to different invariant meanings. This is an exact source-level identity collision, not merely a similarity of subject matter. The v4.7 source continues RI-17–RI-24 with recovery-specific invariants and has no corresponding v4.1 RI identifiers in that range. No namespace owner, disambiguating registry key, or authorized supersession record is present in the recovered sources.
+
+### 12.2 CC-01–CC-05 — v4.2 vs v4.4 test identifiers
+
+| ID | v4.2 — Concurrent Consistency | v4.4 — Custody |
+|---|---|---|
+| CC-01 | Two processes modify the same object; no lost update | Handover without an acceptance record; UNKNOWN or BLOCKED |
+| CC-02 | Object changes while a relationship is being created; reference must not dangle | Custody gap; UNKNOWN |
+| CC-03 | Evidence is replaced between validations; snapshot consistency | Digest changes after handover; FAIL |
+| CC-04 | Approval is revoked during Closure; prevent stale-approval Closure | No source-defined CC-04 scenario row in the recovered concrete-scenario table |
+| CC-05 | Dependency changes after validation; detect stale result | No source-defined CC-05 scenario row in the recovered concrete-scenario table |
+
+**Finding:** CC-01–CC-03 are explicitly reused with different test scenarios. v4.4 plans CC-01–05 but only defines concrete CC-01–03 scenarios; CC-04–05 remain planned slots without individual scenario definitions. Do not invent v4.4 CC-04/05 outcomes.
+
+### 12.3 CCI-01–CCI-05 — v4.2 vs v4.4 invariant identifiers
+
+| ID | v4.2 — Concurrent Consistency Invariant | v4.4 — Custody Continuity Invariant |
+|---|---|---|
+| CCI-01 | Atomic Decision Snapshot | No Unrecorded Custody Transfer |
+| CCI-02 | Optimistic Concurrency Verification | Custodian Identity |
+| CCI-03 | No Stale Closure | Transfer Authorization |
+| CCI-04 | Conflict Preservation | Transfer Acceptance |
+| CCI-05 | Temporal Ordering | Content Integrity Across Transfer |
+
+**Finding:** all five overlapping labels carry different meanings. v4.4 continues CCI-06–10 with custody-specific obligations. This is a source-verified identifier collision; semantic equivalence is not asserted.
+
+### 12.4 GAI prefix family — v4.2 vs v4.5
+
+| Source version | Range | Declared family | Example meanings |
+|---|---|---|---|
+| v4.2 | GAI-01–GAI-24 | Global Audit Invariants | Identity immutability; relationship immutability; historical preservation; concurrent consistency; validator independence; reproducibility |
+| v4.5 | GAI-451–GAI-474 | Global Admissibility Invariants | Evidence identity preservation; purpose/claim-specific admissibility; authority traceability; approval and temporal validity; exclusion; downstream reliance; independent admissibility reconstruction |
+
+The numeric ranges do not overlap. The shared GAI prefix and both sources' references to a Canonical Invariant Registry create a governance/namespace question, not an exact numeric ID collision. No registry evidence establishes whether these are one global family, reserved subranges or distinct families. Do not infer one-to-one mappings or common ownership.
+
+### 12.5 Disposition and containment
+
+- Preserve each source's exact identifier, source version, family name, object type and source meaning.
+- Keep the collisions SOURCE-VERIFIED and canonical disposition OPEN / UNKNOWN.
+- Do not rename, merge, re-key, assign global IDs, or infer supersession.
+- Resolve only through an authoritative Canonical Invariant Registry plus owner/authority and approval evidence.
+- A matching or repeated identifier is not evidence that two obligations are identical; a different identifier is not evidence that two obligations are unrelated.
