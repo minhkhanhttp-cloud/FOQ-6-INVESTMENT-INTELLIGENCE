@@ -549,12 +549,36 @@ These criteria define design expectations. Acceptance requires checking actual a
 
 ## 17. Current Reconstruction Findings and Containment
 
-The repository currently contains v4.0–v4.8 reconstruction PRs #114–#123, all Draft at the time this artifact was prepared. These PRs are documentary reconstructions and do not prove that the historical source versions existed as original approved commits.
+The repository currently contains the dedicated reconstruction PRs for v4.0–v4.9: #114–#119 and #121–#124; PR #120 is a separate v4.0–v4.9 lineage/audit artifact. The PR metadata snapshot checked for this addendum shows these PRs OPEN / DRAFT / UNMERGED. These are new documentary reconstructions; they do not prove that historical source versions existed as original GitHub commits or were approved.
 
-Known issues to carry forward without silently normalizing:
-- Reused `RI-xx` identifiers may refer to different concepts across versions; identity collision must be resolved from source lineage, not by renaming from memory.
-- Some prior versions describe planned test slots without fully specifying each scenario. Undefined slots remain `UNDEFINED / NOT SPECIFIED`.
-- Namespace collisions and overlapping ranges (including CE and RC identifiers in v4.6 material) require source-level adjudication.
+### 17.1 Source-verified identifier collisions and numbering conflicts
+
+The following are source-level findings, not adjudications. The collision or inconsistency is recorded; canonical namespace ownership, precedence and supersession remain unresolved.
+
+| Class | Source ranges | Source-defined meanings | Disposition |
+|---|---|---|---|
+| Invariant ID reuse | v4.1 `RI-01–RI-16`; v4.7 `RI-01–RI-24` | Referential Integrity vs Global Recovery Invariants | Exact identifier overlap and semantic difference SOURCE-VERIFIED; canonical resolution OPEN / UNKNOWN. |
+| Test ID reuse | v4.2 `CC-01–CC-07`; v4.4 `CC-01–CC-05` | Concurrent Consistency tests vs Evidence Custody tests | `CC-01–CC-05` overlap with different scenarios; SOURCE-VERIFIED. |
+| Invariant ID reuse | v4.2 `CCI-01–CCI-05`; v4.4 `CCI-01–CCI-10` | Concurrent Consistency invariants vs Custody Continuity invariants | `CCI-01–CCI-05` overlap with different meanings; SOURCE-VERIFIED. |
+| Prefix-family ambiguity | v4.2 `GAI-01–GAI-24`; v4.5 `GAI-451–GAI-474` | Global Audit Invariants vs Global Admissibility Invariants | No numeric overlap; shared GAI family ownership/registry rules NOT ESTABLISHED. |
+| Intra-version namespace reuse | v4.6 event catalogue `CE-01–CE-14`; v4.6 test slots `CE-01–CE-05` | Change Event category IDs vs Change Event test IDs | Same labels used for different object classes; source does not define disambiguating namespace. |
+| Intra-version range inconsistency | v4.6 planned concurrency tests `RC-01–RC-05`; race catalogue `RC-01–RC-07`; scenario table `RC-01–RC-03` | Planned test slots vs race-condition catalogue vs specified scenarios | Preserve all three ranges; source-level discrepancy OPEN. |
+
+### 17.2 Source-defined test-slot completeness
+
+| Version | Planned test slots | Individually described scenarios | Undefined / not specified |
+|---|---:|---:|---:|
+| v4.4 | 28 | 16 | 12 |
+| v4.5 | 32 | 18 | 14 |
+| v4.6 | 40 | 20 | 20 |
+
+These are design inventories, not executions. The undefined slots remain `UNDEFINED / NOT SPECIFIED`; no scenario, fixture or expected result is to be invented to fill them. A planned ID range must not be described as an equal number of fully specified test cases.
+
+### 17.3 Containment rules
+
+- Do not rename, merge, re-key, assign canonical ownership, or infer supersession for any reused identifier without the authoritative registry and approval lineage.
+- Preserve source-defined event IDs and test IDs as separate typed records in any future registry; do not treat matching text labels as the same object.
+- Keep the v4.6 RC range discrepancy visible until an authorized source-level decision resolves it.
 - A test specification is not a test execution. An execution is not an independent verdict. A Draft PR is not an approval record.
 - The earlier preliminary mapping of NBI/test groups to v4.0–v4.8 is a hypothesis only; it must not be treated as verified traceability.
 
