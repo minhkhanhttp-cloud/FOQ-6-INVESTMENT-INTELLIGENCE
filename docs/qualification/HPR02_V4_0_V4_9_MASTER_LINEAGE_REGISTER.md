@@ -707,3 +707,75 @@ This supports a **version-level preservation requirement** for v4.1's identity/r
 - Do not assign IDENTICAL, EXTENDS, REFINES, SUPERSEDES or CONFLICTS to individual pairs without complete definitions and an authorized mapping decision.
 - Preserve source version, artifact, family, object type, exact identifier and source meaning as mandatory disambiguating fields.
 - No canonical namespace, owner, approval, test execution, independent qualification or normative freeze is established by this crosswalk.
+
+
+## 17. Version-scoped AC crosswalk — v4.6, v4.8 and v4.9
+
+### 17.1 Source basis and limits
+
+Recovered Library sources:
+- `Markdown đã dán (1).md`: v4.6 section **Acceptance Criteria HPR-02 v4.6** (16 proposed gates).
+- `Markdown đã dán (1)(1).md`: v4.8 section **Acceptance Criteria** (20 proposed gates) and v4.9 section **Acceptance Criteria v4.9** (20 proposed gates).
+
+The three lists reuse the same unqualified identifiers, but they specify different version-local requirements. The criterion wording is the full source-level description available in these tables; the sources do not provide a separate complete normative definition for every AC row. Accordingly:
+- **Subject** and **Predicate** below are limited to the criterion's literal stated artifact/condition.
+- **Scope**, **Time**, **Authority**, and **Consequence** remain **UNKNOWN** at individual-criterion level unless explicitly stated in the row wording.
+- A requirement to "have" a document, schema, matrix or test case is not evidence that the artifact exists, was approved, was executed, or passed.
+- v4.6 defines only AC-01–AC-16. AC-17–AC-20 are **NOT DEFINED IN THE INSPECTED v4.6 SOURCE**, not missing requirements inferred from later versions.
+
+### 17.2 Complete version-local criterion inventory
+
+| ID | v4.6 source criterion | v4.8 source criterion | v4.9 source criterion |
+|---|---|---|---|
+| AC-01 | Change Event Registry has a standard schema | Failure Domain Taxonomy exists | Normative Baseline Registry exists |
+| AC-02 | Each Event has actor, authority and temporal provenance | Fault Injection Matrix exists | Baseline Lifecycle exists |
+| AC-03 | Reliance Graph has forward/reverse traceability | Coverage Record Schema exists | Freeze Contract exists |
+| AC-04 | Graph has snapshot identity and version | Recovery Coverage Predicate exists | Cross-Version Invariant Reconciliation exists |
+| AC-05 | Impact classification has defined rules | Containment Boundary Contract exists | Supersession Audit exists |
+| AC-06 | UNKNOWN must not be converted to NONE | Blast-radius assessment exists | Partial Supersession Rules exist |
+| AC-07 | M4 dependency is separately controlled | Independence Dimensions exist | Normative Conflict Register exists |
+| AC-08 | Revalidation State Machine has a transition contract | Independent Verdict Contract exists | Conflict Severity Model exists |
+| AC-09 | Illegal transitions are absent | Cross-Version Compatibility Matrix exists | Conflict Resolution Lifecycle exists |
+| AC-10 | Closure suspension does not erase history | Migration Invariants exist | Qualification Evidence Ledger exists |
+| AC-11 | Reopening has valid authority | Closure Survival Contract exists | Evidence Completeness Predicate exists |
+| AC-12 | Separation of duties is checked | Qualification Boundary exists | Baseline Change Control exists |
+| AC-13 | Concurrency and stale snapshots are checked | Fault Injection Execution Protocol exists | Freeze Manifest exists |
+| AC-14 | Revalidation Proof Package is complete | 32 additional test cases exist | Conflict Resolution Engine Specification exists |
+| AC-15 | Independent State Reconstruction succeeds | 20 Resilience Invariants exist | 36 test cases exist |
+| AC-16 | Cross-version reconciliation has evidence | Cross-version reconciliation exists | 24 normative invariants exist |
+| AC-17 | NOT DEFINED IN INSPECTED v4.6 SOURCE | Exception handling exists | Qualification Block Predicate exists |
+| AC-18 | NOT DEFINED IN INSPECTED v4.6 SOURCE | No automatic qualification path | Cross-version reconciliation exists |
+| AC-19 | NOT DEFINED IN INSPECTED v4.6 SOURCE | No automatic Closure reactivation | Exception register exists |
+| AC-20 | NOT DEFINED IN INSPECTED v4.6 SOURCE | Every claim has evidence binding | No automatic qualification path |
+
+### 17.3 Six-attribute semantic disposition
+
+For each version-local AC row, the inspected source supports only the following bounded extraction:
+
+| Attribute | What is supported | What remains unresolved |
+|---|---|---|
+| Subject | The artifact or condition named in the criterion wording (for example, Registry, Matrix, Closure, Evidence Ledger) | Full object model, owner and canonical identity |
+| Predicate | The literal requirement stated (for example, "exists", "has schema", "must not", "is checked") | Normative testable predicate, threshold and validation method unless separately specified |
+| Scope | UNKNOWN at individual AC level | System boundary, affected object types, exclusions and dependency reach |
+| Time | UNKNOWN at individual AC level; v4.6 AC-02 mentions temporal provenance as a required Event attribute, not a complete temporal validity rule | Applicable time window, effective date, ordering and expiry |
+| Authority | v4.6 AC-02 names an Event authority field; other AC rows do not identify an approving authority | Authorized owner, approver, delegation, approval record and authority scope |
+| Consequence | Only explicit negative constraints can be stated literally (e.g. no UNKNOWN-to-NONE conversion; no automatic qualification or Closure reactivation) | Failure disposition, blocking propagation, remediation and qualification effect for each AC |
+
+This is deliberately not a fabricated 56-row expansion of six attributes. The source lists are acceptance-criterion headlines, not full normative definitions. Filling missing attributes by extrapolating from nearby sections would exceed the evidence.
+
+### 17.4 Collision analysis and version-level distinctions
+
+- **AC-01–AC-16:** repeated tokens are SOURCE-VERIFIED across all three versions, but the criterion subjects and predicates differ. For example, AC-01 refers respectively to an Event Registry schema, a Failure Domain Taxonomy, and a Normative Baseline Registry.
+- **AC-17–AC-20:** v4.8 and v4.9 define these rows; the inspected v4.6 list ends at AC-16. The absence in v4.6 is not evidence of supersession or conflict.
+- **Version-local grouping:** v4.6 ACs concern Decision Reliance / Closure revalidation; v4.8 ACs concern resilience and fault-injection assurance; v4.9 ACs concern normative baseline, conflict and freeze governance. These are source-described themes, not proof of formal dependency or priority.
+- **No pairwise semantic relationship is assigned.** The available criterion wording is sufficient to establish repeated identifiers and differing stated subjects, but not to certify IDENTICAL, EXTENDS, REFINES, SUPERSEDES or CONFLICTS as formal normative relationships.
+- Preserve each row as `(source_version, source_artifact, family=Acceptance Criteria, object_type=AC, exact_id, exact_source_wording)`. Do not merge the three sequences into one global AC namespace.
+
+### 17.5 Acceptance and qualification boundary
+
+All three source lists describe proposed acceptance criteria. In particular:
+- v4.6 explicitly states AC-15 (Independent State Reconstruction) and AC-16 (Cross-Version Reconciliation) cannot be accepted by design documents alone; experimental data, independent checking and reproducible evidence are required.
+- v4.8 explicitly states that satisfying the design criteria permits only consideration of design completion; it does not mean qualification has been achieved.
+- v4.9's acceptance list is a design requirement inventory; the source separately states the normative baseline is not frozen and cross-version reconciliation is not verified across all artifacts.
+
+Therefore, this crosswalk establishes **source wording and identifier reuse only**. It does not establish artifact existence, test execution, acceptance, approval, normative freeze or production qualification.
