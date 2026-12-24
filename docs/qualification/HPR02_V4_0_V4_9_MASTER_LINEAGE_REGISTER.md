@@ -613,3 +613,44 @@ Until an authoritative registry and valid approval evidence are recovered:
 4. Preserve N49, NBI, NC, SR, EG, BC, FZ and OR-49 as distinct v4.9 families.
 5. Do not infer global uniqueness, equivalence, extension, supersession, or approval from matching prefixes or sequence numbers.
 6. Keep all design-only inventories separate from executed-test and qualification evidence.
+
+
+## 15. Semantic crosswalk — v4.2 vs v4.4 CCI-01–CCI-05 (six-attribute review)
+
+### 15.1 Evidence basis and method
+
+This bounded comparison uses the recovered Library source `Markdown đã dán (1).md`:
+- v4.2 CCI definitions: source lines 1380–1398.
+- v4.4 CCI catalogue: source lines 2655–2668.
+- v4.4 concrete custody scenarios: source lines 3038–3054.
+
+The six comparison attributes are **Subject, Predicate, Scope, Time, Authority, Consequence**. An attribute is recorded only where the cited source states it. A family heading or short invariant label is not expanded into an unstated rule. The v4.4 source provides names for CCI-01–CCI-05 in the inspected catalogue, but no full normative predicate for those five rows in that section. Therefore the comparison cannot establish semantic equivalence, extension, refinement, supersession or conflict.
+
+### 15.2 Attribute-level crosswalk
+
+| ID | v4.2 source meaning | v4.4 source meaning | Subject | Predicate | Scope | Time | Authority | Consequence | Relationship disposition |
+|---|---|---|---|---|---|---|---|---|---|
+| CCI-01 | Atomic Decision Snapshot: a Decision references a defined input set and must not mix incompatible snapshots | No Unrecorded Custody Transfer | v4.2: Decision and its input set; v4.4: custody transfer (subject inferred only from the catalogue label) | v4.2: prohibit mixing incompatible snapshots; v4.4: UNKNOWN beyond label | v4.2: Decision input snapshot; v4.4: UNKNOWN | UNKNOWN in both definitions | UNKNOWN in both definitions | v4.2: incompatible snapshot mixing prohibited; v4.4: UNKNOWN | UNKNOWN |
+| CCI-02 | Optimistic Concurrency Verification: detect data changes after the prior read or check | Custodian Identity | v4.2: data read/checked; v4.4: custodian identity (label only) | v4.2: detect post-read/check change; v4.4: UNKNOWN beyond label | v4.2: data participating in a read/check; v4.4: UNKNOWN | v4.2: after read/check; v4.4: UNKNOWN | UNKNOWN in both definitions | v4.2: change must be detected; v4.4: UNKNOWN | UNKNOWN |
+| CCI-03 | No Stale Closure: Closure must not be issued from an outdated validation result | Transfer Authorization | v4.2: Closure and validation result; v4.4: transfer authorization (label only) | v4.2: prohibit Closure based on stale validation; v4.4: UNKNOWN beyond label | v4.2: Closure issuance; v4.4: UNKNOWN | v4.2: validation result must remain current at issuance; v4.4: UNKNOWN | UNKNOWN in both definitions | v4.2: stale-result Closure prohibited; v4.4: UNKNOWN | UNKNOWN |
+| CCI-04 | Conflict Preservation: conflict must not be automatically resolved by overwriting one side | Transfer Acceptance | v4.2: conflicting states/sides; v4.4: transfer acceptance (label only) | v4.2: prohibit automatic overwrite resolution; v4.4: UNKNOWN beyond label | v4.2: conflict handling; v4.4: UNKNOWN | UNKNOWN in both definitions | UNKNOWN in both definitions | v4.2: conflict preserved rather than silently overwritten; v4.4: UNKNOWN | UNKNOWN |
+| CCI-05 | Temporal Ordering: event order must be sufficiently determined to distinguish before/after mutation | Content Integrity Across Transfer | v4.2: events and mutation; v4.4: transferred content (label only) | v4.2: establish sufficient event order; v4.4: UNKNOWN beyond label | v4.2: event sequence around mutation; v4.4: UNKNOWN | v4.2: before/after mutation ordering; v4.4: UNKNOWN | UNKNOWN in both definitions | v4.2: distinguish pre-/post-mutation state; v4.4: UNKNOWN | UNKNOWN |
+
+**Interpretation guard:** The v4.4 labels point to a custody domain distinct from the v4.2 definitions, but label-level contrast is not enough to certify a formal semantic conflict. The correct disposition for all five pairs is **IDENTIFIER COLLISION — SOURCE-VERIFIED; SEMANTIC RELATIONSHIP UNKNOWN**. This preserves the source-level finding in Section 12.3 without overstating the evidence.
+
+### 15.3 What the v4.4 test scenarios do and do not establish
+
+The v4.4 source defines three concrete custody scenarios:
+- CC-01: handover without acceptance record → UNKNOWN or BLOCKED.
+- CC-02: custody gap → UNKNOWN.
+- CC-03: digest changes after handover → FAIL.
+
+These scenarios support the custody domain represented by the v4.4 CCI catalogue, but they are **CC test cases**, not full definitions of CCI-01–CCI-05. The source does not explicitly map each CC test to a specific CCI invariant. No one-to-one mapping is inferred. The source's CC-04 and CC-05 planned slots have no concrete scenario definition in the inspected matrix.
+
+### 15.4 Required disposition
+
+1. Keep v4.2 CCI-01–CCI-05 and v4.4 CCI-01–CCI-05 as separate, version-scoped source records.
+2. Preserve the six attributes independently; do not fill v4.4 gaps from its family title, nearby test cases, or assumptions about custody practice.
+3. Do not classify these pairs as IDENTICAL, EXTENDS, REFINES, SUPERSEDES or CONFLICTS until complete normative definitions and an authorized cross-version decision are available.
+4. Keep canonical mapping, ownership, approval and supersession **OPEN / UNKNOWN**.
+5. This section is a source-based design crosswalk only; it is not a test result, independent review, invariant approval or baseline freeze.
