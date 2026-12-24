@@ -224,7 +224,7 @@ The repository search boundary does not justify the absolute statement that no o
 4. Keep the 14 undefined v4.5 test scenarios UNDEFINED / NOT SPECIFIED. Keep v4.6–v4.9 test suites as NOT EXECUTED unless separate execution evidence is produced.
 5. Do not freeze a normative baseline, approve/supersede identifiers, authorize implementation, or alter HPR-02 qualification based on this source comparison.
 
-**Updated overall v4.5–v4.9 disposition (2026-12-24):** source content LOCATED; dedicated GitHub reconstruction PRs #119 and #121–#124 REPOSITORY-VERIFIED as OPEN / DRAFT / UNMERGED; no historical original commits or formal approvals established; RI/CC/CCI exact identifier collisions SOURCE-VERIFIED; GAI prefix-level namespace ambiguity OPEN; v4.4, v4.5 and v4.6 source test-definition gaps preserved; v4.5–v4.9 tests NOT EXECUTED. Bounded source-to-reconstruction checks now record v4.6 and v4.7 identifier/control inventories as matched with stated limits, and v4.8 identifier/control inventory as matched; full-document semantic equivalence remains NOT ESTABLISHED. Normative baseline, approval, supersession and independent review remain NOT ESTABLISHED. HPR-02 remains **FAIL / BLOCKED** and implementation authorization remains **NOT GRANTED**.
+**Updated overall v4.5–v4.9 disposition (2026-12-24):** source content LOCATED; dedicated GitHub reconstruction PRs #119 and #121–#124 REPOSITORY-VERIFIED as OPEN / DRAFT / UNMERGED; no historical original commits or formal approvals established; RI/CC/CCI exact identifier collisions SOURCE-VERIFIED; GAI prefix-level namespace ambiguity OPEN; v4.4, v4.5 and v4.6 source test-definition gaps preserved; v4.5–v4.9 tests NOT EXECUTED. Bounded source-to-reconstruction inventory checks record v4.6, v4.7, v4.8 and v4.9 identifiers/control structures as matched with stated limits; v4.9 source-fidelity corrections are committed to PR #124. Full-document semantic equivalence remains NOT ESTABLISHED. Normative baseline, approval, supersession and independent review remain NOT ESTABLISHED. HPR-02 remains **FAIL / BLOCKED** and implementation authorization remains **NOT GRANTED**.
 
 
 ### 10.7 v4.6 source-to-reconstruction comparison — PR #121
@@ -286,3 +286,26 @@ The six proposed recovery object types (RIN, RCP, RJN, RPL, RCN, RPF), four dist
 The four assurance levels A0–A3, independence levels I0–I3, containment boundaries CB-0–CB-3, six coverage dimensions and status vocabulary, coverage and blast-radius predicates, independent-verdict contract, version-compatibility matrix, normative-version binding, Closure Survival Contract and `ACTIVE_post ⇒ CR = TRUE` safety condition, G0–G3 qualification gates, execution protocol/verdicts, 16-row representative FI matrix and 32-row V48 catalogue are represented in PR #123. The source's explicit distinction between 16 representative FI rows and the 48 v4.7 tests is preserved. The cumulative 80-test figure is represented as a design inventory, not execution evidence.
 
 **Disposition:** v4.8 / PR #123 = **MATCH FOR CHECKED IDENTIFIER AND CONTROL INVENTORY**. The source explicitly describes v4.8 as proposed A0/A1 only; PR #123 preserves that no A2 execution or A3 independent qualification is evidenced. This is not a sentence-by-sentence equivalence certification, independent review, acceptance result, qualification decision or normative adoption.
+
+
+### 10.10 v4.9 source-to-reconstruction comparison — PR #124
+
+**Sources checked:** Library file `Markdown đã dán (1)(1).md`, v4.9 section, lines 1488–2366; exact GitHub file in PR [#124](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/124), branch `docs/hpr02-v4.9-normative-baseline-reconstruction`, path `docs/qualification/hpr02-v4.9-normative-baseline-freeze-cross-version-conflict-qel.md`.
+
+**Bounded identifier comparison:** all checked source-defined identifiers are present in the current PR #124 file, with no missing or extra identifiers detected:
+
+- NC-01–10 (10 conflict categories); QE-01–10 (10 evidence classes); BC-01–10 (10 change categories); FZ-01–09 (9 freeze steps);
+- N49-01–36 (36 proposed tests); NBI-01–24 (24 proposed invariants); AC-01–20 (20 proposed acceptance criteria); OR-49-01–10 (10 open risks).
+
+**Source-fidelity corrections applied to PR #124 in commit `2a41ef2`:**
+
+1. Restored the omitted N0–N8 normative object hierarchy and the source-defined normative precedence order.
+2. Replaced reconstruction-added baseline lifecycle labels with the source-preserved primary path `DRAFT → INVENTORIED → CONFLICT_ANALYSIS → REVIEW_PENDING → APPROVAL_PENDING → FROZEN → ACTIVE → SUPERSEDED`, plus source-preserved branches `REJECTED`, `BLOCKED`, `SUSPENDED`, `REOPENED`, `RETIRED`. The source distinction that FROZEN is not ACTIVE remains explicit.
+3. Restored the exact source relationship vocabulary: `IDENTICAL`, `REFINES`, `EXTENDS`, `SUPERSEDES`, `CONFLICTS`, `DUPLICATES`, `COMPLEMENTS`, `UNRELATED`, `UNKNOWN`. Removed non-source substitutions from the relationship list.
+4. Added the source's IRC record fields and six semantic-comparison attributes (subject, predicate, scope, time, authority, consequence).
+5. Added the distinct Supersession Audit gates SR-01–SR-10 and the source-defined partial-supersession outcomes `SUPERSEDES_FULL`, `SUPERSEDES_PARTIAL`, `SUPERSEDES_CONDITIONALLY`, `SUPERSESSION_PROPOSED`, `SUPERSESSION_REJECTED`.
+6. Explicitly identified NCR as the Normative Conflict Register.
+
+The checked source content also includes the N0–N8 hierarchy, baseline record schema, conflict categories/severity/lifecycle, QEL evidence chain and record, QE-01–10 classes, QEC predicate and EG-01–10 gaps, BC-01–10 change control, FZ-01–09 freeze procedure and manifest, exception classes, conflict-resolution algorithm, qualification block predicate, v4.0–v4.9 reconciliation scope and non-tradeable principles. These are represented in the current PR file. No test execution, approval, freeze or qualification result is claimed.
+
+**Disposition:** v4.9 / PR #124 = **MATCH FOR CHECKED IDENTIFIER INVENTORY; SOURCE-FIDELITY CORRECTIONS APPLIED; FULL-DOCUMENT SEMANTIC EQUIVALENCE NOT INDEPENDENTLY CERTIFIED**. This is not historical authorship/commit proof, normative approval, baseline freeze, independent review, test execution or qualification.
