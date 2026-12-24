@@ -224,7 +224,7 @@ The repository search boundary does not justify the absolute statement that no o
 4. Keep the 14 undefined v4.5 test scenarios UNDEFINED / NOT SPECIFIED. Keep v4.6–v4.9 test suites as NOT EXECUTED unless separate execution evidence is produced.
 5. Do not freeze a normative baseline, approve/supersede identifiers, authorize implementation, or alter HPR-02 qualification based on this source comparison.
 
-**Updated overall v4.5–v4.9 disposition (2026-12-24):** source content LOCATED; dedicated GitHub reconstruction PRs #119 and #121–#124 REPOSITORY-VERIFIED as OPEN / DRAFT / UNMERGED; no historical original commits or formal approvals established; RI/CC/CCI exact identifier collisions SOURCE-VERIFIED; GAI prefix-level namespace ambiguity OPEN; v4.4, v4.5 and v4.6 source test-definition gaps preserved; v4.5–v4.9 tests NOT EXECUTED. Bounded source-to-reconstruction inventory checks record v4.6, v4.7, v4.8 and v4.9 identifiers/control structures as matched with stated limits; v4.9 source-fidelity corrections are committed to PR #124. Full-document semantic equivalence remains NOT ESTABLISHED. Normative baseline, approval, supersession and independent review remain NOT ESTABLISHED. HPR-02 remains **FAIL / BLOCKED** and implementation authorization remains **NOT GRANTED**.
+**Updated overall v4.5–v4.9 disposition (2026-12-24):** source content LOCATED; dedicated GitHub reconstruction PRs #119 and #121–#124 REPOSITORY-VERIFIED as OPEN / DRAFT / UNMERGED; no historical original commits or formal approvals established; RI/CC/CCI exact identifier collisions SOURCE-VERIFIED; GAI prefix-level namespace ambiguity OPEN; v4.4, v4.5 and v4.6 source test-definition gaps preserved. v4.5 inventory now matches after restoring omitted invariant families; its source still defines only 18 of 32 planned test scenarios. v4.6 source defines 20 of 40 planned test scenarios. v4.5–v4.9 tests NOT EXECUTED. Bounded source-to-reconstruction inventory checks record v4.5–v4.9 identifiers/control structures as matched with stated limits; full-document semantic equivalence remains NOT ESTABLISHED. Normative baseline, approval, supersession and independent review remain NOT ESTABLISHED. HPR-02 remains **FAIL / BLOCKED** and implementation authorization remains **NOT GRANTED**.
 
 
 ### 10.7 v4.6 source-to-reconstruction comparison — PR #121
@@ -309,3 +309,23 @@ The four assurance levels A0–A3, independence levels I0–I3, containment boun
 The checked source content also includes the N0–N8 hierarchy, baseline record schema, conflict categories/severity/lifecycle, QEL evidence chain and record, QE-01–10 classes, QEC predicate and EG-01–10 gaps, BC-01–10 change control, FZ-01–09 freeze procedure and manifest, exception classes, conflict-resolution algorithm, qualification block predicate, v4.0–v4.9 reconciliation scope and non-tradeable principles. These are represented in the current PR file. No test execution, approval, freeze or qualification result is claimed.
 
 **Disposition:** v4.9 / PR #124 = **MATCH FOR CHECKED IDENTIFIER INVENTORY; SOURCE-FIDELITY CORRECTIONS APPLIED; FULL-DOCUMENT SEMANTIC EQUIVALENCE NOT INDEPENDENTLY CERTIFIED**. This is not historical authorship/commit proof, normative approval, baseline freeze, independent review, test execution or qualification.
+
+
+### 10.11 v4.5 source-to-reconstruction comparison — PR #119
+
+**Sources checked:** Library file `Markdown đã dán (1).md`, complete v4.5 source section, lines 3201–4000; exact GitHub file in PR [#119](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/119), branch `docs/hpr02-v4.5-admissibility-reconstruction`, path `docs/qualification/hpr02-v4.5-evidence-admissibility-authority-temporal-validity.md`.
+
+**Initial discrepancy found and corrected:** the first PR #119 reconstruction omitted the source's EAI-09–12 and the entire source-defined ACI, TVI, EXI, CEI and DRI invariant tables, although their subject areas were partially discussed in prose. This was a material source-fidelity defect. Commit `1ccfbc1` restores all omitted invariant IDs and names and records the correction in section 20 of PR #119.
+
+**Post-correction identifier comparison:** all checked source-defined identifier families now match exactly, with no missing or extra identifiers detected:
+
+- EAI-01–12 (12); ACI-01–10 (10); ASI-01–12 (12); TVI-01–12 (12);
+- EXI-01–10 (10); CEI-01–08 (8); DRI-01–10 (10); XRI-01–08 (8);
+- GAI-451–474 (24); 18 individually specified adversarial scenario IDs;
+- AC-01–14 (14); R-451–R-460 (10).
+
+**Source-defined test gap:** the source plans 32 tests in eight groups of four but describes only 18 individual scenarios. The other 14 IDs remain `UNDEFINED / NOT SPECIFIED`. PR #119 preserves this source gap; it does not invent the missing scenarios or claim execution.
+
+The source's six independent evidence properties; scoped admissibility tuple; canonical admissibility record and five outcomes; authority capability/delegation model; approval scope dimensions and predicate; four-time model and temporal record; exclusion categories and record; conditional-use contract; reliance classes and reassessment sequence; nine-dimensional evaluation output; separate admissibility/sufficiency assessments; cross-version responsibility boundaries; GAI list; 14 acceptance criteria; 10 UNKNOWN risks; and ADM_CLOSEABLE predicate are represented in the current PR file. This is a bounded content/inventory review, not a full sentence-by-sentence semantic certification.
+
+**Disposition:** v4.5 / PR #119 = **MATCH FOR CHECKED SOURCE IDENTIFIER INVENTORY AFTER CORRECTION; 18/32 TEST SCENARIOS SPECIFIED IN SOURCE; 14 UNDEFINED**. No test execution, independent reconstruction, canonical registry match, approval, normative adoption or baseline freeze is established.
