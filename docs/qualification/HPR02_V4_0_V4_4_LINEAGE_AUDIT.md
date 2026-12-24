@@ -158,3 +158,70 @@ The separate Library source Markdown đã dán (1)(1).md was inspected at lines 
 - approval / normative freeze / supersession: **NOT ESTABLISHED**.
 
 No identifier is renamed, merged, re-keyed, or promoted by this follow-up.
+
+
+## 10. v4.5–v4.9 cross-version identifier, source-lineage and repository-presence audit
+
+### 10.1 Method and evidence boundary
+
+This follow-up compares the two recovered Library source files — `Markdown đã dán (1).md` (v4.5–v4.6) and `Markdown đã dán (1)(1).md` (v4.7–v4.9) — against the repository's current PR search, branch search, default-branch code search, and the exact v4.5 reconstruction PR. The Library files are source/design records; they are not GitHub commit history, approval records, execution evidence, or proof of normative adoption.
+
+Repository searches were performed separately for v4.5, v4.6, v4.7, v4.8 and v4.9. Branch searches were performed for v4.6–v4.9 and for the HPR-02 branch family. Default-branch code searches used version-specific identifiers. Search results are bounded by GitHub search/index coverage and do not prove absence from deleted refs, unindexed history, external stores, or conversations.
+
+### 10.2 Source-defined inventory
+
+| Version | Source-defined scope and identifiers | Planned design volume | Source-declared status |
+|---|---|---|---|
+| **v4.5** | Evidence admissibility, authority continuity, approval scope and temporal validity; EAI-01–08, ASI-01–12, XRI-01–08, GAI-451–474; test groups ADM, AUTH, APR, TMP, EXC, CON, REL and XMC; risks R-451–R-460. | 32 planned test IDs, but only 18 individually specified scenarios; 14 IDs have no scenario definition. 14 proposed acceptance criteria. | Proposal; GAI/XRI not approved; tests not executed; implementation authorization NOT GRANTED. |
+| **v4.6** | Change-event registration, reliance graph, impact classification, state transitions, closure lifecycle, authority, concurrency and reconstruction; GSM-01–28. | 40 proposed tests across CE-01–05, RG-01–05, IC-01–05, ST-01–05, CL-01–05, AT-01–05, RC-01–05 and RR-01–05; 16 proposed acceptance criteria. | Design proposal; GSM items require separate CIR registration/review/approval; tests are specifications, not execution results. |
+| **v4.7** | End-to-end lifecycle recovery and historical consistency; RF-01–12 failure scenarios; RI-01–24 Global Recovery Invariants. | 48 proposed recovery tests, 15 recovery-proof artifact types and 20 proposed acceptance criteria. | Document design only; implementation not authorized; fault injection not executed; historical reconciliation on real artifacts not demonstrated; production qualification unchanged. |
+| **v4.8** | Recovery assurance, fault injection, failure containment, independent resilience and closure survival; RAI-01–20 Global Resilience Invariants. | 12 failure domains; 32 additional fault-injection tests; 80 combined recovery tests across v4.7–v4.8; 20 proposed acceptance criteria; 4 proposed qualification gates. | Implementation authorization NOT GRANTED; fault-injection execution and independent qualification NOT VERIFIED; production qualification unchanged. |
+| **v4.9** | Normative baseline freeze, cross-version conflict resolution, supersession audit and Qualification Evidence Ledger; N49-01–36 tests; NBI-01–24 Global Normative Invariants; risks OR-49-01–10. | 36 proposed tests; 24 proposed normative invariants; 20 proposed acceptance criteria. | DOCUMENT-ONLY proposal; implementation authorization NOT GRANTED; production qualification unchanged. The source itself lists missing inventory, authority mapping, semantic reconciliation, supersession approvals, conflict register, QEL, freeze manifest and independent review as open risks. |
+
+Counts above are source-declared design quantities, not verified executions or approved registry totals. In particular, v4.5's 32 is a planned identifier range, not 32 fully specified scenarios; v4.8's 80 is a cumulative v4.7–v4.8 recovery-test count, not 80 passed tests.
+
+### 10.3 Repository presence and reconstruction lineage
+
+| Version | Current repository evidence inspected | Disposition |
+|---|---|---|
+| **v4.5** | PR [#119](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/119), branch `docs/hpr02-v4.5-admissibility-reconstruction`, one changed file at `docs/qualification/hpr02-v4.5-evidence-admissibility-authority-temporal-validity.md`. PR is OPEN / DRAFT / UNMERGED, 3 commits, 1 changed file. The exact GitHub file was fetched; blob SHA `c4eed86d2b8a2fef13560d36811b6357848eed6c`. Review and PR-comment endpoints returned no submitted reviews or comments. | REPOSITORY-VERIFIED NEW RECONSTRUCTION. It is not a recovered historical v4.5 commit or proof of approval. |
+| **v4.6** | No dedicated v4.6 PR returned by the version-specific PR search; no v4.6 HPR-02 branch returned by branch search; default-branch search for GSM-01 returned no result. | SOURCE LOCATED; DEDICATED GITHUB RECONSTRUCTION NOT FOUND IN THE INSPECTED SEARCH BOUNDARY. |
+| **v4.7** | No dedicated v4.7 PR or v4.7 HPR-02 branch returned. PR search results mentioning v4.7 were cross-reference/audit items (#115 and #120), not a v4.7 reconstruction PR. Default-branch search for RF-01 returned no result. | SOURCE LOCATED; DEDICATED GITHUB RECONSTRUCTION NOT FOUND IN THE INSPECTED SEARCH BOUNDARY. |
+| **v4.8** | No dedicated v4.8 PR or v4.8 HPR-02 branch returned; default-branch search for RAI-01 returned no result. | SOURCE LOCATED; DEDICATED GITHUB RECONSTRUCTION NOT FOUND IN THE INSPECTED SEARCH BOUNDARY. |
+| **v4.9** | No dedicated v4.9 PR or v4.9 HPR-02 branch returned. PR #113 is an earlier Phase A inventory work package that mentions v4.9; it is not a v4.9 reconstruction. Default-branch search for N49-01 returned no result. | SOURCE LOCATED; DEDICATED GITHUB RECONSTRUCTION NOT FOUND IN THE INSPECTED SEARCH BOUNDARY. |
+
+**Chronology correction:** PR #113's earlier inventory snapshot said no v4.0–v4.9 PR had been found at that snapshot. Subsequent reconstruction PRs #114–#119 and audit PR #120 now exist. Those later PRs do not retroactively establish historical original commits for the versions; they are new reconstructions/audit artifacts. The current evidence establishes v4.5 as a reconstruction only. It does not establish GitHub reconstruction artifacts for v4.6–v4.9.
+
+The repository search boundary does not justify the absolute statement that no such material exists anywhere. It supports the narrower disposition above. No v4.6–v4.9 artifact has been fabricated or created by this audit.
+
+### 10.4 Cross-version identifier collisions and namespace risks
+
+1. **RI-01–RI-16: v4.1 vs v4.7 — exact identifier collision, source-verified.** v4.1 assigns RI-01–16 to Referential Integrity; v4.7 assigns RI-01–24 to Global Recovery Invariants. The same identifiers refer to different controls. The canonical namespace owner, registry identity and approved disposition remain NOT ESTABLISHED. This extends the finding already recorded in Section 9.5.
+
+2. **CC-01–CC-05: v4.2 vs v4.4 — exact test-ID collision, source-verified.** v4.2 uses CC-01–07 for Concurrent Consistency test cases; v4.4 uses CC-01–05 for Custody test cases. For example, v4.2 CC-01 concerns concurrent decision/snapshot consistency, while v4.4 CC-01 concerns a custody handover without an acceptance record. These are not interchangeable tests.
+
+3. **CCI-01–CCI-05: v4.2 vs v4.4 — exact invariant-ID collision, source-verified.** v4.2 CCI-01–05 describe concurrent consistency (including atomic decision snapshot, optimistic concurrency, stale closure, conflict preservation and temporal ordering); v4.4 CCI-01–10 describe custody continuity (including unrecorded transfer, custodian identity, transfer authorization/acceptance and integrity across transfer). The overlapping identifiers have materially different semantics.
+
+4. **GAI family reuse: v4.2 GAI-01–24 vs v4.5 GAI-451–474 — prefix-level namespace ambiguity, not an exact numeric collision.** v4.2 calls GAI-01–24 Global Audit Invariants; v4.5 calls GAI-451–474 Global Admissibility Invariants and proposes their registration in the CIR. The numeric ranges do not overlap, but no approved registry evidence establishes whether this is one governed GAI namespace, a reserved range, or separate families. Do not infer ownership or registry acceptance.
+
+5. **v4.5 XRI-01–08, v4.6 GSM-01–28, v4.8 RAI-01–20 and v4.9 NBI-01–24** are source-defined proposed families. Their stated responsibilities touch or depend on earlier controls (cross-version rules, reliance/state transitions, recovery/resilience, baseline governance). The source describes dependencies and intended reconciliation, but no approved cross-version registry, semantic-equivalence mapping, stable global IDs, or supersession decisions were located. Similar subject matter is not proof of identical semantics or formal inheritance.
+
+**No identifier has been renamed, merged, re-keyed, assigned a canonical owner, marked superseded, or promoted to APPROVED.**
+
+### 10.5 Normative lineage, approval and execution disposition
+
+- The v4.5–v4.9 source sections consistently describe design proposals and withhold implementation authorization. v4.7–v4.9 explicitly state DOCUMENT-ONLY / no implementation authorization / production qualification unchanged; v4.5 and v4.6 likewise leave their proposals subject to registry review and execution.
+- No approved HPR-02 Canonical Invariant Registry, normative baseline freeze manifest, complete source-to-version lineage, or authorized cross-version conflict-resolution record has been established by the evidence inspected.
+- No source-declared test count in v4.5–v4.9 is proof of execution. No independent qualification PASS or production qualification change is established.
+- v4.9's proposed Qualification Block Predicate is not a qualification decision. Its own source states that satisfying the predicate would only permit consideration of a qualification decision, not create one.
+- Cross-version semantic equivalence and normative continuity for v4.5–v4.9 are **NOT ESTABLISHED**. The exact identifier collisions above are **SOURCE-VERIFIED**; their canonical resolution remains **OPEN / UNKNOWN**.
+
+### 10.6 Required correction and continuation path
+
+1. Keep PR #119 and PR #120 OPEN / DRAFT / UNMERGED; do not treat the v4.5 reconstruction as historical or approved.
+2. Before reconstructing v4.6–v4.9 on GitHub, preserve the exact source sections and complete identifier/test inventories, then create separate clearly labelled reconstruction artifacts. Do not claim those files existed historically.
+3. Create an explicit collision register for RI, CC, CCI and the GAI family; require authoritative registry/owner and approval evidence before resolving any collision.
+4. Keep the 14 undefined v4.5 test scenarios UNDEFINED / NOT SPECIFIED. Keep v4.6–v4.9 test suites as NOT EXECUTED unless separate execution evidence is produced.
+5. Do not freeze a normative baseline, approve/supersede identifiers, authorize implementation, or alter HPR-02 qualification based on this source comparison.
+
+**Overall v4.5–v4.9 disposition:** source content LOCATED; v4.5 GitHub reconstruction VERIFIED as a Draft; dedicated GitHub reconstructions for v4.6–v4.9 NOT FOUND within the inspected boundary; RI/CC/CCI exact identifier collisions SOURCE-VERIFIED; GAI prefix-level namespace ambiguity OPEN; normative baseline, approval, execution and source-to-reconstruction equivalence NOT ESTABLISHED. HPR-02 remains **FAIL / BLOCKED** and implementation authorization remains **NOT GRANTED**.
