@@ -224,7 +224,7 @@ The repository search boundary does not justify the absolute statement that no o
 4. Keep the 14 undefined v4.5 test scenarios UNDEFINED / NOT SPECIFIED. Keep v4.6–v4.9 test suites as NOT EXECUTED unless separate execution evidence is produced.
 5. Do not freeze a normative baseline, approve/supersede identifiers, authorize implementation, or alter HPR-02 qualification based on this source comparison.
 
-**Updated overall v4.5–v4.9 disposition (2026-12-24):** source content LOCATED; dedicated GitHub reconstruction PRs #119 and #121–#124 REPOSITORY-VERIFIED as OPEN / DRAFT / UNMERGED; no historical original commits or formal approvals established; RI/CC/CCI exact identifier collisions SOURCE-VERIFIED; GAI prefix-level namespace ambiguity OPEN; v4.5 and v4.6 source test-definition gaps preserved; v4.5–v4.9 tests NOT EXECUTED; normative baseline, approval, supersession, independent review and source-to-reconstruction semantic equivalence NOT ESTABLISHED. HPR-02 remains **FAIL / BLOCKED** and implementation authorization remains **NOT GRANTED**.
+**Updated overall v4.5–v4.9 disposition (2026-12-24):** source content LOCATED; dedicated GitHub reconstruction PRs #119 and #121–#124 REPOSITORY-VERIFIED as OPEN / DRAFT / UNMERGED; no historical original commits or formal approvals established; RI/CC/CCI exact identifier collisions SOURCE-VERIFIED; GAI prefix-level namespace ambiguity OPEN; v4.4, v4.5 and v4.6 source test-definition gaps preserved; v4.5–v4.9 tests NOT EXECUTED. Bounded source-to-reconstruction checks now record v4.6 and v4.7 identifier/control inventories as matched with stated limits, and v4.8 identifier/control inventory as matched; full-document semantic equivalence remains NOT ESTABLISHED. Normative baseline, approval, supersession and independent review remain NOT ESTABLISHED. HPR-02 remains **FAIL / BLOCKED** and implementation authorization remains **NOT GRANTED**.
 
 
 ### 10.7 v4.6 source-to-reconstruction comparison — PR #121
@@ -269,3 +269,20 @@ The six proposed recovery object types (RIN, RCP, RJN, RPL, RCN, RPF), four dist
 **Cross-version collision:** the v4.1 `RI-01–RI-16` vs v4.7 `RI-01–RI-24` reuse is preserved and flagged in PR #122. Its canonical namespace ownership, registry identity and approval/supersession disposition remain OPEN / UNKNOWN.
 
 **Disposition:** v4.7 / PR #122 = **MATCH FOR CHECKED IDENTIFIER AND CONTROL INVENTORY; STATE-DIAGRAM EDGE EQUIVALENCE NOT VERIFIED FROM THE RECOVERED TEXT EXTRACTION**. This is not a sentence-by-sentence equivalence certification, independent review, registry approval, test execution or normative adoption.
+
+
+### 10.9 v4.8 source-to-reconstruction comparison — PR #123
+
+**Sources checked:** Library file `Markdown đã dán (1)(1).md`, v4.8 section (lines 776–approximately 1468); exact GitHub file in PR [#123](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/123), branch `docs/hpr02-v4.8-resilience-assurance-reconstruction`, path `docs/qualification/hpr02-v4.8-recovery-assurance-fault-injection-independent-qualification.md` (592 lines at review).
+
+**Bounded identifier comparison:** all checked source-defined identifier families are present in PR #123, with no missing or extra identifiers detected:
+
+- FD-01–12 (12 failure domains); FI-01–16 (16 representative fault-injection rows);
+- CI-01–08 (8 containment invariants); ID-01–08 (8 independence dimensions);
+- VI-01–10 (10 migration invariants); CSA-01–10 (10 Closure survival scenarios);
+- V48-01–32 (32 proposed additional tests); RAI-01–20 (20 resilience invariants);
+- AC-01–20 (20 proposed acceptance criteria); OR-48-01–10 (10 open risks).
+
+The four assurance levels A0–A3, independence levels I0–I3, containment boundaries CB-0–CB-3, six coverage dimensions and status vocabulary, coverage and blast-radius predicates, independent-verdict contract, version-compatibility matrix, normative-version binding, Closure Survival Contract and `ACTIVE_post ⇒ CR = TRUE` safety condition, G0–G3 qualification gates, execution protocol/verdicts, 16-row representative FI matrix and 32-row V48 catalogue are represented in PR #123. The source's explicit distinction between 16 representative FI rows and the 48 v4.7 tests is preserved. The cumulative 80-test figure is represented as a design inventory, not execution evidence.
+
+**Disposition:** v4.8 / PR #123 = **MATCH FOR CHECKED IDENTIFIER AND CONTROL INVENTORY**. The source explicitly describes v4.8 as proposed A0/A1 only; PR #123 preserves that no A2 execution or A3 independent qualification is evidenced. This is not a sentence-by-sentence equivalence certification, independent review, acceptance result, qualification decision or normative adoption.
