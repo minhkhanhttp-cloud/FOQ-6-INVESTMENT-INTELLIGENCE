@@ -524,3 +524,92 @@ The recovered source specifies 40 planned test slots (eight groups × five), but
 - Preserve RC-04/RC-05 as UNDEFINED / NOT SPECIFIED.
 - Do not create test procedures, expected outcomes, typed-ID migrations, or invariant mappings by inference.
 - Resolve namespace design only through an authoritative registry and documented owner/approval evidence.
+
+
+## 14. v4.7–v4.9 source-level identifier and evidence crosswalk
+
+This section extends the bounded source audit to v4.7, v4.8 and v4.9. Counts and identifiers below describe what the recovered design source specifies; they do not establish test execution, approval, or normative adoption.
+
+### 14.1 v4.7 — recovery identifiers and cross-version RI collision
+
+The recovered v4.7 source specifies:
+
+| Family | Source range / count | Object type |
+|---|---:|---|
+| T01–T48 | 48 | Recovery/fault-injection test cases |
+| RI-01–RI-24 | 24 | Global Recovery Invariants |
+| RP-01–RP-15 | 15 | Recovery proof artifacts |
+| AG-01–AG-20 | 20 | Acceptance criteria / gates |
+| OR-01–OR-10 | 10 | Open risks |
+
+The RI-01–RI-16 overlap with v4.1 is already itemized in Section 12. It is a verified same-token/different-meaning collision, not evidence that one family supersedes the other. v4.7 RI-17–RI-24 continue the recovery-specific family and must remain version-scoped.
+
+The v4.7 source expressly distinguishes `RECOVERY_VERIFIED`, `DECISION_REVALIDATED` and `CLOSURE_RECONFIRMED`; success at one layer does not imply success at the next. Its 48 T-cases and 20 AG gates are described as design proposals; the source states fault injection was not executed and historical reconciliation was not proven against actual artifacts.
+
+### 14.2 v4.8 — distinct test, invariant and dimension namespaces
+
+The recovered v4.8 source specifies these separate families:
+
+| Family | Source range / count | Object type |
+|---|---:|---|
+| FI-01–FI-16 | 16 | Representative fault-injection matrix rows |
+| V48-01–V48-32 | 32 | Additional v4.8 adversarial test cases |
+| CI-01–CI-08 | 8 | Containment invariants |
+| ID-01–ID-08 | 8 | Independence dimensions, not test IDs |
+| RAI-01–RAI-20 | 20 | Global Resilience Invariants |
+| AC-01–AC-20 | 20 | Acceptance criteria |
+| OR-48-01–OR-48-10 | 10 | Open risks |
+
+The source explicitly says the 16 FI rows are representative and do not replace the v4.7 set of 48 tests. The V48-01–V48-32 group is described as 32 additional cases, yielding 80 test cases across v4.7–v4.8 in the source's stated accounting. That total is a design inventory, not an execution count.
+
+The prefix `ID` is used for Independence Dimensions (ID-01–ID-08), while `FI` and `V48` are test families. Do not classify ID-01–ID-08 as test cases merely because they are numbered. Similarly, CI and RAI are invariant families and must not be conflated with test IDs.
+
+### 14.3 v4.9 — normative baseline identifiers
+
+The recovered v4.9 source specifies:
+
+| Family | Source range / count | Object type |
+|---|---:|---|
+| N49-01–N49-36 | 36 | Adversarial test cases |
+| NBI-01–NBI-24 | 24 | Global Normative Invariants |
+| NC-01–NC-10 | 10 | Normative conflict categories |
+| SR-01–SR-10 | 10 | Supersession requirements / gates |
+| EG-01–EG-10 | 10 | Evidence-gap classifications |
+| BC-01–BC-10 | 10 | Baseline change categories |
+| FZ-01–FZ-09 | 9 | Baseline freeze procedure steps |
+| AC-01–AC-20 | 20 | Acceptance criteria |
+| OR-49-01–OR-49-10 | 10 | Open risks |
+
+The v4.9 source uses the prefix `NC` for conflict categories, not test cases; `N49` is the test-case prefix. `SR`, `EG`, `BC` and `FZ` are separate requirement/classification/process families. These must not be collapsed into one test catalogue.
+
+### 14.4 AC-01–AC-20 repeated across v4.6, v4.8 and v4.9
+
+The same unqualified `AC-01`…`AC-20` sequence is reused in different version documents with different acceptance-criterion meanings. Examples from the source:
+
+| Token | v4.6 meaning | v4.8 meaning | v4.9 meaning |
+|---|---|---|---|
+| AC-01 | Change Event Registry has a standard schema | Failure Domain Taxonomy exists | Normative Baseline Registry exists |
+| AC-02 | Each event has actor, authority and temporal provenance | Fault Injection Matrix exists | Baseline Lifecycle exists |
+| AC-03 | Reliance Graph has forward/reverse traceability | Coverage Record Schema exists | Freeze Contract exists |
+| AC-04 | Graph has snapshot identity and version | Recovery Coverage Predicate exists | Cross-Version Invariant Reconciliation exists |
+| AC-05 | Impact classification has defined rules | Containment Boundary Contract exists | Supersession Audit exists |
+
+**Finding:** AC identifiers are version-local in the source context, not globally unique. A cross-version registry that stores only `AC-01` without version and source-artifact binding would be ambiguous. No source evidence authorizes renumbering or treating the repeated AC rows as identical.
+
+### 14.5 v4.7–v4.9 design status and assurance boundary
+
+- v4.7 labels the 48 tests and 24 recovery invariants as proposed design; fault injection is not executed.
+- v4.8 labels its test suite and resilience controls as design; fault-injection execution and independent qualification are not verified.
+- v4.9 states its 36 tests and 24 normative invariants are proposed; it separately states the actual normative baseline is not frozen, cross-version reconciliation is not verified over all artifacts, QEL is design-only, and independent baseline review has not occurred.
+- None of these source statements constitutes an approval record, execution log, independent verdict, or baseline freeze manifest.
+
+### 14.6 Containment and required canonical fields
+
+Until an authoritative registry and valid approval evidence are recovered:
+
+1. Preserve each identifier with `source_version`, `source_artifact`, `family`, `object_type`, and source meaning.
+2. Treat `RI-01–RI-16` (v4.1/v4.7) and `AC-01–AC-20` (v4.6/v4.8/v4.9) as SOURCE-VERIFIED cross-version collisions.
+3. Preserve ID-01–ID-08 in v4.8 as independence dimensions, not tests.
+4. Preserve N49, NBI, NC, SR, EG, BC, FZ and OR-49 as distinct v4.9 families.
+5. Do not infer global uniqueness, equivalence, extension, supersession, or approval from matching prefixes or sequence numbers.
+6. Keep all design-only inventories separate from executed-test and qualification evidence.
