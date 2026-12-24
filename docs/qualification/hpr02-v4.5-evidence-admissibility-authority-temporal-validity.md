@@ -242,7 +242,7 @@ Source-explicit adversarial examples:
 | XMC-01 | v4.4 reports custody PASS but v4.5 provenance is insufficient | Must not infer ADMISSIBLE |
 | XMC-02 | Approval is revoked while an old verdict is still represented as current | Impact review required |
 
-The source names all 32 test IDs/ranges, but only the cases above are fully visible in the recovered excerpts. The remaining case descriptions must be recovered from the complete source before this test catalogue can be called complete. No test has been run.
+The complete v4.5 source section recovered from the Library file contains the 32-ID group/range plan but only 18 individually specified adversarial scenarios (ADM 2; AUTH 3; APR 2; TMP 3; EXC 2; CON 2; REL 2; XMC 2). The source itself does not specify the remaining 14 scenarios in that section. This is a source-content gap, not merely a retrieval gap. The 14 cases must remain UNDEFINED / NOT SPECIFIED; they must not be invented to make the matrix appear complete. No test has been run.
 
 ## 11. Cross-version reconciliation with v4.0–v4.4
 
@@ -382,7 +382,7 @@ This predicate only indicates that an assessment may be eligible for proposed cl
 
 - Design content: reconstructed from the available Library source excerpts.
 - Historical v4.5 GitHub artifact: NOT FOUND in the inspected repository search boundary.
-- Complete recovery of all 32 test descriptions: NOT ESTABLISHED.
+- Test-matrix source completeness: 18 individually specified scenarios; 14 of the 32 planned IDs have no scenario definition in the recovered complete v4.5 source section.
 - GAI-451–474: proposed, not approved or registered.
 - XRI-01–08: proposed, not approved or registered.
 - Acceptance criteria: proposed, not verified.
@@ -395,7 +395,7 @@ This predicate only indicates that an assessment may be eligible for proposed cl
 
 ## 17. Review required before any normative adoption
 
-1. Compare this reconstruction against the complete original v4.5 source, including the full 32-case test descriptions and all omitted details.
+1. Resolve the source's test-matrix discrepancy: retain the 32-ID range plan, but obtain an authorized source amendment defining the 14 currently unspecified cases, or formally revise the proposed test count through the proper approval process.
 2. Verify identifiers and ownership against the canonical registry; do not silently rename or register proposed IDs.
 3. Reconcile v4.0–v4.4 source artifacts, schemas, rules and dependency mappings.
 4. Verify the authority and approval channels and obtain explicit owner decisions through the established process.
@@ -405,3 +405,17 @@ This predicate only indicates that an assessment may be eligible for proposed cl
 ## Safety and non-authorization
 
 Documentation-only. No runtime, schema, validator, workflow, permissions, tests, fixtures, adapters, provider integration, installer/updater/uninstaller, filesystem, historical evidence or production changes are included. No tests or qualification executions were performed. Historical Runs #2–#5 and prior PRs are not modified. This reconstruction creates no approval, authority grant, exception, gate closure, qualification PASS or implementation authorization.
+
+
+## 18. Source completeness correction — 2026-12-24
+
+A direct read of the complete source section 10.1 confirms that the limitation is in the source content itself, not simply in the earlier search excerpts.
+
+- The source declares eight groups of four tests (32 planned IDs).
+- The source provides only 18 individually described scenarios.
+- The remaining 14 IDs are not defined in the source's v4.5 adversarial matrix section.
+- Therefore the statement "32 test cases proposed" describes the planned ID ranges/count, not 32 fully specified test cases.
+- The 14 unspecified cases are recorded as **UNDEFINED / NOT SPECIFIED**, not as recovered tests and not as passing tests.
+- No test execution has occurred.
+
+This correction supersedes any wording elsewhere in this document that could be read as implying that 32 complete test specifications exist in the source. It does not alter the proposed GAI/XRI lists, acceptance criteria, qualification status, or authorization state.
