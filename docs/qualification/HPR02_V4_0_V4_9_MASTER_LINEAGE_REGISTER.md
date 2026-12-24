@@ -450,3 +450,77 @@ The numeric ranges do not overlap. The shared GAI prefix and both sources' refer
 - Do not rename, merge, re-key, assign global IDs, or infer supersession.
 - Resolve only through an authoritative Canonical Invariant Registry plus owner/authority and approval evidence.
 - A matching or repeated identifier is not evidence that two obligations are identical; a different identifier is not evidence that two obligations are unrelated.
+
+
+## 13. v4.6 source-level semantic and namespace crosswalk
+
+This section records only distinctions directly supported by the recovered v4.6 source. It is a source audit, not a canonical namespace decision or an approval of the proposed design.
+
+### 13.1 CE-01–CE-05: event-category identifiers versus test identifiers
+
+The v4.6 Change Event Registry uses CE-01–CE-14 as **event-category IDs**. The adversarial test matrix separately uses CE-01 and CE-02 as **test-case IDs**.
+
+| Textual ID | Change Event Registry meaning | Adversarial test meaning | Assessment |
+|---|---|---|---|
+| CE-01 | Evidence Revoked | Change Event has no authority reference; expected BLOCKED | Same token, different object type |
+| CE-02 | Evidence Corrected | Event is recorded more than once; expected idempotent handling | Same token, different object type |
+| CE-03 | Evidence Superseded | No concrete CE-03 test row in the recovered mandatory-scenario table | Event category only in the checked source section |
+| CE-04 | Custody Breach | No concrete CE-04 test row in the recovered mandatory-scenario table | Event category only in the checked source section |
+| CE-05 | Provenance Disputed | No concrete CE-05 test row in the recovered mandatory-scenario table | Event category only in the checked source section |
+| CE-06–CE-14 | Approval Revoked; Approval Expired; Authority Suspended; Authority Revoked; Invariant Superseded; Verdict Revoked; New Contradictory Evidence; Oracle Rule Defect; Closure Proof Defect | No matching CE-06–CE-14 test IDs are listed in the checked matrix | Event categories, not test coverage evidence |
+
+**Finding:** CE-01 and CE-02 are a verified cross-type identifier collision inside v4.6 itself. The source uses the same unqualified textual namespace for event categories and tests. The source does not state a typed-ID convention (for example, event_type_id versus test_case_id) that would formally disambiguate them. Do not silently rename either family or assume the collision is harmless.
+
+### 13.2 CEI-01–CEI-08: a third, distinct family
+
+The v4.6 source separately lists eight Event Invariants:
+
+| ID | Source-defined obligation |
+|---|---|
+| CEI-01 | Every change has its own ID |
+| CEI-02 | A recorded event must not be directly edited |
+| CEI-03 | A correction must create a correction event |
+| CEI-04 | Actor and authority must be identified |
+| CEI-05 | Effective time and recorded time must be distinguished |
+| CEI-06 | An event must have an impact scope |
+| CEI-07 | Impact must not be inferred automatically without grounds |
+| CEI-08 | Every transition must trace to an event or valid delegated decision |
+
+The source therefore distinguishes CE event categories, CEI event invariants, and CE-labelled test cases by headings/context, but does not provide one global typed identifier schema in the checked material. The CEI prefix is textually distinct; this does not resolve the CE event/test collision.
+
+### 13.3 RC-01–RC-05: planned concurrency range versus concrete scenarios
+
+The v4.6 test-group summary allocates five concurrency tests, RC-01–RC-05. The recovered mandatory-scenario table defines only three concrete RC scenarios:
+
+| ID | Concrete source scenario | Expected result |
+|---|---|---|
+| RC-01 | Evidence is revoked concurrently with Closure approval | Conflict |
+| RC-02 | Graph snapshot is stale | Reject transition |
+| RC-03 | Retry of an already committed transition | No duplicate record |
+| RC-04 | No individual scenario row found in the recovered mandatory-scenario table | UNDEFINED / NOT SPECIFIED |
+| RC-05 | No individual scenario row found in the recovered mandatory-scenario table | UNDEFINED / NOT SPECIFIED |
+
+**Finding:** the 5-slot planned range is not equivalent to five specified scenarios. RC-04 and RC-05 must remain undefined; no expected outcome or test procedure is inferred.
+
+### 13.4 RC versus other v4.6 namespaces
+
+The same v4.6 source declares the concurrency group as RC-01–05, while its listed invariant families include RGI (Reliance Graph Invariants) and RSI (Revalidation State Invariants), alongside CEI, IMI, CSI, ATI, RP and GSM. The source-level group label RC is therefore not, by itself, a declared invariant family. The recovered excerpt does not define a canonical relationship between the RC test IDs and RGI/RSI/CSI obligations.
+
+Disposition: preserve RC as the source's test-group prefix; do not reinterpret it as RGI, RSI or another invariant family without an explicit source mapping.
+
+### 13.5 v4.6 evidence completeness boundary
+
+The recovered source specifies 40 planned test slots (eight groups × five), but the mandatory-scenario table supplies 20 concrete rows in total. The source's own v4.6 register identifies 20 remaining slots as undefined. The concrete rows are design specifications with expected outcomes, not evidence of execution. In particular:
+
+- A test ID appearing in a matrix proves specification presence only.
+- An expected outcome is not an observed result.
+- The 20 undefined slots cannot be filled by extrapolating neighboring cases.
+- AC-15 (Independent State Reconstruction) and AC-16 (Cross-version reconciliation) explicitly require experimental/independent evidence; design text alone is insufficient.
+
+### 13.6 Required containment
+
+- Preserve the three source object types: event category, event invariant, and test case.
+- Record CE-01/CE-02 as a SOURCE-VERIFIED cross-type collision; canonical namespace disposition remains OPEN / UNKNOWN.
+- Preserve RC-04/RC-05 as UNDEFINED / NOT SPECIFIED.
+- Do not create test procedures, expected outcomes, typed-ID migrations, or invariant mappings by inference.
+- Resolve namespace design only through an authoritative registry and documented owner/approval evidence.
