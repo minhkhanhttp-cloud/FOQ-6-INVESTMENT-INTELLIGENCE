@@ -1,4 +1,4 @@
-# HPR-02 v4.0–v4.4 — Source Lineage & Approval Evidence Audit
+# HPR-02 v4.0–v4.9 — Master Source Lineage, Reconstruction & Approval Evidence Audit
 
 **Audit date:** 2026-12-24  
 **Audit class:** Documentation-only, read-only source review plus repository audit note  
@@ -329,3 +329,55 @@ The checked source content also includes the N0–N8 hierarchy, baseline record 
 The source's six independent evidence properties; scoped admissibility tuple; canonical admissibility record and five outcomes; authority capability/delegation model; approval scope dimensions and predicate; four-time model and temporal record; exclusion categories and record; conditional-use contract; reliance classes and reassessment sequence; nine-dimensional evaluation output; separate admissibility/sufficiency assessments; cross-version responsibility boundaries; GAI list; 14 acceptance criteria; 10 UNKNOWN risks; and ADM_CLOSEABLE predicate are represented in the current PR file. This is a bounded content/inventory review, not a full sentence-by-sentence semantic certification.
 
 **Disposition:** v4.5 / PR #119 = **MATCH FOR CHECKED SOURCE IDENTIFIER INVENTORY AFTER CORRECTION; 18/32 TEST SCENARIOS SPECIFIED IN SOURCE; 14 UNDEFINED**. No test execution, independent reconstruction, canonical registry match, approval, normative adoption or baseline freeze is established.
+
+
+## 11. Consolidated HPR-02 v4.0–v4.9 master lineage register
+
+This register consolidates the bounded source and repository checks in Sections 2, 9 and 10. It distinguishes source design inventory, GitHub reconstruction presence, source-to-reconstruction comparison, and normative/qualification status.
+
+| Version | Source-defined focus / principal inventory | Test design in source | GitHub reconstruction | Bounded source comparison |
+|---|---|---|---|---|
+| v4.0 | Decision-to-Evidence traceability; 8 HPR4-DOC deliverables; dependency/reliance and Closure proof | 8 completion criteria; no numbered adversarial test matrix declared in the source section | [PR #114](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/114) | PARTIAL — detailed historical runtime-status inheritance and illustrative object chain omitted |
+| v4.1 | RI-01–16, VR-01–07, GI-01–08; canonical objects and Relationship Registry | 15 CT tests; 8 acceptance criteria; 6 risks | [PR #115](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/115) | MATCH for checked source identifier inventory; cross-version RI namespace collision is separate and unresolved |
+| v4.2 | GAI-01–24; adversarial ledger consistency and independent verification | 56 planned test specifications; 7 acceptance gates; 8 risks | [PR #116](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/116) | MATCH for checked section and identifier inventory; tests not executed |
+| v4.3 | CIR / normative Oracle; CR, EB, OI, CMI, NCI, AO families | 20 AO tests; 10 acceptance criteria; 8 risks | [PR #117](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/117) | PARTIAL — core inventory matched; source reconciliation example RI-06 / VR-04 / GAI-03 omitted |
+| v4.4 | Evidence provenance, custody, transfer, transformation and verdict provenance; GCI-01–20 proposed | 28 planned slots; 16 concrete scenarios; 12 undefined; 12 acceptance criteria; 8 risks | [PR #118](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/118) | MATCH for checked identifier inventory with source-defined test gap; illustrative derived-evidence chain omitted |
+| v4.5 | EAI, ACI, ASI, TVI, EXI, CEI, DRI, XRI and GAI-451–474 | 32 planned slots; 18 concrete scenarios; 14 undefined; 14 acceptance criteria; 10 risks | [PR #119](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/119) | MATCH for checked identifier inventory after source-fidelity correction; see §10.11 |
+| v4.6 | CEI, RGI, IMI, RSI, CSI, ATI, RP, GSM families | 40 planned slots; 20 concrete scenarios; 20 undefined; 16 acceptance criteria; 10 risks | [PR #121](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/121) | MATCH for checked identifier/control inventory with RC/CE namespace inconsistencies and illustrative graph omission; see §10.7 |
+| v4.7 | RF, HC, RI, RP; recovery proof and historical consistency | 48 proposed tests; 20 acceptance gates; 10 risks | [PR #122](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/122) | MATCH for checked identifier/control inventory; exact state-diagram edge equivalence NOT VERIFIED; see §10.8 |
+| v4.8 | FD, FI, CI, ID, VI, CSA, V48, RAI families; resilience assurance | 16 representative FI rows plus 32 additional V48 test IDs; 20 acceptance criteria; 10 risks | [PR #123](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/123) | MATCH for checked identifier/control inventory; source stage is proposed A0/A1, not A2/A3 qualification; see §10.9 |
+| v4.9 | N0–N8 normative hierarchy; baseline lifecycle; IRC/NCR; QEL; NC/QE/BC/FZ/NBI families | 36 proposed tests; 20 acceptance criteria; 10 risks | [PR #124](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/124) | MATCH for checked identifier inventory after source-fidelity corrections; full-document semantic equivalence not independently certified; see §10.10 |
+
+### 11.1 Repository state snapshot
+
+PR metadata was re-fetched from GitHub on 2026-12-24. Every version reconstruction PR #114–#119 and #121–#124 is OPEN / DRAFT / UNMERGED and targets `main`. PR #120 is the separate lineage-audit PR and is also OPEN / DRAFT / UNMERGED. No merge into `main` is evidenced by this snapshot.
+
+These are new reconstruction artifacts, not recovered historical original commits. A Draft PR is not an approval. A commit is not normative adoption. A source-to-reconstruction identifier match is not semantic equivalence certification.
+
+### 11.2 Cross-version conflicts requiring an authority decision
+
+| Conflict | Source evidence | Current disposition |
+|---|---|---|
+| RI-01–16 reused | v4.1 Referential Integrity vs v4.7 Global Recovery Invariants | SOURCE-VERIFIED collision; canonical ownership/supersession UNKNOWN |
+| CC-01–05 reused | v4.2 Concurrent Consistency tests vs v4.4 Custody tests | SOURCE-VERIFIED collision; typed namespace/ownership unresolved |
+| CCI-01–05 reused | v4.2 Concurrent Consistency invariants vs v4.4 Custody Continuity invariants | SOURCE-VERIFIED collision; canonical disposition unresolved |
+| GAI prefix family | v4.2 GAI-01–24 vs v4.5 GAI-451–474 | Numeric ranges do not overlap; common namespace governance UNKNOWN |
+| CE-01–05 reused in v4.6 | Change-event category IDs vs test IDs | Source-level type collision; no silent renaming permitted |
+| RC ranges in v4.6 | Planned RC-01–05, catalogue RC-01–07, scenario RC-01–03 | Source-level range discrepancy; preserve all ranges pending authorized resolution |
+
+No identifier has been renamed, merged, re-keyed, assigned canonical ownership, marked superseded or promoted to APPROVED.
+
+### 11.3 Global qualification and authorization boundary
+
+- Normative baseline: **NOT FROZEN**.
+- Canonical invariant registry: **NOT LOCATED / NOT ESTABLISHED**.
+- Historical approval and authority lineage: **NOT ESTABLISHED**.
+- Full semantic equivalence across v4.0–v4.9: **NOT ESTABLISHED**.
+- Test execution and independent qualification: **NOT EVIDENCED**.
+- HPR-02: **FAIL / BLOCKED**.
+- Implementation authorization: **NOT GRANTED**.
+- Production qualification: **UNCHANGED**.
+
+### 11.4 Next controlled work item
+
+The next work item is not another version reconstruction. It is a source-backed **v4.0–v4.9 invariant and requirement crosswalk**: map each source-defined invariant to its exact source version, subject/predicate/scope/time/authority/consequence, dependencies, duplicate or conflict candidates, and available approval evidence. Keep unresolved mappings UNKNOWN. No canonical IDs, supersession edges or baseline freeze decisions may be created by inference.
