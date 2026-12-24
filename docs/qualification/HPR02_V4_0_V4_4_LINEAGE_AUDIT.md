@@ -76,7 +76,7 @@ This is a bounded finding: it does not exclude an approval record in an unsearch
 
 1. **Canonical registry not established:** v4.3 proposes a CIR but the repository's `main` branch does not contain an approved HPR-02 canonical invariant registry. The `Module interface registry` entry in `APPROVAL_REGISTER.md` is `0.1-draft` and pending review; it is not the HPR-02 CIR.
 2. **v3.x predecessor lineage:** v4.3 requires complete v3.0–v4.2 source inventory. This audit did not re-verify every v3.x source artifact; v4.3's R-431 and its own warning remain applicable.
-3. **Namespace collision beyond this range:** PR #115 already flags RI-01–RI-16 in v4.1 against RI-01–RI-24 used for recovery invariants in v4.7. Do not rename or merge without an authorized cross-version decision.
+3. **v4.1/v4.7 RI namespace collision — source verified, disposition unresolved:** the separate v4.7 Library source explicitly labels RI-01–RI-24 as Global Recovery Invariants (source file Markdown đã dán (1)(1).md, lines 593–622), while the v4.1 source labels RI-01–RI-16 as Referential Integrity (source file Markdown đã dán (1).md, v4.1 section). The repeated identifiers and different meanings are confirmed in source. Neither source establishes a canonical namespace separation, a registry identity that disambiguates them, or an approved supersession decision. The PR #115 collision warning is therefore SOURCE-CONFIRMED AS A CANDIDATE COLLISION, but its normative resolution remains OPEN / UNKNOWN. Do not rename, merge, or infer supersession.
 4. **GCI approval boundary:** v4.4 explicitly says GCI-01–20 are proposals for v4.3 CIR extension, not approved invariants.
 5. **Test execution:** the listed test cases and expected outcomes are specifications. No test execution or qualification PASS is evidenced by this lineage audit.
 6. **Source-to-reconstruction fidelity:** a bounded section/identifier comparison of v4.0–v4.4 is now recorded in Section 9. It is not a line-by-line proof of semantic equivalence; the material omissions and unresolved examples remain explicitly listed there.
@@ -128,7 +128,7 @@ The comparison used the Library source Markdown đã dán (1).md and the exact G
 ### 9.3 Cross-version identifier and test-count controls
 
 - **v4.0:** no dedicated invariant namespace is declared in the source; the source-defined numbered control families listed above are preserved. The omission of the explicit prior-runtime-status section is material and must not be silently accepted as equivalent to the generic PR #114 section.
-- **v4.1:** RI-01–16 are present. The separate RI namespace claim in the PR's v4.7 note is an external cross-version assertion, not part of the v4.1 source range audited here; keep it unresolved until the v4.7 source is independently checked.
+- **v4.1/v4.7:** v4.1 source assigns RI-01–16 to Referential Integrity; the separately recovered v4.7 source assigns RI-01–24 to Global Recovery Invariants. This confirms a source-level identifier collision. The sources do not resolve namespace ownership or supersession; keep canonical disposition OPEN / UNKNOWN.
 - **v4.2:** all identifier families and the 56-test design inventory were found; test design is not execution evidence.
 - **v4.3:** the RI-06 / VR-04 / GAI-03 example is an omitted source illustration. Do not collapse or rename those earlier-version obligations as part of this audit.
 - **v4.4:** 28 is the planned test-slot count, not the count of fully specified adversarial scenarios. The 12 undefined test IDs remain **UNDEFINED / NOT SPECIFIED**; do not fabricate expected outcomes or test fixtures.
@@ -143,3 +143,18 @@ The comparison used the Library source Markdown đã dán (1).md and the exact G
 6. Do not freeze the normative baseline, grant implementation authority, change runtime, or alter HPR-02 qualification as a result of this documentation comparison.
 
 **Comparison disposition:** v4.0 PARTIAL; v4.1 MATCH for its own source-defined inventory (external collision note pending); v4.2 MATCH for checked identifiers/structure; v4.3 PARTIAL due omitted explanatory example; v4.4 MATCH WITH SOURCE-DEFINED TEST SPECIFICATION GAP. Overall source-to-reconstruction equivalence is **NOT ESTABLISHED**.
+
+
+### 9.5. Follow-up source verification — v4.7 RI namespace
+
+The separate Library source Markdown đã dán (1)(1).md was inspected at lines 540–719. It explicitly contains the v4.7 section Global Recovery Invariants and enumerates RI-01 through RI-24. The same source's cross-version reconciliation table identifies v4.1 as Canonical Ledger and v4.7 as Recovery & Historical Consistency, and states that v4.7 is intended to preserve earlier controls during recovery.
+
+**Verified conclusion:** PR #115's warning that v4.1 RI-01–RI-16 and v4.7 RI-01–RI-24 reuse the same identifier range for different concepts is grounded in the recovered source. This is not merely an unsupported PR assertion.
+
+**Not established:** the recovered source does not provide an approved global namespace registry, namespace owner, stable registry IDs, or a formal decision that the two RI families are separate namespaces or that one supersedes the other. The source itself calls the v4.7 items proposed system-level invariants. Therefore:
+- collision existence: **SOURCE-VERIFIED**;
+- semantic distinction: **SOURCE-VERIFIED** (Referential Integrity vs Global Recovery Invariants);
+- canonical namespace resolution: **NOT ESTABLISHED**;
+- approval / normative freeze / supersession: **NOT ESTABLISHED**.
+
+No identifier is renamed, merged, re-keyed, or promoted by this follow-up.
