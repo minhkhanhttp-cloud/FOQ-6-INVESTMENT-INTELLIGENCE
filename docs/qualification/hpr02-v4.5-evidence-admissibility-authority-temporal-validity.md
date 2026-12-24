@@ -87,6 +87,10 @@ CONDITIONALLY_ADMISSIBLE is not a weak PASS. Its restrictions must be explicit, 
 | EAI-06 | Temporal Validity Must Be Checked |
 | EAI-07 | Restrictions Must Be Preserved |
 | EAI-08 | Conditional Use Must Be Enforced |
+| EAI-09 | Rejection Must Be Traceable |
+| EAI-10 | No Global Admissibility Assumption |
+| EAI-11 | Admissibility Rules Must Be Versioned |
+| EAI-12 | Decision Reliance Must Respect Admissibility |
 
 These are proposals only; no registry approval is asserted.
 
@@ -105,6 +109,23 @@ A delegation chain must be traceable from its root to the actor performing the a
 If any required link is absent, continuity is UNKNOWN or BLOCKED; it is not presumed valid.
 
 Approval PASS does not itself establish Authority PASS. The subject, capability and complete delegation chain must be established independently.
+
+### 3.1 Authority continuity invariants
+
+| ID | Proposed invariant |
+|---|---|
+| ACI-01 | Actor Identity Is Verifiable |
+| ACI-02 | Authority Source Is Traceable |
+| ACI-03 | Capability Is Explicit |
+| ACI-04 | Scope Is Enforced |
+| ACI-05 | Delegation Is Traceable |
+| ACI-06 | Delegation Cannot Exceed Parent Authority |
+| ACI-07 | Expired Authority Cannot Authorize New Actions |
+| ACI-08 | Revocation Is Propagated |
+| ACI-09 | Authority Cannot Be Self-Asserted |
+| ACI-10 | Historical Authority State Is Preserved |
+
+If a required link is missing, authority continuity remains UNKNOWN or BLOCKED.
 
 ## 4. Approval scope matching
 
@@ -162,21 +183,85 @@ The assessment must preserve:
 
 If clock uncertainty overlaps a validity boundary, the result cannot be promoted to PASS; the source's adversarial example expects UNKNOWN. A retrospective approval is BLOCKED until its basis is verified. No retroactive authorization is assumed.
 
+### 5.1 Temporal invariants
+
+| ID | Proposed invariant |
+|---|---|
+| TVI-01 | Timezone Explicitness |
+| TVI-02 | Valid-Time Preservation |
+| TVI-03 | Transaction-Time Preservation |
+| TVI-04 | Observation-Time Preservation |
+| TVI-05 | Decision-Time Binding |
+| TVI-06 | No Silent Timestamp Correction |
+| TVI-07 | Clock Source Disclosure |
+| TVI-08 | Clock Uncertainty Disclosure |
+| TVI-09 | Temporal Ordering Consistency |
+| TVI-10 | Expiration Enforcement |
+| TVI-11 | Retroactive Change Disclosure |
+| TVI-12 | Historical State Reconstruction |
+
 ## 6. Evidence rejection and exclusion
 
 An exclusion must be explicit and historically preserved. Excluding evidence must not erase its identity, prior assessment, or prior use history. A later verdict must not silently reuse excluded evidence.
 
 Exclusion and restrictions must propagate to relevant downstream assessments and decisions. The source's adversarial cases classify continued use of excluded evidence in a new verdict, or deletion of the evidence from the ledger after exclusion, as FAIL.
 
+### 6.1 Exclusion invariants
+
+| ID | Proposed invariant |
+|---|---|
+| EXI-01 | Exclusion Must Be Explicit |
+| EXI-02 | Exclusion Must Be Scoped |
+| EXI-03 | Original Evidence Must Be Preserved |
+| EXI-04 | Rejection Reason Must Be Traceable |
+| EXI-05 | Downstream Reliance Must Be Identified |
+| EXI-06 | No Silent Evidence Removal |
+| EXI-07 | Reinstatement Requires New Assessment |
+| EXI-08 | Exclusion Authority Must Be Verified |
+| EXI-09 | Historical Use Must Be Preserved |
+| EXI-10 | Exclusion Must Not Rewrite History |
+
 ## 7. Conditional admissibility enforcement
 
 A conditional result must carry its conditions through the utilization path. A condition that cannot be verified is BLOCKED. A decision that ignores an applicable condition is a failure. The existence of a condition in prose alone does not prove enforcement.
+
+### 7.1 Conditional enforcement invariants
+
+| ID | Proposed invariant |
+|---|---|
+| CEI-01 | Condition Completeness |
+| CEI-02 | Condition-to-Use Binding |
+| CEI-03 | Enforcement Point Defined |
+| CEI-04 | Condition Evaluation Evidence |
+| CEI-05 | Failed Condition Blocks Reliance |
+| CEI-06 | No Manual Bypass Without Authority |
+| CEI-07 | Condition Change Is Versioned |
+| CEI-08 | Downstream Decision Inherits Restrictions |
+
+A condition without a verification method and failure action is a note, not an enforceable control.
 
 ## 8. Decision reliance reassessment
 
 When admissibility changes, evidence is excluded, or approval is revoked/expired, dependent decisions must be identified and reassessed. Forward and reverse reliance traceability are required. An incomplete dependency graph yields UNKNOWN, not an assumption that no downstream impact exists.
 
 Reassessment must not rewrite historical decisions. It creates a new event and provenance record; historical verdicts remain preserved.
+
+### 8.1 Reliance invariants
+
+| ID | Proposed invariant |
+|---|---|
+| DRI-01 | Evidence-to-Claim Dependency |
+| DRI-02 | Claim-to-Decision Dependency |
+| DRI-03 | Direct Impact Identification |
+| DRI-04 | Transitive Impact Propagation |
+| DRI-05 | Conditional Impact Evaluation |
+| DRI-06 | Unknown Impact Disclosure |
+| DRI-07 | No Silent Reliance Continuation |
+| DRI-08 | Reassessment Authority |
+| DRI-09 | Historical Decision Preservation |
+| DRI-10 | Closure Revalidation |
+
+If admissibility changes and dependent decisions cannot be identified, related Closure cannot be presumed valid.
 
 ## 9. Verdict aggregation and separation from sufficiency
 
@@ -381,7 +466,7 @@ This predicate only indicates that an assessment may be eligible for proposed cl
 ## 16. Source-derived design disposition
 
 - Design content: reconstructed from the available Library source excerpts.
-- Historical v4.5 GitHub artifact: NOT FOUND in the inspected repository search boundary.
+- Historical original v4.5 GitHub commit/artifact: NOT FOUND in the inspected historical search boundary; current PR #119 is a new reconstruction, not a recovered historical artifact.
 - Test-matrix source completeness: 18 individually specified scenarios; 14 of the 32 planned IDs have no scenario definition in the recovered complete v4.5 source section.
 - GAI-451–474: proposed, not approved or registered.
 - XRI-01–08: proposed, not approved or registered.
@@ -453,3 +538,41 @@ Repository code/file search was also attempted for: `GAI-451`, `canonical invari
 ### 19.4 Required evidence to unblock
 
 Provide or locate the authoritative invariant registry and the approved v4.0–v4.4 source artifacts, including their approval/authority records and version lineage. Until those records are available and verified, the GAI crosswalk and normative reconciliation must remain blocked.
+
+
+## 20. Source-to-reconstruction inventory correction — 2026-12-24
+
+A direct identifier comparison was performed against the complete Library v4.5 source section (lines 3201–4000) and this PR's current file.
+
+### 20.1 Invariant inventory gaps found and corrected
+
+The earlier reconstruction omitted several source-defined invariant tables even though the subject areas were described in prose. This commit restores the omitted source tables:
+
+| Family | Source count | Before correction | After correction |
+|---|---:|---:|---:|
+| EAI | 12 | 8 | 12 |
+| ACI | 10 | 0 | 10 |
+| ASI | 12 | 12 | 12 |
+| TVI | 12 | 0 | 12 |
+| EXI | 10 | 0 | 10 |
+| CEI | 8 | 0 | 8 |
+| DRI | 10 | 0 | 10 |
+| XRI | 8 | 8 | 8 |
+| GAI | 24 | 24 | 24 |
+| Acceptance criteria | 14 | 14 | 14 |
+| Risk register | 10 | 10 | 10 |
+
+All source-defined invariant identifiers and names in these families are now represented in this file. This corrects a material omission in the earlier reconstruction; it is not approval or registration of those proposed invariants.
+
+### 20.2 Test matrix and risk inventory
+
+- All 18 individually specified source scenarios are represented in PR #119 with matching IDs.
+- The source plans 32 test IDs across eight groups but specifies only 18 scenarios. The remaining 14 IDs remain UNDEFINED / NOT SPECIFIED.
+- R-451–R-460 (10 risks) are all represented with source status UNKNOWN.
+- GAI-451–GAI-474 remain proposals; no canonical registry match or approval is established.
+
+### 20.3 Bounded disposition
+
+**v4.5 / PR #119 = SOURCE IDENTIFIER INVENTORY MATCH AFTER CORRECTION** for the checked invariant families, 18 specified scenario IDs, 32 planned test slots, 14 acceptance criteria and 10 risk IDs.
+
+This is not sentence-by-sentence semantic equivalence, canonical registry reconciliation, independent review, test execution, normative approval, baseline freeze or qualification. The cross-version responsibility matrix remains a proposal until the authoritative v4.0–v4.4 records and approval lineage are verified.
