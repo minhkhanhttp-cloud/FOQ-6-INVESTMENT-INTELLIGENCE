@@ -654,3 +654,56 @@ These scenarios support the custody domain represented by the v4.4 CCI catalogue
 3. Do not classify these pairs as IDENTICAL, EXTENDS, REFINES, SUPERSEDES or CONFLICTS until complete normative definitions and an authorized cross-version decision are available.
 4. Keep canonical mapping, ownership, approval and supersession **OPEN / UNKNOWN**.
 5. This section is a source-based design crosswalk only; it is not a test result, independent review, invariant approval or baseline freeze.
+
+
+## 16. Six-attribute semantic crosswalk — v4.1 vs v4.7 RI-01–RI-16
+
+### 16.1 Source basis and evidence levels
+
+Sources recovered from Library:
+- v4.1 Referential Integrity table and RI-15 / RI-16 elaborations: Markdown đã dán (1).md, source lines 878–930.
+- v4.7 Global Recovery Invariants table: Markdown đã dán (1)(1).md, source lines 593–619.
+- v4.7 cross-version reconciliation statement: same v4.7 source, lines 645–658.
+
+The six attributes are **Subject, Predicate, Scope, Time, Authority, Consequence**. UNKNOWN means the inspected source does not define that attribute at the individual-invariant level. Section headings provide context, not a complete per-invariant rule.
+
+Two evidence levels must remain separate:
+
+1. **Version-level preservation statement — SOURCE-VERIFIED:** v4.7 says it does not replace previously designed control layers and requires preservation of v4.1 identity and referential integrity during recovery.
+2. **Pair-level semantic relationship — NOT ESTABLISHED:** the v4.7 RI table gives concise recovery obligations but does not formally map each v4.7 RI-01–RI-16 to each v4.1 RI-01–RI-16. The version-level statement is not a pairwise mapping.
+
+### 16.2 Pair-by-pair six-attribute inventory
+
+| ID | v4.1 source meaning | v4.7 source meaning | Subject | Predicate | Scope | Time | Authority | Consequence | Pair disposition |
+|---|---|---|---|---|---|---|---|---|---|
+| RI-01 | Unique Identity — no duplicate logical ID | Recovery must not overwrite committed history | v4.1: logical identity; v4.7: committed history | v4.1: logical ID unique; v4.7: recovery must not overwrite committed history | v4.1: logical-ID namespace; v4.7: recovery context, exact boundary UNKNOWN | v4.7: already committed history; v4.1: UNKNOWN | UNKNOWN | v4.1: duplicate logical ID disallowed; v4.7: committed history protected | UNKNOWN |
+| RI-02 | Unique Version — no duplicate version identity | Recovery does not grant authority | v4.1: version identity; v4.7: recovery authority | v4.1: version identity unique; v4.7: recovery cannot itself grant authority | v4.1: version identity; v4.7: recovery authority boundary | UNKNOWN | v4.7 addresses authority but does not identify actor or authority source | v4.1: duplicate version identity disallowed; v4.7: recovery alone cannot grant authority | UNKNOWN |
+| RI-03 | Existing Source — source must exist | Recovery does not approve a decision | v4.1: relationship source object; v4.7: decision approval | v4.1: referenced source must exist; v4.7: recovery cannot approve a decision | v4.1: source endpoint; v4.7: decision approval during recovery | UNKNOWN | v4.7 does not define approver/authority | v4.1: missing source violates condition; v4.7: recovery is not an approval act | UNKNOWN |
+| RI-04 | Existing Target — target must exist | Recovery does not activate Closure | v4.1: relationship target object; v4.7: Closure state | v4.1: referenced target must exist; v4.7: recovery cannot activate Closure | v4.1: target endpoint; v4.7: Closure activation during recovery | UNKNOWN | v4.7 does not define who may activate Closure | v4.1: missing target violates condition; v4.7: recovery cannot activate Closure | UNKNOWN |
+| RI-05 | Type Compatibility — relationship type must be correct | UNKNOWN must not be inferred into PASS | v4.1: relationship and endpoint types; v4.7: verdict states | v4.1: enforce correct relationship type; v4.7: prohibit UNKNOWN-to-PASS inference | v4.1: relationship type constraints; v4.7: verdict evaluation in recovery context | UNKNOWN | UNKNOWN | v4.1 source says incompatible type is FAIL; v4.7 says UNKNOWN cannot become PASS by inference | UNKNOWN |
+| RI-06 | Version Binding — reference must point to correct version | Missing events must not be filled by assumption | v4.1: versioned reference; v4.7: missing event/history record | v4.1: bind reference to correct version; v4.7: do not invent absent events | v4.1: reference/version relationship; v4.7: recovery event history | v4.1: version-specific; v4.7: event absence in reconstructed history, exact boundary UNKNOWN | UNKNOWN | v4.1: incorrect binding violates condition; v4.7: assumed events must not be inserted | UNKNOWN |
+| RI-07 | Scope Compatibility — scopes must be compatible | Snapshot does not prove completeness | v4.1: related-object scopes; v4.7: recovery snapshot | v4.1: require compatible scopes; v4.7: snapshot alone does not establish completeness | v4.1: relationship scope; v4.7: recovery snapshot coverage | UNKNOWN | UNKNOWN | v4.1: incompatible scope violates condition; v4.7: snapshot alone is insufficient completeness proof | UNKNOWN |
+| RI-08 | Temporal Validity — within valid time interval | Hash does not prove authenticity | v4.1: validity interval; v4.7: hash and authenticity | v4.1: reference within effective interval; v4.7: hash alone cannot establish authenticity | v4.1: temporal validity of reference/object; v4.7: authenticity of recovery evidence/artifact | v4.1 explicitly concerns validity interval; v4.7: UNKNOWN | UNKNOWN | v4.1: out-of-interval reference violates condition; v4.7: hash alone is insufficient authenticity proof | UNKNOWN |
+| RI-09 | No Invalid Reference — no reference to invalid object | Replay does not replace normative review | v4.1: referenced object; v4.7: replay and normative review | v4.1: prohibit invalid-object reference; v4.7: replay cannot substitute for normative review | v4.1: reference validity; v4.7: recovery replay and normative evaluation | UNKNOWN | v4.7 requires normative review but does not define its authority/owner | v4.1: invalid reference violates condition; v4.7: replay alone cannot satisfy normative review | UNKNOWN |
+| RI-10 | Provenance Binding — source/provenance basis required | Rollback limited to uncommitted transactions | v4.1: provenance basis; v4.7: rollback transaction | v4.1: bind record/reference to provenance; v4.7: restrict rollback to uncommitted transactions | v4.1: provenance of record/reference; v4.7: transaction rollback boundary | v4.7 explicitly distinguishes uncommitted transactions; v4.1: UNKNOWN | UNKNOWN | v4.1: provenance basis required; v4.7: rollback constrained to uncommitted transactions | UNKNOWN |
+| RI-11 | Relationship Identity — relationship has its own ID | A committed event is amended only by a new event | v4.1: relationship record; v4.7: committed event | v4.1: each relationship has its own ID; v4.7: amend committed event by creating a new event | v4.1: Relationship Registry; v4.7: event history | v4.7 explicitly applies after event commit; v4.1: UNKNOWN | UNKNOWN | v4.1: relationship identity distinct; v4.7: do not directly rewrite committed event | UNKNOWN |
+| RI-12 | Historical Preservation — preserve history | Compensation must link to original event | v4.1: historical records; v4.7: compensation and original event | v4.1: preserve history; v4.7: link compensation to originating event | v4.1: historical record set; v4.7: compensation-event lineage | v4.7 presupposes an original event; exact timing UNKNOWN | UNKNOWN | v4.1: history preserved; v4.7: compensation must retain original-event linkage | UNKNOWN |
+| RI-13 | No Silent Replacement — no silent replacement | Every recovery action must have a journal | v4.1: replaced object/version; v4.7: recovery action | v4.1: prohibit silent replacement; v4.7: journal every recovery action | v4.1: record/object replacement; v4.7: recovery-action audit trail | UNKNOWN | UNKNOWN | v4.1: silent replacement prohibited; v4.7: each recovery action journaled | UNKNOWN |
+| RI-14 | Revocation Propagation — handle revocation impact | Recovery action must have idempotency control | v4.1: revoked object/reference and dependents; v4.7: recovery action | v4.1: handle revocation impact; v4.7: require idempotency control | v4.1: revocation dependencies; v4.7: repeated/retried recovery actions | v4.1: upon revocation; v4.7: during action/retry, exact window UNKNOWN | UNKNOWN | v4.1: revocation impact handled; v4.7: repeated action controlled for idempotency | UNKNOWN |
+| RI-15 | Bidirectional Consistency — both reference directions must agree | Stale snapshot must not be used to commit | v4.1: reciprocal references/Relationship Registry; v4.7: snapshot used for commit | v4.1: require bidirectional consistency; v4.7: prohibit commit using stale snapshot | v4.1: both sides of relationship; v4.7: commit based on recovery snapshot | v4.7 explicitly identifies staleness at commit; v4.1: UNKNOWN | UNKNOWN | v4.1: inconsistent reciprocal reference not accepted; v4.7: stale-snapshot commit prohibited | UNKNOWN |
+| RI-16 | No Self-Validation — record cannot validate itself | Concurrent recovery must be controlled | v4.1: record and validity proof; v4.7: concurrent recovery operations | v4.1: prohibit self-validation; v4.7: control concurrent recovery | v4.1: independent validation of record/Closure; v4.7: concurrent recovery execution | v4.7 explicitly concerns concurrency; v4.1: UNKNOWN | v4.1 requires validation not to rely solely on self-declared fields; actor/role details UNKNOWN; v4.7: UNKNOWN | v4.1: self-declared fields do not prove independent validity; v4.7: concurrent recovery must be controlled | UNKNOWN |
+
+### 16.3 Version-level reconciliation — established finding
+
+The v4.7 source explicitly states that it does **not replace** previously designed control layers and instead adds preservation and recovery capability. Its version matrix specifically requires v4.7 to preserve v4.1 identity and referential integrity during recovery. The same source states that actual artifacts were not available to confirm the complete cross-version reconciliation.
+
+This supports a **version-level preservation requirement** for v4.1's identity/referential-integrity layer. It does not supply a pairwise mapping from v4.7 RI-01–RI-16 to v4.1 RI-01–RI-16. Matching numeric suffixes must not be treated as one-to-one mappings.
+
+### 16.4 Classification and containment
+
+- All 16 repeated textual IDs remain **SOURCE-VERIFIED IDENTIFIER COLLISIONS**.
+- For each same-numbered pair, the six-attribute semantic relationship remains **UNKNOWN** on the inspected definitions. Different short labels alone do not prove a formal semantic conflict.
+- At version level, v4.7's stated relationship to v4.1 is **PRESERVE / DO NOT REPLACE**. This is a source-stated design dependency, not an approval or implementation result.
+- Do not assign IDENTICAL, EXTENDS, REFINES, SUPERSEDES or CONFLICTS to individual pairs without complete definitions and an authorized mapping decision.
+- Preserve source version, artifact, family, object type, exact identifier and source meaning as mandatory disambiguating fields.
+- No canonical namespace, owner, approval, test execution, independent qualification or normative freeze is established by this crosswalk.
