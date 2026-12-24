@@ -139,10 +139,10 @@ The comparison used the Library source Markdown đã dán (1).md and the exact G
 2. Before accepting the v4.0 reconstruction, restore or explicitly account for the omitted historical-state section using the exact source text and verified supporting records; do not replace concrete prior status with a generic paragraph.
 3. Restore the v4.3 RI-06 / VR-04 / GAI-03 reconciliation example if a later authorized document correction is undertaken.
 4. Preserve v4.4's 12 undefined test IDs as undefined until source evidence supplies their actual scenarios.
-5. Verify the v4.1 cross-version RI collision claim against the separate v4.7 source before relying on that note.
+5. The v4.1/v4.7 RI identifier reuse is now source-verified; retain OPEN / UNKNOWN only for canonical namespace ownership, registry identity, and approved supersession.
 6. Do not freeze the normative baseline, grant implementation authority, change runtime, or alter HPR-02 qualification as a result of this documentation comparison.
 
-**Comparison disposition:** v4.0 PARTIAL; v4.1 MATCH for its own source-defined inventory (external collision note pending); v4.2 MATCH for checked identifiers/structure; v4.3 PARTIAL due omitted explanatory example; v4.4 MATCH WITH SOURCE-DEFINED TEST SPECIFICATION GAP. Overall source-to-reconstruction equivalence is **NOT ESTABLISHED**.
+**Comparison disposition:** v4.0 PARTIAL; v4.1 MATCH for its own source-defined inventory; v4.1/v4.7 RI identifier reuse SOURCE-VERIFIED, canonical resolution OPEN / UNKNOWN; v4.2 MATCH for checked identifiers/structure; v4.3 PARTIAL due omitted explanatory example; v4.4 MATCH WITH SOURCE-DEFINED TEST SPECIFICATION GAP. Overall source-to-reconstruction equivalence is **NOT ESTABLISHED**.
 
 
 ### 9.5. Follow-up source verification — v4.7 RI namespace
