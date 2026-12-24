@@ -120,3 +120,19 @@ This audit does not claim:
 - Implementation authorization: NOT GRANTED.
 - Production qualification: UNCHANGED.
 - This document: Draft inventory report for owner review only.
+
+## 9. Version-label clarification and correction
+
+The label "HPR-02 v5.0 Phase A" identifies this bounded documentary audit work package. It is **not** evidence that HPR-02 v4.0–v4.9 were created, recovered, approved, or form a verified predecessor series.
+
+The repository evidence recorded in this inventory supports the following distinctions:
+
+- HPR-02 proposal PR lineage currently identified in GitHub: v1.0–v3.9 (PRs #83–#112), represented by separate Draft/Open proposals rather than one integrated normative baseline.
+- HPR-02 v4.0–v4.9: NOT VERIFIED as repository artifacts within the inspected search boundary. Their possible existence in conversation-only material, deleted/inaccessible refs, local copies, or external stores remains unresolved.
+- "v5.0 Phase A": the name of this inventory/audit work package only. It does not establish a normative version succession from v3.9 through v4.x to v5.0.
+
+The Phase A.18 report reviewed for this package does **not** propose creating HPR-02 v4.0 or A.19. Its stated stop rule is to avoid recommending A.19 absent new authority evidence, a concrete new defect, or an explicitly authorized next action. Any contrary characterization is withdrawn as an interpretation error.
+
+Accordingly, no missing v4.x version is to be synthesized, backfilled, or treated as a prerequisite repository artifact merely to make version numbering appear continuous. If original v4.x material is later located, it must be registered as recovered historical source with provenance; if not located, it remains NOT VERIFIED / UNAVAILABLE within the declared search boundary.
+
+This clarification changes no approval, authority, qualification, implementation, merge, or Phase B status. HPR-02 remains FAIL / BLOCKED; Phase A exit remains NOT APPROVED; Phase B remains NOT AUTHORIZED.
