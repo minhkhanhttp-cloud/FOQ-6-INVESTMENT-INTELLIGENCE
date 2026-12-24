@@ -246,3 +246,26 @@ The source's eight-layer architecture, three distinct state-bearing objects, six
 3. The source's illustrative graph using EVD-001/EVD-002/EVD-003, CLM-001/CLM-002/CLM-003, VRT-001 and DEC/CLO objects is not reproduced as a diagram in PR #121. Its multi-level Evidence → Claim/Verdict → Decision → Closure structure is summarized in prose. This is a bounded illustrative omission, not evidence that the graph model or its relationship types were omitted.
 
 **Disposition:** v4.6 / PR #121 = **MATCH FOR CHECKED IDENTIFIER AND CONTROL INVENTORY, WITH ONE ILLUSTRATIVE GRAPH OMISSION AND SOURCE-DEFINED TEST/RANGE GAPS**. This is not a sentence-by-sentence equivalence certification, independent review, registry approval, test execution or normative adoption. The source-to-reconstruction semantic equivalence remains NOT ESTABLISHED at full-document level.
+
+
+### 10.8 v4.7 source-to-reconstruction comparison — PR #122
+
+**Sources checked:** Library file `Markdown đã dán (1)(1).md`, v4.7 section (lines 1–approximately 720); exact GitHub file in PR [#122](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/122), branch `docs/hpr02-v4.7-recovery-reconstruction`, path `docs/qualification/hpr02-v4.7-end-to-end-recovery-historical-consistency.md` (517 lines at review).
+
+**Bounded identifier comparison:** all checked source-defined identifiers are present in PR #122, with no missing or extra identifiers detected:
+
+- RF-01–12 (12 recovery threat domains);
+- HC-01–10 (10 historical-consistency invariants);
+- RI-01–24 (24 proposed Global Recovery Invariants);
+- RP-01–15 (15 recovery-proof artifacts);
+- T01–T48 (48 proposed test cases);
+- AG-01–20 (20 proposed acceptance gates);
+- OR-01–10 (10 open risks).
+
+The six proposed recovery object types (RIN, RCP, RJN, RPL, RCN, RPF), four distinct recovery outcomes, interrupted-transition journal states, seven interruption-handling conditions, no-exactly-once safeguards, historical difference classifications, six recovery modes, rollback/compensation boundaries, authority/separation-of-duties controls, Closure Reconfirmation Predicate, independent reconstruction outcomes, six cross-version conflict points, and the explicit no-auto-Closure-restoration boundary are represented in PR #122. The source's DEC-001/DEC-002/DEC-003 compensation/reversal illustration is also present. The 48 test cases and 24 invariants remain design proposals; no execution is claimed.
+
+**Bounded source limitation:** the Library extraction contains a rendered state-machine diagram with state labels, but does not expose a complete textual edge/transition specification in the inspected text output. PR #122 represents the lifecycle as a proposed ordered state sequence plus exception states. Therefore the exact diagram-edge equivalence cannot be certified from the extracted source text; this is **NOT VERIFIED**, not a proven omission or proof of equivalence.
+
+**Cross-version collision:** the v4.1 `RI-01–RI-16` vs v4.7 `RI-01–RI-24` reuse is preserved and flagged in PR #122. Its canonical namespace ownership, registry identity and approval/supersession disposition remain OPEN / UNKNOWN.
+
+**Disposition:** v4.7 / PR #122 = **MATCH FOR CHECKED IDENTIFIER AND CONTROL INVENTORY; STATE-DIAGRAM EDGE EQUIVALENCE NOT VERIFIED FROM THE RECOVERED TEXT EXTRACTION**. This is not a sentence-by-sentence equivalence certification, independent review, registry approval, test execution or normative adoption.
