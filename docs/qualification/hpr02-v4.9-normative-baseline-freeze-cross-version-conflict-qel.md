@@ -38,23 +38,62 @@ The central question is:
 - Declaring any v4.x artifact approved merely because it is present in GitHub.
 - Rewriting historical verdicts or retroactively changing normative applicability without authorized decision.
 
+### 2.1 Normative object hierarchy — source-preserved
+
+| Layer | Object | Role |
+|---|---|---|
+| N0 | Governance Authority | Establishes authority |
+| N1 | Normative Policy | Governing policy |
+| N2 | Requirement | Requirement to be satisfied |
+| N3 | Invariant | Invariant condition |
+| N4 | State Machine Contract | State-transition rules |
+| N5 | Test Specification | How requirements are tested |
+| N6 | Execution Evidence | Evidence of execution |
+| N7 | Verdict | Qualification assessment conclusion |
+| N8 | Qualification Decision | Qualification decision |
+
+A lower layer cannot unilaterally amend or override a higher layer. A passing test cannot amend a requirement; a verdict cannot grant authority; a qualification report cannot validate an unapproved policy; a new technical document does not automatically supersede an approved invariant.
+
+### 2.2 Normative precedence — source-preserved
+
+When resolving an apparent conflict, the source proposes this order:
+
+1. Valid authority and approved governance policy.
+2. Approved and effective normative baseline.
+3. Requirements linked to that baseline.
+4. Invariants and state-machine contracts.
+5. Test specifications.
+6. Execution results and verdicts.
+
+This is a conflict-handling precedence, not permission to bypass higher-level controls. If a higher-level policy conflicts or its validity is unclear, the result is `CONFLICT_UNRESOLVED`.
+
 ## 3. Baseline lifecycle and identity
 
 A baseline candidate must have a stable identity, version, scope, source inventory, effective-time definition, dependency graph, and explicit lifecycle state.
 
-Proposed lifecycle states:
+**Source-preserved primary lifecycle:**
 
-- `DRAFT`: candidate under construction.
-- `RECONCILIATION_REQUIRED`: source or semantic comparison incomplete.
-- `CONFLICTED`: one or more conflicts prevent an unqualified baseline claim.
-- `REVIEW_PENDING`: package submitted for independent review.
-- `APPROVAL_PENDING`: review completed; authority decision outstanding.
-- `APPROVED`: approved by the competent authority for a defined scope and version.
-- `FROZEN`: immutable snapshot created after required approval.
-- `ACTIVE`: frozen baseline currently applicable to its declared scope and effective period.
-- `SUPERSEDED`: replaced by a later authorized baseline; historical record retained.
-- `SUSPENDED`: applicability suspended by an authorized control decision.
-- `RETIRED`: no longer applicable; retained for historical reconstruction.
+```text
+DRAFT
+  ↓
+INVENTORIED
+  ↓
+CONFLICT_ANALYSIS
+  ↓
+REVIEW_PENDING
+  ↓
+APPROVAL_PENDING
+  ↓
+FROZEN
+  ↓
+ACTIVE
+  ↓
+SUPERSEDED
+```
+
+**Source-preserved control branches:** `REJECTED`, `BLOCKED`, `SUSPENDED`, `REOPENED`, and `RETIRED`.
+
+**FROZEN does not mean ACTIVE.** FROZEN means the content of a baseline candidate is locked for review. ACTIVE requires valid approval and an effective date.
 
 **State separation:** document creation, review, approval, freeze, activation and qualification are distinct events. A Git commit proves repository change, not user/owner approval. A freeze operation does not itself confer approval. A baseline can be documented without being approved or frozen.
 
@@ -65,15 +104,29 @@ A proposed registry record contains, at minimum:
 ```text
 baseline_id
 baseline_version
-baseline_status
+baseline_name
 baseline_scope
+governance_authority_ref
+approval_record_ref
+effective_from
+effective_until
+included_document_versions
+included_invariant_versions
+included_state_machine_versions
+included_test_spec_versions
+excluded_items
+known_conflicts
+known_limitations
+baseline_digest
+parent_baseline_id
+baseline_status
+```
+
+**Additional repository traceability fields proposed by this reconstruction (not a replacement for the source schema):**
+
+```text
 source_document_refs[]
-source_document_versions[]
 source_commit_refs[]
-normative_effective_from
-normative_effective_until
-authority_ref
-approval_ref
 dependency_graph_ref
 invariant_registry_ref
 conflict_register_ref
@@ -93,20 +146,95 @@ Registry requirements:
 
 ## 5. Cross-version reconciliation model
 
-For every pair of potentially related normative statements, record one relationship:
+For every pair of potentially related normative statements, record exactly one source-defined relationship:
 
-- `IDENTICAL`: same normative meaning, scope and temporal applicability.
-- `EXTENDS`: adds requirements without invalidating the prior rule.
-- `COMPLEMENTS`: both rules apply and can be satisfied together.
-- `PARTIAL_SUPERSESSION`: a later rule replaces a precisely bounded part of an earlier rule.
-- `SUPERSEDES`: a later authorized rule replaces the earlier rule within an explicit scope and effective period.
-- `CONFLICTS`: requirements cannot both be satisfied under the same scope/time.
-- `DUPLICATE`: duplicate record; identity and provenance still require reconciliation.
-- `UNDETERMINED`: evidence is insufficient to classify the relationship.
+- `IDENTICAL`: same normative meaning and scope.
+- `REFINES`: clarifies or narrows wording without silently changing meaning.
+- `EXTENDS`: adds a new condition.
+- `SUPERSEDES`: replaces the earlier rule under valid authority and approval.
+- `CONFLICTS`: cannot both apply in the same scope/time.
+- `DUPLICATES`: duplicate content/record requiring identity and provenance review.
+- `COMPLEMENTS`: supports another rule without conflict.
+- `UNRELATED`: no direct relationship.
+- `UNKNOWN`: insufficient evidence to classify.
 
-A relationship record must include source IDs and versions, semantic comparison, scope comparison, temporal comparison, downstream impact, proposed disposition, reviewer, authority decision and supporting evidence. Similar wording is not proof of semantic identity. Version recency, document length, majority opinion or test outcome does not establish normative priority.
+Source rules:
+- `EXTENDS` is not `SUPERSEDES`.
+- `REFINES` must not silently change meaning.
+- `SUPERSEDES` requires authority and approval.
+- `CONFLICTS` must be entered in the conflict register.
+- `UNKNOWN` must not be converted to `IDENTICAL`.
+
+### 5.1 Invariant Reconciliation Case (IRC)
+
+The source proposes an `IRC` record with these fields:
+
+```text
+reconciliation_case_id
+invariant_a_id
+invariant_a_version
+invariant_b_id
+invariant_b_version
+relationship_type
+semantic_comparison
+scope_comparison
+temporal_comparison
+authority_comparison
+conflict_description
+impact_assessment
+proposed_resolution
+reviewer
+approval_ref
+resolution_status
+```
+
+### 5.2 Semantic comparison
+
+Do not compare invariants by name or wording alone. Compare at least six attributes:
+
+1. Subject — the governed object.
+2. Predicate — the required condition or behavior.
+3. Scope — applicability boundary.
+4. Time — effective time or period.
+5. Authority — competent authority.
+6. Consequence — result of violation.
+
+Matching wording with different scope or effective time is not `IDENTICAL`.
+
+### 5.3 Invariant Supersession Audit
+
+Every proposed `SUPERSEDES` relationship requires a separate audit. The source defines these ten gates:
+
+| Gate | Required evidence |
+|---|---|
+| SR-01 | Exact identity and version of the old invariant |
+| SR-02 | Exact identity and version of the new invariant |
+| SR-03 | Semantic difference analysis |
+| SR-04 | Explicit replacement scope |
+| SR-05 | Effective time |
+| SR-06 | Authority permitting supersession |
+| SR-07 | Approval record |
+| SR-08 | Migration impact assessment |
+| SR-09 | Review of affected dependencies |
+| SR-10 | Non-overwritable supersession history |
+
+If a material gate is missing, the relationship remains `PROPOSED_SUPERSESSION` or `UNKNOWN`, not `SUPERSEDED`.
+
+### 5.4 Partial supersession
+
+Partial supersession must state the exact portion replaced. The source-defined relationship outcomes are:
+
+- `SUPERSEDES_FULL`
+- `SUPERSEDES_PARTIAL`
+- `SUPERSEDES_CONDITIONALLY`
+- `SUPERSESSION_PROPOSED`
+- `SUPERSESSION_REJECTED`
+
+A partial replacement must not be represented as full supersession. No source invariant is renamed, merged or declared superseded by this reconstruction.
 
 ## 6. Normative Conflict Register
+
+The source names this record set `NCR` — Normative Conflict Register. The categories and lifecycle below are proposals, not a verified operational register.
 
 ### 6.1 Conflict categories
 
