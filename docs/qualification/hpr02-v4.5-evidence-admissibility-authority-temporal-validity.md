@@ -419,3 +419,37 @@ A direct read of the complete source section 10.1 confirms that the limitation i
 - No test execution has occurred.
 
 This correction supersedes any wording elsewhere in this document that could be read as implying that 32 complete test specifications exist in the source. It does not alter the proposed GAI/XRI lists, acceptance criteria, qualification status, or authorization state.
+
+
+## 19. Canonical invariant registry audit — 2026-12-24
+
+### 19.1 Scope and method
+
+A read-only audit was performed against the repository default branch `main` and the current v4.5 reconstruction branch. The `main` recursive Git tree was inspected (100 paths returned). Relevant governance documents inspected on `main`:
+
+- `APPROVAL_REGISTER.md`
+- `docs/CONSISTENCY_AUDIT.md`
+- `docs/IMPLEMENTATION_STATUS.md`
+
+Repository code/file search was also attempted for: `GAI-451`, `canonical invariant registry`, `normative invariant`, `HPR-02 invariant`, and `invariant_id`.
+
+### 19.2 Findings
+
+1. No canonical HPR-02 invariant registry or v4.0–v4.4 normative baseline was located in the inspected `main` tree.
+2. `APPROVAL_REGISTER.md` refers to a `Module interface registry` at `0.1-draft`, marked pending user review. This is not evidence of an approved canonical HPR-02 invariant registry.
+3. The inspected consistency and implementation status documents do not establish canonical ownership, identifiers, version lineage, or approval status for GAI-451–474.
+4. The repository code-search queries returned no matching results. Code search covers the default branch; this is not proof that no relevant material exists in unindexed branches, external records, or conversation/library sources.
+5. Consequently, none of GAI-451–474 can presently be marked as matched, duplicate-free, approved, or canonically owned based on the evidence inspected.
+
+### 19.3 Disposition
+
+- Registry reconciliation: **BLOCKED — canonical registry/baseline not located**.
+- GAI-451–474: remain **PROPOSED / UNVERIFIED**; do not register, renumber, approve, or treat as normative.
+- Cross-version reconciliation v4.0–v4.4: **NOT ESTABLISHED**.
+- No invariant content has been invented to fill this gap.
+- This is a documentation-only audit note. No runtime, schema, validator, workflow, permissions, tests, adapters, provider access, installer, filesystem, or production behavior was changed.
+- HPR-02 remains **FAIL / BLOCKED**; implementation authorization remains **NOT GRANTED**.
+
+### 19.4 Required evidence to unblock
+
+Provide or locate the authoritative invariant registry and the approved v4.0–v4.4 source artifacts, including their approval/authority records and version lineage. Until those records are available and verified, the GAI crosswalk and normative reconciliation must remain blocked.
