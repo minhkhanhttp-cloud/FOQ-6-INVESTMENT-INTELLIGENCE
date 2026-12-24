@@ -173,7 +173,7 @@ Repository searches were performed separately for v4.5, v4.6, v4.7, v4.8 and v4.
 | Version | Source-defined scope and identifiers | Planned design volume | Source-declared status |
 |---|---|---|---|
 | **v4.5** | Evidence admissibility, authority continuity, approval scope and temporal validity; EAI-01–08, ASI-01–12, XRI-01–08, GAI-451–474; test groups ADM, AUTH, APR, TMP, EXC, CON, REL and XMC; risks R-451–R-460. | 32 planned test IDs, but only 18 individually specified scenarios; 14 IDs have no scenario definition. 14 proposed acceptance criteria. | Proposal; GAI/XRI not approved; tests not executed; implementation authorization NOT GRANTED. |
-| **v4.6** | Change-event registration, reliance graph, impact classification, state transitions, closure lifecycle, authority, concurrency and reconstruction; GSM-01–28. | 40 proposed tests across CE-01–05, RG-01–05, IC-01–05, ST-01–05, CL-01–05, AT-01–05, RC-01–05 and RR-01–05; 16 proposed acceptance criteria. | Design proposal; GSM items require separate CIR registration/review/approval; tests are specifications, not execution results. |
+| **v4.6** | Change-event registration, reliance graph, impact classification, state transitions, closure lifecycle, authority, concurrency and reconstruction; CEI-01–08, RGI-01–12, IMI-01–10, RSI-01–12, CSI-01–12, ATI-01–18 and GSM-01–28. | 40 planned test slots across eight groups; 20 individually specified scenarios and 20 IDs UNDEFINED / NOT SPECIFIED; 16 proposed acceptance criteria. | Design proposal; GSM items require separate CIR registration/review/approval; tests are specifications, not execution results. |
 | **v4.7** | End-to-end lifecycle recovery and historical consistency; RF-01–12 failure scenarios; RI-01–24 Global Recovery Invariants. | 48 proposed recovery tests, 15 recovery-proof artifact types and 20 proposed acceptance criteria. | Document design only; implementation not authorized; fault injection not executed; historical reconciliation on real artifacts not demonstrated; production qualification unchanged. |
 | **v4.8** | Recovery assurance, fault injection, failure containment, independent resilience and closure survival; RAI-01–20 Global Resilience Invariants. | 12 failure domains; 32 additional fault-injection tests; 80 combined recovery tests across v4.7–v4.8; 20 proposed acceptance criteria; 4 proposed qualification gates. | Implementation authorization NOT GRANTED; fault-injection execution and independent qualification NOT VERIFIED; production qualification unchanged. |
 | **v4.9** | Normative baseline freeze, cross-version conflict resolution, supersession audit and Qualification Evidence Ledger; N49-01–36 tests; NBI-01–24 Global Normative Invariants; risks OR-49-01–10. | 36 proposed tests; 24 proposed normative invariants; 20 proposed acceptance criteria. | DOCUMENT-ONLY proposal; implementation authorization NOT GRANTED; production qualification unchanged. The source itself lists missing inventory, authority mapping, semantic reconciliation, supersession approvals, conflict register, QEL, freeze manifest and independent review as open risks. |
@@ -225,3 +225,24 @@ The repository search boundary does not justify the absolute statement that no o
 5. Do not freeze a normative baseline, approve/supersede identifiers, authorize implementation, or alter HPR-02 qualification based on this source comparison.
 
 **Updated overall v4.5–v4.9 disposition (2026-12-24):** source content LOCATED; dedicated GitHub reconstruction PRs #119 and #121–#124 REPOSITORY-VERIFIED as OPEN / DRAFT / UNMERGED; no historical original commits or formal approvals established; RI/CC/CCI exact identifier collisions SOURCE-VERIFIED; GAI prefix-level namespace ambiguity OPEN; v4.5 and v4.6 source test-definition gaps preserved; v4.5–v4.9 tests NOT EXECUTED; normative baseline, approval, supersession, independent review and source-to-reconstruction semantic equivalence NOT ESTABLISHED. HPR-02 remains **FAIL / BLOCKED** and implementation authorization remains **NOT GRANTED**.
+
+
+### 10.7 v4.6 source-to-reconstruction comparison — PR #121
+
+**Sources checked:** Library file `Markdown đã dán (1).md`, v4.6 section, lines 4059–4844; exact GitHub file in PR [#121](https://github.com/minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE/pull/121), branch `docs/hpr02-v4.6-state-machine-reconstruction`, path `docs/qualification/hpr02-v4.6-decision-reliance-closure-revalidation.md` (574 lines at review).
+
+**Bounded inventory comparison:** all checked source-defined identifiers are present in the GitHub reconstruction, with no missing or extra identifiers detected in these families:
+
+- CEI-01–08 (8); RGI-01–12 (12); IMI-01–10 (10); RSI-01–12 (12); CSI-01–12 (12);
+- ATI-01–18 (18), preserving the source's split between ATI-01–10 authority-transition invariants and ATI-11–18 atomicity/concurrency invariants;
+- RP-01–12 (12); GSM-01–28 (28); AC-01–16 (16); and risk records R-461–R-470 (10).
+
+The source's eight-layer architecture, three distinct state-bearing objects, six impact classes, M0–M4 materiality scale, Closure suspension levels S0–S2, capability matrix, transition record fields, cross-version responsibility table, non-inference boundaries and next-step recommendation are represented in PR #121. The 20 individually described adversarial scenario rows are represented; the source's 40 planned slots and 20 undefined slots are explicitly preserved as such. No test execution is claimed.
+
+**Source discrepancies correctly preserved by PR #121:**
+
+1. `CE-01–CE-14` are event-category identifiers, while `CE-01–CE-05` are also used as test identifiers. The source does not define a separate namespace; PR #121 records this without renaming.
+2. The planned concurrency test range is `RC-01–RC-05`; the race-condition catalogue contains `RC-01–RC-07`; the individually described scenario table contains `RC-01–RC-03`. PR #121 preserves all three and flags the discrepancy.
+3. The source's illustrative graph using EVD-001/EVD-002/EVD-003, CLM-001/CLM-002/CLM-003, VRT-001 and DEC/CLO objects is not reproduced as a diagram in PR #121. Its multi-level Evidence → Claim/Verdict → Decision → Closure structure is summarized in prose. This is a bounded illustrative omission, not evidence that the graph model or its relationship types were omitted.
+
+**Disposition:** v4.6 / PR #121 = **MATCH FOR CHECKED IDENTIFIER AND CONTROL INVENTORY, WITH ONE ILLUSTRATIVE GRAPH OMISSION AND SOURCE-DEFINED TEST/RANGE GAPS**. This is not a sentence-by-sentence equivalence certification, independent review, registry approval, test execution or normative adoption. The source-to-reconstruction semantic equivalence remains NOT ESTABLISHED at full-document level.
