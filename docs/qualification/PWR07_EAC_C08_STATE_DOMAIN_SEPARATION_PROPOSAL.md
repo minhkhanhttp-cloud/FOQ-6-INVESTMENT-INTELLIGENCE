@@ -546,3 +546,38 @@ G03 is refined from a broad “missing capability” concern to a **specific unr
 Until those sources are recovered and approved, `QUALIFIED` transition authority remains UNKNOWN/BLOCKED for this audit. Do not create a new capability, assume `REVALIDATION_APPROVE` or `CLOSURE_RECONFIRM` covers it, or perform a transition.
 
 **Disposition:** G03 remains OPEN. This is a source-documentation/authority-mapping gap, not a proven implementation defect. No invariant is approved, no capability is created, and no state/schema/runtime/implementation authorization changes.
+
+
+## 20. C08-G03 — v4.0–v4.4 predecessor authority boundary
+
+**Investigation date:** 2026-12-25. **Repository sources:** reconstructed files on PR #114–#118 and the master lineage register on PR #120. These are new Draft reconstructions, not authenticated historical originals or approved normative baselines. The owner-provided Library material is proposal/source-conversation evidence; original message/export metadata and independent authentication are not established.
+
+### 20.1 v4.0 — Authority and Approval are explicit prerequisites, not interchangeable grants
+
+The v4.0 reconstruction (PR #114, file SHA `c061bd4260aa4e4357daf411e877721e2331a4ce`) separates Authority from Approval in the chain `AUTHORITY → APPROVAL → … → CLOSURE`. Its Authority continuity controls require identity, scope, validity and continuity; Approval controls bind approval to the exact object, scope and time. It expressly states that approval of version A does not automatically authorize version B. Its Closure Proof contract separately requires Authority proof and Approval proof, plus bounded scope and independent verification. The lifecycle ends in CLOSED only after eligibility and independent verification; it does not define a restricted Closure qualification outcome or a `CLOSURE_QUALIFY` permission.
+
+### 20.2 v4.1 — Ledger integrity cannot grant Closure authority
+
+The v4.1 reconstruction (PR #115, SHA `19fe322499fcef6d7cdda60ea5a770f8ddca47d3`) defines the Canonical Traceability Ledger as an identity/relationship register. It expressly says a complete ledger does not imply sufficient evidence, valid approval or authorized Closure, and that the Closure Interface cannot independently grant Closure authority. Its relationships distinguish AUTHORIZES (Authority → Approval), APPROVES (Approval → Decision), PRODUCES (Decision → Closure) and VERIFIES (Evidence/Authority → Closure). Thus a populated or internally consistent reference graph is not a grant to perform a Closure state transition.
+
+### 20.3 v4.2 — Stale/reused approval and Closure manipulation are adversarial risks
+
+The v4.2 reconstruction (PR #116, SHA `027b23384ec634d574ee5c653bcac43c70db654a`) tests stale approval reuse, approval revocation during Closure, scope changes, stale snapshots and Closure forgery. Its anti-forgery predicate is a necessary condition for considering Closure valid, not an automatic mechanism for assigning CLOSED. The document also says the Oracle is not a new authority to change business decisions or grant implementation permission. These controls support preserving approval identity, scope and temporal binding; they do not identify an authorized restricted-Closure-transition capability or a qualification decision authority.
+
+### 20.4 v4.3 — Rule application and registry lifecycle do not self-authorize
+
+The v4.3 reconstruction (PR #117, SHA `75d8563a7f438dd3cf40f434b4aa7c00502a8586`) defines the Normative Audit Oracle as a rule-application mechanism, not an approval authority. Its proposed invariant lifecycle `DRAFT → REVIEWED → APPROVED → ACTIVE → SUPERSEDED` requires its own authority and evidence; a DRAFT invariant cannot support an official audit PASS. Migration records include an approval reference, and unresolved normative conflicts cannot be resolved by designer assumption. This reinforces that neither an Oracle verdict nor a proposed rule registration supplies Closure transition authority.
+
+### 20.5 v4.4 — Custody, verdict provenance and reopening authority remain separate
+
+The v4.4 reconstruction (PR #118, SHA `1ecd96a4e285d3f095d67041f805ec02a94c8bb0`) separates acquisition, custody, validation, utilization and verdict roles; custodian is not automatically approver, and Verdict author is not automatically independent verifier. It requires explicit reopening authority where applicable and says its proposed GCI family is not registered or approved merely by appearing in the document. Its scope expressly excludes authority changes and production execution. No Closure qualification capability or `QUALIFIED` transition mapping was located in the inspected sections.
+
+### 20.6 Cross-version result and bounded conclusion
+
+Across v4.0–v4.4, the consistent design boundary is: traceability/ledger integrity, adversarial verification, rule application, custody and verdict provenance are supporting controls. None of the inspected reconstructions establishes that generic `APPROVE`, a ledger relationship, an Oracle PASS, evidence custody, or reopening authority grants permission to issue the distinct Closure outcome `QUALIFIED`.
+
+PR #120's master lineage register (SHA `df047b4865b98e1bb2b126f37e70ec6c2870a34b`, §4) records no formal approval or implementation authorization established for v4.0–v4.4; all PRs #114–#118 are OPEN / DRAFT / UNMERGED reconstructions and the source text withholds implementation authority. This is bounded to inspected repository and Library sources; it does not prove that no external authority registry or approval record exists.
+
+**G03 disposition:** unresolved authorization mapping remains OPEN. The v4.0–v4.4 predecessor chain does not close the gap and provides additional anti-inference constraints. Required evidence remains: authoritative capability registry/effective version; explicit restricted Closure transition scope (if any); competent authority/delegation and separation-of-duties policy; approved mapping to `QUALIFIED`; and a complete transition authorization record. Do not infer from generic approval, ledger, Oracle, custody, or reopening controls.
+
+No capability, invariant, state, schema, runtime or implementation authorization is created or changed. HPR-02 remains FAIL / BLOCKED.
