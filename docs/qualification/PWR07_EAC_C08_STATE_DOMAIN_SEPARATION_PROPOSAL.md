@@ -590,7 +590,7 @@ A more precise source-level distinction was recovered from the original v4.6 Lib
 1. **Verdict lifecycle, §7.2, source lines 2927–2935:** `ACTIVE → IMPACT_REVIEW → CONFIRMED / QUALIFIED / REVOKED / REOPENED`. Here `QUALIFIED` means the *Verdict* remains valid but must be limited in scope. The source explicitly says this is the lifecycle of Verdict, not Evidence.
 2. **Closure lifecycle, §6.1, source lines 4426–4435:** `ACTIVE → UNDER_REVIEW → SUSPENDED → REVALIDATING`, with outcomes `RECONFIRMED`, `QUALIFIED`, `REVOKED`, `REOPENED`, and `SUPERSEDED`. Here `QUALIFIED` means *Closure* is retained but its reliance scope is limited.
 3. **Transition capability matrix, §7.1, source lines 4467–4485:** explicitly lists `CLOSURE_SUSPEND`, `CASE_REOPEN`, `REVALIDATION_APPROVE`, `CLOSURE_REVOKE`, and `CLOSURE_RECONFIRM`, among others, but contains no `CLOSURE_QUALIFY` row. The source says the listed capability names are proposed logical names, not real account or organizational permissions.
-4. **Restricted-transition control, §6.2, source lines 4397–4410:** RSI-05 requires authority review before a restricted transition. The transition authorization record in §7.4 requires capability_ref, authority_ref/version, approval_ref and related fields; absent authority grounds require rejection or BLOCKED (source lines 4493 onward; inspect full source record before relying on any more specific line boundary).
+4. **Restricted-transition control, §6.2, source lines 4397–4410:** RSI-05 requires authority review before a restricted transition. The transition authorization record in §7.4 requires capability_ref, authority_ref/version, approval_ref and related fields; absent authority grounds require rejection or BLOCKED (source lines 4517–4537).
 
 ### Interpretation
 
