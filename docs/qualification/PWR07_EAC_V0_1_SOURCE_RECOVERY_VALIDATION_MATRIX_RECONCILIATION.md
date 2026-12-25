@@ -924,3 +924,27 @@ RSI-04 requires explicit revalidation scope; RSI-05 requires authority review be
 **G03 mapping gap:** absence of `CLOSURE_QUALIFY` in the inspected matrix plus RSI-05's restricted-transition authority requirement creates a concrete documentation mapping gap. It is not yet a proven defect because the complete authority registry and any generic restricted-transition capability remain unverified. Do not create the capability or assume `CLOSURE_RECONFIRM` covers it.
 
 Updated gap register: G01-A eligibility predicate OPEN; G01-B scope derivation OPEN; G02 outcome precedence OPEN; G03 capability/approval authority OPEN. No invariant approved/superseded, no capability created, no Evidence/Closure state accepted, no runtime/schema change or implementation authorization.
+
+
+### 15.10 C08 v4.5 → v4.6 authority/scope lineage reconciliation
+
+**Source recovery:** owner-provided Library artifact `Markdown đã dán (1).md`, HPR-02 v4.5 sections 2–15, compared with v4.6 sections 5–7. This is proposal text; original message/export metadata, independent authentication and normative approval remain unverified.
+
+The v4.5 source already proposes: (a) capability separation `ACCESS/ACQUIRE/ATTEST/APPROVE/RELY`; (b) authority binding to actor, authority reference, capability, object/evidence/purpose/jurisdiction scope, validity interval, delegation, revocation and verification status; (c) ACI-01–10 for identity/source, capability, scope, delegation, expiry, revocation, non-self-assertion and history; (d) EAI-01–12 for claim/purpose scope, authority, approval-scope match, jurisdiction, temporal validity, restrictions, conditional use and reliance; and (e) GAI-454–470 for authority traceability, actor capability, delegation, approval scope/time, jurisdiction, exclusions, conditional enforcement, downstream impact and reassessment. AC-03–AC-09 and `ADM_CLOSEABLE` reinforce these design controls. The v4.5 source nevertheless marks authority-source verification, delegation, approval-scope proof, temporal validity and independent reconstruction as UNKNOWN/PENDING; it is not an approved baseline.
+
+| v4.5 predecessor | v4.6 counterpart | Reconciliation |
+|---|---|---|
+| ACCESS/ACQUIRE/ATTEST/APPROVE/RELY; ACI-03 | Event/Impact/Closure transition capabilities; ATI-01/02 | Capability-specific authorization principle continues; v4.6 specializes it to lifecycle transitions. No one-to-one identifier inheritance. |
+| ACI-04 scope enforcement; EAI-04 / GAI-457 approval-scope matching | RSI-04 explicit revalidation scope; RSI-05 authority review; ATI-03 scope-specific authorization | Related principle, but v4.5 authority/evidence/purpose/jurisdiction dimensions are not the v4.6 reliance-graph scope calculation. |
+| ACI-05/06 delegation continuity/non-expansion | ATI-04 delegation continuity | Strong conceptual predecessor; exact normative inheritance unproven. |
+| ACI-07/08 expiry and revocation propagation | ATI-08 revocation propagation; authority-version/time fields | Related control intent; v4.6 applies it to transition-time authorization. |
+| ACI-09, GAI-455 actor capability enforcement | ATI-01/02/05/06 authorized actor, capability matching, separation of duties, no self-approval | Semantic predecessor, operationalized for state transitions. |
+| EAI-06 / GAI-458 temporal validity | v4.6 edge temporal validity and transition authorization timestamp/version | Temporal control carries forward to new object/edge types. |
+| GAI-468–470 evidence-decision traceability, downstream impact, reassessment authority | Reliance Graph, Impact Classifier, RSI-04/05 and revalidation flow | v4.6 expands admissibility-change reassessment into Closure impact/revalidation. |
+| GAI-471/472 history preservation/no silent Closure continuation | CSI-02/03/08/12; RSI-10 | Related preservation and current-reliance controls; v4.6 makes Closure lifecycle explicit. |
+| v4.5 `ADM_CLOSEABLE` / AC-12 | v4.6 `REVALIDATION_CLOSEABLE` | Similar closeability role, but different objects and predicates; not equivalent. |
+| No Closure-specific qualification capability found in inspected v4.5 sections | v4.6 matrix lists `CLOSURE_RECONFIRM` and `CLOSURE_REVOKE`, not `CLOSURE_QUALIFY` | No explicit predecessor grant recovered. This remains an open mapping question, not proof no generic capability exists elsewhere. |
+
+**Boundary finding:** v4.5 `APPROVE` and `RELY` are generic capabilities in an Evidence/Decision admissibility model. The inspected text does not grant authority to issue a Closure `QUALIFIED` outcome. Likewise, its scope dimensions do not define the v4.6 remaining-reliance-subgraph calculation. Do not infer `CLOSURE_QUALIFY` from `APPROVE`/`RELY`, and do not infer Closure scope derivation from admissibility scope matching.
+
+**Revised disposition:** v4.5 is a substantive conceptual predecessor to v4.6 capability separation, authority binding, delegation, scope matching, temporal validity, revocation and downstream reassessment. It does **not** close C08 gaps: G01-A predicate OPEN; G01-B Closure scope derivation OPEN; G02 outcome selection OPEN; G03 qualification authority/capability OPEN. No normative approval, invariant change, capability creation, Evidence/Closure state change, runtime/schema change or implementation authorization results from this reconciliation.
