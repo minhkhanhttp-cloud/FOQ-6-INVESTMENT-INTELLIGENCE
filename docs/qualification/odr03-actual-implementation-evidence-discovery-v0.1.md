@@ -139,7 +139,45 @@ These components are **adjacent reusable engineering evidence**, not proof of OD
 
 `docs/ARCHITECTURE.md` describes the investment research pipeline, three-scenario decision output, data integrity and module dependency policy. It does not define an HPR-02 executor or observer architecture.
 
-## 4. Requirement-to-implementation evidence matrix
+## 4. CLAV / HLV cross-check against the actual PR #67 implementation
+
+PR #69's `cleanup-lifecycle-adversarial-validation-v0.1.md` is a documentation-only contract/test catalogue (CLAV-01..25), not executable tests. It is on an independent branch and explicitly says it does not prove PR #67 currently enforces those rules. The following cross-check compares that catalogue with PR #67's actual schema, validator and tests.
+
+| CLAV cases / invariant | PR #67 implementation evidence | Assessment |
+|---|---|---|
+| CLAV-01..02: authorized/refused decision with valid preservation evidence | The synthetic bundle test can pass without any cleanup decision/action event; no decision obligation model is loaded. | NOT ENFORCED |
+| CLAV-03..04: both or neither authorization/refusal | No pairing/cardinality rule for `cleanup_authorized` and `cleanup_refused` in `validate_bundle`. | NOT ENFORCED |
+| CLAV-05: refusal followed by attributed action | No typed action event or decision/action correlation fields/rule. | NOT ENFORCED |
+| CLAV-06: authorized action outside declared scope | No operation identity/scope digest on an action record; no plan-to-action comparison. | NOT ENFORCED |
+| CLAV-07: fixture-preserved event without after capture | Validator requires before/after sentinel pairs per declared fixture, but does not require/link a `fixture_preserved` event to those captures. | PARTIAL: sentinel pair only |
+| CLAV-08..09: before/after digest or length mismatch | Validator compares immutable/observe-only sentinel object fields including `content_length` and `digest`; existing tests include immutable sentinel change. | PARTIAL: sentinel comparison, not action/decision proof; declared-mutable handling remains a separate gap |
+| CLAV-10: digest matches but capture provenance missing | Sentinel schema has capture identity and `capture_complete`, but no complete independent provenance/observer coverage proof. | PARTIAL / NOT PROVEN |
+| CLAV-11: cross-run fixture evidence | General cross-record run-ID consistency checks exist. | PARTIAL: generic record binding; no decision/action references to bind |
+| CLAV-12,14: missing flush or finalization before flush | Event vocabulary includes `evidence_flush_completed`, but cross-record validator does not require it or check its ordering before finalization. | NOT ENFORCED |
+| CLAV-13: checksum verification fails | A separate in-memory checksum-manifest validator verifies manifest/artifact bytes. | PARTIAL: byte integrity only; not flush/durability or action completeness |
+| CLAV-15: finalization absent | `RUN_FINALIZED_EVENT_MISSING` is emitted as BLOCKED. | PRESENT |
+| CLAV-16,18: dispositive event after finalization or duplicate finalization | Validator checks only that at least one `run_finalized` event exists; it does not enforce exactly one or prohibit later dispositive events. | NOT ENFORCED |
+| CLAV-17,22: incomplete evidence inventory / omitted required fixture | Declared fixture set must match test-case fixture snapshots; sentinel before/after pair required for each declared fixture; artifact references are checked. | PARTIAL: no complete cleanup-obligation or action inventory |
+| CLAV-19: unknown safety-critical enum | Event schema rejects unknown `event_type` values through its enum. | PRESENT for event_type only; no full action vocabulary/version policy |
+| CLAV-20: empty/null preservation coerced to true | No cleanup-preservation decision/action model exists to validate this relation. | NOT ENFORCED |
+| CLAV-21: caller PASS with missing fixture evidence | Validator downgrades a PASS claim when other required evidence is incomplete; sentinel pair missing is BLOCKED. | PARTIAL: generic evidence closure, not cleanup action completeness |
+| CLAV-23: authorized temporary cleanup plus protected fixture mutation | Immutable sentinel comparison can detect some protected-object changes; no action target/authorization correlation exists. | PARTIAL: effect comparison only |
+| CLAV-24: refusal treated as proof of preservation | Sentinel before/after evidence is independently required, but refusal is not correlated to the preservation proof. | PARTIAL / DECISION LINK MISSING |
+| CLAV-25: no durable closure for finalization receipt | v0.1 has no finalization receipt/commit object or tier-specific durability proof. | NOT ENFORCED |
+
+### 4.1 Concrete false-PASS exposure in the current synthetic validator test
+
+PR #67's `tests/hpr02_cross_record_validator_test.py::test_complete_synthetic_bundle_can_pass` starts from the valid synthetic bundle, whose only initial event is `run_created`. It adds a `run_finalized` event, completes sentinel before/after comparison, supplies a checksum manifest and sets the final result to PASS. It does **not** add `cleanup_authorized`, `cleanup_refused`, or any typed action-observation event.
+
+The associated Test Case fixture has `cleanup_policy: "preserve"` and `test_requirement: "required"`. The test expects `validate_bundle(...)` to return PASS with no failures or blocked reasons.
+
+This is direct evidence that the PR #67 cross-record validator can accept its synthetic PASS bundle without representing a cleanup decision or observing an action. It does not prove a real cleanup occurred; it proves the current validator/test contract does not require ODR-03 decision/action evidence for that bundle. Against PR #69's future contract, this is a material anti-false-PASS gap.
+
+### 4.2 HPR-02 test evidence is real but bounded
+
+PR #67 includes general schema, canonicalization, checksum-manifest and cross-record tests. The exact-head checks passed on commit `a141e0643a67c76a8456101be2b4d1d6266ca073`. Those tests verify the behaviors they actually exercise; they do not establish CLAV-01..25 coverage or ODR-03 acceptance. The CLAV catalogue remains documentation-only and its cases are not demonstrated as executable PR #67 tests.
+
+## 5. Requirement-to-implementation evidence matrix
 
 | ODR-03 requirement | Repository evidence located | Result | Consequence |
 |---|---|---|---|
@@ -154,7 +192,7 @@ These components are **adjacent reusable engineering evidence**, not proof of OD
 | HPR-02 validator rules V2-OBS-01..03 | PR #67 cross-record validator exists, but inspected logic does not implement action-vocabulary approval, observer coverage or observation-completeness rules. V2-OBS labels appear in PR #77 docs only. | GENERAL VALIDATOR PRESENT / ODR-03 RULES NOT IMPLEMENTED | No executable ODR-03 diagnostics or rule behavior demonstrated. |
 | O3-A..O3-L / HLV/MIG/CLAV exact tests | PR #67 has general schema and cross-record tests, but the inspected test file does not include the ODR-03 action-observation scenarios; PR #77 family references remain candidate and not case-verified. | GENERAL TESTS PRESENT / ODR-03 CASES NOT VERIFIED | No test evidence for ODR-03 acceptance. |
 
-## 5. Evidence classification and limits
+## 6. Evidence classification and limits
 
 Use the following precise classifications:
 
@@ -170,7 +208,7 @@ Use the following precise classifications:
 
 Do not turn “HPR-02-specific mechanism not identified in the inspected branches” into the broader claim “the repository has no journal or recovery code,” or “the organization has no implementation.” The updater journal is present but has a different purpose and evidence contract.
 
-## 6. Required next evidence from the owner/project environment
+## 7. Required next evidence from the owner/project environment
 
 Before an implementation feasibility decision can be made, retrieve or identify:
 
@@ -186,7 +224,7 @@ Before an implementation feasibility decision can be made, retrieve or identify:
 
 If the user/project confirms that this FOQ-6 repository is intended to be the sole implementation repository, then the current finding becomes a concrete implementation gap in this repository. Until that premise is confirmed, it remains a bounded repository inspection result.
 
-## 7. Recommended disposition
+## 8. Recommended disposition
 
 1. Do not select ODR-03 option A/B/C on the basis of PR #77 design text alone.
 2. Do not use FOQ-6 file-adapter tests as HPR-02 observer evidence.
@@ -196,7 +234,7 @@ If the user/project confirms that this FOQ-6 repository is intended to be the so
 
 This is a documentation-only repository inspection. No implementation, test, instrumentation, filesystem, fixture, cleanup, migration or qualification action was performed.
 
-## 8. Governance status
+## 9. Governance status
 
 | Control | Status |
 |---|---|
