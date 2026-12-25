@@ -423,3 +423,40 @@ The following are still not present in the source material retrieved for this ch
 - original author, reviewer, approval, and publication metadata.
 
 No Evidence ID has been fabricated, no item disposition has been changed, and no EAC or HPR-02 approval is inferred from this recovery update.
+
+
+## 18. Source retrieval audit — 2026-12-25
+
+This section records the retrieval work performed after the initial checkpoint. It is a bounded search log, not a claim that every possible historical source has been exhausted.
+
+### 18.1 Search surfaces inspected
+
+| Surface | Search performed | Result | Limitation |
+|---|---|---|---|
+| ChatGPT Library | Exact/title and semantic searches for the EAC v0.1 title, 58 Evidence IDs, EAC-01–EAC-10, module inventory, and Evidence Gap Ledger 01 | No dedicated EAC source artifact located. Two large Markdown exports dated 2026-12-24 were found; inspected matches concern HPR-02 v4.x/v5.0 material, not the original EAC inventory. | Search/index results do not prove that no unindexed or differently named artifact exists. |
+| Current conversation uploads | Files search for the same EAC source identifiers and title | No current-conversation files are present. | Does not cover prior conversation attachments unless retained in Library. |
+| GitHub repository code search | Searches for EAC-01, the EAC source title, and Evidence Gap Ledger | No matching code-search results. | GitHub code search covers the default branch; it is not a complete search of every PR head or historical conversation. |
+| GitHub branches | Branch search for EAC | One matching branch found: `audit/pwr07-eac-source-recovery-validation-matrix`. | Branch-name search is not a full repository object/history search. |
+| GitHub PR #125 | Fetched PR metadata, diff, and exact checkpoint file on its head branch | Confirmed one 425-line documentation-only checkpoint; it contains recovered counts, lifecycle vocabulary, matrix columns, conflict candidates, and purpose-level EAC-01–EAC-10 summaries. It does not contain the 58 exact IDs or per-item ledger. | The checkpoint is a recovery artifact, not the missing original EAC v0.1. |
+| HPR-02 cross-document PRs | Inspected linked PR heads #64, #67, #70, #71, #73–#77, and #82 | These are HPR-02 contracts, schema/migration/decision/reconciliation artifacts. They provide semantic dependencies but are not substitutes for the PWR-07 EAC source table. | Some PR contents are large; only EAC-relevant evidence was considered. |
+
+### 18.2 Newly confirmed recovery boundary
+
+The following are supported by the retrieved checkpoint and prior-context summary, but are not the original verbatim source:
+
+- All ten criterion purposes are recoverable at summary level: EAC-01 unique identifier; EAC-02 provenance/source identity; EAC-03 version/time/effectivity; EAC-04 integrity; EAC-05 authenticity beyond hash; EAC-06 content-purpose suitability; EAC-07 authority; EAC-08 temporal validity; EAC-09 traceability; EAC-10 independent/reproducible verification.
+- The ten purposes are not exact criterion titles, full normative wording, subclauses, or acceptance/rejection predicates.
+- The M01–M08 counts and 15 PARTIAL / 43 NOT FOUND / 0 FOUND summary are recoverable, but the exact item IDs, module names, and item-level ledger rows remain unavailable in the inspected sources.
+
+### 18.3 Status decision
+
+Do **not** declare SOURCE RECOVERY FAILURE at this point. The search has not exhausted prior conversation retrieval and possible differently named/attached artifacts. Maintain:
+
+- Exact 58 Evidence IDs: NOT RECOVERED.
+- Original module names and item-to-module mapping: NOT RECOVERED.
+- Per-item descriptions and acceptance/rejection criteria: NOT RECOVERED.
+- Verbatim EAC-01–EAC-10: PURPOSE RECOVERED / VERBATIM NOT RECOVERED.
+- Item-level Gap Ledger and supporting references: NOT RECOVERED.
+- Historical aggregate counts and module counts: RECOVERED, not independently recalculated.
+
+Next retrieval action: inspect the original 2026-12-24 source conversation and any attachment/export associated with the EAC drafting exchange, using the exact source title and the companion ledger title as anchors. Do not synthesize missing IDs or promote any status.
