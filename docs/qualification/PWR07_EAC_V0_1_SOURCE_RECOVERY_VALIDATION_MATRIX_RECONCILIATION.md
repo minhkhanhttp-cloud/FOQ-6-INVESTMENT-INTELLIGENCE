@@ -621,3 +621,31 @@ The matrix was prepared by fetching the actual changed files from the head branc
 - The matrix is a design comparison, not evidence execution, independent verification, EAC approval, or NCR closure.
 
 The matrix is now the active working basis for the next PWR-07 validation step. No source invariant has been renamed, merged, superseded, or approved.
+
+
+## 22. EAC-C01 / EAC-C02 resolution proposal — 2026-12-25
+
+Created a separate proposal:
+
+`docs/qualification/PWR07_EAC_C01_C02_CONFLICT_RESOLUTION_PROPOSAL.md`
+
+The proposal is grounded in direct reads of the v4.0 (#114), v4.3 (#117), v4.5 (#119) and v4.7 (#122) source files on their respective open Draft PR heads.
+
+### 22.1 Proposed C01 resolution
+
+Separate the EAC evidence lifecycle (`SUBMITTED`, `UNDER_REVIEW`, `ACCEPTED`, `REJECTED`, `UNKNOWN`, etc.) from the four-valued assessment verdict (`PASS`, `FAIL`, `BLOCKED`, `UNKNOWN`). Define the verdict for each criterion, preserve all criterion-level outcomes, and aggregate in precedence order: established violation → FAIL; otherwise mandatory prerequisite blocked → BLOCKED; otherwise insufficient information → UNKNOWN; PASS only when all mandatory criteria pass.
+
+A BLOCKED assessment remains under review with a recorded blocker; it is not automatically rejected. A proven violation is REJECTED; missing information is not proof of invalidity.
+
+### 22.2 Proposed C02 resolution
+
+Add explicit gates G01–G10 for EAC-01 through EAC-10, including separate gates for version/effectivity, integrity, authenticity, authority, temporal validity, traceability and independent verification. Require exactly one recorded verdict per gate. Missing gate results cannot be treated as PASS.
+
+### 22.3 Status and limits
+
+- C01: RESOLUTION PROPOSED / OPEN — not approved or closed.
+- C02: RESOLUTION PROPOSED / OPEN — not approved or closed.
+- Recovered EAC v0.1 transcription remains unchanged.
+- Original matrix findings remain intact; the proposal is a separate companion artifact.
+- No Evidence ID accepted; NCR-M01–M08 remain OPEN.
+- HPR-02 remains FAIL / BLOCKED; implementation authorization NOT GRANTED.
