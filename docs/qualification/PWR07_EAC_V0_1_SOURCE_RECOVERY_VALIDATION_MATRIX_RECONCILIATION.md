@@ -749,3 +749,35 @@ CSC-01–CSC-10 is presented only as a candidate Closure Supersession Contract. 
 - SR-01–SR-10 remain confined to their explicit Invariant Supersession scope.
 - No Evidence ID accepted; NCR-M01–M08 remain OPEN.
 - HPR-02 remains FAIL / BLOCKED; implementation authorization NOT GRANTED.
+
+
+## 26. EAC-C06 versioned identifier namespace resolution — 2026-12-25
+
+Created the separate design-only proposal:
+
+`docs/qualification/PWR07_EAC_C06_NAMESPACE_COLLISION_RESOLUTION_PROPOSAL.md`
+
+### 26.1 Direct source verification
+
+Inspected:
+- HPR-02 v4.2, PR #116 head `517575d155b1bad730f1c6df329b4991e5d93834`, §5.1–5.3.
+- HPR-02 v4.8, PR #123 head `dfa1d4eb2db1f41fec079f599c1cef806314f2e9`, §5.1–5.2 and §6.2.
+
+v4.2 §5.2 uses VI-01–VI-06 for **Validator Independence invariants**. v4.8 §6.2 uses VI-01–VI-10 for **Migration Invariants**. v4.8 separately uses ID-01–ID-08 for Recovery Independence dimensions.
+
+### 26.2 Finding and proposed correction
+
+EAC-C06 is an identifier namespace collision risk at the cross-version reference layer, not a defect in either source's local identifiers. A bare `VI-01` is ambiguous because it names different predicates in v4.2 and v4.8.
+
+The proposal requires a typed reference key comprising source baseline, source version, registry/section family and exact identifier. M05-E06 is corrected to identify v4.8 §6.2 MigrationInvariant VI-01–VI-10 explicitly. References to v4.2 ValidatorIndependence VI-01–VI-06 remain separately typed for independent-verification mappings.
+
+No source identifier is renamed, merged or re-keyed.
+
+### 26.3 Status and boundary
+
+- EAC-C06: RESOLUTION PROPOSED / OPEN — not approved or closed.
+- M05-E06: PENDING; the candidate mapping is now version/family-qualified.
+- v4.2 and v4.8 source artifacts remain unchanged.
+- Recovered EAC v0.1 transcription remains unchanged.
+- No Evidence ID accepted; NCR-M01–M08 remain OPEN.
+- HPR-02 remains FAIL / BLOCKED; implementation authorization NOT GRANTED.
