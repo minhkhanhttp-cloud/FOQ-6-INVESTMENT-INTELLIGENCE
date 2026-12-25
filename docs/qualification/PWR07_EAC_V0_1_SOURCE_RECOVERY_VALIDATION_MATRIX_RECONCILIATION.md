@@ -810,3 +810,45 @@ The proposal defines a typed per-ID mapping record, distinct mapping statuses, a
 - EAC source transcription and PR #120 artifact remain unchanged.
 - No Evidence ID accepted; NCR-M01–M08 remain OPEN.
 - No CIR approval, baseline freeze, supersession, HPR-02 state change or implementation authorization is granted.
+
+
+## 15. EAC-C08 — State-domain separation (proposal)
+
+**Status:** RESOLUTION PROPOSED / OPEN.  
+**Companion proposal:** `PWR07_EAC_C08_STATE_DOMAIN_SEPARATION_PROPOSAL.md`.  
+**Effect:** DESIGN ONLY; no Evidence or Closure state is changed.
+
+The direct source comparison distinguishes:
+
+- Evidence lifecycle `ACCEPTED_WITH_LIMITATION`: one Evidence item is admissible only within its explicitly recorded scope and limitation.
+- Closure outcome `QUALIFIED`: a separate Closure-domain qualification decision with its own predicate, scope and stated limitations.
+
+These states are not synonyms and must not be directly mapped or automatically promoted. Evidence disposition may be an input to Closure assessment; it is not a Closure decision.
+
+### 15.1 Source-grounded constraints
+
+- Recovered EAC v0.1 states that `ACCEPTED_WITH_LIMITATION` must not satisfy an NCR mandatory requirement when its limitation removes the ability to prove the closure condition.
+- Recovered EAC v0.1 requires a separate reconfirmation predicate, new Evidence Snapshot, authority and approval (M02-E06).
+- HPR-02 v4.6 §7 lists `QUALIFIED` (with limitations stated) as a possible Closure outcome and defines CSI-05, CSI-06, CSI-07, CSI-10 and CSI-12.
+- HPR-02 v4.6 is an OPEN / DRAFT reconstruction, not an approved normative baseline. The EAC source is PROVISIONAL / DESIGN ONLY.
+
+### 15.2 Candidate C08 rules
+
+C08-R01–R08 are proposed in the companion document: no state coercion; Evidence disposition is not Closure disposition; preserve/propagate limitations; protect mandatory predicates; require an independent authorized Closure decision; prohibit scope transfer; prohibit global promotion; and preserve history/revalidation integrity.
+
+These are candidate rules, not approved invariants. They do not amend EAC v0.1 or CSI-01–CSI-12.
+
+### 15.3 Impact and disposition
+
+Potential investigation leads include M02-E01/E05/E06, M03-E05/E06/E07, M06-E01–E07 and M08-E03/E06/E08. These are not approved per-ID mappings; C07's mapping-granularity controls still apply.
+
+Open questions include the authoritative `QUALIFIED` predicate distinct from `RECONFIRMED`, competent Closure authority, terminal/revalidation semantics, multi-Evidence limitation aggregation, transition guards and the approved Evidence-to-Closure reference contract.
+
+- EAC-C08: **OPEN — RESOLUTION PROPOSED**.
+- C08-R01–R08: **CANDIDATE / NOT APPROVED**.
+- Evidence accepted: **0 confirmed**.
+- NCR-M01–M08: **OPEN**.
+- HPR-02: **FAIL / BLOCKED**.
+- Normative baseline: **NOT ESTABLISHED / NOT FROZEN**.
+- Implementation authorization: **NOT GRANTED**.
+- No runtime, schema, validator, workflow, test, permission or production changes.
