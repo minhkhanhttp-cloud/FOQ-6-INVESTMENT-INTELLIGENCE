@@ -515,3 +515,149 @@ The following remain decisions for the Owner and are not answered by this docume
 - NDP-02/NDP-03/ODR-08: approve identity/cardinality and immutable-decision/supersession semantics.
 
 **Updated disposition:** this reconciliation is documentation-only and non-normative. ODR-01..09 remain OPEN; NDP-01..08 remain unapproved; the dependency graph remains proposed and uncertified; HPR-02 remains FAIL / BLOCKED; implementation and T1/Production remain NOT AUTHORIZED. No schema, validator, runtime, workflow, fixture, filesystem, evidence artifact or historical run was changed.
+
+
+## 16. ODR-01/02/09 dependency reconciliation — source-grounded
+
+### 16.1 Recovered source artifacts and status
+
+The following exact proposal artifacts were inspected on their PR branches:
+
+| Source | Artifact | PR / branch | Relevant content |
+|---|---|---|---|
+| Owner decision register | `hpr02-owner-decision-register-v0.1.md` | #76 / `docs/hpr02-owner-decision-register-v0.1` | Exact ODR-01, ODR-02, ODR-09 options and acceptance criteria |
+| ODR-01 branch analysis | `hpr02-v02-odr01-decision-branch-analysis-0.1.md` | #77 / `docs/hpr02-v02-decision-impact-matrix-0.1` | Event-plus-proof versus proof-only; common preservation invariants |
+| ODR-02 durability analysis | `hpr02-v02-odr02-durability-tier-analysis-0.1.md` | #77 / same branch | D0–D7 candidate taxonomy, failure-model declaration, receipt and fault boundaries |
+| v2.0 normative evidence contract | `hpr02-v2.0-normative-evidence-verification-contract.md` | #93 / `docs/hpr02-v2.0-normative-evidence-verification-contract` | ODR-01/03/04/05/06 claim boundaries and logical prerequisites |
+| v2.1 verification matrix | `hpr02-v2.1-requirement-to-evidence-verification-matrix.md` | #94 / `docs/hpr02-v2.1-requirement-evidence-verification-matrix` | ODR/NDP crosswalk, evidence classes, failure dispositions |
+| v2.4 decision readiness audit | `hpr02-v2.4-owner-decision-package-readiness-audit.md` | #97 / `docs/hpr02-v2.4-owner-decision-readiness-audit` | Coupled Owner choices, deferral safety and dependencies |
+| v2.5 conflict audit | `hpr02-v2.5-decision-conflict-cross-decision-consistency-audit.md` | #98 / `docs/hpr02-v2.5-decision-conflict-consistency-audit` | C-07 through C-10 preservation/mutation/durability conflicts |
+
+All are open Draft proposal artifacts. Their content is source evidence for this reconciliation, not approved normative policy. In particular, wording in a later draft contract that sounds mandatory must not silently override an OPEN ODR decision.
+
+### 16.2 Decision semantics recovered
+
+**ODR-01 — Preservation event versus proof**
+- A: event-plus-proof; a designated `fixture_preserved` lifecycle receipt is required in addition to independently verifiable proof.
+- B: proof-only; no mandatory `fixture_preserved` event, but the proof bundle still binds authorization, operation, scope, observation coverage and before/after state.
+- C: sentinel comparison alone; the register lists this as an option, but it does not by itself settle proof provenance, applicability or independent verification.
+- The PR #77 branch analysis explicitly says an event alone is never proof and absence of an event is never proof that no action occurred.
+- No branch is selected. The lifecycle state machine must not hard-code a mandatory preservation event while ODR-01 remains OPEN.
+
+**ODR-02 — Durability tiers and failure models**
+The PR #77 analysis distinguishes candidate evidence layers:
+- D0 byte integrity;
+- D1 write completion;
+- D2 flush completion;
+- D3 read-back verification;
+- D4 process-crash survival;
+- D5 OS/host-crash survival;
+- D6 power-loss survival;
+- D7 device/controller fault tolerance.
+
+These are candidate labels, not approved tiers. A higher tier is not implied by a lower one. Each claim needs a declared artifact and storage boundary, platform identity, failure class, assumptions, evidence boundary, and appropriately scoped operation/read-back/recovery evidence. A checksum alone supports only a bounded byte-integrity statement; it does not establish persistence. A successful flush call, process close, CI upload, or immediate cached read-back does not independently prove power-loss durability.
+
+**ODR-09 — Mutable fixture expected-change semantics**
+- A: preservation-only; required-preservation fixtures remain byte-identical and mutable fixtures are outside preservation claims.
+- B: policy-aware expected-state comparison; the plan declares allowed mutation and expected post-state.
+- C: separate fixture classes; immutable fixtures require preservation proof, while mutable fixtures require mutation authorization and expected-outcome proof with separate result semantics.
+- The register recommends C, but it remains unselected.
+- Classification must be declared before execution and bound to fixture identity. An authorized expected mutation must never be labelled “preserved”; missing policy/proof is BLOCKED and observed out-of-policy mutation is FAIL.
+
+### 16.3 Dependency and conflict matrix
+
+| Relationship | Source-grounded basis | Classification | Required consequence |
+|---|---|---|---|
+| ODR-09 → ODR-01 | The required proof differs for immutable versus mutable objects; PR #98 C-07/C-08 and PR #97 D-05/D-06 couple classification and proof. | HARD | Preservation proof cannot be interpreted until the protected-object class and boundary are known. |
+| ODR-01 → NDP-04 | NDP-04 separates Sentinel Capture, Preservation Proof and lifecycle event; ODR-01 decides whether the event is mandatory. | HARD / co-decision | The event may reference proof but never substitute for it. The mandatory-event predicate remains conditional on ODR-01. |
+| ODR-09 → NDP-04 | Proof semantics must distinguish unchanged immutable objects from authorized expected transitions. | HARD | A mutable transition cannot be passed through the preservation-proof path. |
+| ODR-09 → NDP-05 | Cleanup dispositions depend on protected-object classification, authorization and proof obligations. | HARD | `preserved`, `not_applicable` and `separately_authorized` require distinct preconditions; one cannot be inferred from another. |
+| ODR-01 + ODR-03 → preservation claim | ODR-01 proves state/outcome; ODR-03 establishes action/observation coverage and source trust. | COMPLEMENTARY, not substitutable | Sentinel proof cannot prove no unobserved action occurred; an action journal cannot prove the protected state remained unchanged. |
+| ODR-02 → ODR-01 | PR #98 C-10 says preservation claims across process/host/power boundaries are bounded by the durability failure model. | CONDITIONAL-HARD | State-preservation claims must state their observation and failure boundary; no higher durability property may be inferred. |
+| ODR-02 → NDP-06 | NDP-06 requires durability tiers and evidence to match the selected failure model. | HARD | Flush/read-back/durability semantics cannot be frozen until ODR-02 is decided. |
+| ODR-02 + ODR-03 → durability evidence | Durability receipts need trustworthy operation records and source/observer evidence for the claimed boundary. | HARD for claims above directly observed API completion | A self-reported runner event alone cannot prove a stronger storage guarantee. |
+| ODR-01/02/03/09 → NDP-08 | Manifest/receipt/result closure depends on preservation, durability, action provenance and fixture outcome being correctly classified. | UPSTREAM GATE | A finalization receipt cannot upgrade missing or unsupported upstream evidence. |
+| ODR-08 + NDP-03 + NDP-05 | Cleanup and mutation authorization require an unambiguous effective decision and immutable history. | CO-DECISION | No cleanup or mutation authorization may be inferred while effective-decision/supersession semantics remain open. |
+
+### 16.4 ODR-01 — common invariants across both branches
+
+Whichever branch the Owner eventually selects, the PR #77 analysis identifies common proof requirements:
+1. The protected object and fixture identity must be bound to the approved plan and the exact run.
+2. Each relevant operation has a stable operation identity, actor/authority, target and declared intent.
+3. Proof binds the exact fixture, target/object inventory and scope version; it cannot be reused across runs, fixtures, operations or scopes.
+4. Before/after captures have verifiable provenance, sequence/boundary and integrity; the comparison follows the approved expected-state policy.
+5. Observation coverage and source trust are explicit; missing coverage is BLOCKED, not presumed no-action.
+6. Outcome classification separates proven preservation, authorized expected mutation, prohibited mutation and unknown/unobserved outcome.
+7. A supplied but malformed, dangling or contradictory `fixture_preserved` event cannot be ignored merely because another proof exists; its contradiction must be resolved according to evidence strength.
+
+**Unresolved branch-specific item:** whether a distinct `fixture_preserved` event is a mandatory lifecycle receipt. No global state transition requiring it may be asserted until Owner selects ODR-01 A or B (or resolves option C's proof semantics).
+
+### 16.5 ODR-02 — durability is not preservation
+
+The candidate D0–D7 taxonomy is useful only if each selected tier is bound to a specific artifact, platform/storage boundary and failure model. The analysis explicitly distinguishes:
+- integrity of bytes observed now;
+- completion reported by a write API;
+- flush/sync completion at a declared boundary;
+- read-back through a declared path;
+- survival after process termination;
+- survival after OS/host crash;
+- survival after power interruption;
+- resilience to specified device/controller faults.
+
+These claims must not collapse into one “durable/preserved” boolean. A file can be byte-identical at a read point without evidence that it survived a later host crash. Conversely, evidence of persistence for one artifact does not prove unrelated protected objects were unchanged.
+
+The proposed durability receipt would bind run/artifact identity, length/digest, tier/failure model, storage/platform identity, write and flush operations, read-back operation and independently recomputed digest, plus crash/fault case and recovery result where required. This remains a candidate inventory, not a frozen schema.
+
+**Disposition:** ODR-02 remains OPEN; D0–D7 are not approved tiers. Run #5's bounded synthetic hosted-Linux FUSE CALL-IN-FLIGHT correlation result cannot be widened into D5/D6/D7 or production durability evidence. Exact tier-specific catalogue mapping and failure-injection cases have not been revalidated or executed.
+
+### 16.6 ODR-09 — fixture classes and cleanup are separate axes
+
+The source material exposes three distinct dimensions that must not be conflated:
+1. **Fixture classification:** immutable/observe-only versus explicitly mutable, decided before execution and bound to identity.
+2. **Outcome proof:** preservation proof for immutable objects versus expected-transition proof for mutable objects.
+3. **Cleanup disposition/authority:** whether an object is preserved, not applicable under an approved complete plan, or separately authorized for cleanup.
+
+A mutable fixture does not become disposable merely because mutation is expected. A separately authorized cleanup operation does not waive preservation obligations for unrelated protected objects. “Not applicable” cannot be inferred from missing proof or absent inventory. The original fixture and generated transition output should have distinct identities so that expected output does not overwrite or erase the baseline evidence.
+
+PR #97 presents immutable-by-default with explicit exceptions as one candidate policy shape; PR #76 recommends separate fixture classes (ODR-09 C). These are proposals, not Owner selections.
+
+**Disposition:** ODR-09 remains OPEN. No fixture mutation, cleanup, restoration or mutating qualification action is authorized by this reconciliation.
+
+### 16.7 Consolidated gap register
+
+| Gap ID | Unresolved item | Decisions | Required closure evidence | Current disposition |
+|---|---|---|---|---|
+| DEP-0101 | Owner-selected ODR-01 branch and proof/event cardinality | ODR-01, NDP-04 | Decision record plus branch-specific positive/negative/dangling/contradictory receipt cases | OPEN |
+| DEP-0102 | Authoritative protected-object population, baseline and proof applicability | ODR-01, ODR-06, ODR-09 | Reconciled plan population, object identities, baseline authority and applicability rationale | BLOCKED |
+| DEP-0201 | Selected durability tier(s), named failure models and supported storage/platform boundary | ODR-02, NDP-06 | Owner decision, tier-to-claim map, platform matrix and explicit exclusions | OPEN |
+| DEP-0202 | Durability receipt semantics and evidence independence | ODR-02, ODR-03, NDP-06 | Run/artifact-bound receipt, operation identities, independent read-back and required recovery evidence | BLOCKED |
+| DEP-0203 | Exact fault-boundary catalogue mapping and acceptance oracle | ODR-02 | Revalidated HLV/CLAV/MIG case contents, tier-specific expected outcomes, separately authorized execution plan | OPEN |
+| DEP-0901 | Fixture classification authority, timing and identity binding | ODR-09 | Pre-execution classification policy and adversarial reclassification cases | OPEN |
+| DEP-0902 | Immutable input versus mutable output identity and expected-state proof | ODR-09, ODR-01 | Separate object identities, exact allowed operation/scope, expected post-state and comparison evidence | BLOCKED |
+| DEP-0903 | Cleanup disposition preconditions and recovery/rollback boundary | ODR-09, NDP-05, NDP-03, ODR-08 | Approved disposition state machine, effective authorization, proof obligations and rollback/recovery model | OPEN |
+| DEP-0103 | Preservation and durability claims across different failure domains | ODR-01, ODR-02, ODR-03 | Claim-by-claim failure boundary and evidence-source map; no conflated boolean | OPEN |
+
+### 16.8 Safe dependency order
+
+A safe preparation order for these decisions is:
+
+1. Establish authoritative plan/obligation and protected-object populations (ODR-06, with ODR-09 classification inputs).
+2. Decide fixture classes and pre-action classification authority (ODR-09).
+3. Decide preservation proof applicability and event-versus-proof branch (ODR-01), coordinated with NDP-04.
+4. Establish action/observer completeness and source trust for the claims being made (ODR-03).
+5. Select durability tier(s), storage boundary and failure models (ODR-02), coordinated with NDP-06.
+6. Reconcile cleanup dispositions, effective authorization and recovery/rollback semantics (NDP-05, NDP-03, ODR-08).
+7. Only after these upstream choices, specify any finalization manifest/receipt/result claims (NDP-08), without widening the evidence beyond the accepted failure models.
+
+This is a safe preparation sequence, not a certified DAG. Some source discovery and design examples can proceed in parallel. No implementation, test, mutation or qualification gate may be treated as closed merely because this document records the dependency.
+
+### 16.9 Owner decisions explicitly reserved
+
+No approval is requested or presumed in this documentation-only update. The following choices remain for the Owner:
+- ODR-01: select event-plus-proof, proof-only, or resolve the sentinel-only option with sufficient provenance and completeness semantics.
+- ODR-02: select the durability tier(s), failure models, supported platform/storage boundaries and read-back/independence requirements.
+- ODR-09: select preservation-only, policy-aware expected-state comparison, or separate fixture classes; define classification authority/timing and output identity.
+- NDP-04/05/06: align event/proof, cleanup disposition and durability language with those ODR decisions.
+- ODR-08/NDP-03: define immutable decision history and effective authorization before any mutation/cleanup authorization can be accepted.
+
+**Updated disposition:** documentation-only and non-normative. ODR-01..09 remain OPEN; NDP-01..08 remain unapproved; dependency graph remains proposed and uncertified; HPR-02 remains FAIL / BLOCKED; implementation and T1/Production remain NOT AUTHORIZED. No schema, validator, runtime, workflow, test, fixture, filesystem, evidence artifact, cleanup operation or historical run was changed.
