@@ -273,3 +273,62 @@ The next recovery pass must seek, in order:
 5. Exact source lineage and effective-time metadata.
 
 If none is recovered, record G01/G02 as unresolved source gaps. Do not fill them by drafting a convenient predicate.
+
+
+## 14. Correction after recovery of the original owner-provided v4.6 source
+
+**Source recovered:** Library file `Markdown đã dán (1).md`, HPR-02 v4.6 section, lines 4395–4474 (Files citation marker available in the audit record). This is the original owner-provided Library artifact located after the initial GitHub-only comparison. It is stronger source evidence for the wording than the reconstructed PR #121 file, but its original message/export metadata and independent authentication remain unverified; the content itself labels the lifecycle as a proposal (`Tôi đề xuất`).
+
+The recovered source explicitly states:
+
+- `RECONFIRMED`: “Closure được xác nhận lại.”
+- `QUALIFIED`: “Closure được giữ nhưng phạm vi bị giới hạn.”
+- `REVOKED`: Closure no longer has reliance effect.
+- `REOPENED`: Closure returns to the processing procedure.
+- `SUPERSEDED`: Closure is replaced by a new Closure.
+
+This changes the prior finding: the high-level semantic distinction between `QUALIFIED` and `RECONFIRMED` is **present in the original owner-provided v4.6 text**. The earlier statement that the semantic relation was wholly unknown was too broad and is superseded by this more precise finding.
+
+### 14.1 Revised C08-G01
+
+The source defines the **meaning** of `QUALIFIED` at a high level: Closure is retained, but its reliance scope is restricted.
+
+It does not define a complete decision predicate for:
+- how the retained scope is calculated and proven;
+- which conditions permit retaining a limited Closure rather than suspending/reopening/revoking it;
+- how affected and unaffected dependencies are partitioned;
+- what evidence, authority and independent review are mandatory for the limited-scope outcome;
+- how limitations are represented, reviewed, expired or changed.
+
+**Revised disposition:** G01 is **PARTIALLY RESOLVED AT SEMANTIC-DESCRIPTION LEVEL; DECISION PREDICATE AND GUARDS NOT DEFINED**.
+
+### 14.2 Revised C08-G02
+
+The source explicitly differentiates the outcomes:
+- `RECONFIRMED` = Closure is confirmed again.
+- `QUALIFIED` = Closure is retained with a restricted scope.
+
+The accompanying CSI-06 says reconfirmation requires complete proof; CSI-07 says qualification must state limitations. This supports distinct outcome semantics, but does not fully define whether reconfirmation necessarily implies full original scope or how the two outcomes are selected in every case.
+
+**Revised disposition:** G02 is **SEMANTIC DISTINCTION SOURCE-RECOVERED; FORMAL OUTCOME-SELECTION / TRANSITION RULES OPEN**.
+
+### 14.3 Corrected interim interpretation
+
+1. Do not treat `QUALIFIED` as an Evidence state. It is a Closure outcome.
+2. Do not treat `QUALIFIED` as equivalent to `RECONFIRMED`.
+3. Interpret `QUALIFIED` only at the recovered source's stated level: Closure retained with restricted reliance scope.
+4. Do not infer the precise limited scope, predicate, transition guard, authority or expiry rules; those remain undefined.
+5. Interpret `RECONFIRMED` as confirmation again, with CSI-06's complete-proof requirement and the v4.7 proposed CR predicate as a separate reconfirmation design lead, not as a definition of `QUALIFIED`.
+6. Retain the v4.9 QB as a package-level eligibility gate, not as a Closure outcome predicate.
+7. Because the source is a proposal and its provenance/approval metadata is not independently authenticated, these definitions are source-recovered design semantics, not an approved normative baseline.
+
+### 14.4 Revised gap status
+
+| Gap | Revised finding | Status |
+|---|---|---|
+| C08-G01 — `QUALIFIED` meaning | Closure retained with limited scope; source text recovered | **PARTIALLY RESOLVED** |
+| C08-G01 — complete predicate/guards | No exact scope calculation, mandatory proof set or outcome guard recovered | **OPEN** |
+| C08-G02 — `QUALIFIED` vs `RECONFIRMED` | Distinct high-level meanings explicitly recovered | **SEMANTIC DISTINCTION RECOVERED** |
+| C08-G02 — formal selection/transition semantics | Relationship and outcome-selection conditions not defined | **OPEN** |
+
+The original source's v4.6 wording must be preserved verbatim in any future reconstruction. The PR #121 reconstruction should be corrected only through a separately reviewed source-fidelity process; this C08 proposal does not edit it.
