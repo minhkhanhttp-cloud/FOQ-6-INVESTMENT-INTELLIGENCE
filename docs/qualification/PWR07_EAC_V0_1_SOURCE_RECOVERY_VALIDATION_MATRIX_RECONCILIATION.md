@@ -982,3 +982,19 @@ G01-A, G01-B and G02 remain OPEN. G03 remains OPEN with the narrower finding abo
 **Approval/provenance boundary:** PR #120 §4 records no formal approval or implementation authorization established for v4.0–v4.4; PRs #114–#118 are OPEN / DRAFT / UNMERGED new reconstructions. The recovered Library text is proposal/source-conversation evidence, not independently authenticated normative authority. No global absence claim is made: an external authoritative capability registry or approval record may exist outside the inspected source set.
 
 **G03 result:** predecessor lineage does not close the unresolved authorization mapping. Keep G03 **OPEN / UNKNOWN** pending (1) authoritative capability registry and effective version, (2) explicit scope of any generic restricted-transition capability, (3) competent authority/delegation and separation-of-duties policy, (4) approved mapping to the exact `QUALIFIED` transition, and (5) complete v4.6 §8.4 transition authorization record. Do not infer coverage from `APPROVE`, CTL relationships, NAO PASS, custody, or reopening controls. No capability or normative rule is created.
+
+
+### 15.13 C08 G03 — v4.6 shared QUALIFIED label does not resolve object/action authority
+
+**Original source recovered:** Library artifact `Markdown đã dán (1).md`, source result `turn255file0`. The artifact is user-provided conversation material; it is not independently authenticated or established as an approved normative baseline.
+
+| Source location | Exact design meaning | C08 implication |
+|---|---|---|
+| v4.6 §7.2, lines 2927–2935 | Verdict lifecycle includes `QUALIFIED`: Verdict remains valid but is limited in scope; source expressly calls this the Verdict lifecycle, not Evidence | This is Verdict.QUALIFIED, not Closure.QUALIFIED |
+| v4.6 §6.1, lines 4426–4435 | Closure outcomes include `QUALIFIED`: Closure is retained but reliance scope is limited | This is a separate Closure.QUALIFIED outcome |
+| v4.6 §6.2, lines 4397–4410 | RSI-05 requires authority review before restricted transition | Restricted Closure transition requires authority review |
+| v4.6 §7.1, lines 4467–4485 | Proposed transition capability matrix includes `CLOSURE_REVOKE` and `CLOSURE_RECONFIRM`, but no `CLOSURE_QUALIFY` row | No explicit capability-to-Closure.QUALIFIED mapping in the inspected matrix; matrix names are logical proposals, not real permissions |
+
+**Refined finding:** the shared word `QUALIFIED` creates a potential object-domain ambiguity (Verdict versus Closure), while the transition matrix leaves the Closure qualification action unmapped. Neither the Verdict outcome nor `REVALIDATION_APPROVE` / `CLOSURE_RECONFIRM` can be assumed to authorize Closure.QUALIFIED. This is a proposal-level mapping gap, not a proven defect in an approved normative baseline or runtime.
+
+**G03 status:** **OPEN / UNKNOWN**. Require explicit approved mapping to target object Closure + outcome QUALIFIED, with actor/capability, competent authority/delegation, scope/conditions, separation-of-duties and complete transition authorization evidence. No capability is inferred or created.
