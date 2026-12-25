@@ -852,3 +852,21 @@ Open questions include the authoritative `QUALIFIED` predicate distinct from `RE
 - Normative baseline: **NOT ESTABLISHED / NOT FROZEN**.
 - Implementation authorization: **NOT GRANTED**.
 - No runtime, schema, validator, workflow, test, permission or production changes.
+
+
+### 15.4 Cross-version findings for C08-G01 / C08-G02
+
+A targeted source investigation was recorded in the companion C08 proposal, §11–13.
+
+- v4.6 §7 lists `RECONFIRMED` and `QUALIFIED` as separate Closure outcomes but does not define a complete predicate for `QUALIFIED` or their semantic relationship.
+- v4.7 §10 proposes a Closure Reconfirmation Predicate (`CR = H AND G AND E AND A AND V AND D AND I`). This is a reconfirmation predicate, not a definition of the distinct `QUALIFIED` outcome.
+- v4.9 §2.1 and §7 describe a governance-to-qualification-decision evidence chain; §13's `QB` only makes a package eligible for qualification consideration. It does not create a qualification decision and is not the v4.6 Closure `QUALIFIED` predicate.
+- PR #120's master lineage register states that an approved CIR, normative baseline freeze manifest, complete source-to-version lineage and authorized cross-version conflict-resolution record were not established by the inspected evidence.
+
+Disposition:
+- C08-G01 (Closure `QUALIFIED` predicate): **OPEN / NOT DEFINED IN INSPECTED SOURCES**.
+- C08-G02 (`QUALIFIED` vs `RECONFIRMED` semantics): **OPEN / SEMANTIC RELATION UNKNOWN**.
+- Preserve the labels as separate; do not infer equivalence, ordering, transition, terminality or expiry.
+- The v4.7 CR predicate and v4.9 QB must not be repurposed to fill the v4.6 Closure `QUALIFIED` definition gap.
+
+This is a conservative audit interpretation, not an approved normative invariant. No Evidence, Closure, NCR or HPR-02 state is changed.
