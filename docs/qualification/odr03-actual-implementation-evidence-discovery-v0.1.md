@@ -15,7 +15,9 @@ The inspected default branch `main` contains the FOQ-6 investment research appli
 
 However, the inspected updater journal is explicitly for a future Windows updater transaction; its own module documentation says it does not perform filesystem operations, acquire leases or implement an updater. The journal is not an HPR-02 Action Observation or a journal of all protected cleanup/preservation actions. No HPR-02-specific cleanup authorization/refusal lifecycle, typed Action Observation, action-vocabulary registry, complete operation inventory, observer coverage/completeness mechanism or cleanup/preservation validator was identified in the inspected branches.
 
-The HPR-02 ODR-03 concepts in PR #77 remain documentation/design analysis, not implementation evidence. PR #77 changed documentation files only; it did not add an HPR-02 runtime, schema, validator or observer implementation.
+The repository also has a distinct HPR-02 schema-only T0 implementation on PR #67: six core JSON Schemas plus a supplementary checksum-manifest schema, a read-only schema validator, checksum-manifest validator, pure in-memory cross-record validator, synthetic vectors and unit tests. The exact PR #67 head `a141e0643a67c76a8456101be2b4d1d6266ca073` has successful `Schema and regression tests` and `Read-only schema validation (synthetic data only)` checks. This is real HPR-02 implementation evidence, but it does not close ODR-03: the schemas contain generic cleanup authorization/refusal event types with limited event-specific details, while the cross-record validator does not correlate those decisions with observed operations or establish observer coverage/completeness. The PR #67 gap assessment itself identifies cleanup decision/action state as unenforced and the typed action-observation primitive as missing.
+
+The HPR-02 ODR-03 concepts in PR #77 remain documentation/design analysis, not implementation evidence. PR #77 changed documentation files only; the relevant earlier HPR-02 schema/validator implementation is PR #67 and must be assessed separately.
 
 **Finding:** the repository contains adjacent FOQ-6 transaction/recovery mechanisms, but HPR-02-specific ODR-03 implementation evidence is **NOT IDENTIFIED** in the inspected branches. This is a repository-bounded finding, not proof that no implementation exists in an external system, unlinked repository, deployment or uninspected commit.
 
@@ -62,7 +64,7 @@ PR #77 head revision: `eac3ffa4bf716ae280cc09cf66c8caa2724c4186`; its changed-fi
 - ODR-01 through ODR-06 analyses;
 - validator-rule traceability.
 
-No runtime source, HPR-02 schema, executable validator, observer, operation journal or test implementation was added by that PR. Its ODR-03 analysis is explicitly non-normative and states implementation, tests, filesystem access, fixture operations and cleanup were not performed.
+No runtime source, HPR-02 schema, executable validator, observer, operation journal or test implementation was added by PR #77. Its ODR-03 analysis is explicitly non-normative and states implementation, tests, filesystem access, fixture operations and cleanup were not performed. This does not erase the earlier PR #67 schema-only T0 implementation, which is separately assessed below.
 
 ## 3. Source-level findings
 
@@ -93,13 +95,34 @@ These are test-harness lifecycle operations for temporary input files. The inspe
 
 Therefore these tests must not be counted as ODR-03 HLV/MIG/CLAV acceptance evidence.
 
-### 3.3 decision_guards is not the HPR-02 validator
+### 3.3 HPR-02 schema and cross-record validators exist, but do not close ODR-03
+
+PR #67 (`test/hpr02-schema-implementation-v0.1-clean`, head `a141e0643a67c76a8456101be2b4d1d6266ca073`) adds:
+
+- six core HPR-02 evidence JSON Schemas and a supplementary checksum-manifest schema;
+- `tools/hpr02_schema_validator.py` for read-only structural/canonicalization validation of synthetic vectors;
+- `tools/hpr02_checksum_manifest_validator.py` for in-memory checksum-manifest/artifact-byte validation;
+- `tools/hpr02_cross_record_validator.py` for pure in-memory run/test/event/sentinel/assertion/reference/result consistency;
+- synthetic valid/invalid fixtures and unit tests.
+
+The `event.schema.json` event vocabulary includes `cleanup_authorized`, `cleanup_refused` and `fixture_preserved`. However, the event-specific schema conditions require only a `fixture_id` for `cleanup_authorized`, a `reason_code` for `cleanup_refused`, and a `fixture_id` for `fixture_preserved`. The event model does not define a typed Action Observation record bound to `decision_id`, `obligation_id`, `operation_id` and scope identity.
+
+The inspected cross-record validator checks event IDs/sequences/order and that a `run_finalized` event exists. It does not pair authorization and refusal decisions, reject duplicate/conflicting cleanup decisions, correlate an actual action to its authorization/refusal, detect an action without a decision binding, or prove that all protected action paths were observed. It also does not enforce exactly one finalization event or prohibit all dispositive events after finalization in this code revision.
+
+The PR #67 implementation-gap assessment explicitly records that cleanup decision/action state is not enforced, no typed machine-checkable cleanup action event is defined, and full event lifecycle closure remains partial. It states schema-only T0 and cross-record tests pass for the tested commit, while full evidence closure and HPR-02 qualification remain BLOCKED. The two exact-HEAD GitHub checks on PR #67 are `completed / success`:
+
+- `Schema and regression tests` — run 51230344842;
+- `Read-only schema validation (synthetic data only)` — run 51230344905.
+
+These checks establish that the bounded synthetic schema/validator test workflow passed at that exact commit. They do not demonstrate ODR-03 action observation, filesystem qualification, observer completeness, or HPR-02 qualification.
+
+### 3.4 decision_guards is not the HPR-02 validator
 
 `foq6/decision_guards.py` validates investment-analysis output properties such as Bear/Base/Bull probability totals, margin of safety, BFI gate status, ESI calibration permission, negotiated-flow attribution, feature availability time and price-basis consistency.
 
 Its paired tests cover those investment guardrails. They do not validate HPR-02 lifecycle state, action authorization, operation observation, cleanup refusal, observer loss or terminal evidence closure.
 
-### 3.4 Adjacent updater journal and recovery mechanisms are real but have a different contract
+### 3.5 Adjacent updater journal and recovery mechanisms are real but have a different contract
 
 On `feat/updater-journal-lease-enforcement-v0.1`:
 
@@ -112,7 +135,7 @@ On `feat/updater-journal-lease-enforcement-v0.1`:
 
 These components are **adjacent reusable engineering evidence**, not proof of ODR-03. A transaction journal records updater state transitions; an HPR-02 action observer must establish what protected operations actually occurred (including operations not emitted by the application) across a complete declared action/target/actor boundary. The former cannot be relabeled as the latter without a separate design, source mapping and coverage proof.
 
-### 3.5 Architecture documentation is for FOQ-6 investment analysis
+### 3.6 Architecture documentation is for FOQ-6 investment analysis
 
 `docs/ARCHITECTURE.md` describes the investment research pipeline, three-scenario decision output, data integrity and module dependency policy. It does not define an HPR-02 executor or observer architecture.
 
@@ -120,16 +143,16 @@ These components are **adjacent reusable engineering evidence**, not proof of OD
 
 | ODR-03 requirement | Repository evidence located | Result | Consequence |
 |---|---|---|---|
-| Versioned action vocabulary and stable action-class IDs | No HPR-02 vocabulary source located in inspected main tree or PR #77 changed files. | NOT IDENTIFIED | Cannot validate known/unknown action semantics. |
+| Versioned action vocabulary and stable action-class IDs | PR #67 event schema has a finite `event_type` enum including cleanup authorization/refusal, but no complete action-class registry/version, actor/effect taxonomy or unknown-action policy. | PARTIAL SCHEMA / ODR-03 GAP | Known event labels exist; the protected action universe and unknown action semantics remain unestablished. |
 | Authoritative operation/obligation/target discovery | No HPR-02 discovery implementation or complete inventory source located. | NOT IDENTIFIED | Cannot establish the complete action domain. |
 | Explicit complete-empty inventory | No HPR-02 inventory schema/producer/validator located. | NOT IDENTIFIED | Empty/absent/incomplete cannot be distinguished by implementation evidence. |
-| Typed Action Observation record | Candidate fields appear in PR #77 documentation only. | DOCUMENTED / NOT IMPLEMENTED IN INSPECTED REPOSITORY | No executable action-to-decision binding established. |
-| Cleanup authorization/refusal lifecycle | No HPR-02 implementation located. | NOT IDENTIFIED | Cannot demonstrate authorization/refusal-to-action invariants. |
+| Typed Action Observation record | PR #67 has generic Event plus cleanup event types; PR #77 proposes Action Observation fields. No dedicated record/event with decision, obligation, operation and scope binding was found. | DOCUMENTED / NOT IMPLEMENTED | No executable action-to-decision binding established. |
+| Cleanup authorization/refusal lifecycle | PR #67 schema requires limited event-specific fields (`fixture_id` or `reason_code`); cross-record validator does not pair decisions with actions or enforce conflict/refusal/action invariants. | PARTIAL SCHEMA / VALIDATOR GAP | Event presence is not proof of authorized action or proof that no action occurred. |
 | Observer/channel identity and coverage interval | Candidate requirements appear in PR #77 analysis only. | DOCUMENTED / NOT IMPLEMENTED IN INSPECTED REPOSITORY | No evidence that all in-scope actions would be observed. |
 | Observer loss/overflow/failure handling | No implementation or execution artifacts located. | NOT IDENTIFIED | Silent observation gaps cannot be ruled out. |
 | Independent operation journal/reconciliation | FOQ-6 updater transaction journal exists on updater branches, but no HPR-02 action journal/reconciliation code was located. | ADJACENT MECHANISM PRESENT / HPR-02 NOT IDENTIFIED | PR #76 option B remains a design choice, not an established HPR-02 capability. |
-| HPR-02 validator rules V2-OBS-01..03 | Labels appear in PR #77 traceability documentation only. | CANDIDATE / NOT IMPLEMENTED IN INSPECTED REPOSITORY | No executable diagnostics or rule behavior demonstrated. |
-| O3-A..O3-L / HLV/MIG/CLAV exact tests | Candidate scenarios and family references appear in PR #77 docs; no corresponding HPR-02 test suite was located in the inspected main tree. | NOT CASE-VERIFIED / NOT RUN | No test evidence for ODR-03 acceptance. |
+| HPR-02 validator rules V2-OBS-01..03 | PR #67 cross-record validator exists, but inspected logic does not implement action-vocabulary approval, observer coverage or observation-completeness rules. V2-OBS labels appear in PR #77 docs only. | GENERAL VALIDATOR PRESENT / ODR-03 RULES NOT IMPLEMENTED | No executable ODR-03 diagnostics or rule behavior demonstrated. |
+| O3-A..O3-L / HLV/MIG/CLAV exact tests | PR #67 has general schema and cross-record tests, but the inspected test file does not include the ODR-03 action-observation scenarios; PR #77 family references remain candidate and not case-verified. | GENERAL TESTS PRESENT / ODR-03 CASES NOT VERIFIED | No test evidence for ODR-03 acceptance. |
 
 ## 5. Evidence classification and limits
 
@@ -138,8 +161,10 @@ Use the following precise classifications:
 - **PRESENT — FOQ6 INGESTION:** source code and tests exist for user-provided market-data file acquisition, parsing, hashing and temporary test-file cleanup.
 - **PRESENT — FOQ6 DECISION GUARDS:** source code and tests exist for investment report guardrails.
 - **PRESENT — FOQ6 UPDATER JOURNAL / RECOVERY:** adjacent source code, schema and tests exist for future updater transaction state, lease enforcement, atomic journal persistence and read-only recovery-temp inventory; the updater/recovery policy explicitly limits the scope and says a complete updater does not yet exist.
+- **PRESENT — HPR02 SCHEMA / T0 VALIDATOR:** PR #67 contains the v0.1 schemas, read-only schema validator, checksum-manifest validator, in-memory cross-record validator, synthetic vectors and tests; exact-head T0 checks passed.
+- **PARTIAL — HPR02 CLEANUP EVENT MODEL:** schema enum includes cleanup authorization/refusal and fixture-preserved event labels, but only limited fields are required and cross-record lifecycle/action correlation is not enforced.
 - **PRESENT — HPR02 DESIGN DOCUMENTATION:** ODR-03 vocabulary, discovery, observer and architecture concepts are documented in PR #77.
-- **NOT IDENTIFIED — HPR02 IMPLEMENTATION:** no corresponding executable HPR-02 action observer, journal, cleanup authorization/refusal lifecycle or validator was located in the inspected repository tree.
+- **NOT IDENTIFIED — ODR03 ACTION OBSERVATION:** no dedicated typed Action Observation, complete operation inventory, observer implementation/coverage proof, or independent action journal bound to HPR-02 decisions was located in the inspected branches.
 - **NOT RUN:** this audit performed static source retrieval only; no code was executed and no tests were run.
 - **EXTERNAL UNKNOWN:** other repositories, private branches, deployment systems, unlinked services or uninspected artifacts may contain additional implementation evidence. Their existence or absence is not asserted.
 
@@ -154,7 +179,7 @@ Before an implementation feasibility decision can be made, retrieve or identify:
 | EXT-03-01 | Authoritative HPR-02 code repository or implementation branch, if separate from this FOQ-6 repo. | Establish the actual implementation boundary. |
 | EXT-03-02 | HPR-02 executor/runner and operation entry points. | Enumerate actual action paths and delegated operations. |
 | EXT-03-03 | Existing cleanup authorization/refusal and preservation code, if any. | Determine whether lifecycle hooks exist. |
-| EXT-03-04 | Existing HPR-02 schema and validator package. | Check whether Action Observation and ODR-03 rules are executable. |
+| EXT-03-04 | PR #67 HPR-02 schema/validator baseline plus any later ODR-03-specific schema/validator revision. | Reconcile the existing v0.1 baseline and determine whether Action Observation and ODR-03 rules have been added elsewhere. |
 | EXT-03-05 | Existing operation journal/observer/telemetry source and configuration. | Verify actual channels, identities and coverage. |
 | EXT-03-06 | HPR-02 HLV/MIG/CLAV test source and retained run artifacts. | Establish exact case-level coverage and execution history. |
 | EXT-03-07 | Supported OS/filesystem/executor matrix and threat/failure model. | Determine the boundary any observer claim must cover. |
@@ -176,7 +201,8 @@ This is a documentation-only repository inspection. No implementation, test, ins
 | Control | Status |
 |---|---|
 | ODR-03 | OPEN / NO MECHANISM SELECTED |
-| HPR-02 implementation in inspected repo | NOT IDENTIFIED |
+| HPR-02 schema/T0 validator baseline | PRESENT (PR #67; bounded scope) |
+| ODR-03 action observation implementation | NOT IDENTIFIED |
 | PR #77 ODR-03 design | NON-NORMATIVE / NOT APPROVED |
 | HLV/MIG/CLAV exact test coverage | NOT CASE-VERIFIED |
 | Tests / instrumentation / qualification | NOT RUN |
