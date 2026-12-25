@@ -405,3 +405,113 @@ All O7-D01..D08 are explicitly OPEN in PR #80. The worksheet itself is not the a
 7. No source artifact was modified by this recovery. Only this v4.9 analytical reconstruction is being extended.
 
 **Updated disposition:** source recovery for the exact ODR-03..08 decision subjects is COMPLETE for the located PR #76/#77/#78/#80 artifacts. Normative authority, Owner approval, complete dependency closure and implementation readiness remain NOT ESTABLISHED. ODR-01..09 remain OPEN; HPR-02 remains FAIL / BLOCKED; implementation and T1/Production remain NOT AUTHORIZED.
+
+
+## 15. ODR-03/04/05/06 dependency reconciliation — source-grounded
+
+### 15.1 Sources and authority boundary
+
+This reconciliation reads the actual proposal artifacts on their PR branches:
+
+| Source | Artifact | Source branch / PR | Relevance |
+|---|---|---|---|
+| NDP proposal | `docs/qualification/hpr02-normative-decision-proposal-v0.1.md` | PR #71, `docs/hpr02-normative-decision-proposal-v0.1` | NDP-02 stable decision identity; NDP-03 authorization/refusal |
+| v0.2 draft contract | `docs/qualification/hpr02-evidence-v0.2-normative-contract-draft-0.1.md` | PR #75, `docs/hpr02-v02-normative-contract-draft-0.1` | obligation inventory, decision/action binding, digest inputs |
+| Owner decision register | `docs/qualification/hpr02-owner-decision-register-v0.1.md` | PR #76, `docs/hpr02-owner-decision-register-v0.1` | exact ODR-03..06 questions and alternatives |
+| Decision impact matrix | `docs/qualification/hpr02-v02-decision-impact-matrix-0.1.md` | PR #77, `docs/hpr02-v02-decision-impact-matrix-0.1` | current v0.1 gaps, acceptance predicates, dependencies |
+| Requirement-to-evidence matrix | `docs/qualification/hpr02-v2.1-requirement-to-evidence-verification-matrix.md` | PR #94, `docs/hpr02-v2.1-requirement-evidence-verification-matrix` | claim/evidence boundary and dependency cross-check |
+
+All listed sources are open Draft proposals. Their presence and technical content do not establish normative authority, Owner acceptance, or implementation authorization. This section records source-grounded reconciliation only.
+
+### 15.2 Dependency matrix
+
+| Edge | Source-grounded basis | Classification | Consequence if unresolved |
+|---|---|---|---|
+| NDP-02 → ODR-03 | NDP-02 requires stable `decision_id` bound to run, test, fixture, operation and exact allow-listed scope. ODR-03 requires typed action observations bound to obligation/decision/operation/fixture/scope and an explicit completeness model. | HARD semantic prerequisite for attributable action observation | An observed action cannot be reliably classified as authorized, refused, unbound or out-of-scope. No absence-of-action claim may be inferred. |
+| ODR-06 → NDP-02 | PR #75 requires a complete pre-execution obligation inventory and stable `obligation_id`; NDP-02 binds decisions to the cleanup lifecycle. | HARD when decisions are obligation-scoped | The system cannot prove every applicable obligation has a decision or that an apparently empty plan omitted no obligations. |
+| ODR-06 → ODR-03 | PR #77 requires rejecting unplanned observed actions and distinguishing complete-empty from absent/incomplete inventory. | HARD for completeness claims; independent action observation remains separately necessary | A complete journal cannot prove the planned obligation population was complete; a complete inventory cannot prove all actual actions were observed. Both are required for a bounded no-unplanned-action claim. |
+| ODR-04 → ODR-05 | PR #76 §ODR-04/05 and PR #77 explicitly state canonicalization is a prerequisite to scope serialization/digest. | HARD | Scope digest is not reproducible or interoperable until the canonical byte profile and implementation behavior are fixed. |
+| ODR-06 → ODR-05 | PR #94 states inventory completeness is needed where scope population is defined by obligations; scope digest equality does not prove scope completeness. | CONDITIONAL-HARD: applies whenever scope is derived from obligation population | A correctly recomputed digest can still bind an incomplete target/obligation set. |
+| ODR-05 → ODR-03 | ODR-05 requires authorization and Action Observation to bind the same recomputed scope digest; ODR-03 requires observation to be attributable to exact operation/scope. | HARD for exact-scope authorization/action matching | Action observation may be genuine but cannot be shown to match the authorized scope. |
+| NDP-03 → ODR-03 | NDP-03 says refusal must have no corresponding cleanup action; ODR-03 supplies the action vocabulary and observation-completeness mechanism needed to test that assertion. | HARD | A refusal record alone cannot prove that no action followed. Missing observation completeness leaves refusal enforcement BLOCKED. |
+| NDP-03 → ODR-08 | PR #94 crosswalk explicitly leaves decision immutability/supersession unresolved and maps NDP-03 to ODR-08. | CO-DECISION / HARD for effective-decision resolution | Cannot determine which decision is effective if duplicates, revisions or supersession are permitted without an accepted rule. |
+| ODR-04/05/06 + NDP-02/03 → NDP-08 | PR #75 requires canonical profile, scope digest inputs, stable identities and complete inventory; NDP-08 binds finalization receipt and result to frozen manifest/boundary. | HARD input prerequisites where these fields enter the frozen package | Manifest/receipt/result binding cannot be fully specified without stable identities, reproducible digests and a complete obligation population. |
+
+### 15.3 ODR-03 — action observation completeness is not generic event ordering
+
+The literal ODR-03 question in PR #76 is action vocabulary and action discovery, including detection of actions without decision binding. Its options are:
+- A: closed typed Action Observation vocabulary, with instrumentation responsible for complete observation;
+- B: typed event plus independent operation journal/trusted execution trace;
+- C: adapter-specific observation contracts with declared completeness and identified/signed output.
+
+The register recommends B for high-assurance cleanup qualification, but B is not selected. PR #77 expressly warns that absence of an event cannot prove absence of an action. PR #94 adds claim-level criteria for source trust, observer independence, journal boundary/completeness, duplicates, gaps, refusal and out-of-scope actions.
+
+Reconciliation:
+1. NDP-02 supplies identity binding; it does not itself prove an action was observed.
+2. NDP-03 supplies refusal/action prohibition; it does not itself supply the observation channel.
+3. ODR-03 must define what was observable, by whom, over which boundary, and how completeness is established.
+4. Event ordering, provenance, source authority and observer independence are necessary supporting concerns where they determine completeness/trust, but they must not silently replace the literal ODR-03 decision subject.
+5. A runner's own event stream cannot be called independent merely because it is a separate process or file if it shares the same trust domain.
+
+**Disposition:** retain ODR-03 OPEN. Candidate direction: evaluate Option B against an explicit trust-boundary and completeness contract; do not select it in this reconciliation.
+
+### 15.4 ODR-04 / ODR-05 — canonical bytes versus authorized scope
+
+ODR-04 asks for the formal canonical JSON specification/profile and exact pinned implementation. PR #67 reports selected RFC 8785/JCS vectors and a pinned dependency in the v0.1 schema-only workstream. That is evidence about the tested v0.1 branch and its stated test scope; it is not approval of a v0.2 profile, runtime/library pin, or universal conformance. PR #75 v0.2 draft explicitly leaves the algorithm/library choice open. PR #94 likewise treats RFC 8785 as a proposal pending approval.
+
+ODR-05 concerns a different object: a versioned structured authorization scope, including operation, fixture/root identity, target set, allowed effects, exclusions and policy reference. The scope digest must be recomputed from that structured object, then compared across plan, authorization and action observation.
+
+Important non-equivalences:
+- Canonical JSON conformance does not establish scope completeness.
+- Scope digest equality does not prove every applicable obligation was inventoried.
+- A scope digest is not an event sequence number, decision ID, idempotency key, manifest digest or finalization receipt.
+- A digest string without reconstructible structured inputs is insufficient to verify scope semantics.
+
+**Disposition:** ODR-04 remains OPEN; ODR-05 remains OPEN and BLOCKED on ODR-04. Where scope population comes from the obligation inventory, ODR-05 also remains BLOCKED on ODR-06 completeness. No algorithm/library or digest grammar is selected here.
+
+### 15.5 ODR-06 — complete-empty obligations versus zero tests
+
+PR #75 proposes a complete pre-execution cleanup-obligation inventory; missing inventory must not mean zero obligations. PR #76 offers three alternatives: (A) complete empty inventory plus plan identity/digest; (B) typed no-cleanup-obligations declaration with rationale and approval; (C) both. The register recommends C, not selected.
+
+PR #77 and PR #94 distinguish cleanup-obligation count from required-test count. The existing v0.1 `test_requirement` field is already present and consumed by the validator; ODR-06 is not authority to add a duplicate field. It concerns a separate plan-bound cleanup-obligation inventory and the proof that its population is complete.
+
+A valid zero-obligation claim therefore needs, at minimum, a frozen plan identity/version, a defined source population and inclusion/exclusion rules, a reconciled complete inventory, and an explicit empty-state declaration/rationale/approval reference if the selected policy requires it. It does not bypass evidence closure, required tests, action observation, or finalization predicates.
+
+**Disposition:** ODR-06 remains OPEN. Candidate direction C is recorded as the register's recommendation only. No empty-plan representation is approved.
+
+### 15.6 Consolidated gap register
+
+| Gap ID | Missing or unsettled item | Affected decisions | Required closure evidence | Current disposition |
+|---|---|---|---|---|
+| DEP-0301 | Accepted observation vocabulary and action-to-decision identity/cardinality | ODR-03, NDP-02 | Typed positive/negative examples; stable identity map; duplicate/unbound/mismatch cases | OPEN |
+| DEP-0302 | Trust boundary, observation source authority, completeness start/end boundary, gap handling | ODR-03, NDP-03 | Source-specific completeness contract and independent evidence for the claimed trust level | BLOCKED |
+| DEP-0401 | Owner-approved canonicalization profile and exact v0.2 implementation/runtime pin | ODR-04 | Formal profile, pinned artifact identity, duplicate-key/Unicode/numeric/absent-null vectors and independent cross-implementation results | OPEN |
+| DEP-0501 | Versioned structured scope grammar, normalization, domain separation and digest algorithm | ODR-05 | Reconstructible scope object and independent recomputation | BLOCKED on ODR-04 |
+| DEP-0502 | Proof that scope population includes every applicable obligation | ODR-05, ODR-06 | Frozen complete obligation inventory and source-population reconciliation | BLOCKED on ODR-06 |
+| DEP-0601 | Complete obligation source population and empty-inventory proof | ODR-06 | Approved plan identity, population rules, reconciliation report, explicit empty declaration where applicable | OPEN |
+| DEP-0203 | Effective decision cardinality and immutable/supersession rule | NDP-02, NDP-03, ODR-08 | Owner-selected decision history model and adversarial duplicate/refusal/retry cases | OPEN |
+| DEP-0801 | Stable identity/digest inputs carried into manifest, receipt and final result without circularity | ODR-04/05/06, NDP-08 | Cross-record identity/digest map plus crash/retry/idempotency proof | BLOCKED pending upstream decisions |
+
+### 15.7 Safe dependency order and non-circularity
+
+The evidence-supported partial order is:
+
+1. Define the approved plan identity, obligation population and completeness boundary (ODR-06).
+2. Define stable obligation/decision/operation identity and effective-decision cardinality (NDP-02/NDP-03, coordinated with ODR-08).
+3. Establish action vocabulary, trust boundary and observation completeness (ODR-03).
+4. Approve canonicalization profile and implementation (ODR-04).
+5. Define and independently recompute structured scope digests (ODR-05), using ODR-06 population and ODR-03 action linkage.
+6. Only then finalize downstream manifest/receipt/result bindings under NDP-08, while separately resolving ODR-07 terminality/telemetry and ODR-02 durability.
+
+This is a preparation order, not a certified DAG or an assertion that all nodes must be decided in that exact serial order. Work on source discovery and examples may proceed in parallel; no downstream PASS/closure claim may be made before its hard prerequisites are satisfied.
+
+### 15.8 Owner-review questions reserved
+
+The following remain decisions for the Owner and are not answered by this document:
+- ODR-03: select A/B/C and approve the required observation trust/completeness boundary.
+- ODR-04: select the canonicalization profile and exact implementation/version for v0.2.
+- ODR-05: approve scope fields, normalization, domain separation and digest algorithm.
+- ODR-06: select A/B/C for complete-empty representation and approve the population authority.
+- NDP-02/NDP-03/ODR-08: approve identity/cardinality and immutable-decision/supersession semantics.
+
+**Updated disposition:** this reconciliation is documentation-only and non-normative. ODR-01..09 remain OPEN; NDP-01..08 remain unapproved; the dependency graph remains proposed and uncertified; HPR-02 remains FAIL / BLOCKED; implementation and T1/Production remain NOT AUTHORIZED. No schema, validator, runtime, workflow, fixture, filesystem, evidence artifact or historical run was changed.
