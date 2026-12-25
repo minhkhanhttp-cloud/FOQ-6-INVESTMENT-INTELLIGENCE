@@ -14,7 +14,7 @@ NDP-07 and NDP-08 are a coupled decision set, not independent items.
 
 - NDP-07 determines the finalization boundary, same-run event admissibility, and treatment of late telemetry.
 - NDP-08 determines how the evidence inventory, finalization receipt, and Final Result are bound without circularity, and how interrupted publication is recovered.
-- ODR-03 supplies event identity, ordering, provenance, and observer semantics.
+- ODR-03 is defined in the authoritative owner-decision register as action vocabulary and action discovery: typed Action Observations, binding to obligation/decision/operation/fixture/scope, and an explicit observation-completeness model. A separate operation journal is one candidate option, not an already accepted authority model.
 - ODR-07 governs finalization and lifecycle closure.
 - ODR-08 governs decision immutability, supersession, and the effect of later adverse information.
 - NDP-02/NDP-03 supply obligation/decision identity and refusal/retry semantics.
@@ -168,7 +168,7 @@ These are proposed invariants only. They must not be added to an active normativ
 
 | Decision / register | Required joint treatment |
 |---|---|
-| ODR-03 | Event identity, ordering, provenance, source authority, trust domain, and observer independence. |
+| ODR-03 | Typed action vocabulary/discovery, Action Observation identity and binding, and completeness of action observation. A separate operation journal is one candidate option; source authority/observer independence require explicit specification. |
 | ODR-04 / ODR-05 | Canonicalization, scope grammar, digest inputs, inventory identity and revision binding. |
 | ODR-06 / NDP-02 | Complete obligation population and stable identity/cardinality before the PFM can claim completeness. |
 | NDP-03 / ODR-08 | Refusal, retry, immutable decisions, supersession authority, effective-decision resolution. |
@@ -324,3 +324,84 @@ These are decision requirements, not recommendations that can be silently implem
 **Owner approval required before normative adoption:** decisions listed in Section 8 remain unapproved. This continuation does not request or imply acceptance of the candidate protocol. No implementation, schema, validator, workflow, filesystem or T1 action is authorized by this document.
 
 **Gate remains unchanged: HPR-02 FAIL / BLOCKED; T1 / Production NOT AUTHORIZED.**
+
+
+## 14. ODR-03..ODR-08 source recovery — exact register semantics
+
+### 14.1 Source artifacts recovered
+
+The previous retrieval attempt reported no ODR source matches on the default branch. That was a search-scope limitation, not evidence that the source records were absent. The exact source documents were located on their Draft PR branches and read directly:
+
+| Source | Branch / PR | Recovered artifact | Source identity |
+|---|---|---|---|
+| Authoritative-for-proposal Owner Decision Register v0.1 | PR #76, `docs/hpr02-owner-decision-register-v0.1` | `docs/qualification/hpr02-owner-decision-register-v0.1.md` | blob `0a598cd91526776318bca8faae3a77c409b5bb2f` |
+| Decision Impact Matrix | PR #77, `docs/hpr02-v02-decision-impact-matrix-0.1` | `docs/qualification/hpr02-v02-decision-impact-matrix-0.1.md` | blob `dfd11523a3219720a4c3a4720e590d96ee3e6158` |
+| ODR-07 adversarial matrix | PR #78, `docs/odr07-adversarial-finalization-matrix-0.2` | `docs/qualification/odr07-adversarial-finalization-matrix-0.2.md` | blob `3b2a456176d39df8931df62475f0ea421fadacc7` |
+| ODR-07 cross-document audit | PR #79, `docs/odr07-cross-document-consistency-audit-0.1` | `docs/qualification/odr07-cross-document-consistency-audit-0.1.md` | source read on PR branch |
+| ODR-07 decision worksheet | PR #80, `docs/odr07-protocol-decision-table-0.1.md` | `docs/qualification/odr07-protocol-decision-table-0.1.md` | blob `8ecd97809dcbe2891f58dc09406f4574304a3571` |
+
+All are Draft / non-normative / owner-review artifacts. PR #76 explicitly says all ODR-01..09 remain OPEN; a recommendation or listing order is not approval. The term “authoritative-for-proposal” above means the register is the designated decision register in this proposal chain, not that its decisions are already normative or approved.
+
+### 14.2 Exact ODR definitions and option space
+
+| ODR | Exact decision subject in PR #76 | Options / recommendation recorded in source | Reconciliation implication |
+|---|---|---|---|
+| ODR-03 | **Action vocabulary and action discovery.** How cleanup actions are represented and detected, including how an action lacking a decision binding is detected. | A: closed typed Action Observation vocabulary, with instrumentation responsible for complete observation. B: typed event plus independent operation journal/trusted execution trace. C: adapter-specific observation contracts with declared completeness and identified/signed output. Register recommends B for high-assurance cleanup qualification; A may suit synthetic in-memory tests only. | This is not simply a generic event identity or timestamp-ordering decision. The core issue is completeness and trustworthy attribution of observed protected actions. |
+| ODR-04 | **Canonical JSON and canonicalization library.** Which formal specification and implementation version determine exact bytes for record/manifest digests. | A: RFC 8785 JCS with pinned conforming implementation. B: fully specified/versioned repository profile. C: another formal standard with interoperability evidence. Register recommends A subject to compatibility/conformance review. | Must settle duplicate-key rejection, Unicode/numeric behavior, null/absent semantics, pinned runtime/library and cross-implementation vectors before digest-dependent implementation. |
+| ODR-05 | **Scope digest serialization.** Exact fields and serialization/hash rules preventing widened or ambiguous authorization scope. | A: canonical structured scope object. B: explicit normalized scope string. C: structured scope plus recomputed canonical digest. Register recommends C; scope exact, wildcards/implicit recursion prohibited unless a bounded typed policy is approved. | ODR-04 is a hard prerequisite. Authorization and Action Observation must bind the same recomputed scope digest; scope includes operation, fixture/root, target set, allowed effects, exclusions and policy reference. |
+| ODR-06 | **Zero-obligation / zero-required-test representation.** How to prove no cleanup obligations exist rather than omit the inventory. | A: complete empty inventory plus plan identity/digest. B: typed no-cleanup-obligations declaration, rationale and approval. C: both. Register recommends C for high assurance. | Must distinguish absent/incomplete inventory from a complete empty inventory. Zero required tests is a separate fact; it does not bypass evidence closure or other required checks. |
+| ODR-07 | **Post-finalization telemetry policy.** Whether finalization prohibits every subsequent record or only dispositive evidence mutation. | A: strict terminality, no record after receipt in the run evidence stream. B: dispositive terminality; separate telemetry outside finalized package. C: explicit allow-listed non-dispositive trailer. Register recommends B, not selected. | The separate telemetry model is the leading proposal, not a decision. PR #80 further decomposes it into eight independent sub-decisions O7-D01..D08. |
+| ODR-08 | **Decision supersession policy.** Whether an authorization/refusal may be replaced before protected action and how one effective decision is preserved. | A: immutable decision/no supersession; a mistake requires new obligation/run or separately specified cancellation. B: explicit supersession chain, acyclic/scope-consistent, forbidden after action begins. C: explicit revocation followed by a new decision. Register recommends A for v0.2.0 initial release, not selected. | This is not yet a generic “new review lifecycle” rule alone. The exact choice affects one-effective-decision cardinality, refusal semantics, retry behavior, and effective-decision resolution. |
+
+### 14.3 Material semantic correction: ODR-03 and PR #99 G8
+
+A previous draft description treated ODR-03 as if its registered subject were event identity, ordering, provenance and observer independence. That description was too broad and is corrected in Sections 1 and 6 above.
+
+The recovered register defines ODR-03 as **action vocabulary and action discovery**. It explicitly offers three observation architectures (closed typed instrumentation; typed event plus independent operation journal; adapter-specific observation contract) and requires an explicit completeness model because absence of an event alone cannot prove absence of an action.
+
+PR #99's G8 dependency group describes ODR-03 more broadly as event/operation journal, source authority, observer independence, correlation and ordering. This is a dependency-graph interpretation/expansion, not the literal ODR-03 question in PR #76. The graph may identify necessary prerequisites, but it cannot silently redefine the decision. Before graph certification, map each G8 concern to:
+- the ODR-03 decision choice and acceptance criteria, where it concerns action-observation completeness;
+- ODR-01/02 or the relevant evidence-source/authority decisions, where it concerns preservation, durability or source trust;
+- explicit cross-cutting protocol requirements, where it concerns event identity/order and observer independence.
+
+Do not treat “independent journal” as selected: it is ODR-03 Option B, recommended only, and remains OPEN.
+
+### 14.4 ODR-07 sub-decision decomposition recovered from PR #80
+
+The earlier joint reconstruction summarized the ODR-07 policy but did not fully expose the eight independent decisions in its dedicated worksheet. The source requires separate Owner selections for:
+
+| Worksheet ID | Decision area | Options / unresolved detail |
+|---|---|---|
+| O7-D01 | Top-level post-finalization policy | A strict terminality; B dispositive terminality with out-of-package telemetry; C typed trailer. |
+| O7-D02 | Telemetry identity boundary | A separate stream under same run ID; B separate package/run-linked identity; C defer telemetry to a separately authorized incident artifact. |
+| O7-D03 | Terminal event / receipt / FINALIZED relationship | A receipt authoritative and event references it; B paired records committed atomically; C receipt-only terminal record. |
+| O7-D04 | Commit guarantee | A one atomic transaction; B recoverable transaction protocol with authoritative commit marker and proven no-partial-success behavior; C other specified mechanism. |
+| O7-D05 | Closure boundary N | A highest included evidence-stream sequence; B exact record-set boundary; C hybrid. |
+| O7-D06 | Idempotency identity K | A stable client key; B deterministic server-derived key; C composite request identity plus server-verified candidate digest. |
+| O7-D07 | Receipt R integrity binding | A minimal run/M digest/N/digest profile; B extended binding including M identity, K, terminal commit identity, provenance and canonicalization profile; C other versioned field set. |
+| O7-D08 | Durability and incidents | A same ODR-02 tier for M/R; B independently declared tiers; C other explicit mapping. Preserve M/R after incident; reassessment requires separately authorized artifact. |
+
+All O7-D01..D08 are explicitly OPEN in PR #80. The worksheet itself is not the authoritative decision register and does not amend the normative contract.
+
+### 14.5 Corrected dependency interpretation
+
+| Concern | Primary decision | Related dependencies | What must not be conflated |
+|---|---|---|---|
+| Action type vocabulary, binding and observation completeness | ODR-03 | NDP-02/NDP-03, ODR-05, source authority/observer policy | Action observation is not equivalent to finalization event ordering. |
+| Canonical bytes and digest profile | ODR-04 | ODR-05, NDP-08 | Existing v0.1 JCS choice does not automatically approve the v0.2 implementation pin. |
+| Authorization scope serialization/digest | ODR-05 | ODR-04, ODR-03, NDP-02 | Scope digest is not an event sequence or receipt idempotency key by itself. |
+| Complete obligation inventory / empty plan | ODR-06 | NDP-02, ODR-03, NDP-08 | Zero required tests is not zero obligations and neither proves closure. |
+| Post-finalization telemetry and receipt boundary | ODR-07 | ODR-02/03/04/05/06/08; NDP-07/NDP-08 | Telemetry classification cannot be inferred from its label; O7-D01..D08 remain separately open. |
+| Effective decision and supersession | ODR-08 | NDP-02/NDP-03, ODR-03, ODR-07 | “New lifecycle” is a possible containment pattern, not an accepted supersession policy. |
+
+### 14.6 Source-recovery findings
+
+1. The exact ODR-03..08 question texts and alternatives are now recovered from PR #76, not inferred from later graph summaries.
+2. ODR-03's earlier interpretation in this document was materially over-broad; the correction is explicit and retained in the audit trail.
+3. ODR-04 → ODR-05 is an explicit dependency in the register.
+4. ODR-03 observation completeness and ODR-06 inventory completeness are prerequisites to evidence-closure claims.
+5. ODR-07 cannot be decided as a single telemetry label choice; PR #80 separates eight protocol decisions, and PR #78 adds the commit/retry/crash adversarial model.
+6. ODR-08 source recommendation is immutable decision/no supersession for v0.2.0, but remains OPEN; it must not be replaced by the more permissive linked-new-lifecycle candidate without an Owner decision.
+7. No source artifact was modified by this recovery. Only this v4.9 analytical reconstruction is being extended.
+
+**Updated disposition:** source recovery for the exact ODR-03..08 decision subjects is COMPLETE for the located PR #76/#77/#78/#80 artifacts. Normative authority, Owner approval, complete dependency closure and implementation readiness remain NOT ESTABLISHED. ODR-01..09 remain OPEN; HPR-02 remains FAIL / BLOCKED; implementation and T1/Production remain NOT AUTHORIZED.
