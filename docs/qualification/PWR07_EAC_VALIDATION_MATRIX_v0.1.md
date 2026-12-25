@@ -202,7 +202,7 @@ All rows retain:
 | Evidence ID | Item criterion (short) | Candidate repository mapping | Semantic | Temporal | Conflict / resolution | Final |
 |---|---|---|---|---|---|---|
 | M05-E01 | Preserve committed event log with identity/sequence/integrity | v4.4 append-only custody events; v4.7 HC-01/10 and RI-01/11 | COMPATIBLE — DESIGN | COMPATIBLE — DESIGN | Corrections are new events; committed history is not overwritten | PENDING |
-| M05-E02 | Unique event identity and sequence | v4.1 RI-01/11; v4.7 HC-01/04 | COMPATIBLE — DESIGN | COMPATIBLE — DESIGN | Explicitly bind RI to v4.7; v4.1 RI namespace has different meanings | PENDING |
+| M05-E02 | Unique event identity and sequence | v4.1 RI-01 (canonical identity concept); v4.7 HC-01/04 | COMPATIBLE — DESIGN | COMPATIBLE — DESIGN | Explicitly bind RI to v4.7; v4.1 RI namespace has different meanings | PENDING |
 | M05-E03 | Replay journal captures input/range/version/actor/operation/output | v4.7 RI-13 and replay/recovery journal; v4.8 Recovery Proof Package | COMPATIBLE — DESIGN | COMPATIBLE — DESIGN | Journal must be append-only and reproducible | PENDING |
 | M05-E04 | Idempotency tests prevent duplicate side effects | v4.7 RI-14; recovery test matrix | COMPATIBLE — DESIGN | PARTIAL | Actual run evidence and environment are not present | PENDING |
 | M05-E05 | Compensation links to original event | v4.7 RI-12 and compensation rules | COMPATIBLE — DESIGN | COMPATIBLE — DESIGN | Compensation must not overwrite the committed event | PENDING |
