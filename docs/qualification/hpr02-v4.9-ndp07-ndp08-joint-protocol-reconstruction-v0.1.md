@@ -1014,3 +1014,130 @@ A documentation audit can close a traceability task only. It cannot by itself cl
 - Documentation only: no schema, validator, runtime, workflow, test, fixture, filesystem, evidence artifact, historical run, cleanup, installer, updater or uninstaller was changed or executed.
 
 **Next controlled work item:** build source-complete decision dossiers for the dependency clusters, beginning with ODR-07 / NDP-07 / NDP-08 because their direct conflict and CY-02 block terminality and final-result closure. Do not request a final Owner selection until competing source propositions, six attributes, protocol boundary and consequences are presented in one internally consistent dossier.
+
+
+## 20. ODR-07 / NDP-07 / NDP-08 Source-Complete Decision Dossier v0.1
+
+**Status:** Documentation-only source reconciliation and decision-preparation dossier. It does not select ODR-07 options, accept NDP-07/NDP-08, approve a protocol, close CY-02, authorize implementation, or authorize qualification.  
+**Decision authority:** the repository Owner remains the decision-maker. This dossier is not an approval record.  
+**Scope:** post-finalization admissibility, telemetry identity, terminal event/receipt/state relationship, atomic commit, manifest boundary, idempotency/retry, receipt integrity/provenance, durability, incident handling, and version compatibility.
+
+### 20.1 Immutable source set and provenance snapshot
+
+The following source artifacts were retrieved from their PR head commits and read by exact repository path. Blob SHA values identify the retrieved file content; head SHA identifies the PR snapshot. The PRs were OPEN / DRAFT / UNMERGED at the metadata check in this audit session.
+
+| Source | PR head SHA | Source file blob SHA | Role and evidentiary limit |
+|---|---|---|---|
+| PR #71 — NDP proposal | `7440253ce186cce2572af8261af7dc4a6bf148a0` | `10a65c6508132ad20832a90e679baa739bd975fe` | Proposal-only source for NDP-07 and NDP-08; no Owner acceptance. |
+| PR #76 — Owner Decision Register | Branch `docs/hpr02-owner-decision-register-v0.1` | `0a598cd91526776318bca8faae3a77c409b5bb2f` | Direct evidence that ODR-07 is OPEN and its A/B/C alternatives and recommendation are recorded; not evidence of selection. |
+| PR #77 — Decision Impact Matrix | Branch `docs/hpr02-v02-decision-impact-matrix-0.1` | `dfd11523a3219720a4c3a4720e590d96ee3e6158` | Crosswalk of proposed impacts, v0.1 gaps and test catalogue references; not execution evidence. |
+| PR #72 — Lifecycle State-Machine Blueprint | `307eed3019fc938627f716562c4b1d3ce884487e` | `9ac55cbf8a3ac62260ff63bbb27460b9951d014d` | Proposed run-state transitions and Stage A/Stage B closure; not approved. |
+| PR #75 — v0.2 Normative Contract Draft | `d023939bf6314a0ccc1f650af5a248e744b05a86` | `0f6bd1226c3dedf2289814146d95cb39de86ccda` | Consolidated proposed contract; expressly says MUST/MUST NOT are normative only after Owner approval. |
+| PR #78 — Adversarial Finalization Matrix | `9cdecf9433d09756358b6e0c4187258297cc0ef5` | `3b2a456176d39df8931df62475f0ea421fadacc7` | Candidate M/N/R/K protocol and 26 adversarial scenarios; NOT RUN. |
+| PR #79 — Cross-Document Consistency Audit | `db8b6e471bfdd4b9f04c7e60e3c4529187b3f9fa` | `3676860dfd5b5fd42062eea4f631f7f49e3a31d6` | Directly records six cross-document ODR-07 findings; non-normative. |
+| PR #80 — ODR-07 Protocol Decision Table | `915e7fe256afa8945caa0bcfe0cb99778698a187` | `8ecd97809dcbe2891f58dc09406f4574304a3571` | Eight explicit Owner decision rows O7-D01..D08; all selections OPEN. |
+| PR #98 — v2.5 Conflict Audit | `a51dd45d601f8f74d3ef965ba3af98194a304567` | `c1126a9b39277dbc7e1ed5b4cd03e4180f0e96c9` | C-01/C-02/C-14 cross-decision conflict analysis; non-normative. |
+| PR #99 — v2.6 Dependency Graph | `5343f9977611a104e5be4af0e469cdcba3d4919c` | `f392ee82af7ed06c1d9ba868d6d3bf1ecb5abc83` | Proposed G8→G9 HARD and G9↔G10 CO-DECISION; CY-02 unresolved; not a certified DAG. |
+
+PR #79's source inventory explicitly includes PR #76, PR #77, PR #72 and PR #78. PR #80 is a worksheet, not an approval record. PR #98 and #99 independently repeat the blocking nature of the post-finalization conflict and finalization circularity. No source in this set proves an Owner selection or implementation behavior.
+
+### 20.2 Source propositions — exact agreement and disagreement
+
+| Topic | Source proposition | Reconciliation result |
+|---|---|---|
+| NDP-07 terminal event | PR #71 proposes one terminal `run_finalized` event after required decisions, captures, validations and evidence flush; no later dispositive event. | Dispositive terminality is proposed, but does not by itself define whether later telemetry is same-run or out-of-band. |
+| NDP-08 acyclic closure | PR #71 proposes pre-finalization manifest, separately verifiable receipt binding the manifest digest and finalization event, and Final Result referencing both. | Resolves the hash-cycle at a conceptual level, but not the atomicity/commit point or the receipt/event ordering. |
+| Lifecycle state | PR #72 §6 prohibits any event after FINALIZED and says a later same-run event is FAIL. | Directly conflicts with the separately stored post-finalization telemetry allowance in ODR-07 Option B and PR #78. |
+| v0.2 contract | PR #75 §8 permits explicitly classified non-dispositive telemetry after closure, outside evidence inventory/result calculation; receipt is terminal closure. | Supports telemetry separation, but does not itself settle the same-run identity boundary or atomic receipt commit. |
+| Candidate protocol | PR #78 defines M (manifest), N (included evidence boundary), R (terminal receipt), K (idempotency identity), and a single logical commit point. | Strong candidate detail, but its own §7 and §8 leave critical choices OPEN; it is not an approved protocol. |
+| Cross-document audit | PR #79 AUD-ODR07-01..06 identifies telemetry conflict, event/receipt atomicity, boundary namespace, idempotency field traceability, receipt provenance/durability, and v0.1 compatibility. | Confirms six distinct closure gaps; the audit does not resolve them. |
+| Owner worksheet | PR #80 O7-D01..D08 supplies alternatives for policy, telemetry boundary, terminal event/receipt, commit, N, K, R binding and durability/incident handling. | The authoritative decision capture surface remains blank/OPEN; no alternative is selected. |
+| Cross-decision graph | PR #98 C-01/C-02/C-14; PR #99 G8→G9 and G9↔G10 / CY-02. | ODR-03 observation completeness and ODR-08 supersession interact with ODR-07; ODR-07/NDP-08 cannot be treated as independent decisions. |
+
+### 20.3 Conflict register and required resolution
+
+| ID | Conflict / gap | Exact incompatible or incomplete propositions | Required closure evidence |
+|---|---|---|---|
+| **D07-C01** | Post-finalization record admissibility | PR #72 forbids any same-run event after FINALIZED; PR #71 forbids later dispositive events; PR #75 and PR #78 permit separate non-dispositive telemetry. | Owner selection O7-D01 plus O7-D02; define dispositive evidence domain, telemetry domain, identity linkage, allow-list and prohibited cross-references. |
+| **D07-C02** | Terminal event, receipt R and FINALIZED atomicity | PR #72 says emit terminal event then persist receipt; PR #79 says that wording can expose an intermediate state; PR #78 requires FINALIZED and accepted R as one logical committed outcome. | Owner selection O7-D03/D04; exact state transition, authoritative commit point, atomicity or equivalent recoverable transaction, externally observable partial-state rules and crash-window table. |
+| **D07-C03** | Manifest boundary and sequence namespace | PR #72 uses `last_pre_finalization_sequence`; PR #77 field traceability uses `closed_through_sequence`; PR #78 defines N as highest included evidence-stream sequence and R outside M. | Owner selection O7-D05; one stream name, exact M membership, N semantics, gap/duplicate/late-arrival rules, and a separate receipt/control namespace. |
+| **D07-C04** | Idempotency and concurrency | PR #78 requires K and same-candidate retry to return the same R; PR #79 finds K, commit identity and uniqueness constraints not fully traced into fields/validator rules. | Owner selection O7-D06; exact K inputs and equality predicate, uniqueness scope, concurrent same/different candidate behavior, lost-ack and indeterminate-commit recovery. |
+| **D07-C05** | Receipt integrity, provenance and digest | PR #78 requires non-circular/domain-separated receipt digest and provenance; PR #79 finds field mapping incomplete; ODR-04/05 are upstream. | Owner selection O7-D07; exact versioned R field set, canonical bytes, domain separation, derived-field exclusions, provenance/authenticity rule, recomputation and failure outcomes. |
+| **D07-C06** | Durability and incident/reassessment | PR #78 depends on ODR-02 for M/R durability and requires historical M/R immutability; ODR-02 remains OPEN. | Owner selection O7-D08 plus ODR-02 resolution; tier/failure model per M and R, retention/retrievability, incident linkage and separately authorized reassessment. |
+| **D07-C07** | v0.1/v0.2 compatibility | PR #77/79 state v0.1 checks at least one `run_finalized` event and does not establish exact-one receipt, closed boundary or telemetry separation. | Versioned contract/schema/validator boundary and migration rule; no retroactive upgrade of historical runs or evidence. |
+| **D07-C08** | Observer completeness and effective decisions | PR #78 says exactly-once physical action observation depends on ODR-03; PR #98 C-14 couples telemetry to supersession under ODR-08. | Resolve ODR-03 observation domain and ODR-08 immutable/supersession semantics; telemetry labels cannot override its actual dispositive effect. |
+
+### 20.4 O7-D01..D08 decision dossier — alternatives remain unselected
+
+The following table consolidates PR #80 with the exact technical implications and minimum evidence needed to make each choice safely reviewable. “Candidate” means a question for Owner consideration, not a recommendation or selected default.
+
+| ID | Owner question and options | Minimum semantic fields / proof required | Downstream dependencies and affected artifacts |
+|---|---|---|---|
+| **O7-D01** | **Post-finalization policy:** A strict no-later-record policy; B dispositive evidence terminality with separately stored non-dispositive telemetry; C typed non-dispositive trailer. | Define what counts as a record, dispositive evidence, telemetry, trailer, incident and classification input; whether any later item can trigger review/reassessment; exact terminal boundary. | ODR-03, ODR-08; PRs #71/#72/#75/#78/#79; v0.2 state machine, event model, validator and HLV/CLAV tests. |
+| **O7-D02** | **Telemetry identity boundary:** A same run ID with separate stream/package and sequence domain; B separate package/run-linked identity; C no telemetry until a separately authorized incident artifact. | Run linkage, stream/package identity, sequence namespace, storage boundary, type allow-list, provenance, cross-reference prohibition, retention and retrieval. | O7-D01, ODR-03, ODR-08; PR #77 field traceability, #78, #79, #80. |
+| **O7-D03** | **Terminal event / R / FINALIZED relation:** A receipt authoritative and event only an envelope/reference; B distinct paired records committed atomically; C receipt-only terminal record without separate dispositive `run_finalized` event. | Identity and reference graph for M, terminal event, R and run state; one source of truth; no observable success without accepted R and required M proof. | NDP-07/NDP-08; O7-D04; PR #71/#72/#75/#78/#79. |
+| **O7-D04** | **Commit guarantee:** A single atomic transaction; B a recoverable staged protocol with authoritative commit marker and deterministic recovery; C another explicitly specified mechanism. | Linearization point, uniqueness/CAS guarantee, partial-state visibility, commit outcome query, abort/recovery, concurrency and crash matrix. | O7-D03, ODR-02, ODR-03; PR #78 adversarial cases O7-A01..A10/O7-A22..A26; PR #79. |
+| **O7-D05** | **Boundary N:** A highest sequence in dispositive evidence stream; B exact record-ID set with sequence only for ordering; C hybrid exact set plus N. | Stream identity, ordering, eligible record predicate, membership algorithm, sequence gap/duplicate/late record behavior, R exclusion from M. | O7-D01/D02/D03, ODR-03/06; PR #72/#77/#78/#79/#80. |
+| **O7-D06** | **Idempotency K and retry equality:** A stable client-supplied key; B deterministic server-derived key; C composite request identity plus server-verified candidate digest. | K scope, versioned serialization, equality over run/K/M identity+digest/N/profile/provenance, uniqueness constraint, lost acknowledgement and stale-worker behavior. | O7-D03/D04/D05; ODR-04/05; PR #78/#79/#80. |
+| **O7-D07** | **Receipt R binding:** A minimal run/M digest/N/profile; B extended binding including M identity, K, commit identity, provenance and canonicalization profile; C another exact versioned field set. | Exact fields, digest preimage, domain/version prefix, exclusion of derived digest/signature fields, provenance source and verification, canonicalization and scope profile. | ODR-04/05/03, O7-D05/D06; PR #75/#78/#79/#80. |
+| **O7-D08** | **Durability and incident policy:** A same approved ODR-02 tier for M/R; B independently declared tiers for M and R; C another explicit mapping. Incident handling must state whether original M/R remain immutable and how a later reassessment is separately recorded. | Named failure model per object, operations/observations, retrieval/retention, incident identity, linkage, authority to reassess, and prohibition on historical rewrite. | ODR-02, ODR-08, O7-D03/D04/D07; PR #78/#79/#80, PR #98 C-01/C-14. |
+
+### 20.5 Minimum coherent protocol skeleton — not a selection
+
+The sources support a set of safety constraints that can be recorded without selecting the unresolved options:
+
+1. A result must not be exposed as successfully finalized while required inventory completeness, observation coverage, manifest integrity, receipt persistence or commit outcome is unknown.
+2. The finalized dispositive evidence set must have an exact, reproducible membership boundary. The source candidate is M plus N; its final naming and representation remain OPEN.
+3. The accepted terminal outcome must have one authoritative identity and one commit point. No externally visible partial state may be misrepresented as successful finalization.
+4. A retry of the same accepted closure candidate must not create a second effective terminal outcome. A conflicting candidate must not replace an accepted outcome.
+5. The receipt must bind the exact run and exact closed evidence candidate, and its digest must be non-circular and independently recomputable.
+6. Any post-finalization telemetry permitted by the eventual Owner decision must be unable to enter the dispositive evidence set or alter historical classification. Its identity, stream and storage boundary must be explicit.
+7. Later incidents must preserve the original closure artifacts and historical result. Any reassessment must be a new, linked and separately authorized artifact.
+8. ODR-03 observation completeness, ODR-02 durability, ODR-04/05 digest semantics, ODR-06 inventory completeness and ODR-08 effective-decision semantics must propagate BLOCKED into every closure claim that depends on them.
+9. v0.1 schemas, validator behavior, historical runs and Runs #2–#5 must not be retroactively upgraded or rewritten by v0.2 proposal language.
+
+These are dossier-level safety constraints for review. They do not certify that the current implementation satisfies them.
+
+### 20.6 Evidence and test readiness
+
+PR #78 proposes 26 adversarial cases, O7-A01..A26, covering incomplete preparation, partial manifest writes, crash windows, lost acknowledgement, retries, concurrency, duplicate receipts, boundary omissions, late evidence, telemetry injection, clock skew, receipt provenance, circular digest, receipt unavailability and stale workers. They are test designs only; execution status is NOT RUN.
+
+PR #77 maps ODR-07 to HLV-17..21, especially HLV-18/19; CLAV-14..18 and CLAV-25; MIG-14 and MIG-15. The matrix also says exact expected outcomes and catalogue-level mappings require revalidation after the protocol is selected. The current source set does not provide execution evidence for any O7-A case.
+
+Minimum later evidence, after normative selection and separate authorization, must include:
+- a requirement-to-test mapping from each accepted O7 invariant to positive, negative, boundary, malformed, crash, retry, concurrency and recovery cases;
+- explicit expected outcomes distinguishing missing/unverifiable proof (BLOCKED) from proven contradiction (FAIL);
+- proof that the same candidate retry returns the same receipt and a conflicting candidate cannot replace it;
+- proof that no partial state is externally reported as successful finalization;
+- proof that telemetry cannot be used to alter or supplement the finalized dispositive package;
+- proof that original M/R and historical result remain unchanged after incident/reassessment;
+- independent review of the evidence and its declared platform/failure-model scope.
+
+No such tests are authorized or executed by this dossier.
+
+### 20.7 Decision readiness and Owner action boundary
+
+**Readiness: NOT READY FOR FINAL OWNER SELECTION.** This is an evidence-package readiness finding, not a limitation on the Owner's authority.
+
+Reasons:
+- O7-D01 is blocked by a direct contradiction between PR #72 and the telemetry-permitting PR #75/#78 proposals.
+- O7-D03/D04 lack a single agreed atomic identity/commit model.
+- O7-D05 lacks a single authoritative boundary/namespace definition.
+- O7-D06/D07 lack complete field-level mapping and depend on ODR-04/05.
+- O7-D08 depends on unresolved ODR-02 durability and ODR-08 incident/supersession semantics.
+- ODR-03 observation completeness is a prerequisite to asserting that the evidence domain is closed.
+- PR #80 explicitly leaves all O7-D01..D08 selections OPEN; no approval date, approver or normative contract revision is recorded.
+
+**No Owner selection is requested at this stage.** The next safe action is a source-aligned redline package that resolves the wording conflicts across PR #72, #75, #78 and #79 without changing their authoritative status or implementing any protocol. After that redline and the upstream dependency dossiers are complete, the Owner can review a coherent decision package and explicitly ACCEPT, REJECT or DEFER each applicable item.
+
+### 20.8 Current disposition and non-authorization
+
+- ODR-07 remains **OPEN**.
+- NDP-07 and NDP-08 remain **PROPOSED / NOT OWNER-APPROVED**.
+- O7-D01..O7-D08 remain **OPEN / UNSELECTED**.
+- CY-02 remains **UNRESOLVED**.
+- ODR-02, ODR-03, ODR-04, ODR-05, ODR-06 and ODR-08 remain upstream dependencies where their claims apply; none is closed by this dossier.
+- HPR-02 remains **FAIL / BLOCKED**.
+- Phase A remains **NOT APPROVED**; Phase B remains **NOT AUTHORIZED**.
+- T1 / Production qualification remains **NOT AUTHORIZED**.
+- Documentation only: no schema, validator, runtime, workflow, test, fixture, filesystem, evidence artifact, historical run, cleanup, installer, updater or uninstaller was changed or executed.
