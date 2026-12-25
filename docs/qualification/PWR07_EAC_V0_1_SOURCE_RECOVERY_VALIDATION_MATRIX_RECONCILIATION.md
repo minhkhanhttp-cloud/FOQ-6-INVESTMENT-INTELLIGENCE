@@ -963,3 +963,22 @@ The v4.5 source already proposes: (a) capability separation `ACCESS/ACQUIRE/ATTE
 **G03 refined disposition:** unresolved authorization mapping, not proven implementation defect. Required evidence: (1) authoritative capability registry/effective version; (2) any generic restricted-transition capability and explicit Closure-qualification scope; (3) competent authority/delegation/approval policy and separation of duties; (4) approved mapping to the exact `QUALIFIED` transition; and (5) transition authorization record meeting v4.6 §8.4. Until recovered and approved, qualification transition authority remains UNKNOWN/BLOCKED for this audit. Do not create a capability or infer coverage from `REVALIDATION_APPROVE`/`CLOSURE_RECONFIRM`.
 
 G01-A, G01-B and G02 remain OPEN. G03 remains OPEN with the narrower finding above. No invariant, capability, state, schema, runtime or implementation authorization changes.
+
+
+### 15.12 C08 G03 — v4.0–v4.4 predecessor authority lineage
+
+**Repository artifacts inspected:** PR #114 v4.0 (file SHA `c061bd4260aa4e4357daf411e877721e2331a4ce`); PR #115 v4.1 (`19fe322499fcef6d7cdda60ea5a770f8ddca47d3`); PR #116 v4.2 (`027b23384ec634d574ee5c653bcac43c70db654a`); PR #117 v4.3 (`75d8563a7f438dd3cf40f434b4aa7c00502a8586`); PR #118 v4.4 (`1ecd96a4e285d3f095d67041f805ec02a94c8bb0`); and PR #120 master lineage register (`df047b4865b98e1bb2b126f37e70ec6c2870a34b`). These are new Draft reconstructions, not authenticated historical originals or approved normative baselines.
+
+| Version | Directly inspected authority-related control | What it does **not** establish for C08-G03 |
+|---|---|---|
+| v4.0 | Authority identity/scope/validity/continuity; Approval bound to exact object, scope and time; separate Authority and Approval proof in Closure Proof; version-A approval does not authorize version B | No restricted Closure qualification outcome or `CLOSURE_QUALIFY` permission |
+| v4.1 | CTL relationships distinguish AUTHORIZES, APPROVES, PRODUCES and VERIFIES; complete ledger does not imply valid approval or authorized Closure; Closure Interface cannot grant Closure authority | Referential integrity or populated relationships do not authorize a Closure transition |
+| v4.2 | Adversarial tests for stale/reused/revoked approval, scope drift, stale snapshots and Closure forgery; anti-forgery predicate is necessary, not automatic CLOSED assignment | Test/oracle result does not grant state-transition authority |
+| v4.3 | NAO applies rules but is not an approval authority; invariant lifecycle transitions require their own authority and evidence; unresolved conflicts cannot be resolved by assumption | Oracle PASS or proposed registry lifecycle does not authorize `QUALIFIED` |
+| v4.4 | Acquisition/custody/validation/verdict roles are distinct; explicit reopening authority; GCI proposals require registry owner, namespace, version and approval | Custody, verdict provenance or reopening authority is not a qualification-transition grant |
+
+**Cross-version interpretation:** v4.0–v4.4 consistently separate supporting evidence/control layers from decision authority. Generic approval, ledger integrity, adversarial verification, Oracle verdict, custody, and reopening are not interchangeable with an explicit grant to issue Closure `QUALIFIED`. This aligns with the v4.5 XRI-06 no-implicit-approval-inheritance boundary and the v4.6 RSI-05/§8.4 requirement for authority review and an auditable transition authorization record.
+
+**Approval/provenance boundary:** PR #120 §4 records no formal approval or implementation authorization established for v4.0–v4.4; PRs #114–#118 are OPEN / DRAFT / UNMERGED new reconstructions. The recovered Library text is proposal/source-conversation evidence, not independently authenticated normative authority. No global absence claim is made: an external authoritative capability registry or approval record may exist outside the inspected source set.
+
+**G03 result:** predecessor lineage does not close the unresolved authorization mapping. Keep G03 **OPEN / UNKNOWN** pending (1) authoritative capability registry and effective version, (2) explicit scope of any generic restricted-transition capability, (3) competent authority/delegation and separation-of-duties policy, (4) approved mapping to the exact `QUALIFIED` transition, and (5) complete v4.6 §8.4 transition authorization record. Do not infer coverage from `APPROVE`, CTL relationships, NAO PASS, custody, or reopening controls. No capability or normative rule is created.
