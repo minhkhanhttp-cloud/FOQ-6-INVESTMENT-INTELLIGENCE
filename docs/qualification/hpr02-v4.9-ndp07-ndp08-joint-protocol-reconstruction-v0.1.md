@@ -225,3 +225,102 @@ Each decision requires exact scope, rationale, effective boundary, authority bas
 - T1 / production qualification remains **NOT AUTHORIZED**.
 
 **Review outcome:** NDP-07/NDP-08 remain a coupled BLOCKING decision package. The candidate protocol is ready for Owner review only after ODR-03/07/08 and the relevant digest/obligation dependencies are reconciled.
+
+
+## 10. Cross-protocol adversarial reconciliation — source-grounded review
+
+This section tests the 14 proposed cases against the coupled source findings in PR #98 (C-01/C-02/C-14), PR #99 (G8/G9/G10 and CY-02/CY-03), and PR #82. It is an analytical review of test-specification completeness, not execution evidence.
+
+| Case | Source dependency / attack surface | Required oracle detail missing from the current case | Reconciliation result |
+|---|---|---|---|
+| A01 | ODR-03/G8 + ODR-07/G9; same-run journal after FR | Define what constitutes an append (journal record, durable bytes, accepted API operation); bind run ID, journal ID and sequence boundary. | Direction consistent with PR #72; exact event-journal authority remains OPEN. |
+| A02 | ODR-03/G8; follow-up correlation and source trust | Distinguish unknown run from unavailable run registry, malformed correlation, and forged run identity; define source trust lookup. | BLOCKED is plausible for unverifiable reference; forged/contradictory identity needs FAIL. |
+| A03 | ODR-07/G9 + ODR-08; mutation of frozen package | Specify byte-level and semantic mutation detection for PFM, FR, evidence objects and projection; define retained baseline digest. | FAIL direction consistent with immutability; independent detection mechanism remains OPEN. |
+| A04 | PR #98 C-14; semantic rather than label-based classification | Provide a deterministic effect oracle: which decision, predicate, verdict or qualification-status field changes, and who classifies it. | Correctly identifies relabelling attack; classification authority and predicate registry OPEN. |
+| A05 | ODR-08 + governance G0; adverse information without authority | Distinguish receipt of adverse signal, opening review, confirming adverse evidence, and authorizing requalification. | Review may be OPEN/BLOCKED; original verdict must remain unchanged. Authority source not established. |
+| A06 | ODR-04/05 + ODR-06; manifest completeness and digest | Define canonical bytes, digest algorithm/domain, inventory revision, obligation population, missing-vs-corrupt distinction. | BLOCKED for absent/unverifiable; FAIL only for proven contradictory digest/identity. |
+| A07 | PR #98 C-02; PFM exists, FR absent | Specify whether retry reuses exact PFM bytes and finalization identity; ambiguous write acknowledgment handling. | Not finalized is consistent; retry permission and authority are not yet sufficiently specified. |
+| A08 | PR #99 CY-02; FR committed, projection absent | Define deterministic projection version, publication idempotency, and how to distinguish absent from inaccessible/corrupt projection. | Recompute only after verified FR; missing projection is recoverable, mismatch is FAIL/BLOCKED by evidence. |
+| A09 | ODR-07/G10; duplicate/conflicting FR | Define uniqueness key, authoritative issuer, concurrency race oracle, and exact duplicate vs semantically conflicting receipt. | FAIL for two distinct effective receipts; exact duplicate delivery may be idempotent, not a second receipt. |
+| A10 | ODR-04/05/07; changed digest or boundary on retry | Define idempotency-key scope and whether same key/different request is conflict; preserve first durable candidate. | Conflict must not replace history; FAIL vs BLOCKED depends on whether contradiction is proven or outcome ambiguous. |
+| A11 | ODR-04/05; result projection mismatch | Define canonical result schema/version and whether mismatch is derivation error, missing source, or corruption. | Contradictory verified output is FAIL; missing inputs/verification is BLOCKED. |
+| A12 | PR #71 NDP-06 + PR #98 C-02; durability claim | Bind claimed tier to explicit failure model, storage semantics, sync/read-back evidence and independent verifier. | BLOCKED when durability is unsupported; successful API response alone is insufficient. |
+| A13 | ODR-08 + PR #99 CY-03; historical decision mutation | Define immutable record storage/version chain and evidence proving old verdict was not overwritten. | FAIL for proven historical rewrite; a linked new lifecycle is required but its authority remains OPEN. |
+| A14 | PR #75 + PR #82; permitted informational follow-up | Define source trust, payload retention, sequence/replay policy, classification oracle, and proof no result predicate is affected. | Separate stream is only a candidate resolution; this case cannot pass until Owner accepts stream identity and trust model. |
+
+### 10.1 Test-oracle completeness finding
+
+The current A01–A14 table gives expected high-level dispositions, but it is not yet executable or independently adjudicable. Each case needs a fixed input fixture, identity graph, event/receipt bytes, trust assumptions, injected fault point, expected state transition, evidence retained, and a deterministic oracle. In particular:
+
+- A02/A05/A14 depend on ODR-03 source authority and observer independence, not merely schema validity.
+- A04/A05/A13 depend on ODR-08 decision immutability and supersession authority.
+- A06/A10/A11 depend on ODR-04/05 canonicalization, digest domain and inventory identity.
+- A07/A08/A09/A10/A12 depend on ODR-07/G10 commit, durability, retry and recovery semantics.
+- A01/A03/A04/A14 depend on an accepted post-finalization event policy.
+
+No A-case can be marked PASS from a document-only review.
+
+## 11. NDP-08 crash-window and retry matrix
+
+The following windows are mandatory design coverage because PR #98 C-02 identifies partial publication and PR #99 CY-02 identifies the receipt/finalization circularity. These are logical fault-injection requirements only; no fault injection or filesystem operation is authorized here.
+
+| Window | Crash / ambiguous outcome | Safe observable state | Required recovery rule | Current status |
+|---|---|---|---|---|
+| W01 | PFM bytes created, before durable flush | PFM durability UNKNOWN | Do not issue FR; verify exact bytes and tier-specific durability or classify BLOCKED. | OPEN: storage/failure model unspecified. |
+| W02 | PFM flush returns, before independent read-back | Write acknowledgment only | Independent read-back and digest verification required before FR. | OPEN: verifier and read-back contract unspecified. |
+| W03 | PFM verified, before FR request | PFM exists; run not finalized | Retry may reuse the exact frozen PFM and boundary; no regenerated inventory under same finalization identity. | Partly described; idempotency key OPEN. |
+| W04 | FR create-if-absent sent; response lost | Commit outcome ambiguous | Query authoritative receipt store by uniqueness key; never blindly issue a new identity or overwrite. | OPEN: authoritative store/query and atomic primitive unspecified. |
+| W05 | FR durable, acknowledgment lost | Possibly FINALIZED, but caller uncertain | Independently retrieve and verify the same FR; if valid, treat as committed; do not issue a second effective FR. | OPEN: independent verification contract unspecified. |
+| W06 | FR valid, Final Result not projected | FINALIZED; projection absent | Recompute deterministic projection from immutable PFM+FR; do not reopen journal or create another FR. | Direction present; projection version/idempotency OPEN. |
+| W07 | Projection published, read-back unavailable | FR committed; projection visibility UNKNOWN | Retry read-back/publication idempotently; do not mutate FR/PFM. | OPEN: publication semantics unspecified. |
+| W08 | Projection digest conflicts with recomputation | Integrity/derivation contradiction | Preserve artifacts; classify FAIL if contradiction is proven, BLOCKED if source bytes/verifier unavailable. | Oracle needs specification. |
+| W09 | Two concurrent finalization requests with same key and same PFM | Race to one commit | Exactly one FR wins; loser retrieves/verifies winner; no duplicate effective receipt. | OPEN: atomic uniqueness mechanism unspecified. |
+| W10 | Same idempotency key, different PFM digest/boundary | Conflicting request under same identity | Reject conflict; never replace accepted PFM/FR; retain conflict evidence. | Candidate FAIL, but key semantics OPEN. |
+| W11 | Exact duplicate FR delivery/replay | Same receipt bytes and identity observed twice | Idempotent read/acknowledgment, not a second issuance; detect replay by receipt identity. | OPEN: replay/receipt identity profile unspecified. |
+| W12 | Two distinct FRs for same run/finalization identity | Competing commit records | FAIL; preserve both and block qualification pending authorized investigation. | Consistent with A09; authoritative uniqueness boundary OPEN. |
+
+### 11.1 Minimum protocol decisions before any implementation
+
+The crash matrix exposes unresolved choices that cannot be solved by the current candidate prose:
+
+1. **Authoritative receipt store:** identify the system of record, issuer, access-control boundary, and independent read path.
+2. **Atomic uniqueness:** define a verifiable create-if-absent or equivalent transaction primitive, including concurrent writers.
+3. **Idempotency:** define key construction, uniqueness scope, request-equivalence rules, retention period and same-key/different-payload response.
+4. **Canonicalization:** define serialization version, field ordering, encoding, null/omission semantics, digest algorithm and domain separation for PFM, FR and Final Result.
+5. **Durability:** define supported storage tier and failure model; distinguish write acknowledgment, flush, read-back, replication and power-loss guarantees.
+6. **Recovery authority:** define who/what may resolve ambiguous commit outcomes and what evidence is retained.
+7. **Projection publication:** define whether Final Result is a materialized view, immutable artifact or authoritative record, and its versioned deterministic derivation.
+8. **Independent verification:** define verifier identity, trust anchor, independence criteria and reproducible verification inputs.
+
+These are decision requirements, not recommendations that can be silently implemented by the project contributor.
+
+## 12. Cross-document consistency checks
+
+| Check | PR #71 | PR #72 | PR #75 | PR #82 | PR #98 | PR #99 | Finding |
+|---|---|---|---|---|---|---|---|
+| Same-run post-finalization event | No later dispositive event | No event after FINALIZED | Permits non-dispositive telemetry outside inventory | Explicit conflict | C-01/C-14 blocker | G9/CY-03 co-decision | Not reconciled; candidate separate follow-up stream remains unapproved. |
+| Finalization/receipt relationship | Terminal event then receipt/result | Event and receipt bind closure | Receipt acceptance marks FINALIZED | Exact identity/atomicity open | C-02 blocker | CY-02 requires one authoritative transition | Candidate FR commit point is coherent but not yet a proven atomic protocol. |
+| Adverse telemetry | Not fully defined | Same-run post-event prohibited | Telemetry label excluded if non-dispositive | Requires Owner choice | C-14 says effect-based | CY-03 separate requalification | New linked lifecycle is a candidate; authority and trigger remain OPEN. |
+| Event provenance/observer | Sequence is ordering authority | In-memory validator assumptions | Contract-level evidence provenance | Needs stream/source identity | ODR-03 dependency | G8 precedes G9/G10 | No verified ODR-03 source record located in the inspected default-branch search; do not infer it is absent from repository. |
+| Digest and obligation scope | Inventory and digest boundary | PFM then receipt | PFM/FR | ODR-07-linked details open | C-02 dependencies | G1/G2/G8 prerequisites | Canonicalization and obligation-population proof remain prerequisites. |
+
+**Repository retrieval limitation:** targeted GitHub code searches for ODR-03, ODR-04/05, ODR-06, ODR-07 and ODR-08 returned no matches on the default branch. This does not establish that no such records exist on PR branches or in other files. The register source must be located and read before claiming its exact normative wording or closure status.
+
+## 13. Updated disposition and Owner approval boundary
+
+### Work completed in this revision
+- Cross-checked all 14 proposed cases against the exact conflict/dependency statements in PR #82, #98 and #99.
+- Identified where the expected disposition is too coarse to be a deterministic oracle.
+- Added 12 crash/retry windows covering PFM, FR, projection, ambiguous acknowledgments, concurrency and replay.
+- Recorded cross-document consistency results without changing any source proposal or normative artifact.
+
+### Still unresolved
+- NDP-07 terminality/telemetry policy and follow-up trust model.
+- NDP-08 authoritative receipt store, atomic uniqueness, canonicalization, idempotency, durability, crash recovery and projection semantics.
+- ODR-03/04/05/06/07/08 source wording and competent authority.
+- C-01/C-02/C-14 and CY-02/CY-03 remain unresolved.
+- A01–A14 and W01–W12 remain specifications only; none has been executed.
+
+**Owner approval required before normative adoption:** decisions listed in Section 8 remain unapproved. This continuation does not request or imply acceptance of the candidate protocol. No implementation, schema, validator, workflow, filesystem or T1 action is authorized by this document.
+
+**Gate remains unchanged: HPR-02 FAIL / BLOCKED; T1 / Production NOT AUTHORIZED.**
