@@ -686,3 +686,28 @@ Each test requires exact object/version/scope, before/after snapshots, event ord
 - Recovered EAC transcription remains unchanged.
 - No Evidence ID accepted; NCR-M01–M08 remain OPEN.
 - HPR-02 remains FAIL / BLOCKED; implementation authorization NOT GRANTED.
+
+
+## 24. EAC-C04 IRC object-type resolution proposal — 2026-12-25
+
+Created the separate design-only proposal:
+
+`docs/qualification/PWR07_EAC_C04_CONFLICT_RESOLUTION_PROPOSAL.md`
+
+### 24.1 Direct source basis
+
+Inspected HPR-02 v4.9 §2.1, §5.1 and §7.2 at PR #124 head `2a41ef2d3ef6c4da55461046112a0e43721b87ea`. Section 5.1 names IRC as **Invariant Reconciliation Case** and defines `reconciliation_case_id` plus two invariant ID/version references, comparison fields, impact, reviewer, approval reference and resolution status. IRC is a case record, distinct from the N3 Invariant object layer.
+
+### 24.2 Finding and proposed correction
+
+EAC-C04 is an object-type / registry-placement / mapping-boundary issue. IRC records a reconciliation case involving invariants; it is not an invariant definition or ID. It must not be placed in the Invariant Registry, treated as an automatic NCR entry, or interpreted as supersession authority.
+
+For M06-E02, IRC is only a candidate governance/reconciliation record. It does not by itself establish the requested Case/Closure/Evidence/dependency scope mappings. M06-E02 remains PARTIAL / PENDING.
+
+### 24.3 Status and boundary
+
+- EAC-C04: RESOLUTION PROPOSED / OPEN — not approved or closed.
+- HPR-02 v4.9 source and recovered EAC transcription remain unchanged.
+- No invariant is renamed, retyped, amended or superseded.
+- No Evidence ID accepted; NCR-M01–M08 remain OPEN.
+- HPR-02 remains FAIL / BLOCKED; implementation authorization NOT GRANTED.
