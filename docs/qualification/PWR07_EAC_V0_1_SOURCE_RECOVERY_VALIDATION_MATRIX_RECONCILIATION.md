@@ -390,3 +390,36 @@ When the exact EAC-01–EAC-10 wording and 58 Evidence IDs are recovered, matrix
 6. temporal validity and independent verification.
 
 Until those fields are supported, the affected matrix disposition remains `PENDING`, `BLOCKED`, or `UNKNOWN` as appropriate. No identifier collision is silently normalized and no supersession is inferred.
+
+
+## 17. Recovery update: EAC-01–EAC-10 criterion purposes
+
+A targeted retrieval of the 2026-12-24 source conversation recovered the purpose-level definitions for all ten common EAC criteria. The recovered descriptions are recorded below. They are purpose summaries, **not asserted to be verbatim normative titles or full criterion wording**; the original source text must still be recovered before treating the criteria as fully reconstructed.
+
+| Criterion ID | Recovered criterion purpose | Recovery status | Remaining source requirement |
+|---|---|---|---|
+| EAC-01 | Unique Evidence identifier | PURPOSE RECOVERED | Exact title, full rule, and failure/acceptance wording |
+| EAC-02 | Evidence provenance and source identification | PURPOSE RECOVERED | Exact title, required source fields, and full rule |
+| EAC-03 | Version, time, and effectivity control | PURPOSE RECOVERED | Exact temporal/version predicates and full rule |
+| EAC-04 | Integrity verification | PURPOSE RECOVERED | Exact integrity method, scope, and full rule |
+| EAC-05 | Authenticity verification beyond hash/integrity alone | PURPOSE RECOVERED | Exact authentication requirements and full rule |
+| EAC-06 | Content-to-purpose suitability | PURPOSE RECOVERED | Exact relevance/scope test and full rule |
+| EAC-07 | Authority validation | PURPOSE RECOVERED | Exact authority and delegation requirements |
+| EAC-08 | Temporal validity | PURPOSE RECOVERED | Exact time-bound acceptance/rejection predicates |
+| EAC-09 | Traceability | PURPOSE RECOVERED | Exact forward/reverse linkage requirements |
+| EAC-10 | Independent, reproducible verification | PURPOSE RECOVERED | Exact independence and reconstruction requirements |
+
+### 17.1. Interpretation boundary
+
+The recovered purpose descriptions support adding criterion-level placeholders to the Validation Matrix, but do not support an ACCEPT/REJECT decision for any Evidence item. EAC-03 and EAC-08 are retained as separate criteria: version/effectivity control and temporal validity may overlap, but they must not be collapsed without the original definitions. EAC-04 and EAC-05 also remain separate: integrity does not establish authenticity.
+
+### 17.2. Source recovery still outstanding
+
+The following are still not present in the source material retrieved for this checkpoint:
+- exact 58 Evidence ID strings and their original module names;
+- per-item descriptions and acceptance/rejection criteria;
+- verbatim EAC-01–EAC-10 text and any subclauses;
+- item-level Gap Ledger rows and the evidence references supporting the 15 PARTIAL / 43 NOT FOUND summary;
+- original author, reviewer, approval, and publication metadata.
+
+No Evidence ID has been fabricated, no item disposition has been changed, and no EAC or HPR-02 approval is inferred from this recovery update.
