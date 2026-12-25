@@ -380,3 +380,22 @@ This result narrows the lineage question but does not prove the terms were first
 3. Continue G01/G02 work on the missing transition predicate, exact restricted reliance scope, proof package, and selection rules.
 4. Continue G03 work on authority/capability coverage. The absence of `CLOSURE_QUALIFY` in the v4.6 inspected capability matrix remains a lead, not a proven defect.
 5. No invariant is superseded, no capability is added, no evidence is accepted, and no baseline or production state changes.
+
+## 16. v4.6–v4.9 predicate and domain cross-check
+
+Direct PR-patch review of #121–#124 refines the C08 boundary:
+
+| Version / PR | Recovered rule | What it establishes | What it does not establish for C08 |
+|---|---|---|---|
+| v4.6 / #121 | `REVALIDATION_CLOSEABLE = E ∧ G ∧ I ∧ A ∧ V ∧ R ∧ C`; CSI-06 requires complete proof for reconfirmation; CSI-07 requires qualification to state limitations. | A general revalidation closeability predicate and a requirement to state limitations for qualification. | No decision rule selecting `QUALIFIED` versus `RECONFIRMED`; no precise limited-scope computation or separate qualification predicate. |
+| v4.7 / #122 | `CR = H AND G AND E AND A AND V AND D AND I`; any UNKNOWN/BLOCKED/FAIL prevents Closure reconfirmation. `RECOVERY_VERIFIED`, `DECISION_REVALIDATED`, and `CLOSURE_RECONFIRMED` are distinct. | A dedicated reconfirmation predicate and separation of technical recovery from decision/Closure validity. | No corresponding `QUALIFIED` predicate or rule for partial/limited reliance. |
+| v4.8 / #123 | `ACTIVE_post implies CR = TRUE`; separate fields for reliance revalidation, independent review, and Closure reconfirmation status. | Closure activation after recovery is guarded by reconfirmation; related statuses must not be collapsed into one field. | No limited-scope `QUALIFIED` path or state-domain mapping to Evidence admission. |
+| v4.9 / #124 | QEL includes `qualification_scope`, `qualification_status`, `known_exceptions[]`; `QB = N ∧ C ∧ S ∧ Q ∧ I`; `QB = TRUE` only makes a package eligible for qualification consideration. | Package-level qualification readiness and explicit scope/exceptions; no automatic qualification decision. | `QB` is not a Closure state predicate and cannot be reused as `Closure.QUALIFIED`. |
+
+### 16.1 C08 implications
+
+1. The reconfirmation side has a candidate predicate in v4.7 (`CR`) and a downstream activation guard in v4.8; these are design proposals, not approved normative rules.
+2. The qualification side has only a high-level outcome meaning plus CSI-07's requirement to state limitations in v4.6. No equivalent predicate or transition-selection rule is recovered in v4.6–v4.9.
+3. The v4.6 `REVALIDATION_CLOSEABLE` predicate, v4.7 `CR`, and v4.9 `QB` are three different controls. They must not be treated as interchangeable or combined without an approved semantic bridge.
+4. v4.9's `qualification_scope` / `qualification_status` fields are QEL package metadata; their names do not establish a Closure lifecycle state.
+5. G01/G02 remain OPEN for the missing `QUALIFIED` predicate, limitation/scope derivation, minimum proof set, and outcome selection rule. G03 remains OPEN for transition authority/capability coverage.
