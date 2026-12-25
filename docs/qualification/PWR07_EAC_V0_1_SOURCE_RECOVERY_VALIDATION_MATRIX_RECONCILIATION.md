@@ -711,3 +711,41 @@ For M06-E02, IRC is only a candidate governance/reconciliation record. It does n
 - No invariant is renamed, retyped, amended or superseded.
 - No Evidence ID accepted; NCR-M01–M08 remain OPEN.
 - HPR-02 remains FAIL / BLOCKED; implementation authorization NOT GRANTED.
+
+
+## 25. EAC-C05 Case/Closure Supersession scope resolution — 2026-12-25
+
+Created the separate design-only proposal:
+
+`docs/qualification/PWR07_EAC_C05_CONFLICT_RESOLUTION_PROPOSAL.md`
+
+### 25.1 Direct source verification
+
+Inspected:
+- HPR-02 v4.6, PR #121 head `603881bfc77bb2498872533c295054e39f9256f0`, §7 and CSI-01–12.
+- HPR-02 v4.9, PR #124 head `2a41ef2d3ef6c4da55461046112a0e43721b87ea`, §5.3–5.4.
+
+v4.6 CSI-09 says a superseding Closure must reference the previous Closure. Related CSI controls preserve Closure identity/history and constrain authority, revalidation, reconfirmation, limitations and reliance eligibility. CSI-09 does not itself enumerate a complete ten-gate supersession audit.
+
+v4.9 §5.3 explicitly defines SR-01–SR-10 as an **Invariant Supersession Audit**. The old/new subjects in SR-01/SR-02 are invariant identities and versions. No approved Case/Closure applicability bridge is established in the inspected source.
+
+### 25.2 Finding and proposed correction
+
+EAC-C05 is a scope mismatch in the M08-E05 candidate mapping, not a demonstrated defect in either source artifact.
+
+The proposal separates:
+- `INVARIANT_SUPERSESSION` — v4.9 SR-01–SR-10;
+- `CLOSURE_SUPERSESSION` — a distinct Closure-specific contract for competent review, aligned with v4.6 CSI-01–CSI-12;
+- `CASE_SUCCESSION` — typed Case predecessor/successor/reopening lineage, not interchangeable with Closure supersession.
+
+CSC-01–CSC-10 is presented only as a candidate Closure Supersession Contract. It is not an approved invariant set. The proposal corrects M08-E05 wording and preserves the distinction between Case succession and Closure supersession.
+
+### 25.3 Status and boundary
+
+- EAC-C05: RESOLUTION PROPOSED / OPEN — not approved or closed.
+- M08-E05: PARTIAL / PENDING.
+- v4.6 and v4.9 source artifacts remain unchanged.
+- Recovered EAC v0.1 transcription remains unchanged.
+- SR-01–SR-10 remain confined to their explicit Invariant Supersession scope.
+- No Evidence ID accepted; NCR-M01–M08 remain OPEN.
+- HPR-02 remains FAIL / BLOCKED; implementation authorization NOT GRANTED.
