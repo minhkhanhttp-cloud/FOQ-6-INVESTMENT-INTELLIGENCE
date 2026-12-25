@@ -332,3 +332,22 @@ The accompanying CSI-06 says reconfirmation requires complete proof; CSI-07 says
 | C08-G02 — formal selection/transition semantics | Relationship and outcome-selection conditions not defined | **OPEN** |
 
 The original source's v4.6 wording must be preserved verbatim in any future reconstruction. The PR #121 reconstruction should be corrected only through a separately reviewed source-fidelity process; this C08 proposal does not edit it.
+
+
+### 14.5 Additional authority/transition finding from original v4.6 §7–9
+
+The recovered owner-provided v4.6 source continues beyond §6.1 and provides a transition capability matrix (§7.1), separation-of-duties rules (§7.2), authority invariants ATI-01–ATI-10 (§7.3), and a transition authorization record (§7.4).
+
+The capability matrix explicitly includes:
+- `REVALIDATE`
+- `REVALIDATION_APPROVE`
+- `CLOSURE_REVOKE`
+- `CLOSURE_RECONFIRM`
+
+It does **not** list a distinct `CLOSURE_QUALIFY` capability in the inspected matrix. This is a bounded observation about that matrix, not proof that no such capability exists elsewhere.
+
+The transition record requires `precondition_results`, `capability_ref`, `authority_ref`, `authority_version`, `transition_rule_version`, `approval_ref`, timestamp, reason and resulting state. Missing authority basis requires rejection or BLOCKED.
+
+The source also proposes a `REVALIDATION_CLOSEABLE` predicate, including event verification, graph snapshot, impact assessment, authority, verdict provenance, independent review when required and closure conditions. However, it does not map that predicate to a choice between `QUALIFIED` and `RECONFIRMED`.
+
+**New investigation lead:** G03 (competent authority/capability for a Closure `QUALIFIED` outcome) remains OPEN. The missing `CLOSURE_QUALIFY` entry may be an authority-model coverage gap, but must not be declared a defect until the complete authoritative capability registry and approval status are recovered.
