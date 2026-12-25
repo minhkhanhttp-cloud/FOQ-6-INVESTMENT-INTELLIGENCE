@@ -144,7 +144,7 @@ This demonstrates a bounded contract gap: the PR #67 validator's PASS path does 
 - **ODR-03** is the owner decision “Action vocabulary and action discovery”; observation completeness is one of its dimensions.
 - **V2-OBS-01..03** are candidate rules in the ODR-03 analysis, not verified executable rule IDs.
 - **HLV-01..30 / MIG / other test-family references** in prior analysis are not mapped to exact test cases by the sources fetched for this audit. No exact HLV crosswalk is asserted here.
-- A repository/source search did not establish a normative **CLI-INV-01..10** series. Do not create or cite that namespace unless the source register or owner supplies the authoritative definition.
+- **Correction to the earlier audit wording:** the authoritative source for **CLI-INV-01..10** is PR #69, `docs/qualification/cleanup-lifecycle-adversarial-validation-v0.1.md`, section 3. These IDs are defined in that document as proposed cleanup-lifecycle cross-record invariants. They are not thereby normative clauses of PR #64; their authority is limited by PR #69's own status as a documentation-only proposal pending reconciliation and owner approval.
 - PR #69 is a proposed documentation catalogue. PR #64 remains the normative contract. A CLAV expectation cannot silently override PR #64; conflicts must be registered and resolved by the owner.
 
 ## 8. Recommended disposition
