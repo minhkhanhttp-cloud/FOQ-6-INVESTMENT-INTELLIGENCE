@@ -790,3 +790,107 @@ No approval is requested or presumed. Recommendations in PRs #71 and #76–#99 r
 - Phase A: NOT APPROVED; Phase B: NOT AUTHORIZED.
 - T1 / Production qualification: NOT AUTHORIZED.
 - No schema, validator, runtime, workflow, test, fixture, filesystem, evidence artifact, historical run, cleanup, installer, updater or uninstaller was changed or executed.
+
+
+## 18. Evidence-to-Dependency Traceability Audit — ODR / NDP against v4.0–v4.9
+
+**Status:** Documentation-only evidence mapping. This section does not certify source authenticity beyond the recorded lineage checks, does not approve a dependency, and does not establish normative continuity or semantic equivalence.  
+**Repository sources inspected:** reconstruction PRs #114–#119 and #121–#124; master lineage audit PR #120; current v4.9 baseline reconstruction in PR #124. The exact source files and branch refs were fetched from GitHub. All PRs #114–#124 were OPEN / DRAFT / UNMERGED at inspection. Their commits are new reconstruction artifacts, not historical original commits. PR #120 records bounded comparisons to recovered Library source material and explicitly withholds full-document semantic equivalence, approval, freeze and execution conclusions.
+
+### 18.1 Evidence grading
+
+| Grade | Meaning | Permitted use |
+|---|---|---|
+| E1 — Direct source statement | The cited v4.x reconstruction/source comparison states the relevant rule or boundary explicitly. | Supports that the design concept is present in the cited proposal; does not prove approval or execution. |
+| E2 — Corroborative control family | The version contains a related invariant/control family, but the exact ODR/NDP semantic rule is not stated. | Supports a conceptual relationship only; dependency classification remains proposal/inferred. |
+| E3 — Gap / limitation | The lineage audit identifies missing source detail, undefined test slots, incomplete reconstruction or unverified equivalence. | Must be recorded as UNKNOWN / NOT ESTABLISHED; cannot support PASS or closure. |
+| E0 — No evidence located | The inspected source set does not establish the claimed rule. | No inference; dependency remains unresolved. |
+
+A family name or matching identifier is not a semantic mapping. A source-defined requirement, a reconstructed proposal, an approved normative rule, and an executed test are four different evidence states.
+
+### 18.2 Version evidence map
+
+| Version | Directly relevant source-defined controls found | Dependency relevance | Evidence limit that must travel with every citation |
+|---|---|---|---|
+| v4.0 / PR #114 | FT-01..03; RT-01..03; AC-01..05; APC-01..05; EPC-01..04; ES-01..05; CP-01..10; PCI-01..06. Explicitly separates traceability from evidence sufficiency and requires dependency closure / independent closure proof. | Broad foundation for ODR-01/03/06/08 and NDP-01..08 traceability, authority and closure concepts. | PR #120 §9.2 marks reconstruction PARTIAL: historical runtime-status inheritance and illustrative object chain are omitted. No dedicated numbered adversarial test matrix in source v4.0 section. |
+| v4.1 / PR #115 | RI-01..16; VR-01..07; GI-01..08; CT-01..15. Canonical identity, relationship registry, bidirectional validation, temporal validity, graph integrity and no invalid dependency cycle. | Strong conceptual support for identity, completeness, relationship integrity and dependency graph claims (ODR-05/06; NDP-02/08). | v4.1 RI-01..16 collides with v4.7 RI-01..16. The collision is source-verified, but canonical namespace ownership and pairwise semantic mapping remain OPEN / UNKNOWN. |
+| v4.2 / PR #116 | GAI-01..24; MUT-01..10; CC-01..07; CCI-01..05; VI-01..06; IP-01..08; RP-01..08; CF-01..08; 56 proposed test specifications. Includes independent input reconciliation, common-mode failure, dependency impact propagation and closure anti-forgery. | Corroborates ODR-03/08, evidence authority/independence and downstream impact propagation; supports EVIDENCE gates rather than substituting one ODR for another. | PR #120 records MATCH for checked identifier/structure inventory only; tests are not executed. CC/CCI identifiers collide with v4.4 families. |
+| v4.3 / PR #117 | CR-01..08; EB-01..07; OI-01..08; CMI-01..05; NCI-01..05; AO-01..20; AC-01..10. Normative Audit Oracle, PASS/FAIL/BLOCKED/UNKNOWN, evidence-to-test binding and independent reproduction. | Strong conceptual support for ODR-03, ODR-07, NDP-01/07/08 and verdict/evidence separation. | PR #120 §9.2 marks PARTIAL: source reconciliation example RI-06 / VR-04 / GAI-03 omitted. CIR approval, registry registration and complete cross-version reconciliation are NOT ESTABLISHED. |
+| v4.4 / PR #118 | EPI-01..08; CCI-01..10; TI-01..10; ETB-01..08; VPI-01..10; PAI-01..10; GCI-01..20; 28 planned test slots. Covers provenance, custody, transfer, transformation, test binding, verdict provenance and post-audit impact. | Corroborates ODR-01/03/08 and NDP-04/05/06/07 evidence-custody and verdict-lineage concerns. | Source defines only 16 concrete scenarios; 12 planned IDs lack scenario definitions. CCI/CC identifier collisions with v4.2 are source-verified; semantic relationship for same-numbered CCI pairs remains UNKNOWN. |
+| v4.5 / PR #119 | EAI-01..12, ACI, ASI-01..12, TVI, EXI, CEI, DRI, XRI-01..08 and GAI-451..474; authority continuity, admissibility, approval scope and temporal validity. | Corroborates ODR-03/08 and NDP-02/03/04/07 authority, evidence admissibility and temporal reliance boundaries. | PR #120 §10.11 records an initial source-fidelity omission corrected by commit 1ccfbc1. Source has 32 planned test slots but only 18 specified scenarios; 14 remain undefined. |
+| v4.6 / PR #121 | CEI-01..08; RGI-01..12; IMI-01..10; RSI-01..12; CSI-01..12; ATI-01..18; GSM-01..28. Change-event registration, reliance graph, impact classification, authority gates and closure revalidation. | Strong conceptual support for ODR-03/08, NDP-02/03/07/08, downstream impact and authority revalidation. | 40 planned test slots, only 20 individually specified. CE-01/02 are reused across event-category and test-case object types; RC-04/05 undefined. PR #120 does not certify sentence-level equivalence. |
+| v4.7 / PR #122 | RF-01..12; HC family; RI-01..24 Global Recovery Invariants; RP artifacts; transition journal, checkpoints, historical reconciliation, no exactly-once assumption and recovery authority. | Corroborates ODR-02/03/08/09 and NDP-03/05/06/08 recovery, durability-boundary, action-history and cleanup/recovery concerns. | 48 proposed tests are specifications, not execution evidence. RI-01..16 collides with v4.1. Exact state-diagram edge equivalence is NOT VERIFIED by PR #120. |
+| v4.8 / PR #123 | FD/FI, CI, ID, VI, CSA and RAI-01..20; fault domains, recovery coverage, containment, independence, cross-version resilience and closure survival. | Corroborates ODR-02/03/08 and NDP-06/07/08 resilience, evidence independence, durability/failure-domain and closure-survival concerns. | Source stage is proposed A0/A1, not A2/A3 qualification. The 16 representative FI rows do not replace v4.7's 48 tests; 32 additional V48 test IDs are separate. Execution and independent qualification NOT VERIFIED. |
+| v4.9 / PR #124 | N49-01..36; NBI-01..24; NC-01..10; SR-01..10; QEL, baseline registry, conflict register, supersession audit, freeze manifest and qualification block predicate. | Direct conceptual bridge to ODR-04..08 and NDP-07/08: baseline identity, dependencies, conflict resolution, evidence completeness, authority and supersession. | Proposal only. No canonical baseline, approval, freeze manifest, QEL completion, execution report or full v4.0–v4.8 semantic reconciliation is established. |
+
+### 18.3 Edge-by-edge evidence trace
+
+| ODR / NDP edge under review | Best located v4.0–v4.9 evidence | Grade | Audit disposition |
+|---|---|---|---|
+| ODR-04 → ODR-05 (canonicalization before scope digest) | v4.1 identity/relationship registry and v4.9 baseline identity/dependency fields are related, but the inspected v4.x sources do not directly select RFC 8785/JCS, a pinned canonical JSON implementation, or the exact ODR-05 digest input grammar. | E2 + E0 | The HARD edge is supported by the ODR/EVC proposal sources, not independently proven by v4.x. Do not cite v4.1/v4.9 as proof that canonical JSON was selected. |
+| ODR-06 → ODR-05 (complete obligation population for obligation-defined scope) | v4.0 FT/RT and CP-07; v4.1 GI-05 and relationship registry; v4.9 QEL evidence completeness and NBI inventory concepts. | E2 | Corroborates completeness/traceability concern. No exact v4.x rule establishes the ODR-06 authoritative obligation population or its empty-set semantics. Retain conditional HARD only where scope is obligation-defined. |
+| ODR-09 → ODR-01 (pre-action fixture classification before proof choice) | v4.0 PCI post-closure integrity; v4.4 custody/provenance; v4.7 recovery object and checkpoint history; v4.8 containment and recovery coverage. | E2 + E0 | The inspected v4.x set does not explicitly define ODR-09 immutable-vs-mutable fixture classes or expected-transition policy. Keep this as an ODR-level HARD proposal; v4.x is corroborative, not direct proof. |
+| ODR-01 ↔ ODR-02 (preservation proof and durability/failure model) | v4.4 provenance/custody; v4.7 checkpoint, digest limitations and recovery failure domains; v4.8 failure-domain and fault-injection coverage. | E2 | Supports separate evidence, custody and failure-domain predicates. Does not define the ODR-02 D0–D7 tier selection or prove power-loss durability. CO-DECISION remains scoped to shared preservation claims. |
+| ODR-03 → ODR-01 (action observation for action-dependent preservation claims) | v4.0 EPC/ES/CP; v4.2 independent input/reproduction; v4.4 event/custody/provenance; v4.6 CE event registration and reliance graph; v4.7 transition journal. | E2 | Related controls exist, but no exact v4.x contract proves complete action vocabulary or observer completeness. ODR-01 and ODR-03 remain distinct; do not infer “no action” from missing event. |
+| ODR-03 → ODR-07 (complete action/evidence domain before terminality/telemetry claims) | v4.3 Oracle verdict rules and evidence-to-test binding; v4.4 verdict provenance and post-audit impact; v4.6 change-event registration; v4.7 journal/recovery history; v4.9 QEL. | E2 | Strong conceptual support, but no located v4.x source proves the precise ODR-03 event-completeness contract or ODR-07 terminal telemetry policy. Keep proposed HARD edge for claims relying on complete action observation. |
+| ODR-08 ↔ ODR-07 (decision supersession and post-finalization telemetry) | v4.0 EPC-03 and PCI lifecycle; v4.1 VR-07; v4.3 invariant lifecycle; v4.6 CE-10 Invariant Superseded and change-event impact; v4.9 SR-01..10 and partial supersession outcomes. | E1 for immutability/supersession safeguards; E2 for joint policy | The source set directly supports that newer evidence/rules do not silently supersede history and that supersession needs authority, approval, scope and impact review. The exact ODR-07/08 co-decision remains a proposal-level integration requirement. |
+| ODR-07 ↔ NDP-08 (finalization boundary and receipt/result protocol) | v4.0 CP-07; v4.6 closure lifecycle; v4.7 interrupted-transition states and commit markers; v4.8 closure survival; v4.9 QEL and freeze manifest. | E2 + E0 | These support lifecycle, recovery and evidence binding. No inspected v4.x source defines the exact atomic Manifest/Receipt/Final Result commit protocol or resolves CY-02. Keep UNRESOLVED. |
+| ODR-06 → NDP-01 (obligation population independent of test inventory) | v4.0 traceability/closure proof; v4.3 EB evidence-to-test binding; v4.9 QEL completeness and N49 test inventory. | E2 + E0 | No exact v4.x source establishes the NDP-01 test_requirement semantics or says test inventory is independent of obligation population. Preserve the distinction; source proof remains ODR/NDP-specific. |
+| ODR-06 → NDP-05 (complete-empty/not-applicable disposition) | v4.0 CP closure eligibility; v4.3 verdict contract; v4.9 QEL completeness and qualification block predicate. | E2 | Supports fail-closed treatment of missing prerequisites, but does not define the ODR-06 complete-empty declaration/rationale/approval format. |
+| ODR-02 + ODR-03 (durability and observation are separate evidence predicates) | v4.2 independent source/reproduction; v4.4 custody; v4.7 digest/checkpoint limits; v4.8 independence and failure domains. | E1 for non-substitution principle at design level; E2 for exact ODR relation | v4.x repeatedly separates integrity, provenance, completeness, authority and independence. It does not prove a durable journal observed every operation. Keep separate gates. |
+| ODR-05 → ODR-09 (scope binds mutable targets/expected transitions) | v4.1 canonical object/relationship identity; v4.6 reliance scope and conditions; v4.7 recovery object/checkpoint identity. | E2 + E0 | Useful conceptual traceability, but no direct source rule defines the ODR-05 digest binding of ODR-09 fixture classes. Keep INFERRED / TRACEABILITY only. |
+
+### 18.4 Source-to-reconstruction fidelity and evidence gaps affecting this audit
+
+The master lineage register PR #120 imposes limits that must not be dropped from the dependency record:
+
+1. **v4.0 PARTIAL:** source-defined runtime-status inheritance and illustrative object chain omitted in reconstruction.
+2. **v4.1 MATCH only for checked identifier inventory:** RI-01..16 collision with v4.7 is source-verified; canonical namespace resolution remains OPEN / UNKNOWN.
+3. **v4.2 MATCH for checked identifiers/structure:** 56 tests remain specifications, not execution evidence; CC/CCI identifier collisions exist with v4.4.
+4. **v4.3 PARTIAL:** core inventory matched, but source reconciliation example RI-06 / VR-04 / GAI-03 omitted; CIR approval not established.
+5. **v4.4 test gap:** 28 planned slots, only 16 concrete scenarios; 12 undefined.
+6. **v4.5 test gap:** 32 planned slots, only 18 specified scenarios; 14 undefined. A prior reconstruction omission was corrected, but that correction is itself a new reconstruction commit.
+7. **v4.6 test gap:** 40 planned slots, only 20 specified; CE-01/02 cross-type reuse and RC-04/05 undefined.
+8. **v4.7:** 48 proposed tests not executed; RI collision with v4.1; exact state-diagram edge equivalence not verified.
+9. **v4.8:** source assurance stage A0/A1 only; no A2 execution or A3 independent qualification evidence.
+10. **v4.9:** 36 proposed tests and 24 proposed invariants; baseline, QEL, authority, supersession and freeze are not approved or complete.
+
+Therefore the v4.x corpus can corroborate design concerns and expose gaps, but it cannot be treated as an approved normative source or as execution evidence for the ODR edges.
+
+### 18.5 Evidence-backed dependency disposition
+
+| Dependency group | Result | What is actually established |
+|---|---|---|
+| Canonicalization / scope / obligation population (ODR-04/05/06) | PARTIALLY CORROBORATED | v4.x contains identity, relationship, inventory and QEL completeness controls. It does not choose the canonical JSON profile or ODR-06 authority semantics. |
+| Fixture classification / preservation / durability (ODR-01/02/09) | PARTIALLY CORROBORATED | v4.x contains custody, recovery, checkpoints and failure-domain controls. It does not define mutable fixture policy or prove durability tiers. |
+| Action observation / authority / supersession (ODR-03/08) | CORROBORATED AT DESIGN LEVEL | v4.x contains event registration, provenance, authority continuity, temporal validity and supersession safeguards. Exact observer completeness and action vocabulary remain unresolved. |
+| Finalization / telemetry / receipt (ODR-07, NDP-07/08) | GAP REMAINS | v4.x supports lifecycle and evidence binding, but does not resolve the atomic finalization protocol or CY-02. |
+| Test-to-obligation completeness (ODR-06/NDP-01) | GAP REMAINS | v4.x supports test/evidence traceability but does not establish that the test inventory defines or exhausts the authoritative obligation population. |
+
+### 18.6 Required next evidence before any dependency can be promoted
+
+For each edge proposed for normative adoption, require a trace record with:
+- exact source artifact ID, source file path, source version and immutable commit/blob;
+- exact source section, invariant/control/test ID and verbatim proposition being relied upon;
+- source provenance class (original recovered source, reconstruction, or secondary audit);
+- six-attribute semantic comparison where identifiers or obligations are being mapped: Subject, Predicate, Scope, Time, Authority and Consequence;
+- explicit distinction between direct source statement, corroborative concept, inferred relationship and missing evidence;
+- exact target ODR/NDP decision and proposed edge type/direction;
+- conflicting or superseded sources, with no implicit precedence;
+- evidence of approval/authority if the relationship is to become normative;
+- independent review and any execution evidence required by the downstream claim.
+
+No source-to-reconstruction match, PR commit, test specification, or source-family resemblance may be promoted into approval, execution PASS, supersession or normative freeze.
+
+### 18.7 Disposition
+
+- Cross-ODR edges: remain proposed; edge-level source support is graded, not certified.
+- v4.0–v4.9: reconstruction and bounded lineage evidence only; full semantic equivalence is NOT ESTABLISHED.
+- Canonical invariant registry and historical approval/authority lineage: NOT ESTABLISHED.
+- ODR-01..ODR-09: OPEN.
+- NDP-01..NDP-08: not Owner-approved.
+- CY-02: UNRESOLVED.
+- HPR-02: FAIL / BLOCKED.
+- Phase A: NOT APPROVED; Phase B: NOT AUTHORIZED.
+- T1 / Production qualification: NOT AUTHORIZED.
+- Documentation-only: no schema, validator, runtime, workflow, tests, fixtures, filesystem, evidence artifact, historical run, cleanup, installer, updater or uninstaller was changed or executed.
