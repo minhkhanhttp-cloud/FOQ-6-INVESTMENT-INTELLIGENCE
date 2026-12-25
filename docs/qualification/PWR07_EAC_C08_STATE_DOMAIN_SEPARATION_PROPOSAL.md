@@ -351,3 +351,32 @@ The transition record requires `precondition_results`, `capability_ref`, `author
 The source also proposes a `REVALIDATION_CLOSEABLE` predicate, including event verification, graph snapshot, impact assessment, authority, verdict provenance, independent review when required and closure conditions. However, it does not map that predicate to a choice between `QUALIFIED` and `RECONFIRMED`.
 
 **New investigation lead:** G03 (competent authority/capability for a Closure `QUALIFIED` outcome) remains OPEN. The missing `CLOSURE_QUALIFY` entry may be an authority-model coverage gap, but must not be declared a defect until the complete authoritative capability registry and approval status are recovered.
+
+## 15. Historical lineage check — HPR-02 v1.0–v3.9 (PR #83–#112)
+
+### 15.1 Search boundary and method
+
+The repository PR series #83–#112 was inspected as 30 separate Draft/Open documentation proposals. Changed-file inventories were obtained for representative early versions (#83–#86, #93, #103–#104, #107); complete PR patches were retrieved and searched across the full #83–#112 range for `QUALIFIED`, `RECONFIRMED`, `CLOSURE_QUALIFY` and Closure/qualification-scope formulations. The PRs target `main` and are not thereby an integrated or approved baseline.
+
+### 15.2 Findings
+
+| Source range | Direct observation | C08 relevance |
+|---|---|---|
+| v1.0–v1.3, PR #83–#86 | No Closure outcome enum or explicit `QUALIFIED` / `RECONFIRMED` pair found in inspected patches. v1.0 discusses lifecycle closure and conjunctive readiness gates; v1.2 covers decision dependency/approval; v1.3 uses E4 as bounded qualification for evidence claims. | No demonstrated predecessor for the v4.6 Closure outcome semantics. |
+| v1.4–v1.9, PR #87–#92 | No `RECONFIRMED` or `CLOSURE_QUALIFY` transition/capability found in inspected patches. | No demonstrated Closure outcome lineage. |
+| v2.0–v2.9, PR #93–#102 | Qualification is used for evidence/source qualification, bounded claims, and the Qualification Gate ledger/dependency model. v2.8–v2.9 define QG-12 as end-to-end closure and qualification decision, but no Closure `QUALIFIED` outcome paired with `RECONFIRMED` was found. | Qualification Gate closure is a different object/domain; it cannot be treated as the v4.6 Closure lifecycle outcome. |
+| v3.0–v3.9, PR #103–#112 | v3.0–v3.1 define gate-state/aggregate outcomes such as `NOT QUALIFIED / BLOCKED`. v3.5 uses “qualified or unresolved” as a generic evidentiary conclusion, and v3.9 uses “unqualified closure” in a dependency-completeness context. No `RECONFIRMED` outcome or `CLOSURE_QUALIFY` capability was found. | These are gate/claim/closure-completeness usages, not a versioned Closure outcome contract. |
+
+### 15.3 Lineage conclusion
+
+Within the inspected repository PR series #83–#112, the paired Closure outcomes `QUALIFIED` and `RECONFIRMED` are **not evidenced as inherited from v1.x–v3.x**. The first directly recovered definition in the currently available source set remains the owner-provided HPR-02 v4.6 conversation material: `RECONFIRMED` means the Closure is reconfirmed; `QUALIFIED` means the Closure is retained with a limited scope. That source uses proposal language and its original message/export metadata and independent authentication remain unverified; it is recovered proposal text, not approved normative authority.
+
+This result narrows the lineage question but does not prove the terms were first invented in v4.6 across all historical conversations, private artifacts, or uninspected sources. Record the earlier-source lineage as **NOT FOUND within repository PR #83–#112; historical conversation/library completeness still OPEN**.
+
+### 15.4 Consequences for C08
+
+1. Preserve the v4.6 high-level semantic distinction as recovered proposal wording; do not erase it or elevate it to normative status.
+2. Do not map v2.x/v3.x `QUALIFICATION GATE` states or generic “qualified” evidence/claim language into `Closure.QUALIFIED`.
+3. Continue G01/G02 work on the missing transition predicate, exact restricted reliance scope, proof package, and selection rules.
+4. Continue G03 work on authority/capability coverage. The absence of `CLOSURE_QUALIFY` in the v4.6 inspected capability matrix remains a lead, not a proven defect.
+5. No invariant is superseded, no capability is added, no evidence is accepted, and no baseline or production state changes.
