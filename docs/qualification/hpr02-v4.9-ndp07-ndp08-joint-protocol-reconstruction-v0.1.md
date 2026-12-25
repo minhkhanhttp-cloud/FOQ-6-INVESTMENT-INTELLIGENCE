@@ -661,3 +661,132 @@ No approval is requested or presumed in this documentation-only update. The foll
 - ODR-08/NDP-03: define immutable decision history and effective authorization before any mutation/cleanup authorization can be accepted.
 
 **Updated disposition:** documentation-only and non-normative. ODR-01..09 remain OPEN; NDP-01..08 remain unapproved; dependency graph remains proposed and uncertified; HPR-02 remains FAIL / BLOCKED; implementation and T1/Production remain NOT AUTHORIZED. No schema, validator, runtime, workflow, test, fixture, filesystem, evidence artifact, cleanup operation or historical run was changed.
+
+
+## 17. Cross-ODR Global Consistency Audit — ODR-01..ODR-09
+
+**Status:** Documentation-only analytical reconciliation; non-normative; not a certified dependency graph.  
+**Sources inspected:** PR #71 (NDP proposal); #76 (Owner Decision Register); #77 (Decision Impact Matrix and ODR-01..06 analyses); #78–#80 (ODR-07 adversarial matrix, consistency audit and decision worksheet); #93 (v2.0 EVC); #94 (v2.1 evidence matrix); #97 (v2.4 decision readiness); #98 (v2.5 conflict audit); #99 (v2.6 dependency graph). These are proposal branches, not merged normative authority.
+
+### 17.1 Classification method
+
+- **HARD:** downstream decision/claim cannot be relied upon until the upstream semantics are settled.
+- **CONDITIONAL:** applies only when the downstream claim uses the relevant scope, feature or failure model.
+- **CO-DECISION:** choices jointly define one guarantee and must be reconciled together.
+- **EVIDENCE:** decision may be accepted, but the dependent claim remains BLOCKED until evidence is qualified.
+- **TRACEABILITY:** records/identities must link; this alone is not a semantic prerequisite.
+- **INFERRED:** integration relationship derived from proposal sources, not expressly stated as a normative dependency.
+- **INDEPENDENT:** no material dependency demonstrated for the stated claim.
+
+These labels describe proposal-level relationships, not approved rules. PR #99 edges are not promoted to normative requirements by this audit.
+
+### 17.2 Consolidated ODR dependency matrix
+
+| Source | Target | Type | Rationale and gate consequence |
+|---|---|---|---|
+| ODR-04 | ODR-05 | HARD | v2.0 expressly requires accepted canonical bytes/profile before canonical scope serialization and digest. ODR-05 remains BLOCKED until ODR-04 is settled. |
+| ODR-06 | ODR-05 | CONDITIONAL HARD | Required when scope population is defined by obligations. A digest cannot prove the inventory complete. |
+| ODR-09 | ODR-01 | HARD | PR #99 G5→G6: pre-action fixture classification determines whether preservation or expected-transition proof applies. |
+| ODR-01 ↔ ODR-02 | Shared preservation/failure guarantee | CO-DECISION | PR #99 CY-06/G6↔G7: preservation language must be bounded by the selected failure model. Not a universal HARD dependency for every narrow byte-level claim. |
+| ODR-03 | ODR-01 | HARD for action-dependent claims; otherwise EVIDENCE/CONDITIONAL | v2.0 says preservation proof and action-observation completeness are not substitutes. |
+| ODR-01 | ODR-03 | INDEPENDENT; TRACEABILITY where correlated | A preservation proof does not define the observer or establish journal completeness. Correlate identities where the claim requires it. |
+| ODR-03 | ODR-07 | HARD | ODR-07 terminality/telemetry claims require a complete dispositive action/evidence domain; absence of an event alone proves no absence of action. |
+| ODR-04 | ODR-07 | HARD for digest-bound manifest/receipt | Manifest and receipt digest bytes need an accepted canonicalization profile. |
+| ODR-05 | ODR-07 | CONDITIONAL HARD | Applies where scope/run identity contributes to K, manifest or receipt binding. |
+| ODR-06 | ODR-07 | HARD for completeness claims | Finalized evidence cannot claim complete inventory without a complete obligation/evidence population, including explicit complete-empty semantics where relevant. |
+| ODR-08 ↔ ODR-07 | Finalization and later telemetry | CO-DECISION | Adverse telemetry and effective-decision/supersession semantics interact; historical decisions/results cannot be silently rewritten. |
+| ODR-07 ↔ NDP-08 | Receipt/final-result closure | CO-DECISION | PR #99 G9↔G10 and PR #78–#80 require joint definition of finalization boundary, receipt protocol, atomicity, retry and recovery. |
+| ODR-08 ↔ NDP-03 | Effective decision/refusal | CO-DECISION | Immutable history, refusal, retry and supersession must be resolved together. |
+| ODR-03 + ODR-08 | Action/refusal lineage | CO-DECISION for action claims | Decision history does not prove what action occurred; observation must distinguish intent, authorization, attempt, actual operation and outcome. |
+| ODR-06 | NDP-01 | HARD | Obligation population must be defined independently of the test inventory. Required/optional test counts do not establish obligation completeness. |
+| ODR-06 | NDP-05 | HARD for empty/not-applicable disposition | A not_applicable or zero-obligation claim requires complete inventory and explicit declaration/rationale/approval. |
+| ODR-04 | ODR-06 | INDEPENDENT | Canonicalization determines bytes, not which obligations exist. |
+| ODR-02 + ODR-03 | Combined durability/action claim | EVIDENCE interaction; otherwise INDEPENDENT | Durable journal storage does not prove observation completeness; complete observation does not prove durable retention. |
+| ODR-05 | ODR-09 | INFERRED / TRACEABILITY | If authorized scope includes mutable targets, scope identity should bind the preclassified fixture and expected transition. Not a universal prerequisite. |
+| ODR-06 | ODR-09 | CONDITIONAL / INFERRED | Complete population may be needed to prove every fixture classified; exact population authority remains for Owner definition. |
+
+**Key distinction:** a decision dependency is not the same as an evidence dependency. For example, ODR-03 may gate a claim that no unauthorized action occurred, while ODR-02 separately gates durability claims. Neither substitutes for the other.
+
+### 17.3 NDP crosswalk and conflict concentration
+
+| NDP | ODR coupling | Reconciliation finding | Safe state while unresolved |
+|---|---|---|---|
+| NDP-01 | ODR-06 | Keep test requiredness distinct from obligation completeness and zero-obligation proof. Existing v0.1 test_requirement is not a new field proposal. | No all-obligations-covered claim from test counts alone. |
+| NDP-02 | ODR-05/06/08 | Separate obligation, decision, operation and scope identities/cardinality. | Identity-dependent claims BLOCKED. |
+| NDP-03 | ODR-08/03 | Effective decision and actual action require separate evidence and correlation. | No action inferred from refusal, missing decision or ambiguous supersession. |
+| NDP-04 | ODR-01/09/03; ODR-02 for durability | Event is an assertion; proof is substantive evidence; classification precedes proof selection. | Event-only preservation cannot PASS. |
+| NDP-05 | ODR-01/06/09/08/03 | preserved, not_applicable and separately_authorized have distinct preconditions. | Missing inventory/proof/authorization BLOCKED; no cleanup authorized. |
+| NDP-06 | ODR-02/03 | Durability tier and operation/observer provenance are separate dimensions. | No stronger persistence claim than demonstrated. |
+| NDP-07 | ODR-07/03/08 | Same-run terminality versus separate non-dispositive telemetry remains unresolved. | No terminality/telemetry PASS. |
+| NDP-08 | ODR-04/05/06/07/08/02/03 | Manifest, receipt and result need one accepted atomic/recoverable protocol and exact digest/inventory semantics. | No receipt completeness, atomicity or final-result PASS. |
+
+### 17.4 Cycle audit
+
+PR #99 describes CY-01..CY-06 as logical cycle risks, not proven implementation cycles. This audit refines their classification:
+
+| Cycle | Proposed break / finding | Current classification |
+|---|---|---|
+| CY-01 Obligation population ↔ test mapping | Define obligation population independently, then map zero or more tests to each obligation. | Proposed one-way ODR-06 → NDP-01; not a cycle after separation. |
+| CY-02 Manifest/Receipt/Final Result | No accepted commit point, intermediate-state, retry and recovery protocol exists yet. | UNRESOLVED protocol cycle risk; no certified edge between ODR-07 and NDP-08. |
+| CY-03 Telemetry ↔ supersession | Keep historical finalized records immutable; later reassessment uses a linked new lifecycle and accepted ODR-08 semantics. | CO-DECISION, not a proven HARD-edge cycle. |
+| CY-04 Fixture classification ↔ proof | Classify before action; keep original fixture and expected-transition output identities distinct. | Proposed one-way ODR-09 → ODR-01. |
+| CY-05 Observer independence ↔ evidence authority | Evaluate claim-specific authority, observer trust-domain independence and reviewer independence separately. | No decision cycle demonstrated; distinct evidence/governance predicates. |
+| CY-06 Durability tier ↔ preservation proof | Select failure model and target guarantee; assess evidence against that boundary without inflating the claim. | CO-DECISION for shared claims, not two HARD edges. |
+
+**Cycle conclusion:** CY-02 is the remaining unresolved protocol circularity preventing a finalization commit graph. CY-03 and CY-06 are joint-decision clusters, not proven mathematical cycles. CY-01 and CY-04 have proposed one-way breaks. CY-05 is an authority/independence separation issue. No certified DAG is claimed.
+
+### 17.5 Deferral safety and BLOCKED propagation
+
+Deferral is safe only if the affected claim is excluded explicitly or remains BLOCKED/NOT RUN. It must not become a default, optional status or PASS.
+
+| Deferred ODR | Claims that remain BLOCKED | Work that may continue safely |
+|---|---|---|
+| ODR-01 | Preservation, protected-state and cleanup-preservation claims. | Non-mutating proof-design comparison. |
+| ODR-02 | Durability claims beyond a separately accepted narrow read-back boundary. | Describe byte integrity without calling it durable. |
+| ODR-03 | Action completeness, no-action, refusal enforcement and lifecycle traceability. | Static vocabulary/source inventory only. |
+| ODR-04 | Canonical digest and reproducible manifest/receipt claims; ODR-05 canonical-byte claims. | Semantic inventory and candidate vectors. |
+| ODR-05 | Scope integrity, authorization binding and digest-bound receipt claims. | Provisional scope grammar comparison only. |
+| ODR-06 | Complete-obligation, zero-obligation, coverage and not_applicable claims. | Test inventory analysis without claiming obligation completeness. |
+| ODR-07 | Terminality, telemetry, receipt and final-result closure. | Static conflict analysis only. |
+| ODR-08 | Effective decision, supersession, refusal/retry and reassessment claims. | Preserve append-only historical records; do not infer effective decision. |
+| ODR-09 | Fixture classification, expected-state, preservation applicability and cleanup claims. | Non-mutating fixture inventory only. |
+
+### 17.6 Proposed Owner review sequence
+
+1. Verify decision authority, approval channel and durable decision record.
+2. Resolve ODR-06 with NDP-02: authoritative obligation/protected-object population and identity/cardinality.
+3. Resolve ODR-09 with ODR-01 and NDP-04/05: pre-action fixture class, expected-state policy and proof applicability.
+4. Resolve ODR-03 with ODR-08 and NDP-02/03: observation completeness, authority, refusal, retry and supersession.
+5. Resolve ODR-04 before ODR-05: canonicalization, then scope grammar/digest using ODR-06 population where applicable.
+6. Resolve ODR-02 jointly with ODR-01 for claims spanning preservation and failure models.
+7. Resolve ODR-07 jointly with NDP-07/08 and ODR-08; settle CY-02 before terminality/receipt claims.
+8. Reconcile accepted decisions, typed edges, scope predicates and residual evidence blockers before proposing graph certification.
+
+This is a review order only, not implementation or execution authorization. Independent source discovery and non-normative analysis may proceed in parallel.
+
+### 17.7 Owner decision register — no implied selections
+
+| Decision | Owner choice / confirmation required | Status |
+|---|---|---|
+| ODR-01 | Event-plus-proof, proof-only or separately specified sentinel-only model; event cardinality and proof applicability. | OPEN |
+| ODR-02 | Durability tier(s), failure models, supported platform/storage boundary and read-back requirements. | OPEN |
+| ODR-03 | Action vocabulary, authoritative observer(s), completeness boundary and trust/independence model. | OPEN |
+| ODR-04 | Canonicalization standard/profile, pinned implementation and conformance basis. | OPEN |
+| ODR-05 | Scope grammar, fields, canonical serialization, domain separation and recomputation. | OPEN |
+| ODR-06 | Authoritative obligation population, completeness/empty-set declaration and distinction from test requiredness. | OPEN |
+| ODR-07 | Telemetry policy, dispositive boundary, sequence namespace and terminal receipt semantics. | OPEN |
+| ODR-08 | Immutable history, supersession, effective time/scope and refusal/retry interaction. | OPEN |
+| ODR-09 | Fixture classes, classification authority/timing, output identity and cleanup boundary. | OPEN |
+
+No approval is requested or presumed. Recommendations in PRs #71 and #76–#99 remain proposals. No ODR/NDP is marked ACCEPTED, REJECTED or DEFERRED by this section.
+
+### 17.8 Final disposition and scope control
+
+- ODR-01..ODR-09: OPEN.
+- NDP-01..NDP-08: not Owner-approved.
+- Dependency model: proposed, not certified.
+- CY-02 finalization protocol cycle risk: UNRESOLVED.
+- HPR-02: FAIL / BLOCKED.
+- Phase A: NOT APPROVED; Phase B: NOT AUTHORIZED.
+- T1 / Production qualification: NOT AUTHORIZED.
+- No schema, validator, runtime, workflow, test, fixture, filesystem, evidence artifact, historical run, cleanup, installer, updater or uninstaller was changed or executed.
