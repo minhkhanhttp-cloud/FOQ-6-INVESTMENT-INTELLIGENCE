@@ -889,3 +889,10 @@ Revised dispositions:
 The source also lists `REVOKED`, `REOPENED`, and `SUPERSEDED` as separate Closure outcomes. CSI-06 requires complete proof for reconfirmation; CSI-07 requires qualification to state limitations.
 
 Do not infer the exact limited scope, authority, proof set, expiry, or transition precedence. Do not treat these recovered proposal semantics as an approved normative baseline. See companion C08 proposal §14. The earlier §15.4 finding is retained as an audit trail but superseded where it said the semantic distinction was wholly unknown.
+
+
+### 15.6 v4.6 Closure authority capability coverage lead
+
+The recovered original owner-provided v4.6 source §7.1 lists `CLOSURE_RECONFIRM`, `CLOSURE_REVOKE`, `REVALIDATE` and `REVALIDATION_APPROVE`, but no distinct `CLOSURE_QUALIFY` in that inspected capability matrix. §7.4 requires a transition authorization record with precondition results, capability/authority/version references, approval reference, timestamp, reason and resulting state. §9.2's `REVALIDATION_CLOSEABLE` predicate is not mapped to a choice between `QUALIFIED` and `RECONFIRMED`.
+
+This is a bounded source observation and an investigation lead, not yet a proven defect: the complete authoritative capability registry and approval status remain unverified. C08-G03 therefore remains **OPEN**. Do not invent or add a new capability in the source contract.
