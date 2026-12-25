@@ -321,3 +321,26 @@ It proposes:
 - adding an explicit decision gate and one recorded result for each EAC-01 through EAC-10.
 
 C01 and C02 remain OPEN pending authorized review and approval. The original recovered EAC transcription and this matrix's original findings are not silently rewritten.
+
+
+## 10. EAC-C03 Closure Survival coverage resolution proposal — 2026-12-25
+
+A separate design-only proposal is maintained at:
+
+`docs/qualification/PWR07_EAC_C03_CONFLICT_RESOLUTION_PROPOSAL.md`
+
+Direct source inspection of HPR-02 v4.6 (PR #121) and v4.8 (PR #123) refines the C03 finding:
+
+- v4.6 §7 and CSI-01–12 define the Closure lifecycle and controls relevant to ACTIVE, UNDER_REVIEW, SUSPENDED, REVOKED and revalidation/reconfirmation.
+- v4.8 §7.1 CSA-01–10 is a scenario catalogue, not a four-state coverage matrix. CSA-01 explicitly starts with ACTIVE; CSA-09 includes REOPENED or UNDER_REVIEW as an outcome. The catalogue does not provide one explicit test for each of the four M02-E05 states.
+- v4.8 §7.2 defines a multi-dimensional Closure Survival Contract; §7.3 prohibits ACTIVE after recovery unless Closure Reconfirmation is proven.
+- v4.8 §9 defines an execution protocol, while §10 expressly characterizes the catalogue as a design inventory and states that test execution is not claimed.
+
+**Classification:** C03 is a test-coverage / execution-evidence gap. It is not proof of an implementation defect or semantic contradiction. The four-state proposal adds supplemental test definitions without renumbering or modifying CSA-01–CSA-10 or CSI-01–12.
+
+Proposed tests: T01 ACTIVE, T02 SUSPENDED, T03 REVOKED, T04 UNDER_REVIEW. Each requires state-specific expected results, before/after state and event evidence, event-time authority, reliance/evidence revalidation, and independent verification. A test not executed remains NOT EXECUTED; it cannot be marked PASS.
+
+- EAC-C03: RESOLUTION PROPOSED / OPEN — not approved or closed.
+- M02-E05: PENDING; no test execution or independent verification is evidenced by this proposal.
+- No Evidence ID accepted; NCR-M01–M08 remain OPEN.
+- HPR-02 remains FAIL / BLOCKED; implementation authorization NOT GRANTED.
