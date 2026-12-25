@@ -998,3 +998,29 @@ G01-A, G01-B and G02 remain OPEN. G03 remains OPEN with the narrower finding abo
 **Refined finding:** the shared word `QUALIFIED` creates a potential object-domain ambiguity (Verdict versus Closure), while the transition matrix leaves the Closure qualification action unmapped. Neither the Verdict outcome nor `REVALIDATION_APPROVE` / `CLOSURE_RECONFIRM` can be assumed to authorize Closure.QUALIFIED. This is a proposal-level mapping gap, not a proven defect in an approved normative baseline or runtime.
 
 **G03 status:** **OPEN / UNKNOWN**. Require explicit approved mapping to target object Closure + outcome QUALIFIED, with actor/capability, competent authority/delegation, scope/conditions, separation-of-duties and complete transition authorization evidence. No capability is inferred or created.
+
+
+### 15.14 C08 G03 — cross-check against HPR-02 v5.0 owner-decision and governance records
+
+Directly inspected the following Draft documents on PR #113:
+- A.4 decision authority ledger (SHA `7597d12005789b2378a143cd40515a7d069c807d`);
+- A.11 governance authority / decision-channel protocol (SHA `5d2527cd22d5615b8ba40187e6e0982f3af13a8f`);
+- A.12 authority evidence intake templates (SHA `cdec95a8521917e9d42029f4f361cf87152592c5`);
+- A.13 controlled handoff protocol (SHA `eb90f54182269c623edf7c119a3e59d95f69b885`);
+- A.14 authority evidence lifecycle audit (SHA `5e94416668268c915895693b090bdd64df06c1ed`);
+- A.16 documentary final review / owner decision boundary (SHA `cb789b54e7c80ef0ebf7e5407bef4746e6630032`).
+
+| Record | Repository finding | Relevance to C08 |
+|---|---|---|
+| NDP-01..08 | OPEN / NOT OWNER-ACCEPTED; approver/date/rationale/contract-revision payload not evidenced in the A.4 bounded review | No accepted normative decision can be inferred from technical convergence |
+| ODR-01..09 | All OPEN in owner decision register | These are not C08 decisions and cannot be repurposed as Closure qualification approval |
+| O7-D01..08 | All OPEN in the non-normative ODR-07 worksheet | No selected/accepted finalization sub-decision |
+| Governance authority / decision channel | NOT ESTABLISHED / NOT VERIFIED in A.11 and A.16 | No verified basis to attribute normative owner approval in the reviewed package |
+| Actual authority evidence intake / handoff | NONE RECORDED in A.12–A.14 | No verified authority instrument or custody trail is available there |
+| Phase A exit | NOT APPROVED in A.16 | Documentary completion does not authorize Phase B or implementation |
+
+**Important scope qualification:** NDP/ODR/O7-D are historical v0.1/v0.2 protocol decisions, not direct decisions about v4.6 Closure.QUALIFIED. They are useful here only as evidence that the earlier owner-decision system distinguishes recommendation from acceptance and requires attributable approval. They do not themselves decide C08. The authority/channel finding is also bounded to the inspected PR #113 package; no global absence claim is made for external records.
+
+**A.16 stop-boundary reconciliation:** A.16 says not to create another broad documentation phase without new authority evidence or a concrete defect. This C08 work remains limited to resolving and documenting the already identified v4.6 domain/action mapping gap. It does not initiate authority evidence collection, contact anyone, or bypass the stop boundary.
+
+**G03 disposition:** OPEN / UNKNOWN. No owner approval of Closure.QUALIFIED or approved capability mapping is evidenced in the inspected records. Keep implementation authorization NOT GRANTED. Any later authority record must be submitted through a separately verified channel and assessed under A.11–A.14 before reliance.
