@@ -781,3 +781,32 @@ No source identifier is renamed, merged or re-keyed.
 - Recovered EAC v0.1 transcription remains unchanged.
 - No Evidence ID accepted; NCR-M01–M08 remain OPEN.
 - HPR-02 remains FAIL / BLOCKED; implementation authorization NOT GRANTED.
+
+
+## 27. EAC-C07 per-Evidence-ID mapping granularity — 2026-12-25
+
+Created the separate design-only proposal:
+
+`docs/qualification/PWR07_EAC_C07_PER_ID_MAPPING_GRANULARITY_PROPOSAL.md`
+
+### 27.1 Direct source verification
+
+Inspected:
+- Recovered EAC v0.1 transcription, SHA `5850243d0cf626624a083143d4e7a291df50b6ca`.
+- HPR-02 master lineage register, PR #120 head `5806fe026f7447a93fe50e164a4a41a6b979dab2`, file SHA `df047b4865b98e1bb2b126f37e70ec6c2870a34b`, especially §4.3, §5.1, §6–7 and §9–10.
+
+The EAC transcription recovers all 58 Evidence IDs and their per-ID criteria, but its source references are listed at module level (M01–M08). PR #120 reports that an approved HPR-02 CIR was not established by the inspected evidence, and formal approval/implementation authority for v4.0–v4.4 was not established. It calls for an authoritative registry with owner, stable ID, version, source and approval references.
+
+### 27.2 Finding and proposed correction
+
+EAC-C07 is a mapping-granularity and provenance gap. It does not prove every candidate row in the current 58-row matrix is semantically wrong. It means module-level source references cannot be mechanically inherited by every Evidence ID, and the current per-ID crosswalk is not a source-provided or approved canonical mapping registry.
+
+The proposal defines a typed per-ID mapping record, distinct mapping statuses, an individual review protocol and explicit competent-approval requirements. SOURCE_VERIFIED and SEMANTICALLY_REVIEWED do not imply APPROVED. Evidence acceptance remains a separate EAC-01–EAC-10 decision.
+
+### 27.3 Status and boundary
+
+- EAC-C07: RESOLUTION PROPOSED / OPEN.
+- All 58 per-ID mappings: CANDIDATE / PENDING APPROVAL unless narrower evidence is separately recorded.
+- EAC source transcription and PR #120 artifact remain unchanged.
+- No Evidence ID accepted; NCR-M01–M08 remain OPEN.
+- No CIR approval, baseline freeze, supersession, HPR-02 state change or implementation authorization is granted.
