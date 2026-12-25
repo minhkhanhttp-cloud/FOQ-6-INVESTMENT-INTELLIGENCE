@@ -236,3 +236,98 @@ Historical summary: 0 confirmed conflicts, 0 supersessions, 6 unresolved obligat
 
 The repository contains Draft PRs for the reconstructed v4.6, v4.7, and v4.8 artifacts (#121–#123). They are not merged/approved baselines. This crosswalk must therefore retain `PROVISIONAL` and `UNKNOWN` where source authority, per-ID lineage, or approval is absent. No relationship above is asserted as normative supersession.
 
+
+
+## 15. Repository-source verification of the v4.0–v4.9 crosswalk
+
+This section records a second-pass inspection of the actual files on PR heads #114, #119, and #121–#124. It strengthens the crosswalk above with source-verified identifier ranges and also records namespace collisions that must affect any EAC/PWR mapping.
+
+### 15.1 v4.0 and v4.5 source identifiers
+
+The v4.0 file on PR #114 explicitly defines:
+
+- `AC-01–AC-05`: Authority Continuity (identity, scope, validity, delegation integrity, continuity).
+- `APC-01–APC-05`: Approval Continuity (object binding, scope, version, temporal validity, revocation handling).
+
+The v4.5 file on PR #119 explicitly defines:
+
+- `EAI-01–EAI-12`: Evidence Admissibility.
+- `ACI-01–ACI-10`: Authority-to-Evidence continuity.
+- `ASI-01–ASI-12`: Approval scope matching.
+- `TVI-01–TVI-12`: Temporal validity.
+- `EXI-01–EXI-10`: Evidence rejection/exclusion.
+- `CEI-01–CEI-08`: Conditional admissibility enforcement.
+- `DRI-01–DRI-10`: Decision reliance reassessment.
+
+The v4.5 cross-version document explicitly includes `XMC-01`: a v4.4 custody PASS with insufficient v4.5 provenance must not be inferred ADMISSIBLE. This is a direct control against collapsing custody, provenance, admissibility, and sufficiency into one status.
+
+### 15.2 v4.6 source identifiers
+
+The v4.6 file on PR #121 explicitly defines:
+
+- `CE-01–CE-14`: Change Event categories.
+- `RGI-01–RGI-12`: Reliance Graph invariants.
+- `RSI-01–RSI-12`: Revalidation State invariants.
+- `CSI-01–CSI-12`: Closure State invariants.
+- `ATI-01–ATI-10`: Authority-transition invariants.
+- `ATI-11–ATI-18`: Atomicity/concurrency invariants.
+- `GSM-01–GSM-28`: Global State Machine invariants.
+
+Important source note: `CE-01–CE-14` are event-category IDs, while `CE-01–CE-05` are also used for Change Event test slots. The source explicitly flags this namespace collision; do not rename or merge the IDs silently.
+
+### 15.3 v4.7 source identifiers and collision
+
+The v4.7 file on PR #122 explicitly defines `HC-01–HC-10` and `RI-01–RI-24` as Global Recovery Invariants.
+
+The v4.9 reconstruction on PR #124 independently records a source-verified identifier collision:
+
+- v4.1: `RI-01–RI-16` = Referential Integrity.
+- v4.7: `RI-01–RI-24` = Global Recovery Invariants.
+
+The identifiers overlap but the meanings differ. Canonical namespace ownership and disposition remain OPEN / UNKNOWN. No renaming, re-keying, merging, or supersession is authorized by this report.
+
+### 15.4 v4.8 source identifiers
+
+The v4.8 file on PR #123 explicitly defines:
+
+- `CI-01–CI-08`: Failure Containment invariants.
+- `VI-01–VI-10`: Migration invariants.
+- `RAI-01–RAI-20`: Global Resilience invariants.
+
+The source explicitly distinguishes:
+- `RAI-02`: coverage by design is not execution verification;
+- `RAI-14`: Closure does not automatically become ACTIVE after recovery;
+- `RAI-15`: Recovery PASS does not imply Closure PASS;
+- `VI-04`: unclear mapping is UNKNOWN.
+
+### 15.5 v4.9 source identifiers
+
+The v4.9 file on PR #124 explicitly defines:
+
+- `NBI-01–NBI-24`: Global Normative Invariants.
+- `QE-01–QE-10`: Qualification Evidence classes.
+- `SR-01–SR-10`: Invariant Supersession Audit checks.
+
+Key source-verified controls include:
+- `NBI-10–NBI-12`: semantic, scope, and temporal equivalence must be demonstrated.
+- `NBI-13–NBI-14`: supersession requires competent authority and exact partial-supersession scope.
+- `NBI-17–NBI-19`: unresolved material conflicts block affected scope; resolution requires impact assessment and appropriate approval.
+- `SR-01–SR-10`: identity/version, semantic difference, replacement scope, effective time, authority, approval, migration impact, dependency review, and preservation of supersession history.
+
+### 15.6 Additional source-verified namespace collisions
+
+PR #124's reconstruction audit records these further collisions:
+
+| Collision | Source versions | Meaning collision | Current disposition |
+|---|---|---|---|
+| RI identifiers | v4.1 `RI-01–RI-16` vs v4.7 `RI-01–RI-24` | Referential Integrity vs Global Recovery Invariants | SOURCE-VERIFIED collision; canonical resolution OPEN / UNKNOWN |
+| CC test identifiers | v4.2 `CC-01–CC-07` vs v4.4 `CC-01–CC-05` | Concurrent Consistency tests vs Evidence Custody tests | SOURCE-VERIFIED overlap with different scenarios |
+| CCI invariant identifiers | v4.2 `CCI-01–CCI-05` vs v4.4 `CCI-01–CCI-10` | Concurrent Consistency vs Custody Continuity | SOURCE-VERIFIED overlap with different meanings |
+| CE identifiers | v4.6 event categories `CE-01–CE-14` vs v4.6 test slots `CE-01–CE-05` | Event object IDs vs test IDs | Intra-version namespace reuse; no source disambiguation |
+
+These collisions must be explicitly handled in the EAC Validation Matrix and the PWR-07 conflict register. A string-equal ID is not proof of object identity, semantic equivalence, or supersession.
+
+### 15.7 Source and governance boundary
+
+The inspected v4.0, v4.5, v4.6, v4.7, v4.8, and v4.9 artifacts are currently present in Draft/Open PRs #114, #119, and #121–#124. They are repository-visible reconstruction artifacts, not merged or owner-approved normative baselines. This PR therefore records source presence and content, not normative authority.
+
