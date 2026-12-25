@@ -191,3 +191,48 @@ The repository review supports the following constraints for the EAC reconciliat
 - Production qualification: `UNCHANGED`.
 
 This document is a traceable recovery checkpoint, not an EAC approval, normative baseline, test execution report, or HPR-02 qualification result.
+
+
+## 14. Cross-version PWR work-package leads recovered from the prior reconciliation
+
+The following is a **provisional crosswalk from prior reconciliation notes**, not a fresh verification of owner-approved normative lineage. The referenced v4.6–v4.8 documents were reconstructed Draft artifacts in PRs #121–#123; they must not be treated as approved historical baselines or as proof of supersession.
+
+| Work package | Source/version mapping recovered | Provisional relationship | Unresolved condition |
+|---|---|---|---|
+| PWR-01 — Authority continuity | v4.0 `AC-01–05` ↔ v4.5 `ACI-01–10` | High semantic overlap | No per-ID `REFINES`/`SUPERSEDES` proof or approval. |
+| PWR-02 — Approval continuity | v4.0 `APC-01–05` ↔ v4.5 `ASI-01–12` | Broader design scope / possible extension | No approved mapping or replacement authority. |
+| PWR-05 — Evidence admissibility | v4.4 `EPI/CCI/TI/VPI/PAI` ↔ v4.5 `EAI/ACI/ASI/TVI/EXI/CEI/DRI` | Related but distinct controls | Custody/provenance does not establish admissibility. Historical example `XMC-01`: custody PASS but provenance insufficient, therefore not ADMISSIBLE. |
+| PWR-06 — Decision reliance | v4.5 `DRI-01–10` ↔ v4.6 `RGI-01–12`, `CE-01–14`, `RSI-01–12`, `CSI-01–12`, `ATI-01–18` | Proposed EXTENDS/REFINES | No complete per-ID mapping, supersession approval, or verdict-migration mapping. Preserve historical verdicts; revalidation must create new records. |
+| PWR-07 — Recovery / consistency | v4.6 `RSI/CSI/ATI` ↔ v4.7 `RI-01–24` | Dependency / complementary coverage | Per-state and per-transition mapping remains open. Recovery is not revalidation, Closure, or approval. |
+| PWR-08 — Resilience / independent recovery | v4.7 `HC-01–10` ↔ v4.8 `CI-01–08`, `VI-01–10`, `RAI-01–20` | Proposed EXTENDS / complementary | Not supersession. `RAI-14`: recovery does not trigger Closure; `RAI-15`: Recovery PASS is not Closure PASS; unclear `VI-04` mapping remains UNKNOWN. |
+| PWR-09 — Normative baseline governance | v4.8 `RAI-01–20` ↔ v4.9 `NBI/QE/SR/FZ` | GOVERNANCE DEPENDENCY (architectural) | Qualification remains unproven; no approved baseline or supersession. |
+
+### 14.1. v4.9 sub-register leads
+
+The following exact ranges were recovered from the prior reconciliation notes:
+
+- `NBI-10–12`: semantic, scope, and temporal equivalence checks.
+- `NBI-13–14`: supersession requires authority and explicit replacement scope.
+- `NBI-17–19`: material conflicts require handling, impact assessment, and approval.
+- `QE-01–10`: evidence classes.
+- `SR-01–10`: supersession checks.
+
+These are mapping leads, not proof that the relevant source documents are approved or that each control has been implemented/executed.
+
+### 14.2. PWR-07 conflict reconstruction lead
+
+A prior PWR-07 reconstruction recorded four OPEN possible-conflict NCR groups between v4.6 CSI and v4.7 RI:
+
+| Candidate | Pair(s) | Historical status |
+|---|---|---|
+| CSI-RI-C01 | CSI-10/11 ↔ RI-04/15 | OPEN possible conflict |
+| CSI-RI-C02 | CSI-04 ↔ RI-17 | OPEN possible conflict |
+| CSI-RI-C03 | CSI-05/06 ↔ RI-07/22 | OPEN possible conflict |
+| CSI-RI-C04 | CSI-10/12 ↔ RI-15/19 | OPEN possible conflict |
+
+Historical summary: 0 confirmed conflicts, 0 supersessions, 6 unresolved obligations at that checkpoint. These counts are not re-certified by this PR. No candidate is resolved or promoted here.
+
+### 14.3. Repository evidence boundary
+
+The repository contains Draft PRs for the reconstructed v4.6, v4.7, and v4.8 artifacts (#121–#123). They are not merged/approved baselines. This crosswalk must therefore retain `PROVISIONAL` and `UNKNOWN` where source authority, per-ID lineage, or approval is absent. No relationship above is asserted as normative supersession.
+
