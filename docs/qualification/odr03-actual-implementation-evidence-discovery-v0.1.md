@@ -11,11 +11,13 @@
 
 ## 1. Executive finding
 
-The inspected repository default branch `main` contains the FOQ-6 investment research application, its market-data ingestion/file adapter, investment decision guards and corresponding tests. It does **not** expose an identifiable HPR-02 implementation for cleanup authorization/refusal, typed Action Observation, operation journal, observer coverage/completeness, or a cleanup/preservation validator.
+The inspected default branch `main` contains the FOQ-6 investment research application, market-data ingestion/file adapter, investment decision guards and corresponding tests. A wider branch inspection also found a **separate FOQ-6 Windows updater transaction-journal implementation** (`updater_journal.py`, `updater_journal_store.py`, `process_lock.py`, `recovery.py`) and related tests. Those components provide useful adjacent evidence about transaction-state validation, lease enforcement, atomic journal publication and read-only recovery inventory.
 
-The HPR-02 ODR-03 concepts inspected in PR #77 are documentation/design analysis, not implementation evidence. PR #77 changed documentation files only; it did not add an HPR-02 runtime, schema, validator or observer implementation.
+However, the inspected updater journal is explicitly for a future Windows updater transaction; its own module documentation says it does not perform filesystem operations, acquire leases or implement an updater. The journal is not an HPR-02 Action Observation or a journal of all protected cleanup/preservation actions. No HPR-02-specific cleanup authorization/refusal lifecycle, typed Action Observation, action-vocabulary registry, complete operation inventory, observer coverage/completeness mechanism or cleanup/preservation validator was identified in the inspected branches.
 
-**Finding:** in the inspected repository/revisions, the HPR-02 ODR-03 implementation evidence is **NOT IDENTIFIED**. This is a repository-bounded finding, not proof that no implementation exists in any external system, unlinked repository, private branch or deployment.
+The HPR-02 ODR-03 concepts in PR #77 remain documentation/design analysis, not implementation evidence. PR #77 changed documentation files only; it did not add an HPR-02 runtime, schema, validator or observer implementation.
+
+**Finding:** the repository contains adjacent FOQ-6 transaction/recovery mechanisms, but HPR-02-specific ODR-03 implementation evidence is **NOT IDENTIFIED** in the inspected branches. This is a repository-bounded finding, not proof that no implementation exists in an external system, unlinked repository, deployment or uninspected commit.
 
 ## 2. Inspection scope and immutable references
 
@@ -27,7 +29,7 @@ The HPR-02 ODR-03 concepts inspected in PR #77 are documentation/design analysis
 - Recursive tree result: 100 entries; `truncated=false`.
 - The tree contains FOQ-6 application modules, market-data schemas and investment tests. No path in the inspected tree is named or structured as an HPR-02 cleanup/observer/operation-journal implementation.
 
-Relevant source blobs:
+Relevant source blobs on `main`:
 
 | Path | Blob SHA | Observed role |
 |---|---|---|
@@ -38,7 +40,18 @@ Relevant source blobs:
 | `docs/ARCHITECTURE.md` | `f08453f746a11fdd37274c2010dca100194ca530` | FOQ-6 investment analysis architecture. |
 | `README.md` | `caf6ce62885c5cf0475acd9beb8038bf33efe406` | FOQ-6 investment research system overview. |
 
-### 2.2 HPR-02 documentation branch
+### 2.2 Additional implementation branches inspected
+
+| Branch | Revision | Relevant files found | Interpretation |
+|---|---|---|---|
+| `feat/updater-journal-contract-v0.1` | `b8f27f2a5f42ac74a6b97dd600308c2dfbd23f0b` | `foq6/updater_journal.py`, `foq6/updater_journal_store.py`, `foq6/process_lock.py`, `foq6/recovery.py`, journal schema and tests. | FOQ-6 future Windows updater transaction journal/recovery components; not HPR-02 action observation. |
+| `feat/updater-journal-lease-enforcement-v0.1` | `6c13b0a8417a37872121decb15075dfa8f0e1449` | Same journal/recovery components plus effective-access probe design and tests. | Adds lease enforcement/evidence around updater-journal APIs; not an HPR-02 operation journal. |
+| `feat/recovery-temp-audit-v0.1-rebased` | `67e15360e6241adbf113ec572b817a6c1df14e81` | `foq6/recovery.py`, `tests/test_recovery_temp_audit.py`. | Read-only inventory of abandoned recovery temp files; not an action observer. |
+| `fix/linux-fuse-evidence-preservation-v1` | `d8f12b629d66ac52953f7c92fee95a67841da20f` | Linux FUSE qualification workflow and FOQ-6 tests; no HPR-02 action observer/journal path in tree. | Qualification harness branch, not HPR-02 runtime implementation. |
+| `audit/hpr02-v1.4-read-only-environment-inventory` | `c267fcbc05ef60ba48fb2242874369ea5750ccf3` | `docs/qualification/hpr02-v1.4-read-only-repository-environment-dependency-inventory.md`. | HPR-02 environment inventory documentation, not executable implementation. |
+| `audit/hpr02-validator-gap-and-test-matrix-v0.1` | `eb6af5592b91a3e5cfd248cf076f6d42a160c6f9` | `docs/qualification/hpr02-validator-gap-and-acceptance-test-matrix-v0.1.md`. | HPR-02 validator gap/test documentation, not validator implementation. |
+
+### 2.3 HPR-02 documentation branch
 
 PR #77 head revision: `eac3ffa4bf716ae280cc09cf66c8caa2724c4186`; its changed-file list contains 11 documentation paths:
 
@@ -86,7 +99,20 @@ Therefore these tests must not be counted as ODR-03 HLV/MIG/CLAV acceptance evid
 
 Its paired tests cover those investment guardrails. They do not validate HPR-02 lifecycle state, action authorization, operation observation, cleanup refusal, observer loss or terminal evidence closure.
 
-### 3.4 Architecture documentation is for FOQ-6 investment analysis
+### 3.4 Adjacent updater journal and recovery mechanisms are real but have a different contract
+
+On `feat/updater-journal-lease-enforcement-v0.1`:
+
+- `foq6/updater_journal.py` defines a versioned updater transaction state machine and validates journal record identity, sequence and allowed transitions. Its module header explicitly says it validates records/transitions only and does not perform filesystem operations, acquire leases or implement an updater.
+- `foq6/updater_journal_store.py` provides atomic publication and read-only inspection for the updater transaction journal. It requires a live `RuntimeProcessLock` lease for the configured data directory, verifies checksums/schema, reads back the temporary and published bytes, uses `os.replace`, and intentionally retains pending evidence after failed writes.
+- `foq6/recovery.py` is explicitly a read-only audit of abandoned recovery temporary files; it does not delete, rename, open or modify candidates.
+- `docs/UPDATER_JOURNAL_RECOVERY_POLICY.md` says the policy does not implement recovery, activation, rollback, cleanup or an updater; it also states no updater or long-lived Runtime Host exists yet.
+- `schemas/windows_updater_journal.schema.json` describes a future Windows updater transaction record and explicitly says the schema does not imply that an updater is implemented.
+- `tests/test_updater_journal.py`, `tests/test_updater_journal_store.py` and `tests/test_recovery_temp_audit.py` verify journal contract, lease boundary, process-level persistence/error behavior and read-only temp-file inventory. They do not test HPR-02 action vocabulary, operation discovery, action observation coverage or cleanup refusal attribution.
+
+These components are **adjacent reusable engineering evidence**, not proof of ODR-03. A transaction journal records updater state transitions; an HPR-02 action observer must establish what protected operations actually occurred (including operations not emitted by the application) across a complete declared action/target/actor boundary. The former cannot be relabeled as the latter without a separate design, source mapping and coverage proof.
+
+### 3.5 Architecture documentation is for FOQ-6 investment analysis
 
 `docs/ARCHITECTURE.md` describes the investment research pipeline, three-scenario decision output, data integrity and module dependency policy. It does not define an HPR-02 executor or observer architecture.
 
@@ -101,7 +127,7 @@ Its paired tests cover those investment guardrails. They do not validate HPR-02 
 | Cleanup authorization/refusal lifecycle | No HPR-02 implementation located. | NOT IDENTIFIED | Cannot demonstrate authorization/refusal-to-action invariants. |
 | Observer/channel identity and coverage interval | Candidate requirements appear in PR #77 analysis only. | DOCUMENTED / NOT IMPLEMENTED IN INSPECTED REPOSITORY | No evidence that all in-scope actions would be observed. |
 | Observer loss/overflow/failure handling | No implementation or execution artifacts located. | NOT IDENTIFIED | Silent observation gaps cannot be ruled out. |
-| Independent operation journal/reconciliation | No HPR-02 journal or reconciliation code located. | NOT IDENTIFIED | PR #76 option B remains a design choice, not a capability. |
+| Independent operation journal/reconciliation | FOQ-6 updater transaction journal exists on updater branches, but no HPR-02 action journal/reconciliation code was located. | ADJACENT MECHANISM PRESENT / HPR-02 NOT IDENTIFIED | PR #76 option B remains a design choice, not an established HPR-02 capability. |
 | HPR-02 validator rules V2-OBS-01..03 | Labels appear in PR #77 traceability documentation only. | CANDIDATE / NOT IMPLEMENTED IN INSPECTED REPOSITORY | No executable diagnostics or rule behavior demonstrated. |
 | O3-A..O3-L / HLV/MIG/CLAV exact tests | Candidate scenarios and family references appear in PR #77 docs; no corresponding HPR-02 test suite was located in the inspected main tree. | NOT CASE-VERIFIED / NOT RUN | No test evidence for ODR-03 acceptance. |
 
@@ -111,12 +137,13 @@ Use the following precise classifications:
 
 - **PRESENT — FOQ6 INGESTION:** source code and tests exist for user-provided market-data file acquisition, parsing, hashing and temporary test-file cleanup.
 - **PRESENT — FOQ6 DECISION GUARDS:** source code and tests exist for investment report guardrails.
+- **PRESENT — FOQ6 UPDATER JOURNAL / RECOVERY:** adjacent source code, schema and tests exist for future updater transaction state, lease enforcement, atomic journal persistence and read-only recovery-temp inventory; the updater/recovery policy explicitly limits the scope and says a complete updater does not yet exist.
 - **PRESENT — HPR02 DESIGN DOCUMENTATION:** ODR-03 vocabulary, discovery, observer and architecture concepts are documented in PR #77.
 - **NOT IDENTIFIED — HPR02 IMPLEMENTATION:** no corresponding executable HPR-02 action observer, journal, cleanup authorization/refusal lifecycle or validator was located in the inspected repository tree.
 - **NOT RUN:** this audit performed static source retrieval only; no code was executed and no tests were run.
 - **EXTERNAL UNKNOWN:** other repositories, private branches, deployment systems, unlinked services or uninspected artifacts may contain additional implementation evidence. Their existence or absence is not asserted.
 
-Do not turn “not identified in the inspected repository” into the broader claim “the organization has no implementation.”
+Do not turn “HPR-02-specific mechanism not identified in the inspected branches” into the broader claim “the repository has no journal or recovery code,” or “the organization has no implementation.” The updater journal is present but has a different purpose and evidence contract.
 
 ## 6. Required next evidence from the owner/project environment
 
