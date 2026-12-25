@@ -460,3 +460,45 @@ Do **not** declare SOURCE RECOVERY FAILURE at this point. The search has not exh
 - Historical aggregate counts and module counts: RECOVERED, not independently recalculated.
 
 Next retrieval action: inspect the original 2026-12-24 source conversation and any attachment/export associated with the EAC drafting exchange, using the exact source title and the companion ledger title as anchors. Do not synthesize missing IDs or promote any status.
+
+
+## 19. Prior-conversation and date-bounded Library retrieval — 2026-12-25
+
+### 19.1 Conversation anchor recovered
+
+A prior-conversation retrieval index surfaced the following anchors:
+
+- Source conversation date: 2026-12-24.
+- Approximate source time: 10:06–10:12 UTC (17:06–17:12 Vietnam time).
+- Original EAC title: `PWR-07 — Evidence Acceptance Criteria v0.1 (PROVISIONAL) (DESIGN ONLY) (58 EVIDENCE IDs)`.
+- Companion ledger title: `PWR-07 Evidence Gap Ledger 01 (PROVISIONAL) (READ-ONLY)`.
+- Historical aggregate: 58 IDs across M01–M08 (7/6/8/7/8/7/7/8); FOUND 0, PARTIAL 15, NOT FOUND 43.
+- The indexed prior messages explicitly characterize the material as provisional/design-only, not approved or published; no Evidence ID was ACCEPTED and no NCR was closed.
+
+The retrieval index returned only these summary-level prior-message records, not the original full message bodies or the 58-row tables. A narrower follow-up retrieval for the exact conversation interval and verbatim table content returned no matching full conversation. Therefore the timestamp/title are recovery leads, not source evidence for the missing item-level content.
+
+### 19.2 Date-bounded Library inventory
+
+A recursive Library listing for files created between 2026-12-23 and 2026-12-26 returned four items:
+
+| Created (UTC) | Library item | Relevance |
+|---|---|---|
+| 2026-12-24 04:50:12 | `Markdown đã dán (1)(2).md` | HPR-02 v5.0 material; no EAC v0.1 source identified. |
+| 2026-12-24 04:41:07 | `Markdown đã dán (1)(1).md` | HPR-02 v4.9 material; no EAC v0.1 source identified. |
+| 2026-12-24 04:37:44 | `Markdown đã dán (1).md` | HPR-02 v4.x material; contains related general evidence/provenance concepts, not the original EAC 58-ID table. |
+| 2026-12-24 03:59:39 | `image(5).webp` | No evidence established that this is an EAC source artifact. |
+
+No dedicated EAC v0.1 document or companion ledger was found in this date-bounded Library inventory. The inventory is limited to Library items and does not prove that no full conversation export exists elsewhere.
+
+### 19.3 Recovery status refinement
+
+- Original conversation anchor (date/time/title): RECOVERED AS INDEXED SUMMARY.
+- Original full conversation body: NOT RETRIEVED.
+- Original attachment/export for EAC v0.1: NOT LOCATED in the date-bounded Library inventory.
+- Exact 58 Evidence IDs, module labels, item mappings, item-level descriptions, and acceptance criteria: NOT RECOVERED.
+- EAC-01–EAC-10: PURPOSE-LEVEL SUMMARY ONLY; exact normative wording NOT RECOVERED.
+- Historical aggregate counts: RECOVERED AS PRIOR-OUTPUT SUMMARY; not independently recalculated from item rows.
+
+### 19.4 Next controlled retrieval step
+
+The remaining viable path is to locate an export or attachment of the source conversation identified above, or a differently named document created outside the date-bounded Library inventory. Continue to preserve the current classifications. Do not reconstruct item IDs or promote any provisional criterion to approved status. Do not declare global SOURCE RECOVERY FAILURE solely from the searches recorded in sections 18–19.
