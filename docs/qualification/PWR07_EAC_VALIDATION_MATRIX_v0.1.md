@@ -206,7 +206,7 @@ All rows retain:
 | M05-E03 | Replay journal captures input/range/version/actor/operation/output | v4.7 RI-13 and replay/recovery journal; v4.8 Recovery Proof Package | COMPATIBLE — DESIGN | COMPATIBLE — DESIGN | Journal must be append-only and reproducible | PENDING |
 | M05-E04 | Idempotency tests prevent duplicate side effects | v4.7 RI-14; recovery test matrix | COMPATIBLE — DESIGN | PARTIAL | Actual run evidence and environment are not present | PENDING |
 | M05-E05 | Compensation links to original event | v4.7 RI-12 and compensation rules | COMPATIBLE — DESIGN | COMPATIBLE — DESIGN | Compensation must not overwrite the committed event | PENDING |
-| M05-E06 | Migration manifest with source/target versions, mapping, exceptions and checks | v4.3 Migration Record; v4.8 VI-01–10 | PARTIAL | COMPATIBLE — DESIGN | **EAC-C06:** type-qualify v4.8 VI migration invariants; v4.2 also uses VI-01–06 for Validator Independence | PENDING |
+| M05-E06 | Migration manifest with source/target versions, mapping, exceptions and checks | v4.3 Migration Record; v4.8 §6.2 MigrationInvariant VI-01–10 | PARTIAL | COMPATIBLE — DESIGN | **EAC-C06:** cite v4.8 MigrationInvariant family; do not confuse with v4.2 ValidatorIndependence VI-01–06 | PENDING |
 | M05-E07 | Before/after proof preserves identity/history/authority/verdict | v4.7 HC-03/10; v4.8 VI-01–08; v4.9 QEL | COMPATIBLE — DESIGN | COMPATIBLE — DESIGN | Require itemized before/after reconciliation and exception disposition | PENDING |
 | M05-E08 | Independent reconstruction of event history | v4.2 RP-08; v4.4 independent reconstruction; v4.7 RI-22; v4.8 I3 | COMPATIBLE — DESIGN | PARTIAL | Use a genuinely independent source and preserve reconstruction limitations | PENDING |
 
@@ -256,7 +256,7 @@ All rows retain:
 | EAC-C03 | Test coverage | M02-E05 names ACTIVE, SUSPENDED, REVOKED and UNDER_REVIEW, but v4.8 CSA-01–10 does not explicitly provide a complete test for each of those four Closure states. | v4.6 Closure lifecycle; v4.8 CSA-01–10 | Add explicit test cases and actual results for each required state; keep NOT EXECUTED until evidence exists | OPEN |
 | EAC-C04 | Object-type mismatch | M06 source references classify IRC as an invariant reference, but v4.9 defines IRC as an Invariant Reconciliation Case record/schema. | v4.9 §5.1 IRC record | Reclassify IRC as a reconciliation/governance record; do not map it as an invariant | OPEN |
 | EAC-C05 | Scope mismatch | M08-E05 maps invariant-specific SR-01–10 gates to Case/Closure supersession without an approved applicability bridge; CSI-09 separately requires prior-Closure reference. | v4.6 §7 CSI-01–12; v4.9 §5.3–5.4 SR-01–10 | Keep INVARIANT_SUPERSESSION, CLOSURE_SUPERSESSION and CASE_SUCCESSION typed separately; approve a Closure-specific contract or explicit applicability bridge before use | OPEN |
-| EAC-C06 | Namespace collision risk | M05-E06 refers generically to v4.8 migration controls/VI. v4.2 also uses VI-01–06 for Validator Independence; v4.8 uses VI-01–10 for Migration Invariants. | v4.2 §5; v4.8 §6.2; v4.9/master lineage audit | Always type/version qualify references (e.g. `v4.8 VI-01`, not `VI-01` alone) | OPEN |
+| EAC-C06 | Namespace collision risk | v4.2 §5.2 VI-01–06 are Validator Independence invariants; v4.8 §6.2 VI-01–10 are Migration Invariants. Bare VI identifiers are ambiguous across versions/families. | v4.2 §5.1–5.3; v4.8 §5.1–5.2 and §6.2 | Require source baseline + version + registry/section family + identifier; preserve distinct predicates and references | OPEN |
 | EAC-C07 | Mapping granularity | EAC v0.1 provides module-level source references, not a fully approved per-ID mapping to exact invariant versions. | Recovered EAC source; PR #120 master lineage register | Treat per-ID mappings in section 4 as proposed candidates until owner/registry approval | OPEN |
 | EAC-C08 | State-domain separation | EAC `ACCEPTED_WITH_LIMITATION` is an Evidence acceptance state; v4.6 uses `QUALIFIED` in Closure lifecycle. They are not interchangeable. | v4.0 bounded closure verdicts; v4.6 CSI/lifecycle; v4.9 baseline lifecycle | Define typed state domains and prohibit automatic mapping from Evidence acceptance to Closure qualification | OPEN |
 | EAC-C09 | Temporal criterion separation | EAC-03 version/effectivity and EAC-08 temporal validity may overlap but must remain distinct; v4.5 TVI distinguishes valid, transaction, observation and decision times. | v4.1 VR; v4.5 TVI-01–12; v4.7 HC-07 | Add explicit predicates/fields and avoid collapsing the criteria | OPEN |
@@ -270,7 +270,7 @@ The repository's own master lineage register identifies source-verified namespac
 |---|---|---|
 | v4.1 RI-01–16 vs v4.7 RI-01–24 | Referential Integrity vs Global Recovery Invariants | All EAC references to RI must include version; never compare by string alone |
 | v4.2 CCI-01–05 vs v4.4 CCI-01–10 | Concurrent Consistency vs Custody Continuity | M03-E03 must explicitly identify v4.4 CCI |
-| v4.2 VI-01–06 vs v4.8 VI-01–10 | Validator Independence vs Migration Invariants | M05-E06 must explicitly identify v4.8 VI |
+| v4.2 VI-01–06 vs v4.8 VI-01–10 | Validator Independence vs Migration Invariants | Use source baseline + version + family + ID; M05-E06 references v4.8 MigrationInvariant only |
 | v4.2 CC-01–07 vs v4.4 CC-01–05 | Concurrent Consistency tests vs Custody tests | Do not use unqualified CC identifiers |
 | v4.6 CE-01–14 event categories vs CE-01–05 test slots | Event object vs test object | Not directly used by the EAC module mapping; retain typed namespaces |
 | v4.0 AC-01–05 vs v4.1 AC-01–08 | Authority Continuity vs proposed Acceptance Criteria | Do not use unqualified AC identifiers |
@@ -382,5 +382,26 @@ The proposal separates `INVARIANT_SUPERSESSION`, `CLOSURE_SUPERSESSION` and `CAS
 - EAC-C05: RESOLUTION PROPOSED / OPEN — not approved or closed.
 - M08-E05: PARTIAL / PENDING.
 - v4.6, v4.9 and recovered EAC transcription remain unchanged.
+- No Evidence ID accepted; NCR-M01–M08 remain OPEN.
+- HPR-02 remains FAIL / BLOCKED; implementation authorization NOT GRANTED.
+
+
+## 13. EAC-C06 versioned identifier namespace resolution proposal — 2026-12-25
+
+A separate design-only proposal is maintained at:
+
+`docs/qualification/PWR07_EAC_C06_NAMESPACE_COLLISION_RESOLUTION_PROPOSAL.md`
+
+Direct source inspection:
+- HPR-02 v4.2, PR #116 head `517575d155b1bad730f1c6df329b4991e5d93834`, §5.1–5.3: VI-01–VI-06 are **Validator Independence invariants**.
+- HPR-02 v4.8, PR #123 head `dfa1d4eb2db1f41fec079f599c1cef806314f2e9`, §6.2: VI-01–VI-10 are **Migration Invariants**. v4.8 separately uses ID-01–ID-08 for Recovery Independence dimensions.
+
+**Classification:** EAC-C06 is a cross-version identifier namespace collision risk. It does not show that either source's local identifiers are invalid; a bare `VI-01` is ambiguous because the same short identifier names different predicates in different version/family contexts.
+
+The proposal uses a typed key `(source_baseline, source_version, registry_or_section_family, identifier)`, gives distinct aliases for v4.2 ValidatorIndependence and v4.8 MigrationInvariant, and proposes checks against bare/unresolved references. It does not rename source IDs.
+
+- EAC-C06: RESOLUTION PROPOSED / OPEN — not approved or closed.
+- M05-E06: PENDING; its migration mapping now explicitly identifies v4.8 MigrationInvariant VI-01–VI-10.
+- v4.2/v4.8 source artifacts and recovered EAC transcription remain unchanged.
 - No Evidence ID accepted; NCR-M01–M08 remain OPEN.
 - HPR-02 remains FAIL / BLOCKED; implementation authorization NOT GRANTED.
