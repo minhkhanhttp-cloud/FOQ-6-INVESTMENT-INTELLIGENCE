@@ -307,3 +307,17 @@ No collision is resolved, renamed, merged, re-keyed, or superseded by this matri
 6. Only after design conflicts are resolved, proceed to evidence submission and independent verification.
 
 No Evidence Acceptance Decision is made by this matrix. No Evidence ID is ACCEPTED, no NCR is closed, no baseline is frozen, no supersession is approved, and HPR-02 status is unchanged.
+
+
+## 9. C01/C02 resolution proposal link — 2026-12-25
+
+A separate, non-normative proposal is maintained at:
+
+`docs/qualification/PWR07_EAC_C01_C02_CONFLICT_RESOLUTION_PROPOSAL.md`
+
+It proposes:
+- separating EAC evidence lifecycle states from the four-valued assessment verdict (`PASS`, `FAIL`, `BLOCKED`, `UNKNOWN`);
+- defining verdict meanings, examples, aggregation precedence and lifecycle mapping;
+- adding an explicit decision gate and one recorded result for each EAC-01 through EAC-10.
+
+C01 and C02 remain OPEN pending authorized review and approval. The original recovered EAC transcription and this matrix's original findings are not silently rewritten.
