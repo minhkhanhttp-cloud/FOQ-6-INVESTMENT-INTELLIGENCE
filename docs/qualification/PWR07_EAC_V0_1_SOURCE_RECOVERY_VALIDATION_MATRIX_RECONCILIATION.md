@@ -331,3 +331,62 @@ These collisions must be explicitly handled in the EAC Validation Matrix and the
 
 The inspected v4.0, v4.5, v4.6, v4.7, v4.8, and v4.9 artifacts are currently present in Draft/Open PRs #114, #119, and #121–#124. They are repository-visible reconstruction artifacts, not merged or owner-approved normative baselines. This PR therefore records source presence and content, not normative authority.
 
+
+
+## 16. Repository-source verification: v4.1–v4.3 and expanded namespace collision register
+
+A further inspection of the actual PR-head files #115–#117 confirms the following source-level content. These remain reconstructed Draft artifacts; source presence is not approval, normative registration, or implementation evidence.
+
+### 16.1 v4.1 — Canonical Traceability Ledger
+
+The v4.1 file on PR #115 defines:
+- `RI-01–RI-16`: Referential Integrity invariants.
+- `VR-01–VR-07`: Versioning invariants.
+- `GI-01–GI-08`: Graph Integrity invariants.
+- `CT-01–CT-15`: proposed adversarial test cases.
+- `AC-01–AC-08`: proposed acceptance criteria.
+
+The document expressly distinguishes structural ledger integrity from substantive Evidence sufficiency and prohibits the ledger from self-validating Closure.
+
+### 16.2 v4.2 — Adversarial Ledger Consistency & Independent Verification
+
+The v4.2 file on PR #116 defines, among other controls:
+- `CC-01–CC-07`: Concurrent Consistency test cases.
+- `CCI-01–CCI-05`: Concurrent Consistency invariants.
+- `VI-01–VI-06`: Validator Independence invariants.
+- `SAI-01–SAI-08`: Snapshot invariants.
+- `IP-01–IP-08`: Impact Propagation invariants.
+- `RP-01–RP-08`: Reproducibility invariants.
+- `CF-01–CF-08`: Closure Forgery test cases.
+
+The v4.2 design explicitly says two validators can agree and still be wrong if they share common-mode assumptions or corrupted inputs. Matching outputs alone do not prove independence.
+
+### 16.3 v4.3 — Normative Audit Oracle
+
+The v4.3 file on PR #117 defines the Normative Audit Oracle and Canonical Invariant Registry design, including cross-version reconciliation, the four canonical verdicts (`PASS/FAIL/BLOCKED/UNKNOWN`), evidence-to-test binding, Oracle independence, migration records, and normative conflict handling.
+
+The source states that a DRAFT invariant cannot support an official audit PASS, expected results cannot substitute for observed results, and unresolved conflicts cannot yield PASS for affected obligations. The v4.3 document does not itself approve or freeze the CIR.
+
+### 16.4 Expanded source-verified namespace collision register
+
+| Collision | Source versions | Verified meanings | Disposition |
+|---|---|---|---|
+| RI identifiers | v4.1 vs v4.7 | Referential Integrity vs Global Recovery Invariants | Collision confirmed; canonical namespace resolution OPEN / UNKNOWN |
+| CC test identifiers | v4.2 vs v4.4 | Concurrent Consistency tests vs Evidence Custody tests | Overlapping identifiers with different scenarios; resolution OPEN |
+| CCI invariant identifiers | v4.2 vs v4.4 | Concurrent Consistency invariants vs Custody Continuity invariants | Overlapping identifiers with different meanings; resolution OPEN |
+| VI invariant identifiers | v4.2 vs v4.8 | Validator Independence invariants vs Migration invariants | Overlapping identifiers with different meanings; resolution OPEN |
+| CE identifiers | v4.6 within one document | Change Event categories vs Change Event test slots | Intra-version namespace reuse; source disambiguation unresolved |
+
+A collision means the same identifier string is assigned to different semantic objects in the inspected source documents. It does not by itself prove a normative conflict or justify renaming. Canonical resolution requires registry ownership, namespace policy, exact lineage, impact assessment, and competent approval.
+
+### 16.5 Relevance to EAC validation
+
+When the exact EAC-01–EAC-10 wording and 58 Evidence IDs are recovered, matrix rows must not map by identifier string alone. Each mapping must bind:
+1. source document and exact version;
+2. source-local namespace and identifier;
+3. normative meaning and applicability scope;
+4. semantic relationship (IDENTICAL / REFINES / EXTENDS / CONFLICTS / UNKNOWN);
+5. authority and approval evidence;
+6. temporal validity and independent verification.
+
+Until those fields are supported, the affected matrix disposition remains `PENDING`, `BLOCKED`, or `UNKNOWN` as appropriate. No identifier collision is silently normalized and no supersession is inferred.
