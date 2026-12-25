@@ -90,6 +90,17 @@ A test-case record is an immutable snapshot of the case definition used by a run
 - expected result and enumerated BLOCKED conditions;
 - cleanup policy, defaulting to `preserve`.
 
+- `test_requirement`, a required test-level classification with exactly one of the case-sensitive values `required` or `optional`.
+
+### 5.1 Test-level requiredness
+
+Every Test Case MUST explicitly declare `test_requirement`. The field has no implicit default and MUST NOT be inferred from test names, assertion-level requiredness, execution outcome, or missing data.
+
+- `required`: the test is included in the Final Result's required-test count and participates in required-test suite aggregation. A required test classified `FAIL` makes the suite `FAIL`; a required test classified `BLOCKED` or `NOT RUN` prevents suite `PASS` and makes it `BLOCKED`; only a required test classified `PASS` satisfies that test's required-result condition.
+- `optional`: the test is included in the optional-test count and reported separately. Its outcome MUST NOT conceal or override a required-test failure or missing required evidence, and optional outcomes do not change the required-test aggregation.
+
+The `test_requirement` field classifies the Test Case as a whole. It is distinct from the required/optional designation of individual assertions within an Assertion Result. Final Result required/optional test counts MUST be recomputed from the Test Case records and MUST match the declared counts; a mismatch invalidates the claimed result. No default, coercion, or retroactive interpretation of historical v0.1 records is permitted.
+
 A destructive action must never be expressed as an arbitrary shell string or wildcard path. Future implementations must use typed, allow-listed operations whose target is a previously verified fixture object. The schema cannot make an unsafe operation safe by itself; execution policy and ownership checks remain mandatory.
 
 ## 6. Record C — Event
