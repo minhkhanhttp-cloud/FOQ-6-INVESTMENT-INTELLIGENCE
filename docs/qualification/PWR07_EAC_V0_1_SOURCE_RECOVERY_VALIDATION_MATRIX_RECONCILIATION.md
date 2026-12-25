@@ -870,3 +870,22 @@ Disposition:
 - The v4.7 CR predicate and v4.9 QB must not be repurposed to fill the v4.6 Closure `QUALIFIED` definition gap.
 
 This is a conservative audit interpretation, not an approved normative invariant. No Evidence, Closure, NCR or HPR-02 state is changed.
+
+
+### 15.5 Correction — original owner-provided v4.6 source recovered
+
+A targeted Library search located the owner-provided source artifact `Markdown đã dán (1).md`, HPR-02 v4.6 §6.1, lines 4395–4474. It explicitly defines:
+- `RECONFIRMED`: Closure is confirmed again.
+- `QUALIFIED`: Closure is retained but its scope is limited.
+
+This source recovery narrows and corrects the earlier §15.4 finding. The semantic distinction is now source-recovered; it is not wholly unknown. However, the source is phrased as a proposal, and original message/export metadata and independent authentication remain unverified.
+
+Revised dispositions:
+- C08-G01 meaning of `QUALIFIED`: **PARTIALLY RESOLVED** — retained Closure with restricted scope.
+- C08-G01 full predicate, scope-calculation method, proof set and transition guards: **OPEN**.
+- C08-G02 high-level distinction from `RECONFIRMED`: **SOURCE-RECOVERED**.
+- C08-G02 formal outcome selection/transition relation: **OPEN**.
+
+The source also lists `REVOKED`, `REOPENED`, and `SUPERSEDED` as separate Closure outcomes. CSI-06 requires complete proof for reconfirmation; CSI-07 requires qualification to state limitations.
+
+Do not infer the exact limited scope, authority, proof set, expiry, or transition precedence. Do not treat these recovered proposal semantics as an approved normative baseline. See companion C08 proposal §14. The earlier §15.4 finding is retained as an audit trail but superseded where it said the semantic distinction was wholly unknown.
