@@ -649,3 +649,40 @@ Add explicit gates G01–G10 for EAC-01 through EAC-10, including separate gates
 - Original matrix findings remain intact; the proposal is a separate companion artifact.
 - No Evidence ID accepted; NCR-M01–M08 remain OPEN.
 - HPR-02 remains FAIL / BLOCKED; implementation authorization NOT GRANTED.
+
+
+## 23. EAC-C03 Closure Survival coverage resolution proposal — 2026-12-25
+
+Created a separate proposal:
+
+`docs/qualification/PWR07_EAC_C03_CONFLICT_RESOLUTION_PROPOSAL.md`
+
+### 23.1 Source verification
+
+The proposal is based on direct reads of:
+- HPR-02 v4.6, PR #121 head `603881bfc77bb2498872533c295054e39f9256f0`, §7 and CSI-01–12.
+- HPR-02 v4.8, PR #123 head `dfa1d4eb2db1f41fec079f599c1cef806314f2e9`, §7.1–7.3, §9 and §10.
+
+v4.6 specifies the Closure lifecycle and related controls. v4.8 CSA-01–10 provides scenario definitions but not a one-to-one explicit coverage test for ACTIVE, SUSPENDED, REVOKED and UNDER_REVIEW. v4.8 §10 explicitly says the test catalogue is a design inventory and no execution is claimed.
+
+### 23.2 Refined finding
+
+EAC-C03 is a **test-coverage and execution-evidence gap**, not a demonstrated semantic contradiction or proof of implementation failure. State/lifecycle design definitions do not substitute for explicit state-specific tests, actual execution records and independent verification.
+
+### 23.3 Proposed supplemental tests
+
+- T01 — ACTIVE: no automatic reactivation; ACTIVE only after proven and authorized Closure Reconfirmation.
+- T02 — SUSPENDED: preserve suspension history/scope; no silent lifting.
+- T03 — REVOKED: preserve revocation and prevent old snapshot/replay from resurrecting the Closure.
+- T04 — UNDER_REVIEW: preserve unresolved review; recovery success does not imply reconfirmation.
+
+Each test requires exact object/version/scope, before/after snapshots, event ordering, event-time authority, evidence/reliance revalidation, expected-vs-actual result and independent reconstruction. Tests not executed remain NOT EXECUTED.
+
+### 23.4 Status and boundary
+
+- EAC-C03: RESOLUTION PROPOSED / OPEN — not approved or closed.
+- M02-E05: PENDING; no execution or independent verification is established.
+- Existing v4.6 CSI-01–12 and v4.8 CSA-01–10 remain unchanged.
+- Recovered EAC transcription remains unchanged.
+- No Evidence ID accepted; NCR-M01–M08 remain OPEN.
+- HPR-02 remains FAIL / BLOCKED; implementation authorization NOT GRANTED.
