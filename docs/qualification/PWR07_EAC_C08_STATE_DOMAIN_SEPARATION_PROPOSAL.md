@@ -506,3 +506,43 @@ Therefore:
 - **Lineage conclusion:** v4.5 is a substantive conceptual predecessor to v4.6 authority controls. It does not close any of G01-A, G01-B, G02 or G03.
 
 No invariant is approved, merged, renamed or superseded by this investigation. No capability is created. No EAC/HPR-02 state, schema, runtime or implementation authorization changes.
+
+
+## 19. Focused authority-mapping test — v4.5 generic approval vs v4.6 Closure transition
+
+**Direct repository source inspection:** PR #119 file SHA `8294d0fa26493d499217375718eab293d26f4252`; PR #121 file SHA `815b4c24189810d3fa25ecd8f975ad5c5a20dbe4`. Both are document-only reconstructions/proposals, not approved normative baselines. PR #119 explicitly says it is a new reconstruction rather than a recovered historical v4.5 GitHub commit/PR.
+
+### 19.1 Exact v4.5 scope of approval/authority
+
+- v4.5 §3 binds authority to actor, capability, object, action, scope and relevant time; ACI-03 requires explicit capability and ACI-04 enforces scope.
+- v4.5 §4 defines approval dimensions (subject, object, action, purpose, claim, jurisdiction, time, conditions and exclusions) and an `APPROVAL_MATCH` predicate. This is approval admissibility/scope matching for Evidence use, not a Closure state-transition authorization predicate.
+- v4.5 §11 includes XRI-06, **No Implicit Approval Inheritance**. Its cross-version boundary explicitly rejects deriving Authority PASS merely from Approval PASS without verified subject, capability and delegation chain.
+- v4.5 §15's `ADM_CLOSEABLE` is expressly scoped to an admissibility assessment; it does not close an Audit, Decision or Closure at a higher level.
+- v4.5 §§12–14 keep the GAI/acceptance criteria proposed and the authority, delegation and approval-scope risks UNKNOWN; implementation authorization is NOT GRANTED.
+
+**Important source boundary:** v4.5 has generic capability/approval principles, but the inspected reconstruction does not define a generic state-transition capability, restricted-Closure-transition grant, Closure qualification role, or `CLOSURE_QUALIFY` action. Do not treat `APPROVE` as a proven v4.5 Closure capability: it is an approval concept, not a mapped transition permission in this source.
+
+### 19.2 Exact v4.6 transition mapping
+
+- v4.6 §5 RSI-05 requires authority review before a restricted transition.
+- v4.6 §7 lists `QUALIFIED` as a Closure outcome, but its §8.1 capability matrix lists `REVALIDATION_APPROVE`, `CLOSURE_REVOKE` and `CLOSURE_RECONFIRM`; it does not list `CLOSURE_QUALIFY` or a generic `CLOSURE_RESTRICT` / restricted-transition capability.
+- v4.6 §8.1 explicitly says these are proposed logical capability names, not permissions assigned to a real account or organization.
+- v4.6 §8.4 requires each transition to carry `capability_ref`, `authority_ref`, `authority_version`, `approval_ref` and precondition results; missing authority grounds require rejection or BLOCKED.
+
+### 19.3 Can REVALIDATION_APPROVE or CLOSURE_RECONFIRM cover QUALIFIED?
+
+**Not established by the inspected source.** The matrix names `REVALIDATION_APPROVE` for “Approve Revalidation” and `CLOSURE_RECONFIRM` for “Reconfirm Closure”; it does not map either capability to the separate “retain Closure with limited scope” outcome. Reusing either capability would be an inferred scope expansion. v4.5 XRI-06 specifically cautions against implicit approval inheritance. A distinct qualification capability may or may not exist in an uninspected external/authoritative registry; absence from these reconstructed documents is not proof of global nonexistence.
+
+### 19.4 Determination and required evidence
+
+G03 is refined from a broad “missing capability” concern to a **specific unresolved authorization mapping**:
+
+1. Identify the authoritative capability registry and its effective version.
+2. Determine whether a generic restricted-transition capability exists and whether its scope explicitly includes Closure qualification.
+3. Obtain the authority/delegation and approval policy establishing who may issue a restricted Closure outcome, with separation of duties.
+4. Map the approved capability to the exact `QUALIFIED` transition and its scope/limitations record.
+5. Verify the authorization record satisfies v4.6 §8.4, including capability, authority/version, approval and precondition evidence.
+
+Until those sources are recovered and approved, `QUALIFIED` transition authority remains UNKNOWN/BLOCKED for this audit. Do not create a new capability, assume `REVALIDATION_APPROVE` or `CLOSURE_RECONFIRM` covers it, or perform a transition.
+
+**Disposition:** G03 remains OPEN. This is a source-documentation/authority-mapping gap, not a proven implementation defect. No invariant is approved, no capability is created, and no state/schema/runtime/implementation authorization changes.
