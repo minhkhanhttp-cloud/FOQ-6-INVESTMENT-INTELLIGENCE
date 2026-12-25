@@ -588,3 +588,36 @@ The next controlled task is to instantiate the 58-row EAC Validation Matrix from
 5. Do not infer supersession, approve EAC, accept evidence, close NCRs, or change HPR-02 state.
 
 The source transcription is a recovered design artifact, not an approved normative baseline or qualification result.
+
+
+## 21. Repository-backed EAC Validation Matrix — 2026-12-25
+
+A separate 58-row Validation Matrix has now been added:
+
+- `docs/qualification/PWR07_EAC_VALIDATION_MATRIX_v0.1.md`
+
+The matrix was prepared by fetching the actual changed files from the head branches of HPR-02 reconstruction PRs #114–#124, rather than relying only on earlier summaries. It records:
+- source inventory and current PR status for v4.0–v4.9;
+- design-level semantic checks for EAC-01–EAC-10;
+- proposed source mappings for each of the 58 Evidence IDs;
+- separate semantic, temporal, authority, independent-verification and supersession dimensions;
+- ten open conflict/gap candidates EAC-C01–C10;
+- version-qualified namespace collision controls.
+
+### 21.1 Principal findings
+
+1. The common EAC principles are generally compatible at design level with the repository's traceability, provenance, admissibility, authority, temporal, recovery, resilience and QEL controls.
+2. EAC-10 is only PARTIAL because the EAC source does not set a minimum independence level/risk rule, while v4.2 and v4.8 define explicit independence levels and dimensions.
+3. M02-E05 requires explicit state coverage for ACTIVE, SUSPENDED, REVOKED and UNDER_REVIEW; the v4.8 CSA set does not demonstrate all four as a complete state-coverage set.
+4. M06-E02's reference to IRC must be typed as a reconciliation case record, not an invariant.
+5. M08-E05's use of v4.9 SR-01–SR-10 for Case/Closure supersession is a scope mismatch candidate; SR-01–SR-10 are invariant-supersession gates.
+6. v4.2/v4.8 VI identifiers and v4.2/v4.4 CCI identifiers require version/family qualification; no bare identifier matching is permitted.
+7. The EAC decision flow needs a clear distinction between positively demonstrated invalidity (FAIL/REJECTED), missing prerequisites (BLOCKED), and insufficient information (UNKNOWN).
+
+### 21.2 Matrix limitations
+
+- Item-level source mappings are proposed candidates based on each item's purpose and module-level references in EAC v0.1; they are not approved normative lineage.
+- The HPR-02 source files are Draft reconstruction artifacts. Their repository presence does not establish normative authority.
+- The matrix is a design comparison, not evidence execution, independent verification, EAC approval, or NCR closure.
+
+The matrix is now the active working basis for the next PWR-07 validation step. No source invariant has been renamed, merged, superseded, or approved.
