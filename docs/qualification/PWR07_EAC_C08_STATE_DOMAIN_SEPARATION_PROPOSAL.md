@@ -192,3 +192,84 @@ Before C08 can be closed:
 - Normative baseline remains NOT FROZEN / NOT ESTABLISHED.
 - Implementation authorization remains NOT GRANTED.
 - No schema, runtime, validator, workflow, test, permission or production changes are included.
+
+
+## 11. C08-G01 / C08-G02 — Cross-version source investigation
+
+**Investigation date:** 2026-12-25  
+**Method:** Direct inspection of the reconstructed version files on PR heads #114, #121, #122 and #124, plus the master lineage register on PR #120. These are Draft reconstructions, not approved historical baselines.
+
+### 11.1 v4.0 — no explicit Closure outcome definition located
+
+Inspected PR #114 file `hpr02-v4.0-end-to-end-decision-evidence-traceability-closure-proof.md` (SHA `c061bd4260aa4e4357daf411e877721e2331a4ce`). The targeted search found no occurrence of `QUALIFIED`, `RECONFIRMED`, or an explicit qualification-predicate definition. This is a bounded search result for that reconstructed file, not proof that no relevant material exists in any other source artifact.
+
+**Disposition:** v4.0 does not presently supply a source-grounded definition for C08-G01/G02.
+
+### 11.2 v4.6 — outcomes listed, semantics not defined
+
+PR #121 §7 lists possible Closure outcomes as `RECONFIRMED`, `QUALIFIED` (with limitations stated), `REVOKED`, `REOPENED`, or `SUPERSEDED`. CSI-05 requires a new Evidence Snapshot for revalidation; CSI-06 requires complete proof for reconfirmation; CSI-07 requires qualification limitations to be stated; CSI-10 prohibits reactivation without validation; CSI-12 requires Closure status to reflect current reliance eligibility.
+
+However, the inspected §7 does not define:
+- a complete predicate for `QUALIFIED`;
+- the semantic difference between `QUALIFIED` and `RECONFIRMED`;
+- whether either outcome is terminal, time-bounded or reusable;
+- a decision table assigning conditions to the listed outcomes.
+
+**Finding:** v4.6 establishes that the labels are separately listed outcomes and supplies related invariants, but does not define their complete semantics. It would be unsafe to infer that `QUALIFIED` is a weaker/stronger form of `RECONFIRMED`, or that one automatically follows the other.
+
+### 11.3 v4.7 — distinct lifecycle layers and a reconfirmation predicate
+
+PR #122 expressly separates four outcomes: Technical Recovery, Historical Integrity, Decision Revalidation and Closure Reconfirmation. It states that system recovery does not automatically restore decision validity, authority or Closure.
+
+Section 10 says:
+- `RECOVERY_VERIFIED` does not reactivate Closure.
+- `RECOVERY_VERIFIED`, `DECISION_REVALIDATED` and `CLOSURE_RECONFIRMED` must remain distinct.
+- A Closure Reconfirmation Predicate is proposed: `CR = H AND G AND E AND A AND V AND D AND I`, where H = verified historical consistency; G = reconstructed/reconciled reliance graph; E = valid evidence chain and admissibility; A = verified authority continuity; V = reassessed relevant verdicts; D = no material UNKNOWN decision dependencies; I = completed independent review.
+- Any UNKNOWN, BLOCKED or FAIL condition prevents Closure reconfirmation.
+
+This gives a candidate predicate for **reconfirmation**, not for the separate v4.6 outcome `QUALIFIED`. It therefore does not close C08-G01. Nor does it define whether reconfirmation is a prerequisite, alternative, or subsequent review to qualification.
+
+### 11.4 v4.9 — qualification decision is a distinct top-level governance layer
+
+PR #124 §2.1 places Qualification Decision at N8, after Governance Authority, Normative Baseline, Requirement, Invariant, Test Specification, Execution Evidence and Verdict. Section 7.1 gives the traceability chain ending in `QUALIFICATION DECISION` and §7.2 includes `qualification_scope`, `qualification_status` and `known_exceptions[]` in the QEL record.
+
+Section 13 defines the proposed Qualification Block Predicate `QB = N ∧ C ∧ S ∧ Q ∧ I`. It explicitly says that even `QB = TRUE` only makes the package eligible for qualification consideration; it does not itself create a qualification decision.
+
+This is a **system/package qualification governance gate**, not a definition of the v4.6 Closure outcome `QUALIFIED`. Conflating the two would cross object/scope domains without an approved mapping.
+
+### 11.5 Master lineage corroboration
+
+PR #120 §10.5 records that no approved HPR-02 Canonical Invariant Registry, normative baseline freeze manifest, complete source-to-version lineage, or authorized cross-version conflict-resolution record was established by the inspected evidence. It also explicitly states that v4.9's Qualification Block Predicate is not a qualification decision.
+
+This confirms that the inspected cross-version material cannot be treated as an approved authority for filling the missing Closure outcome semantics.
+
+## 12. Updated C08-G01 / C08-G02 dispositions
+
+| Gap | Finding | Disposition |
+|---|---|---|
+| C08-G01 — exact Closure `QUALIFIED` predicate | v4.6 names the outcome but does not define its predicate; v4.7 defines a reconfirmation predicate, not a qualification predicate; v4.9 QB is package-level eligibility only | **OPEN / NOT DEFINED IN INSPECTED SOURCES** |
+| C08-G02 — `QUALIFIED` vs `RECONFIRMED` | v4.6 lists both separately; v4.7 defines reconfirmation layer but not its relation to qualification | **OPEN / SEMANTIC RELATION UNKNOWN** |
+
+### 12.1 Safe interim interpretation
+
+Until an authoritative, approved source resolves the gaps:
+
+1. Preserve `QUALIFIED` and `RECONFIRMED` as distinct labels exactly as listed in v4.6; do not merge, alias, order, or transition between them.
+2. Treat the v4.7 CR predicate solely as a proposed Closure Reconfirmation predicate, not as the `QUALIFIED` predicate.
+3. Treat v4.9 QB solely as a proposed package-level gate for eligibility to be considered for a qualification decision, not as a Closure state predicate or qualification decision.
+4. Do not issue a Closure `QUALIFIED` decision from the inspected Draft materials alone.
+5. Preserve both gaps as UNKNOWN / OPEN; do not invent terminality, expiry, sequencing, or outcome precedence.
+
+This interim interpretation is a conservative source-handling rule for this audit, not a new approved normative invariant.
+
+## 13. Required source recovery to close G01/G02
+
+The next recovery pass must seek, in order:
+
+1. The original owner-provided HPR-02 source conversation/Library segment defining Closure qualification outcomes, including any outcome decision table.
+2. Any authoritative Closure schema/state dictionary or Closure decision contract that defines `QUALIFIED` and `RECONFIRMED` separately.
+3. Approval/authority evidence establishing which source/version is competent and effective.
+4. Any explicit transition/precedence mapping, including whether reconfirmation may yield qualification or is a separate decision outcome.
+5. Exact source lineage and effective-time metadata.
+
+If none is recovered, record G01/G02 as unresolved source gaps. Do not fill them by drafting a convenient predicate.
