@@ -581,3 +581,27 @@ PR #120's master lineage register (SHA `df047b4865b98e1bb2b126f37e70ec6c2870a34b
 **G03 disposition:** unresolved authorization mapping remains OPEN. The v4.0–v4.4 predecessor chain does not close the gap and provides additional anti-inference constraints. Required evidence remains: authoritative capability registry/effective version; explicit restricted Closure transition scope (if any); competent authority/delegation and separation-of-duties policy; approved mapping to `QUALIFIED`; and a complete transition authorization record. Do not infer from generic approval, ledger, Oracle, custody, or reopening controls.
 
 No capability, invariant, state, schema, runtime or implementation authorization is created or changed. HPR-02 remains FAIL / BLOCKED.
+
+
+## 21. C08 — v4.6 source-level collision of the label QUALIFIED across Verdict and Closure
+
+A more precise source-level distinction was recovered from the original v4.6 Library conversation artifact (`Markdown đã dán (1).md`; citation marker `turn255file0`):
+
+1. **Verdict lifecycle, §7.2, source lines 2927–2935:** `ACTIVE → IMPACT_REVIEW → CONFIRMED / QUALIFIED / REVOKED / REOPENED`. Here `QUALIFIED` means the *Verdict* remains valid but must be limited in scope. The source explicitly says this is the lifecycle of Verdict, not Evidence.
+2. **Closure lifecycle, §6.1, source lines 4426–4435:** `ACTIVE → UNDER_REVIEW → SUSPENDED → REVALIDATING`, with outcomes `RECONFIRMED`, `QUALIFIED`, `REVOKED`, `REOPENED`, and `SUPERSEDED`. Here `QUALIFIED` means *Closure* is retained but its reliance scope is limited.
+3. **Transition capability matrix, §7.1, source lines 4467–4485:** explicitly lists `CLOSURE_SUSPEND`, `CASE_REOPEN`, `REVALIDATION_APPROVE`, `CLOSURE_REVOKE`, and `CLOSURE_RECONFIRM`, among others, but contains no `CLOSURE_QUALIFY` row. The source says the listed capability names are proposed logical names, not real account or organizational permissions.
+4. **Restricted-transition control, §6.2, source lines 4397–4410:** RSI-05 requires authority review before a restricted transition. The transition authorization record in §7.4 requires capability_ref, authority_ref/version, approval_ref and related fields; absent authority grounds require rejection or BLOCKED (source lines 4493 onward; inspect full source record before relying on any more specific line boundary).
+
+### Interpretation
+
+This is not merely a missing capability label. The same string `QUALIFIED` is used for two distinct object domains: Verdict.QUALIFIED and Closure.QUALIFIED. The transition matrix names a Closure reconfirm action but does not specify a Closure qualify action. It would therefore be unsafe to treat a Verdict qualification, a general `REVALIDATION_APPROVE`, or `CLOSURE_RECONFIRM` as authority to produce Closure.QUALIFIED.
+
+The source evidence supports a **two-part mapping gap**:
+- **Domain mapping:** the target object must be explicit (Verdict versus Closure); the shared label alone is ambiguous.
+- **Action-authority mapping:** the Closure.QUALIFIED transition has no explicit row in the inspected proposed capability matrix.
+
+This remains a source-level design gap in a proposal/reconstruction, not proof of a defect in an approved normative baseline or deployed system. The original Library artifact is user-provided conversation material; independent authentication and formal approval are not established.
+
+**G03 refinement:** retain OPEN / UNKNOWN and require an approved mapping that explicitly identifies (a) target object domain = Closure, (b) requested outcome = QUALIFIED, (c) actor/capability and delegated authority, (d) scope and conditions, (e) separation-of-duties/approval evidence, and (f) the complete transition authorization record. Do not create `CLOSURE_QUALIFY` by inference.
+
+No state, capability, invariant, schema, runtime or implementation authority is changed.
