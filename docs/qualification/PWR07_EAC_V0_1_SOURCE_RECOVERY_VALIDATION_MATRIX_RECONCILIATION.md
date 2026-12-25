@@ -502,3 +502,89 @@ No dedicated EAC v0.1 document or companion ledger was found in this date-bounde
 ### 19.4 Next controlled retrieval step
 
 The remaining viable path is to locate an export or attachment of the source conversation identified above, or a differently named document created outside the date-bounded Library inventory. Continue to preserve the current classifications. Do not reconstruct item IDs or promote any provisional criterion to approved status. Do not declare global SOURCE RECOVERY FAILURE solely from the searches recorded in sections 18–19.
+
+
+## 20. Owner-supplied recovery of the complete EAC v0.1 content — 2026-12-25
+
+### 20.1 Recovery event and source boundary
+
+After sections 18–19 were recorded, the project owner supplied a substantial excerpt from the original EAC drafting conversation. It includes the historical Evidence Gap processing order, round-01 decision, all 58 Evidence IDs with individual acceptance/rejection criteria, the ten common EAC criteria, lifecycle states, Evidence Acceptance Decision Record schema, decision flow, approval boundaries, and the next-step instruction.
+
+A structured transcription is preserved in:
+
+- `docs/qualification/PWR07_EAC_V0_1_RECOVERED_SOURCE_TRANSCRIPTION.md`
+
+Recovery classification: **RECOVERED FROM OWNER-SUPPLIED CONVERSATION CONTENT**. The original platform message ID/export metadata, original attachment bytes, and independent authentication of the source conversation are not available in this recovery event. The transcription must not be represented as an independently authenticated original export.
+
+### 20.2 Corrections to the earlier recovery gaps
+
+Sections 18–19 describe the state of retrieval before the owner supplied this content. Their statements that the exact 58 IDs and item criteria were NOT RECOVERED are historical and are superseded for the current working record by this section.
+
+| Previously open gap | Current recovery status |
+|---|---|
+| Exact 58 Evidence IDs | RECOVERED FROM OWNER-SUPPLIED CONTENT |
+| Module labels M01–M08 and item allocation | RECOVERED |
+| Per-item acceptance criteria | RECOVERED |
+| Per-item rejection criteria | RECOVERED |
+| Common EAC-01–EAC-10 rules | RECOVERED |
+| EAC lifecycle states | RECOVERED |
+| Decision Record schema | RECOVERED |
+| Acceptance decision flow and additional rules | RECOVERED |
+| Historical Evidence Gap processing order | RECOVERED |
+| Original source metadata / independent authentication | NOT VERIFIED |
+| Original item-level Gap Ledger rows and evidence references | NOT RECOVERED by this excerpt |
+| Original author/reviewer/approval metadata | NOT VERIFIED |
+
+### 20.3 Inventory reconciliation
+
+The recovered item allocation is:
+
+| Module | IDs | Count |
+|---|---|---:|
+| M01 | M01-E01–M01-E07 | 7 |
+| M02 | M02-E01–M02-E06 | 6 |
+| M03 | M03-E01–M03-E08 | 8 |
+| M04 | M04-E01–M04-E07 | 7 |
+| M05 | M05-E01–M05-E08 | 8 |
+| M06 | M06-E01–M06-E07 | 7 |
+| M07 | M07-E01–M07-E07 | 7 |
+| M08 | M08-E01–M08-E08 | 8 |
+| **Total** | | **58** |
+
+The total and per-module counts reconcile arithmetically. The source transcription preserves the item-level acceptance and rejection criteria. This does not independently re-perform the historical 58-item Evidence Gap Ledger assessment.
+
+### 20.4 Historical ledger and decision states — unchanged
+
+The recovered EAC design content does not itself establish that any qualification evidence artifact was found. Preserve the historical ledger aggregate as reported:
+
+- FOUND: 0
+- PARTIAL: 15
+- NOT FOUND: 43
+- NCR-M01–M08: OPEN
+- Evidence execution: NOT VERIFIED
+- Independent verification: NOT VERIFIED
+- Supersession: NOT APPROVED
+- Baseline freeze: NOT AUTHORIZED
+- Evidence IDs ACCEPTED: 0 confirmed
+- EAC approval: NOT GRANTED
+- EAC execution: NOT STARTED
+- HPR-02: FAIL / BLOCKED (unchanged)
+- Implementation authorization: NOT GRANTED (unchanged)
+
+Do not conflate recovery of EAC design criteria with recovery or acceptance of the underlying qualification evidence.
+
+### 20.5 Required consistency correction
+
+The PR description and this checkpoint must no longer state that the 58 IDs and per-item criteria are unavailable. Any remaining references to their absence in sections 18–19 are retained only as an audit trail of the earlier search state and are superseded by section 20.
+
+### 20.6 Validation work now unblocked
+
+The next controlled task is to instantiate the 58-row EAC Validation Matrix from the recovered transcription and reconcile each row against the actual repository source artifacts and exact version-local namespaces. In particular:
+
+1. Resolve every referenced invariant against its exact source version and namespace; identifier-string equality is not semantic identity.
+2. Keep semantic compatibility separate from authority, temporal validity, independent verification, supersession, and final disposition.
+3. Record conflicts as candidates until supported by exact source text and adjudication.
+4. Preserve `UNKNOWN` or `BLOCKED` where source authority, approval, applicability, or evidence is missing.
+5. Do not infer supersession, approve EAC, accept evidence, close NCRs, or change HPR-02 state.
+
+The source transcription is a recovered design artifact, not an approved normative baseline or qualification result.
