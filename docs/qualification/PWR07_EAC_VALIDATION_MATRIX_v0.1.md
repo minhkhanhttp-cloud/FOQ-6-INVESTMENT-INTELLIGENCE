@@ -257,7 +257,7 @@ All rows retain:
 | EAC-C04 | Object-type mismatch | M06 source references classify IRC as an invariant reference, but v4.9 defines IRC as an Invariant Reconciliation Case record/schema. | v4.9 §5.1 IRC record | Reclassify IRC as a reconciliation/governance record; do not map it as an invariant | OPEN |
 | EAC-C05 | Scope mismatch | M08-E05 maps invariant-specific SR-01–10 gates to Case/Closure supersession without an approved applicability bridge; CSI-09 separately requires prior-Closure reference. | v4.6 §7 CSI-01–12; v4.9 §5.3–5.4 SR-01–10 | Keep INVARIANT_SUPERSESSION, CLOSURE_SUPERSESSION and CASE_SUCCESSION typed separately; approve a Closure-specific contract or explicit applicability bridge before use | OPEN |
 | EAC-C06 | Namespace collision risk | v4.2 §5.2 VI-01–06 are Validator Independence invariants; v4.8 §6.2 VI-01–10 are Migration Invariants. Bare VI identifiers are ambiguous across versions/families. | v4.2 §5.1–5.3; v4.8 §5.1–5.2 and §6.2 | Require source baseline + version + registry/section family + identifier; preserve distinct predicates and references | OPEN |
-| EAC-C07 | Mapping granularity | EAC v0.1 provides module-level source references, not a fully approved per-ID mapping to exact invariant versions. | Recovered EAC source; PR #120 master lineage register | Treat per-ID mappings in section 4 as proposed candidates until owner/registry approval | OPEN |
+| EAC-C07 | Mapping granularity / provenance | EAC v0.1 supplies module-level source-reference lists; the 58-row per-ID crosswalk is analytical candidate mapping, not a source-provided or approved per-ID registry. PR #120 confirms approved CIR/registry ownership and normative approval are not established. | Recovered EAC transcription §4; PR #120 §4.3, §5.1, §6–7, §9–10 | Require typed per-ID mapping records with exact source/version/family/predicate/scope/time/authority and independent review; separate source verification, semantic review and approval | OPEN |
 | EAC-C08 | State-domain separation | EAC `ACCEPTED_WITH_LIMITATION` is an Evidence acceptance state; v4.6 uses `QUALIFIED` in Closure lifecycle. They are not interchangeable. | v4.0 bounded closure verdicts; v4.6 CSI/lifecycle; v4.9 baseline lifecycle | Define typed state domains and prohibit automatic mapping from Evidence acceptance to Closure qualification | OPEN |
 | EAC-C09 | Temporal criterion separation | EAC-03 version/effectivity and EAC-08 temporal validity may overlap but must remain distinct; v4.5 TVI distinguishes valid, transaction, observation and decision times. | v4.1 VR; v4.5 TVI-01–12; v4.7 HC-07 | Add explicit predicates/fields and avoid collapsing the criteria | OPEN |
 | EAC-C10 | Independence threshold | EAC-10 requires independent reproducibility but does not specify a minimum independence level or risk-based rule. | v4.2 L0–L3; v4.8 I0–I3 and independence dimensions | Define minimum level by risk/scope, source/tool independence, reviewer authority and conflict-of-interest rules; seek approval | OPEN |
@@ -405,3 +405,24 @@ The proposal uses a typed key `(source_baseline, source_version, registry_or_sec
 - v4.2/v4.8 source artifacts and recovered EAC transcription remain unchanged.
 - No Evidence ID accepted; NCR-M01–M08 remain OPEN.
 - HPR-02 remains FAIL / BLOCKED; implementation authorization NOT GRANTED.
+
+
+## 14. EAC-C07 per-Evidence-ID mapping granularity proposal — 2026-12-25
+
+A separate design-only proposal is maintained at:
+
+`docs/qualification/PWR07_EAC_C07_PER_ID_MAPPING_GRANULARITY_PROPOSAL.md`
+
+Direct source verification:
+- Recovered EAC v0.1 transcription, SHA `5850243d0cf626624a083143d4e7a291df50b6ca`: all 58 Evidence IDs and individual criteria are present, but source references are stated at module level (M01–M08), not as 58 individually approved invariant mappings.
+- HPR-02 master lineage register, PR #120 head `5806fe026f7447a93fe50e164a4a41a6b979dab2`, file SHA `df047b4865b98e1bb2b126f37e70ec6c2870a34b`: §4.3 reports no formal approval/implementation authorization established for v4.0–v4.4; §5.1 says approved HPR-02 CIR not established; §6–7 require authoritative registry and source/approval references; §9–10 record bounded lineage and unresolved namespace/approval matters.
+
+**Classification:** EAC-C07 is a mapping-granularity and provenance gap, not proof that every candidate per-ID mapping is semantically wrong. Module-level source references are discovery hints and must not be inherited mechanically by every Evidence ID.
+
+The proposal defines a typed per-ID mapping record, distinct statuses (CANDIDATE, SOURCE_VERIFIED, SEMANTICALLY_REVIEWED, APPROVED, REJECTED, UNKNOWN, BLOCKED, SUPERSEDED), a review protocol and approval boundary. A source citation or semantic fit does not establish normative approval.
+
+- EAC-C07: RESOLUTION PROPOSED / OPEN.
+- All 58 per-ID mappings remain CANDIDATE / PENDING APPROVAL unless narrower evidence is separately recorded.
+- EAC transcription and PR #120 source artifact remain unchanged.
+- No Evidence ID accepted; NCR-M01–M08 remain OPEN.
+- No CIR approval, baseline freeze, supersession, HPR-02 status change or implementation authorization is granted.
