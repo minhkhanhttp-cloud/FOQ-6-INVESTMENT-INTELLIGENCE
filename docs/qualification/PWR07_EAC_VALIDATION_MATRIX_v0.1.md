@@ -242,7 +242,7 @@ All rows retain:
 | M08-E02 | Link Registry predecessor/successor/relation/source | v4.0 forward/reverse traceability; v4.1 Relationship Registry/RI-11–15 | COMPATIBLE — DESIGN | PARTIAL | Require typed relationship, source and exact version; avoid ID-only links | PENDING |
 | M08-E03 | Closure identity and status history | v4.6 CSI-01/02/08/09/12; v4.7 RI-23 | COMPATIBLE — DESIGN | COMPATIBLE — DESIGN | Preserve old Closure and status history; no overwrite | PENDING |
 | M08-E04 | Reopen links prior Case, reason and authority | v4.6 RSI-11/CSI-04; v4.7 RI-23 | COMPATIBLE — DESIGN | COMPATIBLE — DESIGN | Reopen is a new authorized event; it does not erase prior history | PENDING |
-| M08-E05 | Supersession meets SR-01–SR-10 and has approval/scope | v4.6 CSI-09; v4.9 SR-01–10 | CONFLICT CANDIDATE | PARTIAL | **EAC-C05:** SR-01–10 govern invariant supersession; they do not automatically govern Case/Closure supersession. Define a separate Case/Closure supersession contract or prove approved semantic applicability | PENDING |
+| M08-E05 | Typed Case/Closure supersession record with prior-object reference, authority, scope and history | v4.6 CSI-01–12 (Closure lifecycle); v4.9 §5.3 SR-01–10 (Invariant Supersession only) | PARTIAL | PARTIAL | **EAC-C05:** SR-01–10 are invariant-specific; use a separately approved Closure Supersession Contract and keep Case succession distinct. No applicability bridge is established | PENDING |
 | M08-E06 | Full dependency impact propagation | v4.0 RT-02/03; v4.5 DRI-01–10; v4.6 RSI; v4.7 RI-20 | COMPATIBLE — DESIGN | PARTIAL | Include indirect/transitive dependencies and UNKNOWN when graph incomplete | PENDING |
 | M08-E07 | Migration preserves predecessor/successor links | v4.3 Migration Record; v4.8 VI-01/02/08 | COMPATIBLE — DESIGN | COMPATIBLE — DESIGN | Bind source/target versions and retain original links/history | PENDING |
 | M08-E08 | Independent Case–Decision–Closure–Supersession reconstruction | v4.0 traceability/closure proof; v4.1 bidirectional validation; v4.4 section 8; v4.8 I3 | COMPATIBLE — DESIGN | PARTIAL | Reviewer must rebuild lineage from controlled source records, not summary reports | PENDING |
@@ -361,5 +361,26 @@ M06-E02 candidate mapping should therefore read: v4.9 §5.1 IRC — reconciliati
 - EAC-C04: RESOLUTION PROPOSED / OPEN — not approved or closed.
 - M06-E02: PARTIAL / PENDING.
 - HPR-02 v4.9 source and recovered EAC transcription remain unchanged.
+- No Evidence ID accepted; NCR-M01–M08 remain OPEN.
+- HPR-02 remains FAIL / BLOCKED; implementation authorization NOT GRANTED.
+
+
+## 12. EAC-C05 Case/Closure Supersession scope resolution proposal — 2026-12-25
+
+A separate design-only proposal is maintained at:
+
+`docs/qualification/PWR07_EAC_C05_CONFLICT_RESOLUTION_PROPOSAL.md`
+
+Direct source inspection:
+- HPR-02 v4.6, PR #121 head `603881bfc77bb2498872533c295054e39f9256f0`, §7 and CSI-01–12: CSI-09 requires a superseding Closure to reference the previous Closure; related CSI rules preserve identity/history, require authority for reopening, new evidence for revalidation, complete proof for reconfirmation, explicit limitations and current reliance eligibility.
+- HPR-02 v4.9, PR #124 head `2a41ef2d3ef6c4da55461046112a0e43721b87ea`, §5.3–5.4: SR-01–SR-10 are explicitly an **Invariant Supersession Audit**, with old/new invariant identity/version as the first two gates.
+
+**Classification:** EAC-C05 is a scope mismatch in the M08-E05 candidate mapping. CSI-09 is Closure-specific but does not itself enumerate a complete supersession audit; SR-01–SR-10 are invariant-specific. Neither source establishes automatic SR applicability to Case/Closure objects.
+
+The proposal separates `INVARIANT_SUPERSESSION`, `CLOSURE_SUPERSESSION` and `CASE_SUCCESSION`; it offers CSC-01–CSC-10 as a candidate Closure contract for competent review, not as approved invariants. Case reopening/succession is not treated as Closure supersession.
+
+- EAC-C05: RESOLUTION PROPOSED / OPEN — not approved or closed.
+- M08-E05: PARTIAL / PENDING.
+- v4.6, v4.9 and recovered EAC transcription remain unchanged.
 - No Evidence ID accepted; NCR-M01–M08 remain OPEN.
 - HPR-02 remains FAIL / BLOCKED; implementation authorization NOT GRANTED.
