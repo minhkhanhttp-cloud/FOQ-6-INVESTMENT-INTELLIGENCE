@@ -605,3 +605,23 @@ This remains a source-level design gap in a proposal/reconstruction, not proof o
 **G03 refinement:** retain OPEN / UNKNOWN and require an approved mapping that explicitly identifies (a) target object domain = Closure, (b) requested outcome = QUALIFIED, (c) actor/capability and delegated authority, (d) scope and conditions, (e) separation-of-duties/approval evidence, and (f) the complete transition authorization record. Do not create `CLOSURE_QUALIFY` by inference.
 
 No state, capability, invariant, schema, runtime or implementation authority is changed.
+
+
+## 22. C08 authority evidence cross-check against HPR-02 v5.0 Phase A decision ledger
+
+A direct cross-check was made against the documentary authority records in PR #113 (all source artifacts below remain Draft; PR #113 is OPEN / DRAFT / UNMERGED):
+
+- **Phase A.4** (`hpr02-v5.0-phase-a4-decision-authority-historical-ledger-audit.md`, blob SHA `7597d12005789b2378a143cd40515a7d069c807d`) explicitly records NDP-01..08 as OPEN / NOT OWNER-ACCEPTED, ODR-01..09 as OPEN, and O7-D01..08 as OPEN. Its §7 says required approver/date/rationale/affected-contract-revision evidence was NOT FOUND in the inspected decision artifacts. It also records no separate implementation authorization.
+- **Phase A.11** (`hpr02-v5.0-phase-a11-governance-authority-decision-channel-verification-protocol.md`, SHA `5d2527cd22d5615b8ba40187e6e0982f3af13a8f`) records governance authority NOT ESTABLISHED and decision channel NOT VERIFIED. It explicitly prohibits inferring normative decision authority from repository ownership, PR authorship, account permissions, commit history or conversation statements alone.
+- **Phase A.12** (SHA `cdec95a8521917e9d42029f4f361cf87152592c5`) records no actual authority evidence submission, no completed verification record and no positive authority outcome.
+- **Phase A.13** (SHA `eb90f54182269c623edf7c119a3e59d95f69b885`) records no approved submission channel, custodian, intake mandate, verification mandate or actual handoff.
+- **Phase A.14** (SHA `5e94416668268c915895693b090bdd64df06c1ed`) records no actual authority evidence package and no operational authority lifecycle events.
+- **Phase A.16** (SHA `cb789b54e7c80ef0ebf7e5407bef4746e6630032`) states owner identity/authority and decision channel are unverified, no owner signature is recorded, and Phase A exit is not approved. Its stop rule says not to create another broad documentation phase absent new authority evidence or a concrete defect.
+
+### C08-specific implication
+
+The inspected owner-decision ledgers concern earlier HPR-02 v0.1/v0.2 protocol choices and do **not** themselves constitute a direct owner decision on v4.6 Closure.QUALIFIED. More importantly, the project-wide governance prerequisites for attributing any normative owner decision remain unverified in the inspected package. No approval of C08, no approved capability mapping, and no implementation permission can therefore be claimed from these records.
+
+The present C08 investigation is a narrowly scoped documentary examination of a concrete source-level domain/action mapping gap already identified in v4.6, not a new broad governance phase or an attempt to bypass A.16's stop boundary. It must stop short of requesting, collecting, or fabricating authority evidence. If an actual authority instrument or decision record is later supplied through a separately approved channel, assess it under A.11–A.14 and only within its verified scope.
+
+**Disposition:** G03 remains OPEN / UNKNOWN; authority evidence and channel remain NOT VERIFIED in the inspected Phase A package; no owner approval is evidenced for Closure.QUALIFIED; implementation authorization remains NOT GRANTED. This conclusion is bounded to the named repository artifacts and reviewed decision records, not a global assertion that no external record exists.
