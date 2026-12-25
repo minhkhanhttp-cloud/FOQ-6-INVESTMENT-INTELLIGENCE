@@ -399,3 +399,57 @@ Direct PR-patch review of #121–#124 refines the C08 boundary:
 3. The v4.6 `REVALIDATION_CLOSEABLE` predicate, v4.7 `CR`, and v4.9 `QB` are three different controls. They must not be treated as interchangeable or combined without an approved semantic bridge.
 4. v4.9's `qualification_scope` / `qualification_status` fields are QEL package metadata; their names do not establish a Closure lifecycle state.
 5. G01/G02 remain OPEN for the missing `QUALIFIED` predicate, limitation/scope derivation, minimum proof set, and outcome selection rule. G03 remains OPEN for transition authority/capability coverage.
+
+## 17. C08 deep-dive — limited reliance, scope derivation and authority
+
+### 17.1 Newly recovered source constraints
+
+The owner-provided v4.6 source adds material constraints relevant to a limited Closure outcome:
+
+- Impact classes are DIRECT, TRANSITIVE, CONDITIONAL, POTENTIAL, NONE and UNKNOWN. `NONE` requires proof that no impact path exists within the examined scope; UNKNOWN cannot be collapsed into NONE.
+- Reliance edges carry `reliance_scope`, `materiality`, `mandatory`, conditions, temporal validity and provenance. Materiality M0–M4 distinguishes unrelated, reference, supporting, material and mandatory dependencies.
+- The suspension policy proposes S0 (monitor), S1 (limit reliance in the affected scope for limited or uncertain impact), and S2 (suspend the affected Closure where a critical basis may be lost). Selection is to depend on materiality, certainty and impact scope; S2 is not automatic for every event.
+- If an M4 dependency is affected and no replacement basis can be proven, the Closure must not continue to be presented as fully confirmed.
+- RSI-04 requires explicit revalidation scope; RSI-05 requires authority review before a restricted transition; RSI-07 prevents failed revalidation from producing a PASS Closure; RSI-08 prevents a BLOCKED case from being marked complete.
+- The transition flow includes AUTHORITY_REVIEW before REVALIDATION_IN_PROGRESS and later review before CLOSED. The capability matrix separately names `CLOSURE_RECONFIRM` but does not name a qualification-specific capability.
+
+### 17.2 Candidate scope derivation — investigative model only
+
+The source does not define a complete algorithm for the limited scope of `QUALIFIED`. The following is a traceable investigation model, **not a proposed normative predicate**:
+
+1. Freeze the relevant Change Event, graph snapshot, graph/rule versions and event sequence.
+2. Enumerate all downstream Closure reliance paths, including direct and transitive paths; retain edge type, scope, mandatory flag, materiality, conditions and temporal validity.
+3. Classify each affected path as DIRECT, TRANSITIVE, CONDITIONAL, POTENTIAL, NONE or UNKNOWN; preserve UNKNOWN where graph completeness or conditions are unresolved.
+4. Identify the affected reliance sub-scope and the unaffected/replacement-supported sub-scope. Do not infer that an unlocated path is NONE where the graph is incomplete.
+5. For every M4 dependency, record whether it remains valid, is invalidated, is conditionally affected, is unknown, or has a separately admissible replacement basis. The source explicitly blocks representing the Closure as fully confirmed when an affected M4 basis has no proven replacement.
+6. State the exact permitted reliance scope and excluded scope, affected Decisions/Claims/Closure objects, conditions, known exceptions and review triggers. A label such as “limited” without these boundaries does not satisfy CSI-03/CSI-07/RSI-04.
+7. Preserve the prior Closure and its historical scope; the restriction changes current reliance eligibility, not historical truth.
+
+**Unresolved design questions:** whether `QUALIFIED` may be used when a mandatory M4 dependency is removed but a substitute basis exists; what minimum residual basis must remain; whether the qualified scope is defined by graph nodes, reliance edges, Decisions, claims, purposes, time windows, or a combination; how conditional and potential paths affect exclusions; and when the limited state expires or must be revalidated. These cannot be answered from the recovered source.
+
+### 17.3 Candidate outcome discrimination — not normative
+
+| Observed result after scoped revalidation | Candidate disposition to investigate | Source constraint / open issue |
+|---|---|---|
+| No material reliance impact is found within a demonstrably complete scope; all required proof and authority checks pass | `RECONFIRMED` is the plausible candidate | Exact transition criteria still need authoritative confirmation. |
+| Impact is bounded to an identifiable scope; the remaining reliance basis may still be sufficient; limitations can be explicitly enforced | `QUALIFIED` is the plausible candidate | No formal sufficiency test, scope algorithm or qualified-state predicate recovered. |
+| A potentially critical M4 basis is affected and no replacement can be proven | Do not represent Closure as fully confirmed; likely suspend/block pending resolution | Source supports this prohibition, but does not fully specify whether `SUSPENDED`, `BLOCKED`, or another state is the required result in every case. |
+| Impact or graph completeness is UNKNOWN, and the affected scope cannot be bounded safely | Do not infer `QUALIFIED` merely because a smaller scope can be written down | Need an authoritative UNKNOWN/containment policy and scope-completeness test. |
+| Revalidation fails | No PASS Closure; do not route to `QUALIFIED` by default | RSI-07; the exact terminal/next state remains to be reconciled. |
+
+### 17.4 Authority and transition contract gap
+
+The recovered v4.6 matrix maps `CLOSURE_RECONFIRM` and `CLOSURE_REVOKE`, but has no explicit `CLOSURE_QUALIFY`. Separately, RSI-05 says authority review is required before a restricted transition, and ATI-01–ATI-10 require authorized actor, capability matching, scope-specific authorization, delegation continuity, separation of duties, no self-approval, revocation propagation and preserved authority snapshot. The transition authorization record requires actor, capability, authority/version, rule version, preconditions, approval reference, timestamp, reason and resulting state; missing authority basis must reject or BLOCK the transition.
+
+This is a concrete **mapping gap in the inspected proposal artifacts**, not yet proof of a normative defect. The complete authority registry, role/capability bindings, approval policy and any alternative generic restricted-transition capability have not been recovered. Do not add `CLOSURE_QUALIFY` or assume `CLOSURE_RECONFIRM` authorizes qualification.
+
+### 17.5 Updated C08 gap register
+
+| Gap | Evidence recovered | Still missing | Status |
+|---|---|---|---|
+| G01-A — qualification eligibility | S1 restricted reliance; CSI-07; M4 replacement prohibition; RSI-04/05/07/08 | Formal minimum residual basis and qualification predicate | OPEN |
+| G01-B — scope derivation | Graph edges carry scope/materiality/mandatory/conditions/time/provenance; impact classes defined | Canonical scope algorithm, completeness proof, excluded-scope representation | OPEN |
+| G02 — outcome selection | High-level `QUALIFIED` and `RECONFIRMED` meanings; S0/S1/S2 response levels | Deterministic precedence, handling of mixed/conditional/unknown impact, failed/blocked routes | OPEN |
+| G03 — authority | RSI-05, ATI-01–ATI-10, transition record contract; `CLOSURE_RECONFIRM` exists | Authorized capability/policy for restricted qualification transition and approval separation | OPEN |
+
+All findings remain proposal-level. No invariant is approved, superseded or frozen; no capability is created; no Evidence or Closure state is accepted; no runtime/schema change or implementation authorization is made.
