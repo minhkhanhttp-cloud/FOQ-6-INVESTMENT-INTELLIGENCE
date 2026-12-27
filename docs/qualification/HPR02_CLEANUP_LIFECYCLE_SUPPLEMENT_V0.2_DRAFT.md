@@ -160,6 +160,14 @@ This clause does not select manifest canonicalization, a receipt schema, durable
 
 **Redline rationale:** avoids assuming a finalization/manifest construction before the dependent decisions are made.
 
+**Owner disposition:** ACCEPT WITH CLARIFICATION — semantic clause only (Option B; 2026-12-27).
+
+The finalization record MUST bind (1) the immutable run identity, (2) the declared result/closure boundary, and (3) the exact evidence inventory/result set it purports to close. Completeness MUST be assessed against the applicable approved, immutable plan and its required obligations, not solely against a self-declared inventory in the finalization record. A required artifact, reference, assertion or obligation that is missing, unknown, inconsistent, outside the declared boundary or not independently verifiable makes the affected closure claim BLOCKED.
+
+A positive ordering contradiction or premature finalization is FAIL only where trusted ordering evidence and the applicable required closure event/obligation are both established. Duplicate terminal records whose effective status cannot be resolved under an approved policy remain BLOCKED; duplication alone is not automatically FAIL. Positive contradictory terminal content remains FAIL when the contradiction is independently established.
+
+ODR-02, ODR-04 and ODR-07 remain OPEN. This disposition selects no receipt/manifest architecture, canonicalization, durable receipt proof, event-ordering mechanism or acyclic closure protocol. It is semantic acceptance only: no normative adoption, schema, validator, test, runtime, workflow, filesystem, fixture, cleanup, qualification, Phase A/B or release authority is created.
+
 ### CLS-07 — Post-finalization records and dispositive boundary
 
 After finalization, no later record may silently change, replace, invalidate or improve the evidence/result set used for the finalized disposition. A positively established post-finalization mutation to a dispositive record or a lifecycle action that changes the finalized claim MUST be FAIL.
@@ -349,3 +357,10 @@ ODR-03 (action vocabulary/discovery/observation completeness) and ODR-05 (scope 
 ### CLS-04 owner-disposition follow-up — 2026-12-27
 
 The owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only** for CLS-04. Immutable/observe-only fixtures require unchanged protected state; a positively verified prohibited mismatch is FAIL. Missing or unverifiable required evidence is BLOCKED unless independent evidence establishes a specific violation. Mutable-fixture evaluation is against a predeclared expected post-state/transformation, not automatically against baseline equality; a positively established out-of-policy or expected-state contradiction is FAIL, while missing/ambiguous/unverifiable policy, expected state, binding or comparison evidence is BLOCKED. Expected mutation is not labeled preservation. Out-of-applicability fixtures do not contribute to the claim. ODR-01 and ODR-09 remain OPEN; no event/proof model, schema, policy vocabulary, expected-state representation, comparison algorithm or proof architecture is selected. This semantic disposition grants no implementation or qualification authority.
+
+
+### CLS-06 owner-disposition follow-up — 2026-12-27
+
+The Owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only**. Finalization binds immutable run identity, the declared result/closure boundary and the exact evidence set; completeness is checked against the approved immutable plan, not merely a self-declared list. Missing or unverifiable required evidence is BLOCKED. Ordering contradiction/premature finalization is FAIL only with trusted ordering evidence and an established closure obligation. Duplicate terminal records unresolved under an approved policy are BLOCKED unless their contents positively contradict.
+
+ODR-02, ODR-04 and ODR-07 remain OPEN. No receipt/manifest architecture, canonicalization, durability proof or closure protocol is selected. No normative adoption or implementation, test, validator, runtime, workflow, filesystem, fixture, cleanup or qualification authority is granted.
