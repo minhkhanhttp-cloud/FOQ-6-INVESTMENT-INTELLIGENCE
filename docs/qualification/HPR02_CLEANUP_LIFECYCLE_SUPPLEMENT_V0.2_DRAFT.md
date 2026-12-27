@@ -150,6 +150,8 @@ A later record whose dispositive or diagnostic status cannot be determined MUST 
 
 ### CLS-08 — Fail-closed treatment of unknown and omitted values
 
+**Owner disposition:** ACCEPTED AS WRITTEN (semantic clause only; 2026-12-27, project conversation). The owner accepts this clause exactly as drafted at the semantic level. ODR-03, ODR-04 and ODR-06 remain OPEN; no enum, schema, validator, runtime or implementation authority is created.
+
 Unknown, omitted, malformed, unsupported or unrecognized safety-critical values MUST NOT default to success or PASS. Missing or unverifiable required evidence MUST be BLOCKED. A value or record that positively contradicts an applicable approved invariant MUST be FAIL.
 
 Null, empty, false, absent and unknown MUST remain distinguishable where the applicable contract assigns them different meanings. No validator is authorized by this clause; any future implementation must preserve the distinction rather than coerce values through truthiness or default success.
@@ -268,7 +270,8 @@ Before this supplement becomes normative:
 
 - O3D-02 Option B: SELECTED as document architecture only.
 - O3D-01 Option C: ACCEPTED and retained as a constraint.
-- CLS-01..12 in v0.2.0: REDLINE PROPOSAL; none approved.
+- CLS-01 and CLS-08: OWNER ACCEPTED AS WRITTEN at the semantic level only, subject to their recorded limits; no clause is normatively adopted.
+- CLS-02..07 and CLS-09..12: REDLINE PROPOSALS; remain unapproved.
 - CLI-INV-01..10: proposal source only; no automatic adoption.
 - CLAV-01..25: candidate test vectors; mandatory status requires an approved test matrix.
 - ODR-01..09: OPEN in the inspected PR #76 register.
