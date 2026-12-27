@@ -211,3 +211,22 @@ The semantic acceptance does not select ODR-08 Option A, B or C. It does not est
 - PR #144 remains OPEN · DRAFT and unmerged; HPR-02 remains FAIL / BLOCKED.
 
 **Addendum conclusion:** the CLS-02 owner disposition is reconciled across the four named artifacts. This is a documentation/governance update, not normative adoption, qualification or CI PASS.
+
+
+## CLS-03 owner-disposition addendum — 2026-12-27
+
+The owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only** for CLS-03. The disposition is reconciled in the Supplement, Clause Traceability and Conflict Register.
+
+| Check | Current result |
+|---|---|
+| CLS-03 disposition | OWNER ACCEPT WITH CLARIFICATION — semantic clause only |
+| Positive evidence of violation of established attribution/scope requirement | FAIL |
+| Missing or unverifiable information required for attribution | BLOCKED, unless an independent specific violation is established |
+| No observed operation | Does not prove no operation occurred or observation completeness |
+| CLS-03 responsibility | Bind operation to obligation, effective decision and scope reference |
+| CLS-09 responsibility | Independently verifiable object identity, ownership, in-scope/excluded boundary and permitted effect |
+| ODR-03 / ODR-05 | Both remain OPEN; no mechanism or representation selected |
+| Normative adoption / implementation authority | Not granted |
+| PR #144 | Remains OPEN · DRAFT · unmerged |
+
+This addendum does not select an action vocabulary, observation adapter, telemetry source or completeness mechanism; does not close, accept or defer an ODR; and does not authorize schema, validator, harness, test, runtime, workflow, filesystem, fixture, cleanup, production, Phase A/B or release activity. HPR-02 remains FAIL / BLOCKED. No CI PASS or qualification PASS is claimed.
