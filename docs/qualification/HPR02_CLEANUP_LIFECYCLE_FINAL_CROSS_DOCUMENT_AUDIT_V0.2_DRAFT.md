@@ -261,3 +261,17 @@ The Owner selected **Option B — ACCEPT WITH CLARIFICATION** for CLS-05 at the 
 - The disposition is semantic-only and does not normatively adopt CLS-05 or authorize tests, implementation, runtime, workflow, filesystem, fixture, cleanup, Phase A/B or release activity.
 
 **Audit qualification:** this is a documentation reconciliation, not a test run, CI PASS, durability qualification or HPR-02 gate transition. PR #144 remains OPEN · DRAFT · unmerged; HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED; Runs #2–#5 remain protected from retroactive reinterpretation.
+
+
+### CLS-06 Owner disposition addendum — 2026-12-27
+
+The Owner selected **Option B — ACCEPT WITH CLARIFICATION** for CLS-06 at the semantic clause level only. The Supplement, Clause Traceability and Conflict Register have been reconciled to the same disposition.
+
+- Finalization binds immutable run identity, the declared result/closure boundary and the exact evidence inventory/result set.
+- Completeness is assessed against the applicable approved immutable plan and required obligations, not only a self-declared inventory.
+- Missing, unknown, inconsistent, out-of-boundary or unverifiable required evidence makes the affected closure claim BLOCKED.
+- Premature finalization or ordering contradiction is FAIL only when trusted ordering evidence and the applicable closure obligation are established.
+- Duplicate terminal records with unresolved effective status are BLOCKED unless their contents positively contradict.
+- ODR-02, ODR-04 and ODR-07 remain OPEN; no receipt/manifest architecture, canonicalization, durability proof or acyclic closure protocol is selected.
+
+**Audit qualification:** this is documentation reconciliation only. No tests were run, no CI PASS or HPR-02 qualification is claimed, and no normative adoption or implementation authority is created. PR #144 remains OPEN · DRAFT · unmerged; HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED; Runs #2–#5 remain protected from retroactive reinterpretation.
