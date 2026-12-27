@@ -275,3 +275,16 @@ The Owner selected **Option B — ACCEPT WITH CLARIFICATION** for CLS-06 at the 
 - ODR-02, ODR-04 and ODR-07 remain OPEN; no receipt/manifest architecture, canonicalization, durability proof or acyclic closure protocol is selected.
 
 **Audit qualification:** this is documentation reconciliation only. No tests were run, no CI PASS or HPR-02 qualification is claimed, and no normative adoption or implementation authority is created. PR #144 remains OPEN · DRAFT · unmerged; HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED; Runs #2–#5 remain protected from retroactive reinterpretation.
+
+
+### CLS-07 Owner disposition addendum — 2026-12-27
+
+The Owner selected **Option B — ACCEPT WITH CLARIFICATION** for CLS-07 at the semantic clause level only. The Supplement, Clause Traceability, Conflict Register and Independent Adversarial Review are reconciled to the same boundary.
+
+- Dispositive evidence/result used for finalization remains unchanged after the finalization boundary.
+- A positively established dispositive mutation or lifecycle action changing the finalized claim is FAIL.
+- An unclassified later record is excluded from the finalized evidence set and makes the affected closure claim BLOCKED.
+- Diagnostic telemetry may be treated as non-dispositive only under an approved policy defining a separate stream/identity, its non-dispositive status/effect and exclusion from the finalized evidence digest. A label or later timestamp alone is insufficient.
+- ODR-07 remains OPEN; no terminality option, event-stream architecture, receipt, digest or telemetry policy is selected.
+
+**Audit qualification:** documentation reconciliation only; no tests were run, no CI PASS or HPR-02 qualification is claimed, and no normative adoption or implementation authority is created. PR #144 remains OPEN · DRAFT · unmerged; HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED; Runs #2–#5 remain protected from retroactive reinterpretation.
