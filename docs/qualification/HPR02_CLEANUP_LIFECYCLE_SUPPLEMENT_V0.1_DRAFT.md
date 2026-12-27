@@ -20,7 +20,7 @@ The supplement is deliberately narrow. It does not define:
 - a canonical JSON implementation, cryptographic trust model, storage durability guarantee, or Windows platform qualification;
 - a schema, validator, harness, runtime adapter, cleanup executor, or production behavior.
 
-Those subjects remain controlled by their existing source documents and the unresolved owner decisions listed in Section 12.
+Those subjects remain controlled by their existing source documents and the unresolved owner decisions listed in Section 7.
 
 ## 2. Pinned source baseline and interpretation
 
