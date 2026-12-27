@@ -182,3 +182,16 @@ The Owner selected **Option A — Immutable decision; no supersession for v0.2.0
 No replacement is inferred from timestamps, record order or later appearance. The CLS-02 same-identity dual-effective conflict remains FAIL when positively established; unresolved obligation/decision binding or effective disposition remains BLOCKED. An action after an effective refusal is FAIL when positively attributable.
 
 ODR-08 remains OPEN for technical specification, including identity/cardinality, refusal/cancellation handling, evidence requirements and adversarial cases. This is semantic policy selection only; no schema, state machine, validator, test matrix, runtime, normative adoption or implementation/qualification authority is approved.
+
+
+### ODR-08 v0.2.0 scope clarification — Owner confirmation (2026-12-27)
+
+The Owner confirms the following limitation for v0.2.0:
+
+- A recorded decision is immutable within its obligation; no replacement, supersession, silent revision, revocation or cancellation within that same obligation is supported by this version.
+- If a decision is mistaken or must change, the only permitted v0.2.0 path is to preserve the original obligation and decision unchanged and create a **new obligation/run with new identities**, then record a new decision against that new obligation/run.
+- A new obligation/run does not rewrite, repair, supersede or retroactively validate the earlier obligation or its decision. The relationship between runs must not be inferred from timestamps or record order.
+- No protected action may proceed on a disputed, stale, refused or otherwise unverified decision. If the required binding or authorization cannot be established, the affected claim is BLOCKED and the safe stop boundary applies.
+- Any same-obligation cancellation/revocation mechanism is OUT OF SCOPE for v0.2.0 and requires a separately specified, reviewed and Owner-approved future change.
+
+This is a semantic scope clarification to the Owner's Option A policy selection, not closure of ODR-08. ODR-08 remains OPEN for technical specification and evidence requirements, including identity, cardinality, immutability proof, duplicate/replay/conflict handling, refusal handling and cross-run binding. No normative adoption, schema, state machine, validator, test matrix/execution, runtime, workflow, filesystem, fixture, cleanup, production, Phase A/B, release or implementation authority is created. HPR-02 remains FAIL / BLOCKED.
