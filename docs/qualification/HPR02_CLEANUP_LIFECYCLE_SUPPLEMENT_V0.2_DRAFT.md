@@ -287,7 +287,8 @@ Before this supplement becomes normative:
 - CLS-01, CLS-08 and CLS-11: OWNER ACCEPTED AS WRITTEN at the semantic level only, subject to their recorded limits; no clause is normatively adopted.
 - CLS-09: OWNER ACCEPTED WITH CLARIFICATION (Option B; 2026-12-27) at the semantic level only; independently verifiable object identity/ownership/scope is required, pathname-only identification is insufficient, and positive excluded-object mutation is distinguished from unresolved identity/scope; ODR-05/09 remain OPEN; no path-normalization, scope-encoding, cleanup or implementation authority is created.
 - CLS-10: OWNER ACCEPTED WITH CLARIFICATION (Option B; 2026-12-27) at the semantic level only; the applicable source contract and declared retention policy control scope and duration; no independent retention period, indefinite retention, deletion authority or implementation authority is created.
-- CLS-02..07: REDLINE PROPOSALS; remain unapproved.
+- CLS-02 and CLS-03: OWNER ACCEPTED WITH CLARIFICATION (Option B; 2026-12-27) at the semantic level only; CLS-02 retains ODR-03/08 OPEN and CLS-03 retains ODR-03/05 OPEN; neither clause is normatively adopted.
+- CLS-04..07: REDLINE PROPOSALS; remain unapproved.
 - CLS-12: OWNER ACCEPTED WITH CLARIFICATION (Option B; 2026-12-27) at the semantic level only; ODR-06 remains OPEN; no validator qualification or implementation authority.
 - CLI-INV-01..10: proposal source only; no automatic adoption.
 - CLAV-01..25: candidate test vectors; mandatory status requires an approved test matrix.
