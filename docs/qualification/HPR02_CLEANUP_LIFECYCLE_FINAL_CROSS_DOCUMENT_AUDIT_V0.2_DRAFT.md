@@ -98,3 +98,36 @@ This is not an unresolved v0.2 source conflict. It is a stale documentation item
 - Runs #2–#5 remain historical and are not reinterpreted.
 
 **Final audit conclusion:** The v0.2 document package is internally aligned within the audited scope after the X-06 traceability correction. It is ready for the next owner-facing clause disposition review, but it is not a normative contract and does not authorize implementation or qualification.
+
+
+## 7. Post-audit owner-disposition addendum — CLS-10 (2026-12-27)
+
+This addendum supersedes the CLS-10 readiness statements in the initial audit snapshot above. The initial audit remains preserved as a historical snapshot of the document state at its recorded audit head.
+
+The owner subsequently selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only** for CLS-10. The decision is recorded in `docs/qualification/decisions/CLS-10_OWNER_DISPOSITION_V0.1.md` and reconciled in the Supplement v0.2, Traceability v0.2 and Conflict Register v0.2.
+
+### Re-audit of the affected cross-document statements
+
+| Check | Current result |
+|---|---|
+| CLS-10 Supplement wording | Owner disposition and retention clarification present |
+| CLS-10 Traceability row | ACCEPT WITH CLARIFICATION; source retention policy remains controlling |
+| CLS-10 Conflict Register readiness | ACCEPT WITH CLARIFICATION — semantic clause only |
+| CLS-10 decision record | Present; limits and provenance qualification recorded |
+| Retention scope/duration | Applicable source contract and declared retention policy remain controlling |
+| Independent retention period / indefinite retention | Not created |
+| Deletion, garbage collection or retention-policy change authority | Not granted |
+| ODR-01..09 | All remain OPEN in PR #76; no ODR created, closed, accepted or deferred |
+| PR #144 | OPEN · DRAFT; unmerged |
+
+The three principal CLS-10 documents now agree on the same disposition and qualification. The independent adversarial review's AR-03 historical finding is retained as review history; its readiness inconsistency is resolved by the owner disposition and synchronized documents. No change is made to the substantive limits of that review.
+
+### Updated governance boundary
+
+- CLS-10 is owner accepted with clarification at the semantic clause level only.
+- CLS-10 is not normatively adopted; the supplement adoption gates remain applicable.
+- No schema, validator, test, runtime, workflow, filesystem, fixture, cleanup, installation, update, rollback or production implementation is authorized.
+- No HPR-02, Phase A, Phase B, release or historical-run status changes.
+- This addendum is a documentation consistency update, not a qualification or CI PASS.
+
+**Addendum conclusion:** The CLS-10 owner disposition is consistently reflected across the Supplement, Traceability, Conflict Register and decision record. The initial audit's CLS-10 "candidate for owner review" statement is historical and superseded by this addendum only.
