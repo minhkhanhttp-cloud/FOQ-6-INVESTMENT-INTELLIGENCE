@@ -89,7 +89,7 @@ PR #67's `HPR02_SCHEMA_V0.1_IMPLEMENTATION_GAP_ASSESSMENT.md` still says in XW-0
 |---|---|---|
 | CLS-01 | **Conditionally sound** | Positive cross-run or type-confused references may FAIL only when the reference identity and expected type are established by the applicable contract. Missing, dangling, ambiguous or unresolvable references remain BLOCKED unless independent evidence already proves a violation. Do not infer an identity registry or causal model. |
 | CLS-02 | **Conditionally sound; clarify CLAV-03** | Keep the distinction between two outcomes both asserted as effective for the same decision identity (positive conflict) and a later separately identified decision whose supersession/effective status cannot be resolved under ODR-08. The former can FAIL; the latter remains BLOCKED pending policy. |
-| CLS-03 | **Sound** | The draft correctly prevents “no operation observed” from becoming proof that no operation occurred without a completeness guarantee. Positive, attributable out-of-scope or refused operations can FAIL. |
+| CLS-03 | **Sound with owner clarification; ODR-03/05 remain open** | FAIL only where positive evidence establishes violation of an applicable attribution/scope requirement. Missing/unverifiable attribution is BLOCKED unless a specific violation is independently established. Non-observation does not prove absence or completeness. CLS-03 binds operation to obligation/decision/scope reference; CLS-09 owns object identity/ownership/permitted effect. |
 | CLS-04 | **Sound with ODR-09 gate** | Immutable/observe-only mismatch can FAIL. Mutable fixtures must be compared with a plan-declared expected state; where that policy is unresolved, claims remain BLOCKED. A refusal or matching digest alone is not preservation proof. |
 | CLS-05 | **Sound with ODR-02/04 gate** | Do not equate write, flush, read-back, host-crash durability, and power-loss durability. A checksum failure is FAIL only when the relevant bytes, declared algorithm, scope and comparison are independently established; otherwise BLOCKED. |
 | CLS-06 | **Conditionally sound** | A missing required finalization or incomplete inventory is BLOCKED. Ordering contradiction or positively contradictory terminal claims can FAIL only with trusted ordering and applicability evidence. Keep ODR-02/04/07 open. |
@@ -250,3 +250,10 @@ The owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause onl
 - ODR-03 action vocabulary/discovery and observation completeness remain unresolved; no completeness claim is made.
 
 This clarification does not choose an ODR-08 supersession option, establish obligation identity from decision identity, authorize action discovery implementation, or change CLAV-03 from a candidate vector into a mandatory test. ODR-03 and ODR-08 remain OPEN. CLS-02 is not normatively adopted; no schema, validator, test, runtime, workflow, filesystem, fixture, cleanup, production, Phase A/B, release or implementation authority is created. PR #144 remains Draft and unmerged.
+
+
+### CLS-03 owner-disposition follow-up — 2026-12-27
+
+The owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only**. The clarification narrows CLS-03 to operation-to-obligation/effective-decision/scope-reference attribution and leaves independently verifiable object identity, ownership, in-scope/excluded status and permitted effect to CLS-09. Positive evidence of violation of an established attribution/scope requirement is FAIL; missing or unverifiable attribution is BLOCKED unless independent evidence establishes a specific violation. No observed operation does not prove absence or observation completeness.
+
+ODR-03 and ODR-05 remain OPEN. No action vocabulary, observation adapter, telemetry source, completeness mechanism, normative adoption, implementation or qualification authority is created. This follow-up does not qualify any test/validator or change HPR-02, Phase A/B, release or historical-run status.
