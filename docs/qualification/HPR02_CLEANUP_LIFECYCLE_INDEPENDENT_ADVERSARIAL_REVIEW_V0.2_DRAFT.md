@@ -239,3 +239,14 @@ The owner subsequently selected **Option B — ACCEPT WITH CLARIFICATION, semant
 The clarification preserves the source-aligned required/optional classification; distinguishes required FAIL from missing/unverifiable required BLOCKED; prevents optional outcomes and caller-supplied summaries from overriding required results; requires record-derived aggregation; and permits schema-only treatment of zero required tests only when explicitly declared in the immutable plan. Unclear or unverifiable plan intent remains BLOCKED pending ODR-06. The existing validator review/test-coverage gaps remain; no test was rerun and no validator qualification is claimed.
 
 ODR-06 and ODR-01..09 remain OPEN. CLS-12 is not normatively adopted. No schema, validator, test, runtime, workflow, filesystem, fixture, cleanup or production operation is authorized. PR #144 remains Draft and unmerged.
+
+
+### CLS-02 owner-disposition follow-up — 2026-12-27
+
+The owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only**. The accepted boundary is:
+- two outcomes (cleanup_authorized and cleanup_refused) both positively asserted as effective for exactly the same decision identity are FAIL;
+- a later separately identified decision is not presumed to supersede an earlier one from timestamp, record order or later appearance;
+- where the effective state of distinct sequential decisions cannot be resolved under an approved policy, the affected claim is BLOCKED pending ODR-08;
+- ODR-03 action vocabulary/discovery and observation completeness remain unresolved; no completeness claim is made.
+
+This clarification does not choose an ODR-08 supersession option, establish obligation identity from decision identity, authorize action discovery implementation, or change CLAV-03 from a candidate vector into a mandatory test. ODR-03 and ODR-08 remain OPEN. CLS-02 is not normatively adopted; no schema, validator, test, runtime, workflow, filesystem, fixture, cleanup, production, Phase A/B, release or implementation authority is created. PR #144 remains Draft and unmerged.
