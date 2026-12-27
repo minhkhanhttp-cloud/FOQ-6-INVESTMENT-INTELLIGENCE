@@ -19,7 +19,7 @@
 | CLS | PR #64 source intersection | PR #69 proposal lineage | Candidate CLAV | ODR dependency | v0.2 disposition |
 |---|---|---|---|---|---|
 | CLS-01 | Evidence schema run identity, opaque IDs and same-run references; HPR-02 evidence identity | CLI-INV-09 | 11 | ODR-03/04 | Acceptable clause candidate; distinguish positive cross-run/type contradiction (FAIL) from absent/dangling/ambiguous reference (BLOCKED). |
-| CLS-02 | Frozen plan, cleanup-policy default preserve, event/decision linkage | CLI-INV-01/02 | 03/04/05 | ODR-03/08 | Revised; no supersession rule invented. Unresolved decision chain BLOCKED. |
+| CLS-02 | Frozen plan, cleanup-policy default preserve, event/decision linkage | CLI-INV-01/02 | 03/04/05 | ODR-03/08 | OWNER ACCEPT WITH CLARIFICATION (Option B; 2026-12-27) — semantic clause only; two outcomes both effective for exactly the same decision identity = FAIL; no supersession inferred from timestamps/order/later appearance; unresolved distinct-decision chain = BLOCKED; no action-discovery completeness claim. |
 | CLS-03 | Data-safety ownership/scope; harness stop-on-uncertainty | CLI-INV-02/03 | 05/06 | ODR-03/05 | Revised; observed prohibited action can FAIL, but unobserved action is not proof of absence without completeness evidence. |
 | CLS-04 | HPR-02 sentinel/fixture integrity; lifecycle plan fixture policy | CLI-INV-04/05 | 07/08/09/10/22/23/24 | ODR-01/09 | Revised to separate immutable/observe-only and mutable expected-state fixtures; mutable claims BLOCKED pending ODR-09. |
 | CLS-05 | Harness evidence-before-teardown and evidence inventory | CLI-INV-06 | 12/13 | ODR-02/04 | Revised; report only observed flush/read-back/checksum operations and tested failure model. |
@@ -116,7 +116,8 @@ Other v0.1 crosswalk entries remain historical source-alignment records and are 
 - CLS-11: OWNER ACCEPTED AS WRITTEN (Option A; 2026-12-27); semantic clause only; ODR-03/06 remain OPEN; no normative adoption or implementation authority.
 - CLS-09: OWNER ACCEPT WITH CLARIFICATION (Option B; 2026-12-27) — semantic clause only; independently verifiable object identity/ownership/scope required; pathname-only match insufficient; positive excluded-object mutation FAIL vs unresolved identity/scope BLOCKED; ODR-05/09 remain OPEN; no normalization, scope-encoding, cleanup or implementation authority.
 - CLS-10: OWNER ACCEPT WITH CLARIFICATION (Option B; 2026-12-27) — semantic clause only; the applicable source contract and declared retention policy remain controlling for scope and duration; no independent retention period, indefinite-retention obligation, deletion authority or implementation authority is created.
-- CLS-02, CLS-03, CLS-04, CLS-05, CLS-06 and CLS-07: revised candidates; remain unapproved.
+- CLS-02: OWNER ACCEPTED WITH CLARIFICATION (Option B; 2026-12-27) at semantic level only; ODR-03/08 remain OPEN; no supersession policy or action-discovery completeness claim.
+- CLS-03, CLS-04, CLS-05, CLS-06 and CLS-07: revised candidates; remain unapproved.
 - CLS-12: OWNER ACCEPTED WITH CLARIFICATION (Option B; 2026-12-27) — semantic clause only; ODR-06 remains OPEN; no validator qualification or implementation authority.
 - ODR-01..09 remain OPEN in the inspected PR #76 register.
 - CLAV-01..25 remain candidate vectors, not mandatory tests.
