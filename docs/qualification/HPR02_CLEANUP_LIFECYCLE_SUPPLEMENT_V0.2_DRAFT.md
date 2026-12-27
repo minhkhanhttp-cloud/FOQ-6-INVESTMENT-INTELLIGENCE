@@ -292,7 +292,7 @@ These are proposed ceilings subordinate to stricter applicable sources. They do 
 | ODR-05 | OPEN | CLS-03/09 | No scope digest or normalization rule selected. |
 | ODR-06 | OPEN | CLS-11/12 | Complete-empty remains plan-bound and non-PASS; no field encoding selected. |
 | ODR-07 | OPEN | CLS-06/07 | Unclassified post-finalization records excluded; affected closure BLOCKED. |
-| ODR-08 | OPEN | CLS-02 | No inferred supersession; ambiguous chain BLOCKED. |
+| ODR-08 | OPEN (Owner selected Option A for v0.2.0; technical specification remains unresolved) | CLS-02 | No supersession within an obligation; changed/mistaken decision requires a new obligation/run or separately approved cancellation; unresolved binding remains BLOCKED. |
 | ODR-09 | OPEN | CLS-04/09 | Mutable-fixture claims BLOCKED until expected-state semantics are approved. |
 
 ODR-04 MUST be decided before ODR-05 is finalized. ODR-01, ODR-02, ODR-03, ODR-06, ODR-07, ODR-08 and ODR-09 remain dependencies before the relevant v0.2 normative clauses can be frozen. A recommendation is not an owner decision.
@@ -389,3 +389,15 @@ The Owner selected **Option B — Dispositive terminality** as the governing sem
 - This choice does not authorize post-finalization mutation of dispositive state, nor does it specify the technical stream, receipt, manifest, digest, ordering, storage or validator mechanism.
 
 **ODR-07 remains OPEN for technical specification and evidence requirements.** The Owner has selected the semantic policy option, but no telemetry schema, event-stream architecture, closure protocol, receipt/manifest format, canonicalization, digest, validator or test matrix is selected or approved. No normative adoption of CLS clauses or implementation, test, runtime, workflow, filesystem, fixture, cleanup, qualification, Phase A/B or release authority is granted. PR #144 remains Draft and unmerged; HPR-02 remains FAIL / BLOCKED.
+
+
+
+## ODR-08 Owner decision follow-up — Option A: Immutable decision; no supersession (2026-12-27)
+
+The Owner selected **Option A — Immutable decision; no supersession for v0.2.0**.
+
+For v0.2.0, each obligation's recorded decision is immutable. A later decision MUST NOT replace, supersede or silently revise that decision within the same obligation. A mistaken or changed decision requires a new obligation/run, or a separately specified and approved cancellation mechanism; this selection does not define that cancellation mechanism.
+
+Decision history MUST NOT be rewritten. Timestamp, record order or later appearance MUST NOT be used to infer replacement. Two contradictory outcomes positively asserted as effective for the same decision identity remain FAIL under the CLS-02 same-identity rule. Where obligation-to-decision binding, uniqueness, or the applicable decision cannot be independently resolved, the affected claim remains BLOCKED. An action after an effective refusal remains FAIL when positively attributable to that refusal.
+
+This is an Owner semantic policy selection for v0.2.0 only. ODR-08 remains OPEN for technical specification, obligation/decision identity, cardinality, refusal/cancellation handling, evidence requirements and adversarial cases. No schema, state machine, event vocabulary, validator, test matrix or runtime behavior is selected or approved. No normative adoption or implementation/qualification authority is created.
