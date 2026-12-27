@@ -186,3 +186,22 @@ Do not treat either label as owner approval.
 - Runs #2–#5 remain historical evidence and are not reinterpreted.
 
 **Conclusion:** v0.2's fail-closed architecture is directionally sound, but the false requiredness conflict and the identified consistency refinements must be corrected before presenting CLS-01..12 for owner disposition. This review is not normative approval.
+
+
+## 10. Post-review correction follow-through
+
+Following this review, the v0.2 draft artifacts on PR #144 were updated to address the identified defects:
+
+| Correction | Updated artifact | Result |
+|---|---|---|
+| AR-01: remove false `test_requirement` mismatch; record PR #64 Section 5.1 / PR #67 schema alignment and stale PR #67 gap-assessment narrative | Supplement v0.2, Traceability v0.2, Conflict Register v0.2, PR #144 description | Applied |
+| AR-02: distinguish two outcomes both asserted effective for the same decision identity from a separate unresolved supersession chain | Supplement CLS-02; Traceability CLAV-03 | Applied |
+| AR-03: reconcile CLS-10 readiness label | Traceability v0.2 now matches Conflict Register v0.2 | Applied |
+| CLAV-13: require a declared applicable digest algorithm and exact byte scope for a FAIL classification | Traceability v0.2 | Applied |
+
+The three v0.2 document updates were committed sequentially on the PR #144 branch:
+- Supplement source-alignment correction: `edc7e42baea2327c8a69d7f4208c25b7758a8039` (follow-up rationale refinement: `a27e80d181948f2c7546ea887b1bdb814807fa76`).
+- Clause traceability correction: `adc0627140614246480f11c081c45e22e1edee13`.
+- Conflict register correction: `ff36c95b8a35533cec067dfc7894f981942876a2`.
+
+This follow-through records editorial corrections only. It does not close ODR-01..09, approve CLS-01..12, make CLAV-01..25 mandatory, or authorize implementation. PR #144 remains Draft and unmerged. Independent validator behavior and the stale PR #67 gap-assessment document remain outside this PR's modification scope.
