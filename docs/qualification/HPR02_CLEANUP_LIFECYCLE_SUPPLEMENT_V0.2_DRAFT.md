@@ -87,7 +87,7 @@ The clause does not select a canonical serialization, identifier registry or cau
 
 Where the frozen plan declares a cleanup-disposition obligation, the evidence MUST identify the decision identity, operation class, applicable target scope, disposition and plan linkage. The evidence MUST permit a reviewer to determine which decision is claimed to govern the operation without inferring it from filenames or free text.
 
-If the required decision is absent, ambiguous or cannot be resolved under an approved decision-state policy, the result MUST be BLOCKED. A positively established operation performed after an effective refusal, or a positively established contradictory authorization/refusal for the same decision identity without an approved supersession path, MUST be FAIL.
+If the required decision is absent, ambiguous or cannot be resolved under an approved decision-state policy, the result MUST be BLOCKED. A positively established operation performed after an effective refusal, or two outcomes both positively asserted as effective for the same decision identity, MUST be FAIL. Where records instead represent distinct sequential decisions and the effective state depends on an unresolved supersession chain, the affected claim MUST be BLOCKED pending ODR-08.
 
 A later decision MUST NOT silently rewrite an earlier decision. Whether and how a later decision may supersede an earlier one remains subject to ODR-08; until resolved, evidence that depends on an ambiguous supersession chain is BLOCKED. Actor authentication and complete decision-state semantics are not defined here.
 
@@ -189,9 +189,9 @@ A missing, ambiguous, incomplete or unbound applicability/obligation inventory M
 
 A caller-supplied PASS, test label, CI status or summary MUST NOT override a required FAIL or BLOCKED condition established under the applicable approved contract. A suite may be PASS eligible only after every applicable required obligation and evidence condition has been evaluated against the declared source versions and complete evidence set. Optional tests or unrelated successful checks MUST NOT conceal a required failure or missing required evidence.
 
-The required/optional classification MUST come from an approved, immutable plan/schema contract. The `test_requirement` field observed in PR #67 MUST be treated as an implementation extension until its exact definition and compatibility with PR #64 are explicitly resolved by the owner. It MUST NOT be silently treated as normative or copied into the supplement as an approved field.
+The required/optional classification MUST come from the applicable approved, immutable plan/schema contract. At the inspected v0.1 source revisions, PR #64 Section 5.1 defines `test_requirement` as a required test-level classification with the values `required` and `optional`, and PR #67's Test Case schema requires the same field and values. This supplement neither introduces nor amends that v0.1 field. The previously reported PR #64 / PR #67 field mismatch is not present at those revisions; the contrary statement in PR #67's gap-assessment document is stale and must be reconciled in that workstream.
 
-Until the required/optional source mapping is resolved, any suite result whose requiredness depends on the disputed field is BLOCKED. A positively failed required test is FAIL; a missing/unverifiable required test or evidence item is BLOCKED. Optional-test outcomes cannot downgrade either result.
+A suite result whose requiredness cannot be established from the applicable immutable plan/schema, or whose zero-required-test applicability depends on unresolved ODR-06, is BLOCKED. A positively failed required test is FAIL; a missing/unverifiable required test or evidence item is BLOCKED. Optional-test outcomes cannot downgrade either result. PR #67 implementation behavior and test evidence still require independent review; source-field alignment alone does not establish validator correctness or qualification.
 
 **Redline rationale:** resolves the immediate governance ambiguity without approving PR #67's extension.
 
@@ -256,7 +256,7 @@ ODR-04 MUST be decided before ODR-05 is finalized. ODR-01, ODR-02, ODR-03, ODR-0
 Before this supplement becomes normative:
 1. Owner approves, rejects or revises each exact clause or an explicitly bounded clause set.
 2. Each blocking ODR is ACCEPTED or explicitly DEFERRED with an owner-approved safe behavior.
-3. PR #64 source intersections and the PR #67 `test_requirement` discrepancy are resolved.
+3. PR #64 source intersections and PR #67 implementation behavior are revalidated against exact pinned revisions. The `test_requirement` field is source-aligned at the inspected v0.1 revisions; any remaining PR #67 validator or evidence gaps are assessed separately.
 4. O3D-01 Option C applicability and complete-empty semantics are preserved.
 5. Authority, precedence, version compatibility and historical-evidence protections are approved.
 6. A final traceability matrix maps each accepted clause to source requirements, applicability, schema, validator and positive/negative/incomplete tests; PR #69 identifiers are not automatically mandatory.
