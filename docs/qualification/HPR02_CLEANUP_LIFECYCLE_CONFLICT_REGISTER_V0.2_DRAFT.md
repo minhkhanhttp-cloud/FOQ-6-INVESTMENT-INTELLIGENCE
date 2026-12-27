@@ -47,10 +47,10 @@ No row is considered closed merely because this register describes a safe interi
 | CLS-08 | OWNER ACCEPTED AS WRITTEN — semantic clause only | Owner accepted the fail-closed semantic rule exactly as drafted; ODR-03/04/06 remain OPEN and no enum, schema or implementation is selected. |
 | CLS-09 | Conditional / unresolved | ODR-05 exact scope and ODR-09 mutable state remain open. |
 | CLS-10 | Candidate for owner review | Preserves source retention policy without inventing indefinite retention. |
-| CLS-11 | Candidate for owner review | Preserves accepted O3D-01 Option C; ODR-06 representation remains open. |
+| CLS-11 | OWNER ACCEPTED AS WRITTEN — semantic clause only | Owner selected Option A on 2026-12-27; O3D-01 Option C retained; ODR-03 observation completeness and ODR-06 representation remain OPEN. |
 | CLS-12 | Conditional / unresolved | `test_requirement` is source-aligned between PR #64 Section 5.1 and PR #67 schema at inspected revisions; ODR-06 zero-required-test representation and independent validator review remain open. |
 
-Owner disposition is clause-specific. CLS-01 and CLS-08 are accepted as written at the semantic level only, subject to their recorded limits; all other candidate clauses remain unapproved unless separately decided. No clause is normatively adopted until the supplement adoption gates are satisfied.
+Owner disposition is clause-specific. CLS-01, CLS-08 and CLS-11 are accepted as written at the semantic level only, subject to their recorded limits; all other candidate clauses remain unapproved unless separately decided. No clause is normatively adopted until the supplement adoption gates are satisfied.
 
 ## 4. Required reconciliation sequence
 
