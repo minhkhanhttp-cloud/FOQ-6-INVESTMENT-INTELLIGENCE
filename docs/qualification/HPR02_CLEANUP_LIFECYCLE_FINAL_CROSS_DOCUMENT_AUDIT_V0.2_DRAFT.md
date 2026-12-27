@@ -230,3 +230,22 @@ The owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause onl
 | PR #144 | Remains OPEN · DRAFT · unmerged |
 
 This addendum does not select an action vocabulary, observation adapter, telemetry source or completeness mechanism; does not close, accept or defer an ODR; and does not authorize schema, validator, harness, test, runtime, workflow, filesystem, fixture, cleanup, production, Phase A/B or release activity. HPR-02 remains FAIL / BLOCKED. No CI PASS or qualification PASS is claimed.
+
+
+## CLS-04 owner-disposition addendum — 2026-12-27
+
+The owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only** for CLS-04. The disposition is reconciled in the Supplement, Clause Traceability and Conflict Register.
+
+| Check | Current semantic disposition |
+|---|---|
+| Immutable/observe-only fixture | Positively verified prohibited mismatch = FAIL; missing/unverifiable required evidence = BLOCKED unless a specific violation is independently established |
+| Mutable fixture | Compare against predeclared expected post-state/transformation, not automatically baseline equality |
+| Mutable out-of-policy mutation / expected-state contradiction | FAIL when positively established |
+| Missing/ambiguous/unverifiable mutable policy, expected state, fixture binding or comparison | BLOCKED |
+| Expected mutation | Must not be labeled preservation |
+| Fixture outside claim applicability | Excluded from that claim's evidence |
+| ODR-01 / ODR-09 | Both remain OPEN; no event/proof model or expected-state implementation design selected |
+| Authority | Semantic acceptance only; no normative adoption or implementation/qualification authority |
+| PR #144 | Remains OPEN · DRAFT · unmerged |
+
+This addendum does not choose a fixture schema, mutation-policy vocabulary, expected-state representation, comparison algorithm, proof architecture or preservation event model. It does not authorize schema, validator, harness, test, runtime, workflow, filesystem, fixture mutation, cleanup, production, HPR-02 PASS, Phase A/B or release activity. HPR-02 remains FAIL / BLOCKED. No CI PASS or qualification PASS is claimed.
