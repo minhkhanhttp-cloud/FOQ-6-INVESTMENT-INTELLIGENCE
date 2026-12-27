@@ -142,6 +142,14 @@ Missing required closure evidence or an unresolved durability tier MUST be BLOCK
 
 **Redline rationale:** narrows the claim to observed operations and forbids implied durability.
 
+**Owner disposition:** ACCEPT WITH CLARIFICATION — semantic clause only (Option B; 2026-12-27).
+
+The Owner accepts the distinction among five separate evidence states: (1) write completion; (2) flush/sync completion; (3) read-back verification; (4) checksum verification; and (5) durability verification under a declared failure model. An operation being invoked MUST NOT be represented as successfully completed or independently verified merely because it was attempted. Read-back in the same running environment MUST NOT be represented as read-back after restart or power interruption.
+
+A checksum/integrity mismatch is FAIL only when the compared bytes, declared applicable algorithm, exact byte scope, valid reference data and comparison are independently established and the mismatch is positively verified. If any required basis is missing, ambiguous or unverifiable, the affected claim is BLOCKED rather than FAIL. Missing required closure evidence, an unresolved durability tier, or a claim exceeding the demonstrated tier remains BLOCKED.
+
+ODR-02 and ODR-04 remain OPEN. This disposition selects no durability tier, failure model, canonicalization standard/library, digest implementation, schema, validator, protocol or platform guarantee. It creates no normative adoption, test, runtime, workflow, filesystem, cleanup, implementation or qualification authority.
+
 ### CLS-06 — Finalization boundary and closed evidence inventory
 
 A finalization record, when required by the declared plan, MUST identify the run, result boundary and exact evidence inventory/result set it purports to close. It MUST NOT claim completeness if a required artifact, reference, assertion or applicable obligation is missing, unknown, inconsistent or outside the declared inventory.
