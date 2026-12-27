@@ -23,7 +23,7 @@ No row is considered closed merely because this register describes a safe interi
 | X-03 | PR #64 data-safety stop/preserve/report on uncertain ownership/scope vs CLS-03/09/10 | Compatible reinforcement | Supplement adds evidence linkage, not authority to mutate. | Uncertainty is BLOCKED; preserve state. | Confirm exact data-safety source revision. |
 | X-04 | PR #64 append-only lifecycle event vs terminal finalization (CLI-INV-08 / CLS-07) | Unresolved dependency | Dispositive evidence mutation differs from diagnostic telemetry, but ODR-07 has not approved the boundary. | Proven dispositive mutation FAIL; unclassified later record excluded from closure and BLOCKED. | ODR-07 accepted/deferred and event-stream policy approved. |
 | X-05 | PR #64 cleanup policy defaults to preserve vs explicit authorized/refused decision | Compatible with applicability model | Preserve-by-default is not blanket cleanup authorization and is not proof of preservation. | Preserve unless separately authorized within exact scope. | Confirm exact source policy and operation authority. |
-| X-06 | PR #64 normative evidence schema vs PR #67 `test_requirement` implementation extension | Implementation extension / normative mismatch | PR #67 adds a top-level Test Case field not defined in inspected PR #64 normative specification. CI success does not resolve the authority gap. | Do not treat field as normative; do not infer requiredness. Any affected aggregation claim is BLOCKED. | Owner selects source amendment, implementation change or alternate representation; exact revisions reconciled. |
+| X-06 | PR #64 Section 5.1 and PR #67 Test Case schema both define `test_requirement`; PR #67 gap-assessment narrative still says otherwise | False-positive conflict at inspected source revisions / stale documentation narrative | PR #64 head `e296539...` defines the required field and aggregation semantics; PR #67 schema at `a141e064...` requires the same field and values. PR #67's PR description calls this contract harmonization. Its gap-assessment file contains stale contradictory statements. | Do not carry the mismatch as an owner decision or BLOCK aggregation solely on this basis. Independently review validator behavior and keep ODR-06 zero-required-test handling open. | Reconcile stale gap-assessment narrative in its owning PR/workstream; re-fetch exact source revisions before adoption. No ODR approval is needed to establish that the inspected source texts match. |
 | X-07 | PR #64 harness evidence flush/validation vs CLAV durability/receipt claims | Compatible intent; failure model unresolved | “Flush” is not a universal power-loss guarantee. | State only operations actually observed; no unsupported host/power-loss durability claim. | ODR-02 selected and corresponding failure model qualified. |
 | X-08 | PR #64 tiers vs O3D-01 Option C tier + capability applicability | Compatible after separation | Tier alone does not establish whether protected operations are modeled or invoked. | Declare tier and capability separately; complete-empty is not PASS. | ODR-06 representation resolved; O3D-01 remains accepted. |
 | X-09 | PR #64 product update/rollback cleanup vs supplement evidence cleanup | Scope overlap | Product data cleanup and qualification evidence cleanup are not the same authority domain. | Product operation authority remains in its own source; supplement governs evidence semantics only. | Confirm exact operation boundary in final clause approval. |
@@ -48,7 +48,7 @@ No row is considered closed merely because this register describes a safe interi
 | CLS-09 | Conditional / unresolved | ODR-05 exact scope and ODR-09 mutable state remain open. |
 | CLS-10 | Candidate for owner review | Preserves source retention policy without inventing indefinite retention. |
 | CLS-11 | Candidate for owner review | Preserves accepted O3D-01 Option C; ODR-06 representation remains open. |
-| CLS-12 | Conditional / unresolved | Required/optional aggregation blocked by PR #67 extension discrepancy and ODR-06. |
+| CLS-12 | Conditional / unresolved | `test_requirement` is source-aligned between PR #64 Section 5.1 and PR #67 schema at inspected revisions; ODR-06 zero-required-test representation and independent validator review remain open. |
 
 “Candidate for owner review” is not equivalent to approval. The owner may still reject or revise any clause.
 
@@ -56,7 +56,7 @@ No row is considered closed merely because this register describes a safe interi
 
 1. Confirm ODR-04 before finalizing ODR-05.
 2. Resolve or explicitly defer ODR-01/02/03/06/07/08/09 with safe BLOCKED behavior.
-3. Resolve PR #67 `test_requirement` discrepancy against PR #64's exact normative source.
+3. Independently verify PR #67 required/optional aggregation behavior against PR #64 Section 5.1; do not treat `test_requirement` as an unresolved source mismatch at the inspected revisions.
 4. Reconfirm PR #64 source heads and all pinned source blobs.
 5. Obtain owner disposition for CLS-01..12.
 6. Only after normative approval, produce the final traceability matrix and request separate implementation authorization.
