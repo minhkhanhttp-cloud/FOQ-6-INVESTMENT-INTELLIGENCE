@@ -164,3 +164,11 @@ The Owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause onl
 ### CLS-07 owner-disposition follow-up — 2026-12-27
 
 The Owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only**. The traceability row records the dispositive immutability boundary, evidence-qualified FAIL, BLOCKED treatment for unclassified later records, and the requirement for an approved separate-stream policy before diagnostic telemetry can be treated as non-dispositive. ODR-07 remains OPEN; no terminality option or event-stream design is selected.
+
+### ODR-07 Owner decision follow-up — Option B: Dispositive terminality (2026-12-27)
+
+The Owner selected **Option B — Dispositive terminality**. The selected semantic policy freezes the dispositive evidence/results and finalized closure claim at the finalization boundary. Positively established post-finalization dispositive mutation or change to the finalized claim is FAIL. Unclassified later records are not presumed to be diagnostic telemetry; they are excluded from the finalized set and make the affected closure claim BLOCKED when their classification/effect is material and unresolved.
+
+Diagnostic telemetry is non-dispositive only under an approved policy defining a separate stream/identity, classification, non-dispositive status/effect and exclusion from the finalized evidence set/digest. A label or timestamp alone is insufficient.
+
+ODR-07 remains OPEN for technical specification and evidence requirements. No event-stream, receipt, manifest, digest, ordering or validator design is selected; no implementation or qualification authority is granted.
