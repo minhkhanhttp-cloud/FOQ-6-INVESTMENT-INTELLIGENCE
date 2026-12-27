@@ -249,3 +249,15 @@ The owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause onl
 | PR #144 | Remains OPEN · DRAFT · unmerged |
 
 This addendum does not choose a fixture schema, mutation-policy vocabulary, expected-state representation, comparison algorithm, proof architecture or preservation event model. It does not authorize schema, validator, harness, test, runtime, workflow, filesystem, fixture mutation, cleanup, production, HPR-02 PASS, Phase A/B or release activity. HPR-02 remains FAIL / BLOCKED. No CI PASS or qualification PASS is claimed.
+
+### CLS-05 Owner disposition addendum — 2026-12-27
+
+The Owner selected **Option B — ACCEPT WITH CLARIFICATION** for CLS-05 at the semantic clause level only. The Supplement, Clause Traceability and Conflict Register now reflect the same disposition and limits.
+
+- Write completion, flush/sync completion, read-back verification, checksum verification and durability verification are distinct evidence states; attempted operations are not verified completion.
+- Same-environment read-back does not establish restart or power-loss durability.
+- A checksum mismatch is FAIL only where compared bytes, applicable declared algorithm, exact byte scope, valid reference data and comparison are independently established; otherwise the affected claim is BLOCKED.
+- ODR-02 and ODR-04 remain OPEN. No durability tier, failure model, canonicalization algorithm/library, digest implementation, schema, validator or platform guarantee is selected.
+- The disposition is semantic-only and does not normatively adopt CLS-05 or authorize tests, implementation, runtime, workflow, filesystem, fixture, cleanup, Phase A/B or release activity.
+
+**Audit qualification:** this is a documentation reconciliation, not a test run, CI PASS, durability qualification or HPR-02 gate transition. PR #144 remains OPEN · DRAFT · unmerged; HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED; Runs #2–#5 remain protected from retroactive reinterpretation.
