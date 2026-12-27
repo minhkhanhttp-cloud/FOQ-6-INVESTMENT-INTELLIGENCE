@@ -48,7 +48,7 @@ No row is considered closed merely because this register describes a safe interi
 | CLS-09 | OWNER ACCEPT WITH CLARIFICATION — semantic clause only | Owner selected Option B on 2026-12-27. Independently verifiable object identity/ownership/scope is required; pathname-only match is insufficient; positive excluded-object mutation is FAIL while unresolved identity/scope is BLOCKED. ODR-05 exact scope representation and ODR-09 mutable expected state remain OPEN; no path-normalization or cleanup authority. |
 | CLS-10 | OWNER ACCEPT WITH CLARIFICATION — semantic clause only | Owner selected Option B on 2026-12-27. Applicable source contract and declared retention policy remain controlling for scope/duration; no independent retention period, indefinite-retention obligation, deletion authority or implementation authority. |
 | CLS-11 | OWNER ACCEPTED AS WRITTEN — semantic clause only | Owner selected Option A on 2026-12-27; O3D-01 Option C retained; ODR-03 observation completeness and ODR-06 representation remain OPEN. |
-| CLS-12 | Conditional / unresolved | `test_requirement` is source-aligned between PR #64 Section 5.1 and PR #67 schema at inspected revisions; ODR-06 zero-required-test representation and independent validator review remain open. |
+| CLS-12 | OWNER ACCEPTED WITH CLARIFICATION — semantic clause only | Owner selected Option B on 2026-12-27. Required/optional classification and fail-closed aggregation are clarified; zero-required-test requires explicit immutable-plan schema-only intent; ODR-06 and independent validator review remain open. |
 
 Owner disposition is clause-specific. CLS-01, CLS-08 and CLS-11 are accepted as written at the semantic level only, subject to their recorded limits. CLS-09 is accepted with clarification at the semantic level only: independently verifiable object identity/ownership/scope is required; pathname-only matching is insufficient; ODR-05 and ODR-09 remain OPEN; no path-normalization, scope-encoding or cleanup authority is created. CLS-10 is accepted with clarification at the semantic level only: the applicable source contract and declared retention policy control scope and duration; this does not create an independent retention period, indefinite-retention obligation, deletion authority or implementation authority. All other candidate clauses remain unapproved unless separately decided. No clause is normatively adopted until the supplement adoption gates are satisfied.
 
@@ -69,3 +69,10 @@ Owner disposition is clause-specific. CLS-01, CLS-08 and CLS-11 are accepted as 
 - No fixture, filesystem, cleanup, installer, updater, rollback or production operation is performed.
 - PR #144 remains Draft; no merge or implementation is requested.
 - HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED; Runs #2–#5 preserved.
+
+
+## CLS-12 owner-disposition update — 2026-12-27
+
+The owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only**. The accepted boundaries are: mandatory source-aligned `test_requirement` with no inference; required FAIL versus required BLOCKED distinctions; optional outcomes cannot override required outcomes; counts/results are derived from Test Case records rather than caller summaries; and zero-required-test is schema-only only with explicit immutable-plan intent. An ambiguous or unverifiable declaration remains BLOCKED pending ODR-06.
+
+The decision is recorded in `docs/qualification/decisions/CLS-12_OWNER_DISPOSITION_V0.1.md`. This does not qualify PR #67, close ODR-06, normatively adopt CLS-12, or grant implementation/test/cleanup/production authority. ODR-01..09 remain OPEN; PR #144 remains Draft and unmerged; HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED.
