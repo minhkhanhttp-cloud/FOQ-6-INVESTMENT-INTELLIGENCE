@@ -167,3 +167,19 @@ The decision is recorded in `docs/qualification/decisions/CLS-09_OWNER_DISPOSITI
 The owner clarification does not select a path-normalization rule, canonical scope representation, digest, object-identity mechanism or mutable-fixture expected-state policy. No ODR is created, closed, accepted or deferred.
 
 **Addendum conclusion:** CLS-09 is owner accepted with clarification at the semantic clause level only. The cross-document disposition is synchronized, but normative adoption and implementation remain subject to the existing adoption gates and separate authorization.
+
+
+## CLS-12 owner-disposition addendum — 2026-12-27
+
+The project owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only** for CLS-12. The decision is recorded in `docs/qualification/decisions/CLS-12_OWNER_DISPOSITION_V0.1.md`.
+
+The accepted clarification establishes that:
+- `test_requirement` is mandatory under the aligned PR #64 Section 5.1 / PR #67 Test Case schema source contract, with exactly `required` or `optional`; no default or inference is allowed.
+- A positively failed required test is FAIL; a missing, NOT RUN, BLOCKED or unverifiable required test/evidence item is BLOCKED.
+- Optional outcomes are reported separately and cannot conceal or override required outcomes; caller-supplied PASS, labels, CI status and summary counts are not authoritative over record-derived results.
+- Required/optional counts and aggregation are recomputed from Test Case records and checked against the final result.
+- Zero-required-test is schema-only only where the immutable plan explicitly declares that intent. The schema's T0 / SCHEMA_ONLY constraint alone does not establish plan intent. If declaration or applicability is ambiguous or unverifiable, the result remains BLOCKED pending ODR-06.
+
+PR #64 Sections 5.1 and 9 and PR #67 schema/validator were inspected at the pinned revisions recorded in the decision record. Source-field alignment does not qualify the validator. Existing test evidence did not specifically establish optional-FAIL neutrality or the zero-required/schema-only plan-intent case; no tests were rerun for this disposition.
+
+ODR-06 and ODR-01..09 remain OPEN. CLS-12 is accepted at semantic level only and is not normatively adopted. No schema, validator, test, runtime, workflow, filesystem, fixture, cleanup, production, Phase A/B, release or qualification authority is granted. PR #144 remains OPEN · DRAFT and unmerged; HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED.
