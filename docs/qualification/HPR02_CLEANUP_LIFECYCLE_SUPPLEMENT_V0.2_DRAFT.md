@@ -178,6 +178,8 @@ Where ownership, retention status, evidence completeness or recovery relevance i
 
 ### CLS-11 — Tier and capability applicability
 
+**Owner disposition:** ACCEPTED AS WRITTEN (Option A; 2026-12-27, project conversation). The owner accepts the semantic clause exactly as drafted. ODR-03 and ODR-06 remain OPEN; no field representation, schema, validator, runtime or implementation authority is created.
+
 Each test MUST declare its environment tier separately from its protected-operation capability/applicability in the frozen plan, consistent with the owner-accepted O3D-01 Option C decision.
 
 - Schema-only T0 may declare a plan-bound complete-empty protected-operation inventory only when the frozen plan establishes that no protected operation is modeled or invoked.
@@ -270,8 +272,8 @@ Before this supplement becomes normative:
 
 - O3D-02 Option B: SELECTED as document architecture only.
 - O3D-01 Option C: ACCEPTED and retained as a constraint.
-- CLS-01 and CLS-08: OWNER ACCEPTED AS WRITTEN at the semantic level only, subject to their recorded limits; no clause is normatively adopted.
-- CLS-02..07 and CLS-09..12: REDLINE PROPOSALS; remain unapproved.
+- CLS-01, CLS-08 and CLS-11: OWNER ACCEPTED AS WRITTEN at the semantic level only, subject to their recorded limits; no clause is normatively adopted.
+- CLS-02..07, CLS-09 and CLS-10, CLS-12: REDLINE PROPOSALS; remain unapproved.
 - CLI-INV-01..10: proposal source only; no automatic adoption.
 - CLAV-01..25: candidate test vectors; mandatory status requires an approved test matrix.
 - ODR-01..09: OPEN in the inspected PR #76 register.
