@@ -37,7 +37,7 @@ No row is considered closed merely because this register describes a safe interi
 
 | Clause | Readiness | Reason |
 |---|---|---|
-| CLS-01 | Candidate for owner review | FAIL/BLOCKED distinction tightened; identifier model remains unselected. |
+| CLS-01 | OWNER ACCEPTED AS WRITTEN — semantic clause only | Owner selected Option A on 2026-12-27; ODR-03/ODR-04 remain OPEN, identifier model unselected, and normative adoption/implementation remain pending. |
 | CLS-02 | Conditional / unresolved | ODR-08 supersession and ODR-03 action/decision model remain open. |
 | CLS-03 | Conditional / unresolved | ODR-03 observation completeness and ODR-05 exact scope remain open. |
 | CLS-04 | Conditional / unresolved | ODR-01 event/proof and ODR-09 mutable expected state remain open. |
@@ -50,7 +50,7 @@ No row is considered closed merely because this register describes a safe interi
 | CLS-11 | Candidate for owner review | Preserves accepted O3D-01 Option C; ODR-06 representation remains open. |
 | CLS-12 | Conditional / unresolved | `test_requirement` is source-aligned between PR #64 Section 5.1 and PR #67 schema at inspected revisions; ODR-06 zero-required-test representation and independent validator review remain open. |
 
-“Candidate for owner review” is not equivalent to approval. The owner may still reject or revise any clause.
+Owner disposition is clause-specific. CLS-01 is accepted as written at the semantic level only; all other candidate clauses remain unapproved unless separately decided. No clause is normatively adopted until the supplement adoption gates are satisfied.
 
 ## 4. Required reconciliation sequence
 
