@@ -89,11 +89,15 @@ The clause does not select a canonical serialization, identifier registry or cau
 
 Where the frozen plan declares a cleanup-disposition obligation, the evidence MUST identify the decision identity, operation class, applicable target scope, disposition and plan linkage. The evidence MUST permit a reviewer to determine which decision is claimed to govern the operation without inferring it from filenames or free text.
 
-If the required decision is absent, ambiguous or cannot be resolved under an approved decision-state policy, the result MUST be BLOCKED. A positively established operation performed after an effective refusal, or two outcomes both positively asserted as effective for the same decision identity, MUST be FAIL. Where records instead represent distinct sequential decisions and the effective state depends on an unresolved supersession chain, the affected claim MUST be BLOCKED pending ODR-08.
+If the required decision is absent, ambiguous or cannot be resolved under an approved decision-state policy, the result MUST be BLOCKED. A positively established operation performed after an effective refusal MUST be FAIL when the operation is positively attributable to that refusal. Two outcomes (cleanup_authorized and cleanup_refused) both positively asserted as effective for exactly the same decision identity MUST be FAIL.
 
-A later decision MUST NOT silently rewrite an earlier decision. Whether and how a later decision may supersede an earlier one remains subject to ODR-08; until resolved, evidence that depends on an ambiguous supersession chain is BLOCKED. Actor authentication and complete decision-state semantics are not defined here.
+The same-identity conflict above is distinct from records that identify separate sequential decisions. A later separately identified decision MUST NOT be treated as superseding an earlier decision merely because of its timestamp, record order or later appearance. If the records represent distinct decisions and the effective disposition cannot be resolved under an explicitly approved decision-state/supersession policy, the affected claim MUST be BLOCKED pending ODR-08. No supersession policy is selected by this clarification.
+
+This clause does not establish the completeness of action discovery or define an authoritative action vocabulary; ODR-03 remains OPEN. Decision identity is not, by itself, proof of obligation identity or proof that all relevant actions were observed. Actor authentication and complete decision-state semantics remain outside this clause.
 
 **Redline rationale:** avoids inventing supersession rules while preserving fail-closed handling.
+
+**Owner disposition:** ACCEPT WITH CLARIFICATION — semantic clause only (Option B; 2026-12-27). The clarification above is limited to same-identity conflict classification and non-inference of supersession. ODR-03 and ODR-08 remain OPEN; no action vocabulary, discovery-completeness or supersession policy is selected. No normative adoption or implementation authority is created.
 
 ### CLS-03 — Protected-operation attribution and scope
 
