@@ -220,3 +220,13 @@ The decision is recorded in `docs/qualification/decisions/CLS-10_OWNER_DISPOSITI
 **AR-03 follow-up status:** the earlier readiness-label mismatch is resolved in the current v0.2 documents. The original AR-03 text remains as historical review reasoning; the owner decision supersedes its then-pending "candidate for owner review" disposition. This is semantic acceptance only, not normative adoption.
 
 ODR-01..09 remain OPEN. No ODR was created, closed, accepted or deferred. No schema, validator, runtime, workflow, test execution, cleanup, filesystem or production authority is created. PR #144 remains Draft and unmerged.
+
+### CLS-09 owner-disposition follow-up — 2026-12-27
+
+After the adversarial review's conditional CLS-09 assessment, the project owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only**.
+
+The accepted clarification requires independently verifiable object identity, ownership and scope; a pathname, filename, prefix or path-string match alone is insufficient. A positively established mutation of an excluded object is FAIL; unresolved identity, ownership, target membership or permitted effect is BLOCKED with state preserved and the applicable stop requirement observed. CLS-03 operation attribution remains distinct from CLS-09 object/effect boundaries.
+
+ODR-05 (exact scope representation) and ODR-09 (mutable-fixture expected-state semantics) remain OPEN. No path-normalization rule, scope serialization/digest, identity mechanism, cleanup authority or implementation authority is selected. The earlier clause-level review remains historical and is supplemented, not replaced, by this owner disposition.
+
+No CLS clause is normatively adopted by this decision. No schema, validator, test, runtime, workflow, filesystem, fixture, cleanup or production operation is authorized. PR #144 remains Draft and unmerged.
