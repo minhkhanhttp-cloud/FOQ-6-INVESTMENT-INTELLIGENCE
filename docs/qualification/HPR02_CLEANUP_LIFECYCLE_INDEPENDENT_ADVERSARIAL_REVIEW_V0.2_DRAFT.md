@@ -230,3 +230,12 @@ The accepted clarification requires independently verifiable object identity, ow
 ODR-05 (exact scope representation) and ODR-09 (mutable-fixture expected-state semantics) remain OPEN. No path-normalization rule, scope serialization/digest, identity mechanism, cleanup authority or implementation authority is selected. The earlier clause-level review remains historical and is supplemented, not replaced, by this owner disposition.
 
 No CLS clause is normatively adopted by this decision. No schema, validator, test, runtime, workflow, filesystem, fixture, cleanup or production operation is authorized. PR #144 remains Draft and unmerged.
+
+
+### CLS-12 owner-disposition follow-up — 2026-12-27
+
+The owner subsequently selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only** for CLS-12. The decision is recorded in `docs/qualification/decisions/CLS-12_OWNER_DISPOSITION_V0.1.md` and reconciled in the Supplement, Traceability and Conflict Register.
+
+The clarification preserves the source-aligned required/optional classification; distinguishes required FAIL from missing/unverifiable required BLOCKED; prevents optional outcomes and caller-supplied summaries from overriding required results; requires record-derived aggregation; and permits schema-only treatment of zero required tests only when explicitly declared in the immutable plan. Unclear or unverifiable plan intent remains BLOCKED pending ODR-06. The existing validator review/test-coverage gaps remain; no test was rerun and no validator qualification is claimed.
+
+ODR-06 and ODR-01..09 remain OPEN. CLS-12 is not normatively adopted. No schema, validator, test, runtime, workflow, filesystem, fixture, cleanup or production operation is authorized. PR #144 remains Draft and unmerged.
