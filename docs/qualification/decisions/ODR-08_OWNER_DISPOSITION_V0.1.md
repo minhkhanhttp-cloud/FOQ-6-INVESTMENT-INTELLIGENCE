@@ -35,11 +35,15 @@ ODR-08 remains OPEN. This selection does not resolve:
 
 These matters require separate source-aligned technical specification and review before normative adoption or implementation.
 
-## 4. Governance and safety boundary
+## 4. Technical specification proposal reference
+
+A separate non-normative candidate technical specification is maintained at `docs/qualification/decisions/ODR-08_TECHNICAL_SPECIFICATION_PROPOSAL_V0.1.md`. It is submitted for Owner review only and does not close ODR-08 or select schema, event, digest, storage, validator or test implementation. The proposal identifies dependencies on ODR-02, ODR-03, ODR-04, ODR-05 and ODR-06.
+
+## 5. Governance and safety boundary
 
 This is an Owner semantic policy selection for v0.2.0 only. It does not normatively adopt CLS-02 or any other clause; close ODR-08; approve schema, validator, tests, runtime, workflow, filesystem, fixture, cleanup, production, Phase A, Phase B, release or implementation; or change HPR-02 status.
 
-PR #144 remains OPEN · DRAFT · unmerged. HPR-02 remains FAIL / BLOCKED. Phase A remains NOT APPROVED. Phase B remains NOT AUTHORIZED. Runs #2–#5 remain protected from retroactive reinterpretation.
+The technical proposal is not normative and grants no implementation authority. PR #144 remains OPEN · DRAFT · unmerged. HPR-02 remains FAIL / BLOCKED. Phase A remains NOT APPROVED. Phase B remains NOT AUTHORIZED. Runs #2–#5 remain protected from retroactive reinterpretation.
 
 
 ### ODR-08 v0.2.0 scope clarification — Owner confirmation (2026-12-27)
