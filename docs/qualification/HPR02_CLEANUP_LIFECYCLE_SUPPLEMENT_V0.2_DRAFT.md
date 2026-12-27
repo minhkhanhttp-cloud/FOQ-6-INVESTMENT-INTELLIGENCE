@@ -170,11 +170,13 @@ Mutable-fixture expected-state semantics remain subject to ODR-09; exact scope s
 
 ### CLS-10 — Evidence and recovery-material preservation
 
-Qualification evidence, prior run artifacts and recovery material MUST be preserved in accordance with the applicable source contract and declared retention policy. A cleanup decision, test teardown or lifecycle action MUST NOT delete, overwrite, truncate or relocate evidence required to substantiate the run or recover from an interrupted operation.
+**Owner disposition:** ACCEPT WITH CLARIFICATION — semantic clause only (Option B; 2026-12-27, project conversation). The owner accepts the preservation principle with the clarification below. This is a clause-level semantic disposition only; it does not make CLS-10 normative or authorize implementation.
 
-Where ownership, retention status, evidence completeness or recovery relevance is ambiguous, the safe disposition is to preserve and report rather than perform speculative cleanup. This clause does not create an indefinite-retention requirement, define garbage collection, or authorize deletion.
+Qualification evidence, prior run artifacts and recovery material MUST be preserved in accordance with the applicable source contract and declared retention policy. The applicable source contract and retention policy remain controlling for retention scope and duration; this clause creates no independent retention period, extension, indefinite-retention obligation or retention schedule. A cleanup decision, test teardown or lifecycle action MUST NOT delete, overwrite, truncate or relocate evidence required to substantiate the run or recover from an interrupted operation.
 
-**Redline rationale:** preserves non-destructive safety while avoiding an unsupported perpetual-retention obligation.
+Where ownership, retention status, evidence completeness, applicable retention requirements or recovery relevance is ambiguous or cannot be verified, the safe interim disposition is to preserve and report rather than perform speculative cleanup. This clarification does not authorize deletion, garbage collection, shortening or extending a retention period, or any other change to the controlling retention policy.
+
+**Redline rationale:** preserves non-destructive safety while making explicit that the controlling source contract and retention policy determine retention scope and duration; no independent retention obligation or deletion authority is created.
 
 ### CLS-11 — Tier and capability applicability
 
@@ -273,7 +275,8 @@ Before this supplement becomes normative:
 - O3D-02 Option B: SELECTED as document architecture only.
 - O3D-01 Option C: ACCEPTED and retained as a constraint.
 - CLS-01, CLS-08 and CLS-11: OWNER ACCEPTED AS WRITTEN at the semantic level only, subject to their recorded limits; no clause is normatively adopted.
-- CLS-02..07, CLS-09 and CLS-10, CLS-12: REDLINE PROPOSALS; remain unapproved.
+- CLS-10: OWNER ACCEPTED WITH CLARIFICATION (Option B; 2026-12-27) at the semantic level only; the applicable source contract and declared retention policy control scope and duration; no independent retention period, indefinite retention, deletion authority or implementation authority is created.
+- CLS-02..07, CLS-09 and CLS-12: REDLINE PROPOSALS; remain unapproved.
 - CLI-INV-01..10: proposal source only; no automatic adoption.
 - CLAV-01..25: candidate test vectors; mandatory status requires an approved test matrix.
 - ODR-01..09: OPEN in the inspected PR #76 register.
