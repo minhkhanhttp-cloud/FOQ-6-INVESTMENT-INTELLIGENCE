@@ -1,0 +1,188 @@
+# HPR-02 Cleanup Lifecycle Independent Adversarial Review v0.2 — DRAFT
+
+**Status:** INDEPENDENT REVIEW ARTIFACT; NO CLAUSE APPROVED  
+**Target:** O3D-02 Option B v0.2 redline on PR #144  
+**Review scope:** CLS-01..12, CLAV-01..25, source alignment, internal consistency, and false PASS / false FAIL / false BLOCKED risks  
+**Review date:** 2026-12-27
+
+## 1. Executive disposition
+
+**Disposition: REVISION REQUIRED before owner clause review.**
+
+The v0.2 redline improves the distinction between positive invariant violations (FAIL) and absent, uncertain, or unverifiable evidence (BLOCKED). Its principal safety boundaries are generally sound: no inference of action-observation completeness, no inferred decision supersession, no durability claim beyond observed evidence, no mutable-fixture assumption, no automatic PASS from a caller, and no retroactive reinterpretation of Runs #2–#5.
+
+However, one material source-alignment error invalidates the current PR #144 conflict narrative:
+
+- The claimed PR #64 / PR #67 `test_requirement` normative mismatch is **not present at the pinned source revisions**.
+- PR #64's exact head commit already defines `test_requirement` and its required/optional aggregation semantics.
+- PR #67's Test Case schema requires the same field and values.
+- PR #67's PR description explicitly records this as contract harmonization, not a new extension.
+- A separate gap-assessment document still contains stale statements that contradict those source artifacts and the PR #67 description.
+
+The v0.2 documents must correct this before owner review. This finding does not approve PR #67, any other schema behavior, or implementation.
+
+No ODR is closed by this review. No CLS clause is approved. No implementation or qualification authority is created.
+
+## 2. Source revisions inspected
+
+| Source | Exact revision / artifact | Review use |
+|---|---|---|
+| PR #64 | Head commit `e29653930b2f9740bdf746e7f38db4ff33fe8f08` | Normative evidence specification and source contract |
+| PR #64 specification | `docs/FOQ6_QUALIFICATION_EVIDENCE_SCHEMA_SPECIFICATION_V0.1.md`, blob `7de1c293125001f684e19b932fa06339d8169df0` | Section 5 and 5.1 test-level requiredness |
+| PR #67 | Head commit `a141e0643a67c76a8456101be2b4d1d6266ca073` | Schema and implementation evidence |
+| PR #67 Test Case schema | `schemas/hpr02/evidence/v0.1/test-case.schema.json` | Required field and enum for `test_requirement` |
+| PR #67 gap assessment | `docs/HPR02_SCHEMA_V0.1_IMPLEMENTATION_GAP_ASSESSMENT.md` | Cross-document consistency check; contains stale mismatch statements |
+| PR #69 | Cleanup Lifecycle Adversarial Validation v0.1, source artifact blob `c2954a7bab5d14c6961a63ac41f730fc82296d3a` | CLI-INV / CLAV proposal semantics only |
+| PR #76 | `docs/qualification/hpr02-owner-decision-register-v0.1.md`, blob `0a598cd91526776318bca8faae3a77c409b5bb2f` | ODR-01..09 status and dependency map |
+| PR #144 | Head commit `102cf7d5998f9fa0de8992dd74a9fe7c97732130` at review start | v0.2 draft under review |
+
+The PR #64 head was fetched directly and confirmed to be commit `e296539...`; this is not a stale-branch inference. The specification blob at that revision includes the requiredness addition.
+
+## 3. Material finding AR-01 — false PR #64 / PR #67 requiredness conflict
+
+**Severity: CRITICAL SOURCE-ALIGNMENT ERROR**
+
+### Evidence
+
+PR #64 specification, Section 5:
+- lists `test_requirement` as a required test-level classification;
+- defines exactly `required` or `optional`;
+- Section 5.1 requires the field explicitly, prohibits defaults/inference, and defines required/optional aggregation;
+- distinguishes test-level requiredness from assertion-level requiredness.
+
+PR #67 Test Case schema:
+- includes `test_requirement` in the top-level `required` array;
+- defines the property with enum values `required` and `optional`.
+
+PR #67 PR description:
+- says the existing v0.1 schema already requires the field;
+- says the normative Test Case specification in PR #64 has now been updated to define the same field and semantics;
+- classifies the change as contract harmonization, with no duplicate field and no schema/validator behavior change.
+
+### Contradictory stale artifact
+
+PR #67's `HPR02_SCHEMA_V0.1_IMPLEMENTATION_GAP_ASSESSMENT.md` still says in XW-02 and its remaining-gaps table that PR #64 does not define the field and that it remains an unaccepted implementation extension. Those statements contradict the actual PR #64 head and the PR #67 PR description.
+
+### Affected v0.2 locations
+
+- Supplement CLS-12 and its rationale.
+- Traceability Section 3, “PR #64 / PR #67 aggregation conflict”.
+- Traceability row CLS-12.
+- Conflict Register X-06.
+- Conflict Register readiness / adoption gates where the supposed mismatch is treated as an outstanding owner decision.
+- PR #144 description's approval-boundary statement that PR #67's field is an unapproved extension.
+
+### Required correction
+
+1. Remove the claim that PR #67 introduced a field absent from PR #64.
+2. Reclassify X-06 as **no longer a source conflict at the inspected revisions / source harmonization confirmed**. Do not close or rewrite any unrelated ODR.
+3. Revise CLS-12 to refer to the existing PR #64 required/optional contract and its corresponding PR #67 implementation, while retaining the requirement for independent verification of aggregation behavior and evidence completeness.
+4. Remove the false statement that requiredness-dependent claims are blocked solely because the field is disputed.
+5. Record the stale PR #67 gap-assessment text as a separate documentation inconsistency for its owning workstream. Do not edit PR #67 in this O3D-02 review.
+6. Re-fetch the exact source heads at normative adoption; this review only confirms the revisions listed in Section 2.
+
+**Important boundary:** This correction does not mean PR #67 is accepted, its tests are sufficient, its validator is qualified, or HPR-02 can PASS. Other implementation gaps and qualification boundaries remain.
+
+## 4. Clause-level adversarial review
+
+| Clause | Review result | False-result risk / required treatment |
+|---|---|---|
+| CLS-01 | **Conditionally sound** | Positive cross-run or type-confused references may FAIL only when the reference identity and expected type are established by the applicable contract. Missing, dangling, ambiguous or unresolvable references remain BLOCKED unless independent evidence already proves a violation. Do not infer an identity registry or causal model. |
+| CLS-02 | **Conditionally sound; clarify CLAV-03** | Keep the distinction between two outcomes both asserted as effective for the same decision identity (positive conflict) and a later separately identified decision whose supersession/effective status cannot be resolved under ODR-08. The former can FAIL; the latter remains BLOCKED pending policy. |
+| CLS-03 | **Sound** | The draft correctly prevents “no operation observed” from becoming proof that no operation occurred without a completeness guarantee. Positive, attributable out-of-scope or refused operations can FAIL. |
+| CLS-04 | **Sound with ODR-09 gate** | Immutable/observe-only mismatch can FAIL. Mutable fixtures must be compared with a plan-declared expected state; where that policy is unresolved, claims remain BLOCKED. A refusal or matching digest alone is not preservation proof. |
+| CLS-05 | **Sound with ODR-02/04 gate** | Do not equate write, flush, read-back, host-crash durability, and power-loss durability. A checksum failure is FAIL only when the relevant bytes, declared algorithm, scope and comparison are independently established; otherwise BLOCKED. |
+| CLS-06 | **Conditionally sound** | A missing required finalization or incomplete inventory is BLOCKED. Ordering contradiction or positively contradictory terminal claims can FAIL only with trusted ordering and applicability evidence. Keep ODR-02/04/07 open. |
+| CLS-07 | **Sound with ODR-07 gate** | Proven dispositive post-finalization mutation can FAIL. Unclassified later records remain BLOCKED and must not be silently incorporated. Do not prohibit every later diagnostic record absent an approved stream policy. |
+| CLS-08 | **Sound** | Unknown/omitted/malformed values must not default to PASS. Unknown enum is BLOCKED unless an applicable closed contract and positive evidence establish a contradictory value/invariant violation. |
+| CLS-09 | **Sound with ODR-05/09 gate** | Keep operation attribution (CLS-03) distinct from object/effect boundary. FAIL requires positive evidence of an excluded-object mutation; unresolved identity, ownership or scope is BLOCKED and state is preserved. |
+| CLS-10 | **Substantively sound; readiness label inconsistent** | The preservation rule aligns with the data-safety source's evidence/recovery preservation and default-preserve policy. It must not imply indefinite retention or new deletion authority. Resolve the readiness-table mismatch noted in AR-03. |
+| CLS-11 | **Sound with ODR-06 gate** | Tier and capability/applicability remain separate under O3D-01 Option C. Complete-empty is a plan-bound applicability declaration, never PASS or operation authority. |
+| CLS-12 | **Revise source rationale; aggregation principle sound** | Remove the false PR #64 / #67 field conflict. Preserve the valid principle that caller PASS, CI status, or optional checks cannot override a required FAIL/BLOCKED condition. PR #64 Section 5.1 and the PR #67 schema must be the source basis. |
+
+## 5. CLAV-01..25 adversarial disposition review
+
+The following review treats CLAVs as **candidate vectors only**, not mandatory tests. Applicability must be established by an approved frozen plan and an owner-approved test matrix.
+
+| CLAV | v0.2 result | Independent review |
+|---|---|---|
+| 01 | PASS eligible | **Retain with ceiling.** Requires a complete, applicable evidence set and all adopted obligations satisfied; never implies suite or HPR-02 PASS by itself. |
+| 02 | PASS eligible | **Retain with ceiling.** Refusal is compatible with PASS only if cleanup is genuinely optional under the plan, no action occurred, and independent preservation evidence plus closure are valid. |
+| 03 | BLOCKED / FAIL | **Clarify split.** FAIL when both authorized and refused outcomes are positively asserted as effective for the same decision identity. BLOCKED when the records represent a possible later decision/supersession chain whose effective state cannot be determined under ODR-08. Do not let the broad “supersession unresolved” wording mask a direct same-identity conflict. |
+| 04 | BLOCKED | **Retain.** The vector expressly has a disposition obligation but neither outcome. A valid complete-empty plan is a different applicability case, not a PASS for this vector. |
+| 05 | FAIL | **Retain.** Requires positive attribution of the action to the effective refusal; uncertain attribution is BLOCKED. |
+| 06 | FAIL / BLOCKED | **Retain.** FAIL only where object identity, protected status, authorization boundary and observed effect are positively established; otherwise BLOCKED. |
+| 07 | BLOCKED | **Retain.** Missing required after-capture prevents a preservation claim. ODR-01 still decides whether a distinct event is independently mandatory. |
+| 08 | FAIL for immutable; BLOCKED for mutable | **Retain.** For mutable fixtures, expected-state semantics under ODR-09 must be resolved before classifying a difference. |
+| 09 | FAIL for immutable; BLOCKED for mutable | **Retain.** Same distinction as CLAV-08; length alone is not a complete integrity model. |
+| 10 | BLOCKED | **Retain.** Matching digest without trustworthy capture provenance cannot establish preservation. |
+| 11 | FAIL / BLOCKED | **Retain.** Positive cross-run reference is FAIL; missing/dangling/ambiguous linkage is BLOCKED. |
+| 12 | BLOCKED | **Retain.** Missing required flush evidence blocks the durability claim; do not imply power-loss behavior. |
+| 13 | FAIL if mismatch verified | **Tighten qualifier.** FAIL only if the checksum mismatch is verified against a declared, applicable algorithm and exact byte scope. If ODR-04 or the digest basis prevents independent verification, BLOCKED. |
+| 14 | FAIL | **Retain.** Requires trusted ordering evidence and a plan-declared required closure event. |
+| 15 | BLOCKED | **Retain.** Missing required finalization blocks; a plan may declare finalization inapplicable only through an approved applicability rule. |
+| 16 | FAIL / BLOCKED | **Retain.** Proven dispositive mutation is FAIL; unclassified post-finalization record is BLOCKED. |
+| 17 | BLOCKED | **Retain.** Requires plan-bound inventory completeness and resolved applicability. |
+| 18 | BLOCKED / FAIL | **Retain with precision.** Duplicate records alone do not establish contradictory content. BLOCKED while effective terminal state is unresolved; FAIL for positively contradictory terminal claims or a proven prohibited mutation under the approved policy. |
+| 19 | BLOCKED | **Retain.** Unknown safety-critical enum is not silently accepted; positive contradiction under an approved closed enum policy may be FAIL. |
+| 20 | FAIL for proven coercion; BLOCKED for absent evidence | **Retain.** PR #64 prohibits defaults/inference for test requiredness and requires explicit evidence fields; a proven unsafe truthiness coercion is an implementation violation when tested against the applicable approved contract. |
+| 21 | BLOCKED | **Retain.** Caller PASS cannot satisfy missing required evidence. Do not classify the missing evidence itself as a proven destructive/invariant violation. |
+| 22 | BLOCKED | **Retain.** Requires a complete plan-bound fixture inventory; one valid fixture does not close omitted required fixtures. |
+| 23 | FAIL / BLOCKED | **Retain.** FAIL for positively established protected mutation; BLOCKED where mutable fixture policy or expected state is unresolved. |
+| 24 | BLOCKED | **Retain.** Refusal is not preservation proof. A claim without proof cannot PASS. |
+| 25 | BLOCKED | **Retain.** No independently verifiable closure means no closure claim; do not overstate durability. |
+
+## 6. Internal consistency finding AR-03 — CLS-10 readiness mismatch
+
+**Severity: MODERATE EDITORIAL / TRACEABILITY DEFECT**
+
+The Traceability v0.2 table labels CLS-10 “Revised”. The Conflict Register v0.2 readiness table labels CLS-10 “Candidate for owner review”. The supplement itself states a bounded preservation obligation that follows the applicable source retention policy and explicitly disclaims indefinite retention and deletion authority.
+
+Recommended reconciliation:
+- classify CLS-10 consistently as **Candidate for owner review, subject to confirmation of the controlling retention source and exact evidence/recovery scope**; or
+- if the author intends “Revised” to mean a materially changed candidate rather than readiness, define that vocabulary and use it consistently across both tables.
+
+Do not treat either label as owner approval.
+
+## 7. False PASS / false FAIL / false BLOCKED checks
+
+### False PASS controls retained
+- No PASS from refusal alone.
+- No PASS from matching digest without provenance and inventory completeness.
+- No PASS from complete-empty applicability alone.
+- No PASS from caller-supplied result, test label, CI status or optional test outcome.
+- No PASS from a T0/T1 result as a higher-tier qualification claim.
+- No PASS from unproven operation-observation completeness or unsupported durability.
+
+### False FAIL controls retained
+- Missing, dangling, ambiguous or unverifiable evidence is not automatically a positive violation.
+- Mutable-fixture differences are not automatically FAIL before expected-state policy is resolved.
+- Unclassified post-finalization telemetry is not automatically a dispositive mutation.
+- Unknown enum/value is BLOCKED unless a positive contradiction is established under an applicable approved contract.
+- A checksum discrepancy is FAIL only when the comparison basis is independently valid.
+
+### False BLOCKED risk requiring correction
+- CLAV-03 must not be left BLOCKED merely because ODR-08 is open when the evidence positively establishes both authorized and refused outcomes as effective for the same decision identity.
+- The false PR #64 / PR #67 `test_requirement` conflict must not be used to block aggregation claims at the inspected revisions. Other genuine evidence, plan, or validator gaps may still independently block a claim.
+
+## 8. Required v0.2 corrections before owner review
+
+1. Correct AR-01 throughout the supplement, traceability, conflict register and PR #144 body; remove the false X-06 mismatch.
+2. Update the CLS-12 source mapping and rationale to cite PR #64 Section 5.1 and the matching PR #67 Test Case schema.
+3. Clarify CLAV-03's direct same-identity conflict versus unresolved later supersession case.
+4. Add the explicit declared-algorithm / exact-byte-scope qualifier to CLAV-13.
+5. Reconcile CLS-10 readiness wording between the traceability and conflict register.
+6. Keep all ODR-01..09 OPEN unless the owner separately records a decision through the proper governance process.
+7. Re-fetch and record exact source heads before normative adoption; a branch name alone is not source identity.
+
+## 9. Governance and safety boundary
+
+- This review approves no CLS clause, CLI-INV invariant, CLAV vector, schema, validator, workflow, or runtime behavior.
+- ODR-01..09 remain OPEN in the inspected PR #76 register.
+- PR #64, #67, #69 and #76 are source artifacts only and are not modified by this review.
+- PR #144 remains Draft; this review does not request merge.
+- No schema, validator, test, runtime, workflow, filesystem, fixture, cleanup, installer, updater, rollback, T1/T2/T3/T4 or production operation is performed or authorized.
+- HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED.
+- Runs #2–#5 remain historical evidence and are not reinterpreted.
+
+**Conclusion:** v0.2's fail-closed architecture is directionally sound, but the false requiredness conflict and the identified consistency refinements must be corrected before presenting CLS-01..12 for owner disposition. This review is not normative approval.
