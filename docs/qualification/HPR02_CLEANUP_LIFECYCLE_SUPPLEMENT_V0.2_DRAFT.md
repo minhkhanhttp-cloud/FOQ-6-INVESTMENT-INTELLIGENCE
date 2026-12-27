@@ -71,9 +71,11 @@ A missing fact MUST NOT be upgraded to a positive violation without evidence. A 
 
 ## 4. Clause-level redline v0.2
 
-All clauses below remain **PROPOSED / NOT APPROVED**. The disposition notes are review guidance, not normative requirements.
+All clauses below remain **non-normative** pending completion of the adoption gates. Owner dispositions are recorded separately; an owner-accepted clause is not automatically a fully adopted normative requirement.
 
 ### CLS-01 — Run identity and typed reference integrity
+
+**Owner disposition:** ACCEPTED AS WRITTEN (Option A; 2026-12-27, project conversation). This accepts the semantic clause text only. ODR-03 and ODR-04 remain OPEN; normative adoption, identifier design and implementation remain pending.
 
 Every lifecycle decision, protected-operation observation, fixture record, evidence-closure record and finalization record that participates in a claim MUST identify the same immutable run identity. Every applicable fixture, obligation, decision, operation, artifact and manifest reference MUST resolve to an identity of the declared type within that run and declared scope.
 
