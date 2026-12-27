@@ -193,7 +193,7 @@ The required/optional classification MUST come from the applicable approved, imm
 
 A suite result whose requiredness cannot be established from the applicable immutable plan/schema, or whose zero-required-test applicability depends on unresolved ODR-06, is BLOCKED. A positively failed required test is FAIL; a missing/unverifiable required test or evidence item is BLOCKED. Optional-test outcomes cannot downgrade either result. PR #67 implementation behavior and test evidence still require independent review; source-field alignment alone does not establish validator correctness or qualification.
 
-**Redline rationale:** resolves the immediate governance ambiguity without approving PR #67's extension.
+**Redline rationale:** retains fail-closed aggregation while distinguishing the aligned v0.1 source field from separate implementation qualification; it does not approve PR #67 as a whole.
 
 ## 5. Evidence relationship requirements (semantic only)
 
