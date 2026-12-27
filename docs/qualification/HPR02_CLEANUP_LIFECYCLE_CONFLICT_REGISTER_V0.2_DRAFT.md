@@ -46,11 +46,11 @@ No row is considered closed merely because this register describes a safe interi
 | CLS-07 | Conditional / unresolved | ODR-07 post-finalization stream policy remains open. |
 | CLS-08 | OWNER ACCEPTED AS WRITTEN — semantic clause only | Owner accepted the fail-closed semantic rule exactly as drafted; ODR-03/04/06 remain OPEN and no enum, schema or implementation is selected. |
 | CLS-09 | Conditional / unresolved | ODR-05 exact scope and ODR-09 mutable state remain open. |
-| CLS-10 | Candidate for owner review | Preserves source retention policy without inventing indefinite retention. |
+| CLS-10 | OWNER ACCEPT WITH CLARIFICATION — semantic clause only | Owner selected Option B on 2026-12-27. Applicable source contract and declared retention policy remain controlling for scope/duration; no independent retention period, indefinite-retention obligation, deletion authority or implementation authority. |
 | CLS-11 | OWNER ACCEPTED AS WRITTEN — semantic clause only | Owner selected Option A on 2026-12-27; O3D-01 Option C retained; ODR-03 observation completeness and ODR-06 representation remain OPEN. |
 | CLS-12 | Conditional / unresolved | `test_requirement` is source-aligned between PR #64 Section 5.1 and PR #67 schema at inspected revisions; ODR-06 zero-required-test representation and independent validator review remain open. |
 
-Owner disposition is clause-specific. CLS-01, CLS-08 and CLS-11 are accepted as written at the semantic level only, subject to their recorded limits; all other candidate clauses remain unapproved unless separately decided. No clause is normatively adopted until the supplement adoption gates are satisfied.
+Owner disposition is clause-specific. CLS-01, CLS-08 and CLS-11 are accepted as written at the semantic level only, subject to their recorded limits. CLS-10 is accepted with clarification at the semantic level only: the applicable source contract and declared retention policy control scope and duration; this does not create an independent retention period, indefinite-retention obligation, deletion authority or implementation authority. All other candidate clauses remain unapproved unless separately decided. No clause is normatively adopted until the supplement adoption gates are satisfied.
 
 ## 4. Required reconciliation sequence
 
