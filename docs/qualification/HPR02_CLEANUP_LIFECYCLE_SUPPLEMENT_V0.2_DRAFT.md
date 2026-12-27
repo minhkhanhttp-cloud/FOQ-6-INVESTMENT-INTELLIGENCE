@@ -113,18 +113,24 @@ This clause does not define the complete action vocabulary, executor, telemetry 
 
 ### CLS-04 — Fixture class, expected state and preservation evidence
 
-Before execution, every fixture relevant to a claim MUST be bound to a plan-declared fixture identity, scope and policy class. At minimum, the plan must distinguish:
+Before execution, every fixture relevant to a claim MUST be bound to a plan-declared fixture identity, scope and policy class. At minimum, the plan MUST distinguish:
 1. immutable/observe-only fixtures, for which the protected state is expected to remain unchanged;
-2. mutable fixtures with an explicitly declared expected post-operation state or transformation; and
+2. mutable fixtures with an explicitly declared, verifiable expected post-operation state or transformation; and
 3. fixtures outside the claim's applicability, which MUST NOT be counted as evidence for that claim.
 
-For immutable/observe-only fixtures, a verified mismatch in protected bytes, length, identity or required inventory MUST be FAIL. For mutable fixtures, the comparison target is the predeclared expected state, not automatic byte-for-byte equality with the baseline. Until ODR-09 defines accepted expected-change semantics, any claim depending on mutable-fixture interpretation is BLOCKED.
+For immutable/observe-only fixtures, a verified mismatch in protected bytes, length, identity or required inventory MUST be FAIL. Missing, unknown, incomplete or unverifiable baseline/after-operation evidence, fixture identity or required inventory MUST be BLOCKED unless independent evidence already establishes a specific prohibited mutation, in which case that violation remains FAIL.
 
-Missing, unknown, unbound, incomplete or unverifiable required before/after evidence MUST be BLOCKED. A refusal event, authorization decision or cleanup outcome alone MUST NOT prove preservation. A matching digest/length alone MUST NOT prove capture provenance, source identity, inventory completeness or durability.
+For mutable fixtures, an operation MUST NOT be described as preservation merely because it was authorized or expected. The comparison target is the predeclared expected post-operation state or transformation, not automatic byte-for-byte equality with the baseline. A mutation positively established to exceed the declared policy or contradict the declared expected state MUST be FAIL. If the policy, expected state, fixture binding or comparison evidence is missing, ambiguous or unverifiable, any claim depending on that mutable-fixture interpretation MUST be BLOCKED. Until ODR-09 defines accepted expected-change semantics, mutable-fixture claims remain BLOCKED.
+
+Fixtures outside the claim's applicability MUST NOT be counted as preservation evidence for that claim and MUST NOT be used to infer preservation or mutation outcomes within the claim's protected scope.
+
+Missing, unknown, unbound, incomplete or unverifiable required before/after evidence MUST be BLOCKED. A refusal event, authorization decision or cleanup outcome alone MUST NOT prove preservation. A matching digest/length alone MUST NOT prove capture provenance, source identity, inventory completeness or durability. A matching baseline digest is not a valid expected-state proof for a mutable fixture unless the declared expected state itself is unchanged.
 
 Whether a distinct preservation event is independently mandatory in addition to proof remains subject to ODR-01. Until that decision is resolved, this clause requires verifiable preservation evidence for a preservation claim but does not independently mandate a second event type.
 
-**Redline rationale:** resolves the immutable-versus-mutable conflation without deciding ODR-01 or ODR-09.
+This clause does not choose a fixture schema, expected-state representation, mutation-policy vocabulary, comparison algorithm or proof architecture. Those design decisions remain subject to ODR-09 and other applicable open decisions.
+
+**Redline rationale:** clarifies fail-closed outcomes for immutable and mutable fixtures, prevents expected mutation from being mislabeled as preservation, and preserves ODR-01/ODR-09 as unresolved owner decisions.
 
 ### CLS-05 — Evidence closure and accurately stated durability
 
@@ -288,7 +294,8 @@ Before this supplement becomes normative:
 - CLS-09: OWNER ACCEPTED WITH CLARIFICATION (Option B; 2026-12-27) at the semantic level only; independently verifiable object identity/ownership/scope is required, pathname-only identification is insufficient, and positive excluded-object mutation is distinguished from unresolved identity/scope; ODR-05/09 remain OPEN; no path-normalization, scope-encoding, cleanup or implementation authority is created.
 - CLS-10: OWNER ACCEPTED WITH CLARIFICATION (Option B; 2026-12-27) at the semantic level only; the applicable source contract and declared retention policy control scope and duration; no independent retention period, indefinite retention, deletion authority or implementation authority is created.
 - CLS-02 and CLS-03: OWNER ACCEPTED WITH CLARIFICATION (Option B; 2026-12-27) at the semantic level only; CLS-02 retains ODR-03/08 OPEN and CLS-03 retains ODR-03/05 OPEN; neither clause is normatively adopted.
-- CLS-04..07: REDLINE PROPOSALS; remain unapproved.
+- CLS-04: OWNER ACCEPTED WITH CLARIFICATION (Option B; 2026-12-27) at the semantic level only; ODR-01/09 remain OPEN; no event/proof model or mutable expected-state design is selected.
+- CLS-05..07: REDLINE PROPOSALS; remain unapproved.
 - CLS-12: OWNER ACCEPTED WITH CLARIFICATION (Option B; 2026-12-27) at the semantic level only; ODR-06 remains OPEN; no validator qualification or implementation authority.
 - CLI-INV-01..10: proposal source only; no automatic adoption.
 - CLAV-01..25: candidate test vectors; mandatory status requires an approved test matrix.
@@ -329,3 +336,8 @@ The accepted clarification is limited to the following:
 - CLS-03 selects no complete action vocabulary, observation adapter, telemetry source or completeness mechanism.
 
 ODR-03 (action vocabulary/discovery/observation completeness) and ODR-05 (scope representation/verification) remain OPEN. This disposition does not close, accept or defer either ODR and does not make CLS-03 normative. No schema, validator, harness, test, runtime, workflow, filesystem, fixture, cleanup, production, HPR-02 PASS, Phase A/B, release or implementation authority is granted.
+
+
+### CLS-04 owner-disposition follow-up — 2026-12-27
+
+The owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only** for CLS-04. Immutable/observe-only fixtures require unchanged protected state; a positively verified prohibited mismatch is FAIL. Missing or unverifiable required evidence is BLOCKED unless independent evidence establishes a specific violation. Mutable-fixture evaluation is against a predeclared expected post-state/transformation, not automatically against baseline equality; a positively established out-of-policy or expected-state contradiction is FAIL, while missing/ambiguous/unverifiable policy, expected state, binding or comparison evidence is BLOCKED. Expected mutation is not labeled preservation. Out-of-applicability fixtures do not contribute to the claim. ODR-01 and ODR-09 remain OPEN; no event/proof model, schema, policy vocabulary, expected-state representation, comparison algorithm or proof architecture is selected. This semantic disposition grants no implementation or qualification authority.
