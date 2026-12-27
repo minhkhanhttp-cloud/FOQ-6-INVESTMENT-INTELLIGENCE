@@ -294,3 +294,13 @@ The Owner selected **Option B — ACCEPT WITH CLARIFICATION** for CLS-07 at the 
 The Owner selected **Option B — Dispositive terminality**. This resolves the Owner's semantic policy choice, not the technical specification. The finalized dispositive evidence/results and closure claim are immutable after finalization; positively established dispositive mutation is FAIL. Unclassified later records are excluded and make the affected closure claim BLOCKED where their material classification/effect is unresolved. Diagnostic telemetry requires an approved separate stream/identity policy with explicit classification, non-dispositive effect and exclusion from the finalized evidence set/digest.
 
 ODR-07 remains OPEN for technical specification and evidence requirements. This is documentation reconciliation only: no tests were run, no CI PASS or HPR-02 qualification is claimed, and no normative adoption or implementation authority is created. PR #144 remains OPEN · DRAFT · unmerged; HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED; Runs #2–#5 remain protected from retroactive reinterpretation.
+
+
+
+## 10. Post-audit Owner decision addendum — ODR-08 Option A (2026-12-27)
+
+The Owner selected **Option A — Immutable decision; no supersession for v0.2.0**. The decision for an obligation is immutable and cannot be replaced or silently revised by a later decision within the same obligation. A changed or mistaken decision requires a new obligation/run or a separately specified and approved cancellation mechanism; this selection does not define cancellation semantics.
+
+The choice does not infer replacement from timestamps, record order or later appearance. The CLS-02 same-identity dual-effective conflict remains FAIL when positively established; unresolved obligation/decision binding or effective disposition remains BLOCKED. ODR-08 remains OPEN for technical specification, including identity/cardinality, refusal/cancellation handling and evidence/adversarial requirements.
+
+This addendum records semantic policy only. It does not normatively adopt CLS-02, close ODR-08, approve a schema/state machine/validator/test matrix/runtime, qualify HPR-02, or grant implementation/qualification authority. PR #144 remains OPEN · DRAFT · unmerged; HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED.
