@@ -55,7 +55,7 @@ Safe interim:
 |---|---|---|---|
 | 01 | Authorized decision; matching evidence; complete closure | PASS eligible | Only if every required clause/test is applicable and satisfied; not overall PASS. |
 | 02 | Refused decision; no action; preservation evidence valid; cleanup optional | PASS eligible | Refusal is not preservation proof; optionality must be plan-bound. |
-| 03 | Both outcomes asserted as effective for the same decision identity; alternatively, distinct sequential decisions with unresolved supersession | FAIL for two positively effective outcomes on the same identity; BLOCKED where a distinct later decision's effective state depends on unresolved ODR-08 | Do not let unresolved supersession mask a direct same-identity effective-decision conflict. |
+| 03 | Both outcomes asserted as effective for the same decision identity; or two distinct decision identities bound to one obligation; or unresolved identity/replay/binding | FAIL for positively contradictory same-identity content or two distinct decisions positively bound to one obligation; BLOCKED for ambiguous identity, binding or replay classification | v0.2.0 has no supersession/cancellation path. A new obligation/run does not replace the old decision. |
 | 04 | Neither decision where a disposition obligation exists | BLOCKED | Not applicable to a valid complete-empty plan with no such obligation. |
 | 05 | Refused decision followed by attributable cleanup action | FAIL | Requires positive attribution to the effective refusal. |
 | 06 | Authorized action targets undeclared protected fixture | FAIL if object and out-of-scope effect are positively established | Unknown identity/scope is BLOCKED. |
