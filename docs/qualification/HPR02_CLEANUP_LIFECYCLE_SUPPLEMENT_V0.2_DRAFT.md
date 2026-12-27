@@ -176,6 +176,12 @@ A later record whose dispositive or diagnostic status cannot be determined MUST 
 
 **Redline rationale:** distinguishes proven dispositive mutation from unclassified telemetry and prevents telemetry from silently improving a result.
 
+**Owner disposition:** ACCEPT WITH CLARIFICATION — semantic clause only (Option B; 2026-12-27).
+
+The dispositive evidence/result set used for finalization MUST remain unchanged after the declared finalization boundary. A post-finalization change, replacement, invalidation or improvement to a dispositive record, or a lifecycle action positively established to change the finalized claim, MUST be FAIL. A later record whose dispositive/diagnostic classification or effect cannot be established MUST be excluded from the finalized evidence set and MUST cause the affected closure claim to be BLOCKED.
+
+Diagnostic telemetry is not categorically prohibited after finalization, but may be treated as non-dispositive only under an approved policy that defines its separate stream/identity, classification, non-dispositive effect and exclusion from the finalized evidence digest. The mere label “diagnostic” or later timestamp is not sufficient proof of non-dispositive status. ODR-07 remains OPEN; no terminality option, event-stream architecture, receipt, digest or telemetry policy is selected by this semantic disposition. No normative adoption or implementation/test/validator/runtime/workflow/filesystem/fixture/cleanup/qualification/Phase A/B/release authority is granted.
+
 ### CLS-08 — Fail-closed treatment of unknown and omitted values
 
 **Owner disposition:** ACCEPTED AS WRITTEN (semantic clause only; 2026-12-27, project conversation). The owner accepts this clause exactly as drafted at the semantic level. ODR-03, ODR-04 and ODR-06 remain OPEN; no enum, schema, validator, runtime or implementation authority is created.
@@ -364,3 +370,10 @@ The owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause onl
 The Owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only**. Finalization binds immutable run identity, the declared result/closure boundary and the exact evidence set; completeness is checked against the approved immutable plan, not merely a self-declared list. Missing or unverifiable required evidence is BLOCKED. Ordering contradiction/premature finalization is FAIL only with trusted ordering evidence and an established closure obligation. Duplicate terminal records unresolved under an approved policy are BLOCKED unless their contents positively contradict.
 
 ODR-02, ODR-04 and ODR-07 remain OPEN. No receipt/manifest architecture, canonicalization, durability proof or closure protocol is selected. No normative adoption or implementation, test, validator, runtime, workflow, filesystem, fixture, cleanup or qualification authority is granted.
+
+
+### CLS-07 owner-disposition follow-up — 2026-12-27
+
+The Owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only**. Dispositive evidence/result used for finalization remains unchanged after the finalization boundary. A positively established dispositive mutation or lifecycle action changing the finalized claim is FAIL. Unclassified later records are excluded from the finalized set and make the affected closure claim BLOCKED. Diagnostic telemetry may be accepted only under an approved policy defining a separate stream/identity, non-dispositive status/effect and exclusion from the finalized digest; its label alone is insufficient.
+
+ODR-07 remains OPEN. No terminality option, event-stream architecture, receipt, digest or telemetry policy is selected. No normative adoption or implementation, test, validator, runtime, workflow, filesystem, fixture, cleanup or qualification authority is granted.
