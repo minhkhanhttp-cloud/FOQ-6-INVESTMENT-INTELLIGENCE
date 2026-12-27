@@ -131,3 +131,13 @@ The three principal CLS-10 documents now agree on the same disposition and quali
 - This addendum is a documentation consistency update, not a qualification or CI PASS.
 
 **Addendum conclusion:** The CLS-10 owner disposition is consistently reflected across the Supplement, Traceability, Conflict Register and decision record. The initial audit's CLS-10 "candidate for owner review" statement is historical and superseded by this addendum only.
+
+### Retention-source spot-check
+
+The controlling PR #64 data-safety contract was re-fetched at its pinned source head `e29653930b2f9740bdf746e7f38db4ff33fe8f08` (file: `docs/FOQ6_INSTALL_UPGRADE_UNINSTALL_DATA_SAFETY_CONTRACT_V0.1.md`, blob `d96ef8766cbb492e501d0a628b6672615b21f4ce`). The inspected provisions state that:
+- evidence and audit artifacts are append-only or versioned, must not be overwritten, and are preserved by default;
+- mutable application data, backups and evidence are preserved by default;
+- rollback/recovery material is retained until post-upgrade verification succeeds;
+- uncertain ownership, scope or safety requires stopping, preserving existing state and reporting rather than guessing.
+
+The inspected provisions establish preservation and non-destructive defaults. They do not establish a single universal retention duration for every evidence/recovery artifact. CLS-10 therefore correctly defers retention scope and duration to the applicable source contract and declared retention policy, without inventing a new period or deletion schedule.
