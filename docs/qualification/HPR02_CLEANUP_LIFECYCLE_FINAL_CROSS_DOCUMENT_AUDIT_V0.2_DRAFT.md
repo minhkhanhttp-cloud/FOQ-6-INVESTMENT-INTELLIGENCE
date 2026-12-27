@@ -183,3 +183,31 @@ The accepted clarification establishes that:
 PR #64 Sections 5.1 and 9 and PR #67 schema/validator were inspected at the pinned revisions recorded in the decision record. Source-field alignment does not qualify the validator. Existing test evidence did not specifically establish optional-FAIL neutrality or the zero-required/schema-only plan-intent case; no tests were rerun for this disposition.
 
 ODR-06 and ODR-01..09 remain OPEN. CLS-12 is accepted at semantic level only and is not normatively adopted. No schema, validator, test, runtime, workflow, filesystem, fixture, cleanup, production, Phase A/B, release or qualification authority is granted. PR #144 remains OPEN · DRAFT and unmerged; HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED.
+
+
+## 9. Post-audit owner-disposition addendum — CLS-02 (2026-12-27)
+
+The project owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only** for CLS-02. The decision is recorded in `docs/qualification/decisions/CLS-02_OWNER_DISPOSITION_V0.1.md` and reconciled in the Supplement v0.2, Clause Traceability v0.2 and Conflict Register v0.2.
+
+### Re-audit of the affected cross-document statements
+
+| Check | Current result |
+|---|---|
+| Supplement CLS-02 | Owner disposition and bounded clarification present |
+| Traceability CLS-02 | Owner accepted with clarification; ODR-03/08 remain OPEN |
+| Conflict Register CLS-02 | Owner accepted with clarification; no supersession policy selected |
+| CLAV-03 | Same-identity dual-effective outcomes = FAIL; distinct-decision unresolved supersession = BLOCKED |
+| Supersession inference | Timestamp, record order or later appearance alone is insufficient |
+| Action discovery | Completeness and authoritative action vocabulary remain unresolved under ODR-03 |
+| ODR-01..09 | All remain OPEN; no ODR created, closed, accepted or deferred |
+
+The semantic acceptance does not select ODR-08 Option A, B or C. It does not establish obligation identity from decision identity, prove action-discovery completeness, or qualify any validator or test. CLS-02 is not normatively adopted.
+
+### Updated governance boundary
+
+- CLS-02 is owner accepted with clarification at semantic level only.
+- ODR-03 and ODR-08 remain OPEN; all other ODR statuses remain unchanged.
+- No schema, validator, test, runtime, workflow, filesystem, fixture, cleanup, production, Phase A/B, release or implementation authority is created.
+- PR #144 remains OPEN · DRAFT and unmerged; HPR-02 remains FAIL / BLOCKED.
+
+**Addendum conclusion:** the CLS-02 owner disposition is reconciled across the four named artifacts. This is a documentation/governance update, not normative adoption, qualification or CI PASS.
