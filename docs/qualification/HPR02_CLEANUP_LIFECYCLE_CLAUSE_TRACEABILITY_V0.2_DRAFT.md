@@ -90,7 +90,7 @@ Safe interim:
 | ODR-05 | OPEN | Selecting scope serialization/digest or normalization |
 | ODR-06 | OPEN | Selecting zero-obligation/zero-required-test representation and aggregation |
 | ODR-07 | OPEN | Finalizing post-finalization telemetry and terminal receipt semantics |
-| ODR-08 | OPEN | Defining decision supersession/effective-state transitions |
+| ODR-08 | OPEN (Owner selected Option A for v0.2.0; technical specification remains unresolved) | Identity/cardinality, immutable decision binding, refusal/cancellation handling and evidence requirements; no supersession within an obligation |
 | ODR-09 | OPEN | Defining mutable fixture expected-change comparison |
 
 ODR-04 precedes ODR-05. The PR #76 register states that the listed unresolved decisions must be resolved or explicitly deferred with safe behavior before the v0.2 normative contract is frozen.
@@ -172,3 +172,13 @@ The Owner selected **Option B — Dispositive terminality**. The selected semant
 Diagnostic telemetry is non-dispositive only under an approved policy defining a separate stream/identity, classification, non-dispositive status/effect and exclusion from the finalized evidence set/digest. A label or timestamp alone is insufficient.
 
 ODR-07 remains OPEN for technical specification and evidence requirements. No event-stream, receipt, manifest, digest, ordering or validator design is selected; no implementation or qualification authority is granted.
+
+
+
+### ODR-08 Owner decision follow-up — Option A: Immutable decision; no supersession (2026-12-27)
+
+The Owner selected **Option A — Immutable decision; no supersession for v0.2.0**. Each obligation's recorded decision is immutable; a later decision MUST NOT replace or silently revise it within the same obligation. A changed or mistaken decision requires a new obligation/run or a separately specified and approved cancellation mechanism. This choice does not define that cancellation mechanism.
+
+No replacement is inferred from timestamps, record order or later appearance. The CLS-02 same-identity dual-effective conflict remains FAIL when positively established; unresolved obligation/decision binding or effective disposition remains BLOCKED. An action after an effective refusal is FAIL when positively attributable.
+
+ODR-08 remains OPEN for technical specification, including identity/cardinality, refusal/cancellation handling, evidence requirements and adversarial cases. This is semantic policy selection only; no schema, state machine, validator, test matrix, runtime, normative adoption or implementation/qualification authority is approved.
