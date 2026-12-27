@@ -262,3 +262,11 @@ ODR-03 and ODR-05 remain OPEN. No action vocabulary, observation adapter, teleme
 ### CLS-04 owner-disposition follow-up — 2026-12-27
 
 The owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only**. The adversarial review records the immutable/observe-only FAIL versus BLOCKED boundary, mutable expected-state comparison, distinction between expected mutation and preservation, and exclusion of out-of-applicability fixtures. ODR-01 and ODR-09 remain OPEN; no preservation event/proof model, fixture schema, mutation-policy vocabulary, expected-state representation, comparison algorithm or proof architecture is selected. No normative adoption or implementation authority is created.
+
+## CLS-05 owner-disposition follow-up — 2026-12-27
+
+The Owner selected **Option B — ACCEPT WITH CLARIFICATION** for CLS-05 at the semantic clause level only. The accepted clarification preserves the review's core distinction among write completion, flush/sync completion, read-back, checksum verification and durability verification under a declared failure model. An attempted operation is not verified completion; same-environment read-back does not prove restart or power-loss durability.
+
+The checksum disposition is narrowed: FAIL requires independently established compared bytes, an applicable declared algorithm, exact byte scope, valid reference data and a verified comparison. If that basis is incomplete or unverifiable, the affected claim is BLOCKED. ODR-02 and ODR-04 remain OPEN; no durability tier, failure model, canonicalization standard/library, schema, validator or implementation is selected.
+
+This follow-up records the Owner's semantic decision and reconciles the review record. It does not constitute independent technical verification, normative adoption, test execution, durability qualification or implementation authority. HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED; PR #144 remains Draft and unmerged.
