@@ -1,13 +1,13 @@
 # HPR-02 Cleanup Lifecycle Independent Adversarial Review v0.2 — DRAFT
 
-**Status:** INDEPENDENT REVIEW ARTIFACT; NO CLAUSE APPROVED  
+**Status:** INDEPENDENT REVIEW ARTIFACT; REVIEW-TIME REVISION REQUIRED; POST-REVIEW TEXTUAL CORRECTIONS APPLIED; NO CLAUSE APPROVED  
 **Target:** O3D-02 Option B v0.2 redline on PR #144  
 **Review scope:** CLS-01..12, CLAV-01..25, source alignment, internal consistency, and false PASS / false FAIL / false BLOCKED risks  
 **Review date:** 2026-12-27
 
 ## 1. Executive disposition
 
-**Disposition: REVISION REQUIRED before owner clause review.**
+**Review-time disposition: REVISION REQUIRED before owner clause review.** The source-alignment and consistency corrections are recorded in Section 10 and committed to the PR #144 draft branch; this does not constitute clause approval.
 
 The v0.2 redline improves the distinction between positive invariant violations (FAIL) and absent, uncertain, or unverifiable evidence (BLOCKED). Its principal safety boundaries are generally sound: no inference of action-observation completeness, no inferred decision supersession, no durability claim beyond observed evidence, no mutable-fixture assumption, no automatic PASS from a caller, and no retroactive reinterpretation of Runs #2–#5.
 
@@ -165,7 +165,7 @@ Do not treat either label as owner approval.
 - CLAV-03 must not be left BLOCKED merely because ODR-08 is open when the evidence positively establishes both authorized and refused outcomes as effective for the same decision identity.
 - The false PR #64 / PR #67 `test_requirement` conflict must not be used to block aggregation claims at the inspected revisions. Other genuine evidence, plan, or validator gaps may still independently block a claim.
 
-## 8. Required v0.2 corrections before owner review
+## 8. Corrections required at the time of review
 
 1. Correct AR-01 throughout the supplement, traceability, conflict register and PR #144 body; remove the false X-06 mismatch.
 2. Update the CLS-12 source mapping and rationale to cite PR #64 Section 5.1 and the matching PR #67 Test Case schema.
@@ -185,7 +185,7 @@ Do not treat either label as owner approval.
 - HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED.
 - Runs #2–#5 remain historical evidence and are not reinterpreted.
 
-**Conclusion:** v0.2's fail-closed architecture is directionally sound, but the false requiredness conflict and the identified consistency refinements must be corrected before presenting CLS-01..12 for owner disposition. This review is not normative approval.
+**Conclusion:** v0.2's fail-closed architecture is directionally sound. The false requiredness conflict and the identified textual refinements were corrected in the follow-through recorded in Section 10. This review does not establish normative approval, close any ODR, qualify PR #67, or authorize implementation; owner disposition must be based on the corrected draft artifacts and the remaining open dependencies.
 
 
 ## 10. Post-review correction follow-through
