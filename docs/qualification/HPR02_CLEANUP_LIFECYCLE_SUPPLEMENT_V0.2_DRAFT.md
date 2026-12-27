@@ -401,3 +401,16 @@ For v0.2.0, each obligation's recorded decision is immutable. A later decision M
 Decision history MUST NOT be rewritten. Timestamp, record order or later appearance MUST NOT be used to infer replacement. Two contradictory outcomes positively asserted as effective for the same decision identity remain FAIL under the CLS-02 same-identity rule. Where obligation-to-decision binding, uniqueness, or the applicable decision cannot be independently resolved, the affected claim remains BLOCKED. An action after an effective refusal remains FAIL when positively attributable to that refusal.
 
 This is an Owner semantic policy selection for v0.2.0 only. ODR-08 remains OPEN for technical specification, obligation/decision identity, cardinality, refusal/cancellation handling, evidence requirements and adversarial cases. No schema, state machine, event vocabulary, validator, test matrix or runtime behavior is selected or approved. No normative adoption or implementation/qualification authority is created.
+
+
+### ODR-08 v0.2.0 scope clarification — Owner confirmation (2026-12-27)
+
+The Owner confirms the following limitation for v0.2.0:
+
+- A recorded decision is immutable within its obligation; no replacement, supersession, silent revision, revocation or cancellation within that same obligation is supported by this version.
+- If a decision is mistaken or must change, the only permitted v0.2.0 path is to preserve the original obligation and decision unchanged and create a **new obligation/run with new identities**, then record a new decision against that new obligation/run.
+- A new obligation/run does not rewrite, repair, supersede or retroactively validate the earlier obligation or its decision. The relationship between runs must not be inferred from timestamps or record order.
+- No protected action may proceed on a disputed, stale, refused or otherwise unverified decision. If the required binding or authorization cannot be established, the affected claim is BLOCKED and the safe stop boundary applies.
+- Any same-obligation cancellation/revocation mechanism is OUT OF SCOPE for v0.2.0 and requires a separately specified, reviewed and Owner-approved future change.
+
+This is a semantic scope clarification to the Owner's Option A policy selection, not closure of ODR-08. ODR-08 remains OPEN for technical specification and evidence requirements, including identity, cardinality, immutability proof, duplicate/replay/conflict handling, refusal handling and cross-run binding. No normative adoption, schema, state machine, validator, test matrix/execution, runtime, workflow, filesystem, fixture, cleanup, production, Phase A/B, release or implementation authority is created. HPR-02 remains FAIL / BLOCKED.
