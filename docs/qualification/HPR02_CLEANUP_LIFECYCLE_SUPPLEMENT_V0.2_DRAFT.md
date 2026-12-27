@@ -377,3 +377,15 @@ ODR-02, ODR-04 and ODR-07 remain OPEN. No receipt/manifest architecture, canonic
 The Owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only**. Dispositive evidence/result used for finalization remains unchanged after the finalization boundary. A positively established dispositive mutation or lifecycle action changing the finalized claim is FAIL. Unclassified later records are excluded from the finalized set and make the affected closure claim BLOCKED. Diagnostic telemetry may be accepted only under an approved policy defining a separate stream/identity, non-dispositive status/effect and exclusion from the finalized digest; its label alone is insufficient.
 
 ODR-07 remains OPEN. No terminality option, event-stream architecture, receipt, digest or telemetry policy is selected. No normative adoption or implementation, test, validator, runtime, workflow, filesystem, fixture, cleanup or qualification authority is granted.
+
+### ODR-07 Owner decision — Option B: Dispositive terminality (2026-12-27)
+
+The Owner selected **Option B — Dispositive terminality** as the governing semantic policy choice for ODR-07.
+
+- Finalization establishes a boundary after which the dispositive evidence set, dispositive results and closure claim used for that finalization must remain unchanged.
+- A later record or lifecycle action that is positively established to mutate dispositive evidence or alter the finalized claim is a **FAIL**.
+- A post-finalization record that is not classified under an approved policy is not presumed to be harmless telemetry or a dispositive mutation. It is excluded from the finalized evidence set; where its classification or effect is material and unresolved, the affected closure claim is **BLOCKED**.
+- Diagnostic telemetry may be treated as non-dispositive only when an approved policy independently defines its separate stream/identity, classification, non-dispositive status and effect, and exclusion from the finalized dispositive evidence set/digest. A label, timestamp or later arrival alone is insufficient.
+- This choice does not authorize post-finalization mutation of dispositive state, nor does it specify the technical stream, receipt, manifest, digest, ordering, storage or validator mechanism.
+
+**ODR-07 remains OPEN for technical specification and evidence requirements.** The Owner has selected the semantic policy option, but no telemetry schema, event-stream architecture, closure protocol, receipt/manifest format, canonicalization, digest, validator or test matrix is selected or approved. No normative adoption of CLS clauses or implementation, test, runtime, workflow, filesystem, fixture, cleanup, qualification, Phase A/B or release authority is granted. PR #144 remains Draft and unmerged; HPR-02 remains FAIL / BLOCKED.
