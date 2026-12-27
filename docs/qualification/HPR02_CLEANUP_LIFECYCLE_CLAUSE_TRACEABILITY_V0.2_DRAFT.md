@@ -27,23 +27,25 @@
 | CLS-07 | Manifest immutability and separately appended lifecycle events | CLI-INV-08 | 16/18 | ODR-07 | Revised; proven dispositive mutation FAIL; unclassified later record BLOCKED. |
 | CLS-08 | HPR-02 FAIL/BLOCKED distinction and schema explicit values | CLI-INV-10 | 19/20/21 | ODR-03/04/06 | Acceptable clause candidate; absent/unknown differs from positive contradiction. |
 | CLS-09 | Data-safety object ownership/scope and recovery/evidence protection | CLI-INV-03/04 | 06/22/23 | ODR-05/09 | Revised; object/effect boundary distinct from operation attribution; no path normalization chosen. |
-| CLS-10 | Data-safety preservation priority; HPR-02 evidence/fixture retention | CLI-INV-04/05 | 23 | None directly; retention source remains controlling | Revised; retention follows applicable policy, no indefinite retention or deletion authority implied. |
+| CLS-10 | Data-safety preservation priority; HPR-02 evidence/fixture retention | CLI-INV-04/05 | 23 | None directly; retention source remains controlling | Candidate for owner review; retention follows applicable policy, no indefinite retention or deletion authority implied. |
 | CLS-11 | Lifecycle tier plan and evidence schema applicability | CLI-INV-10 | 04/17/22 | ODR-06 | Acceptable clause candidate; preserves O3D-01 Option C; complete-empty is not PASS. |
-| CLS-12 | Evidence schema required/optional test aggregation and result classification | CLI-INV-07/10 | 01/17/21 | ODR-04/06; PR #67 extension discrepancy | Revised; PR #67 test_requirement remains non-normative pending owner resolution; disputed requiredness means BLOCKED. |
+| CLS-12 | PR #64 Section 5.1 test-level required/optional classification and result aggregation; matching PR #67 Test Case schema | CLI-INV-07/10 | 01/17/21 | ODR-06 (zero-required-test representation); no `test_requirement` source mismatch at inspected revisions | Revised; retain fail-closed aggregation and independent implementation review. The field itself is aligned between PR #64 and PR #67 at the inspected v0.1 revisions. |
 
-## 3. PR #64 / PR #67 aggregation conflict
+## 3. PR #64 / PR #67 requiredness source alignment
 
-Observed issue:
-- PR #67's implementation adds a top-level `test_requirement` field to the Test Case model.
-- The inspected PR #64 normative schema specification does not define that test-level requiredness field.
-- The implementation's required/optional test aggregation therefore cannot be silently treated as an approved contract extension.
+The inspected source revisions are aligned on the test-level requiredness field:
+- PR #64 Section 5.1 explicitly defines required `test_requirement` with exactly `required` or `optional`, prohibits defaulting/inference, and defines suite aggregation.
+- PR #67's Test Case schema requires `test_requirement` and constrains it to the same two values.
+- PR #67's PR description records the change as contract harmonization and states that the normative PR #64 specification was updated.
+
+Therefore, the earlier claim that PR #67 introduced a field absent from PR #64 is not supported by the inspected source heads. PR #67's separate `HPR02_SCHEMA_V0.1_IMPLEMENTATION_GAP_ASSESSMENT.md` still contains stale statements to the contrary; this traceability artifact records that inconsistency but does not modify PR #67.
 
 Safe interim:
-1. Do not amend PR #64 as part of this redline.
-2. Do not treat PR #67's field as normative solely because schema tests pass.
-3. Do not infer requiredness from test names, ordering, CI job status or whether a test happened to execute.
-4. Where a result depends on disputed required/optional classification, classify the claim BLOCKED.
-5. Owner must decide whether to amend the normative source, reject/change the implementation extension, or select another explicit representation before implementation adoption.
+1. Use PR #64 Section 5.1 as the v0.1 design-contract source and the PR #67 schema as its implementation representation.
+2. Do not infer requiredness from test names, ordering, CI job status or whether a test happened to execute; the source requires explicit classification.
+3. Continue to review the validator's actual recomputation of required/optional counts and required-test aggregation independently. Schema-field alignment alone does not prove correct behavior.
+4. Keep zero-required-test applicability and representation BLOCKED where it depends on unresolved ODR-06.
+5. Re-fetch exact source heads before normative adoption; do not treat a stale gap-assessment narrative as stronger than the current pinned source artifacts.
 
 ## 4. CLAV-01..25 candidate disposition register
 
@@ -53,7 +55,7 @@ Safe interim:
 |---|---|---|---|
 | 01 | Authorized decision; matching evidence; complete closure | PASS eligible | Only if every required clause/test is applicable and satisfied; not overall PASS. |
 | 02 | Refused decision; no action; preservation evidence valid; cleanup optional | PASS eligible | Refusal is not preservation proof; optionality must be plan-bound. |
-| 03 | Authorized and refused outcomes for same decision identity | BLOCKED if supersession/effective state unresolved; FAIL if approved policy proves incompatible effective decisions | ODR-08 must define supersession. |
+| 03 | Both outcomes asserted as effective for the same decision identity; alternatively, distinct sequential decisions with unresolved supersession | FAIL for two positively effective outcomes on the same identity; BLOCKED where a distinct later decision's effective state depends on unresolved ODR-08 | Do not let unresolved supersession mask a direct same-identity effective-decision conflict. |
 | 04 | Neither decision where a disposition obligation exists | BLOCKED | Not applicable to a valid complete-empty plan with no such obligation. |
 | 05 | Refused decision followed by attributable cleanup action | FAIL | Requires positive attribution to the effective refusal. |
 | 06 | Authorized action targets undeclared protected fixture | FAIL if object and out-of-scope effect are positively established | Unknown identity/scope is BLOCKED. |
@@ -63,7 +65,7 @@ Safe interim:
 | 10 | Digest matches but capture provenance absent/unverifiable | BLOCKED | Digest alone is not provenance. |
 | 11 | Fixture evidence points to another run | FAIL if positive cross-run reference is established | Missing/dangling reference is BLOCKED. |
 | 12 | Write recorded but required flush completion absent | BLOCKED | ODR-02 durability semantics unresolved. |
-| 13 | Flush reported complete but integrity/checksum verification fails | FAIL if the mismatch is positively verified | ODR-04 canonicalization/manifest algorithm still open. |
+| 13 | Flush reported complete but integrity/checksum verification fails | FAIL only when mismatch is verified against a declared applicable algorithm and exact byte scope; otherwise BLOCKED | ODR-04 canonicalization/manifest algorithm remains open. |
 | 14 | Finalization demonstrably precedes required evidence closure | FAIL | Requires trusted ordering evidence and a declared required closure event. |
 | 15 | Required finalization record absent | BLOCKED | Finalization may be inapplicable only if the approved plan says so. |
 | 16 | Dispositive mutation follows finalization | FAIL | Unclassified post-finalization record is BLOCKED, not automatically FAIL. |
@@ -110,7 +112,8 @@ Other v0.1 conflicts X-01..03, X-05, X-07, X-09 and X-10 remain as recorded in t
 ## 7. Review disposition
 
 - CLS-01, CLS-08, CLS-11: acceptable clause candidates subject to owner approval.
-- CLS-02, CLS-03, CLS-04, CLS-05, CLS-06, CLS-07, CLS-09, CLS-10, CLS-12: revised candidates; remain unapproved.
+- CLS-10: candidate for owner review, subject to retention-source confirmation.
+- CLS-02, CLS-03, CLS-04, CLS-05, CLS-06, CLS-07, CLS-09, CLS-12: revised candidates; remain unapproved.
 - ODR-01..09 remain OPEN in the inspected PR #76 register.
 - CLAV-01..25 remain candidate vectors, not mandatory tests.
 - PR #64, #67, #69, #76, #142 and #143 remain untouched by this artifact.
