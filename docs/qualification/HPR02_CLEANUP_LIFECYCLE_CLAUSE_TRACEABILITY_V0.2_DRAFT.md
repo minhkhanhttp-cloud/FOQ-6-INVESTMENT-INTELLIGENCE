@@ -25,7 +25,7 @@
 | CLS-05 | Harness evidence-before-teardown and evidence inventory | CLI-INV-06 | 12/13 | ODR-02/04 | Revised; report only observed flush/read-back/checksum operations and tested failure model. |
 | CLS-06 | Evidence schema manifest/result references and closure | CLI-INV-07 | 14/15/17/18/25 | ODR-02/04/07 | Revised; no manifest/receipt/canonicalization construction selected. |
 | CLS-07 | Manifest immutability and separately appended lifecycle events | CLI-INV-08 | 16/18 | ODR-07 | Revised; proven dispositive mutation FAIL; unclassified later record BLOCKED. |
-| CLS-08 | HPR-02 FAIL/BLOCKED distinction and schema explicit values | CLI-INV-10 | 19/20/21 | ODR-03/04/06 | Acceptable clause candidate; absent/unknown differs from positive contradiction. |
+| CLS-08 | HPR-02 FAIL/BLOCKED distinction and schema explicit values | CLI-INV-10 | 19/20/21 | ODR-03/04/06 | OWNER ACCEPTED AS WRITTEN at semantic level only; absent/unknown differs from positive contradiction; no schema/validator authority. |
 | CLS-09 | Data-safety object ownership/scope and recovery/evidence protection | CLI-INV-03/04 | 06/22/23 | ODR-05/09 | Revised; object/effect boundary distinct from operation attribution; no path normalization chosen. |
 | CLS-10 | Data-safety preservation priority; HPR-02 evidence/fixture retention | CLI-INV-04/05 | 23 | None directly; retention source remains controlling | Candidate for owner review; retention follows applicable policy, no indefinite retention or deletion authority implied. |
 | CLS-11 | Lifecycle tier plan and evidence schema applicability | CLI-INV-10 | 04/17/22 | ODR-06 | Acceptable clause candidate; preserves O3D-01 Option C; complete-empty is not PASS. |
@@ -112,7 +112,8 @@ Other v0.1 crosswalk entries remain historical source-alignment records and are 
 ## 7. Review disposition
 
 - CLS-01: OWNER ACCEPTED AS WRITTEN (Option A; 2026-12-27); semantic clause accepted, but normative adoption remains pending ODR-03/ODR-04 and the supplement adoption gates.
-- CLS-08, CLS-11: acceptable clause candidates subject to owner approval.
+- CLS-08: OWNER ACCEPTED AS WRITTEN at semantic level only (2026-12-27); ODR-03/04/06 remain OPEN; no normative adoption or implementation authority.
+- CLS-11: acceptable clause candidate subject to owner approval.
 - CLS-10: candidate for owner review, subject to retention-source confirmation.
 - CLS-02, CLS-03, CLS-04, CLS-05, CLS-06, CLS-07, CLS-09, CLS-12: revised candidates; remain unapproved.
 - ODR-01..09 remain OPEN in the inspected PR #76 register.
