@@ -1,6 +1,6 @@
 # HPR-02 Cleanup Lifecycle Independent Adversarial Review v0.2 — DRAFT
 
-**Status:** INDEPENDENT REVIEW ARTIFACT; REVIEW-TIME REVISION REQUIRED; POST-REVIEW TEXTUAL CORRECTIONS APPLIED; NO CLAUSE APPROVED  
+**Status:** INDEPENDENT REVIEW ARTIFACT; REVIEW-TIME REVISION REQUIRED; POST-REVIEW TEXTUAL CORRECTIONS AND CLS-10 OWNER-DISPOSITION FOLLOW-UP RECORDED; NO NORMATIVE CLAUSE APPROVED  
 **Target:** O3D-02 Option B v0.2 redline on PR #144  
 **Review scope:** CLS-01..12, CLAV-01..25, source alignment, internal consistency, and false PASS / false FAIL / false BLOCKED risks  
 **Review date:** 2026-12-27
@@ -205,3 +205,18 @@ The three v0.2 document updates were committed sequentially on the PR #144 branc
 - Conflict register correction: `ff36c95b8a35533cec067dfc7894f981942876a2`.
 
 This follow-through records editorial corrections only. It does not close ODR-01..09, approve CLS-01..12, make CLAV-01..25 mandatory, or authorize implementation. PR #144 remains Draft and unmerged. Independent validator behavior and the stale PR #67 gap-assessment document remain outside this PR's modification scope.
+
+
+### CLS-10 owner-disposition follow-up — 2026-12-27
+
+After the review-time AR-03 finding and its editorial reconciliation, the project owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only** for CLS-10.
+
+The decision is recorded in `docs/qualification/decisions/CLS-10_OWNER_DISPOSITION_V0.1.md`. The Supplement v0.2, Traceability v0.2 and Conflict Register v0.2 now consistently record that:
+- the applicable source contract and declared retention policy control retention scope and duration;
+- CLS-10 creates no independent retention period, extension, indefinite-retention obligation or retention schedule;
+- ambiguous ownership, retention status, evidence completeness or recovery relevance defaults to preserve-and-report rather than speculative cleanup;
+- no deletion, garbage collection, shortening/extending retention or other retention-policy change is authorized.
+
+**AR-03 follow-up status:** the earlier readiness-label mismatch is resolved in the current v0.2 documents. The original AR-03 text remains as historical review reasoning; the owner decision supersedes its then-pending "candidate for owner review" disposition. This is semantic acceptance only, not normative adoption.
+
+ODR-01..09 remain OPEN. No ODR was created, closed, accepted or deferred. No schema, validator, runtime, workflow, test execution, cleanup, filesystem or production authority is created. PR #144 remains Draft and unmerged.
