@@ -284,3 +284,11 @@ ODR-02, ODR-04 and ODR-07 remain OPEN. This semantic disposition does not select
 The Owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only**. The review now distinguishes immutable dispositive evidence from separately classified diagnostic telemetry. Positive evidence of dispositive mutation or change to the finalized claim is FAIL; an unclassified later record is excluded and the affected closure is BLOCKED. Diagnostic telemetry requires an approved separate stream/identity policy defining non-dispositive status/effect and exclusion from the finalized digest.
 
 ODR-07 remains OPEN. No terminality option, event-stream architecture, receipt, digest or telemetry policy is selected. This is not an independent retest, normative adoption or implementation/qualification authorization.
+
+## ODR-07 Owner decision follow-up — Option B: Dispositive terminality (2026-12-27)
+
+The Owner selected **Option B — Dispositive terminality**. The selected semantic policy freezes dispositive evidence/results and the finalized closure claim at the finalization boundary. Positively established dispositive mutation or a lifecycle action that changes the finalized claim is FAIL. An unclassified later record is not presumed to be harmless telemetry or dispositive mutation; it is excluded from the finalized set, and a material unresolved classification/effect makes the affected closure claim BLOCKED.
+
+Diagnostic telemetry may be treated as non-dispositive only under an approved policy defining its separate stream/identity, classification, non-dispositive status/effect and exclusion from the finalized evidence set/digest. Labels or timestamps alone are insufficient.
+
+ODR-07 remains OPEN for technical specification and evidence requirements. No event-stream architecture, receipt/manifest, digest, canonicalization, validator or test matrix is selected. This decision is semantic policy only; no normative adoption, independent re-test or implementation/qualification authority is created.
