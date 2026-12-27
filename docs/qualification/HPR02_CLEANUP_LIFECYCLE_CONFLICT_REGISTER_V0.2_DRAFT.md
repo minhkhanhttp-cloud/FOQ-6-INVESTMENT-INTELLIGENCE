@@ -38,7 +38,7 @@ No row is considered closed merely because this register describes a safe interi
 | Clause | Readiness | Reason |
 |---|---|---|
 | CLS-01 | OWNER ACCEPTED AS WRITTEN — semantic clause only | Owner selected Option A on 2026-12-27; ODR-03/ODR-04 remain OPEN, identifier model unselected, and normative adoption/implementation remain pending. |
-| CLS-02 | Conditional / unresolved | ODR-08 supersession and ODR-03 action/decision model remain open. |
+| CLS-02 | OWNER ACCEPT WITH CLARIFICATION — semantic clause only | Owner selected Option B on 2026-12-27. Same-identity dual-effective outcomes are FAIL; no supersession inferred from timestamp/order/later appearance; unresolved distinct-decision chain is BLOCKED. ODR-03 action discovery/vocabulary and ODR-08 supersession policy remain OPEN; no completeness claim or policy selection. |
 | CLS-03 | Conditional / unresolved | ODR-03 observation completeness and ODR-05 exact scope remain open. |
 | CLS-04 | Conditional / unresolved | ODR-01 event/proof and ODR-09 mutable expected state remain open. |
 | CLS-05 | Conditional / unresolved | ODR-02 durability and ODR-04 canonicalization remain open. |
@@ -58,12 +58,13 @@ Owner disposition is clause-specific. CLS-01, CLS-08 and CLS-11 are accepted as 
 2. Resolve or explicitly defer ODR-01/02/03/06/07/08/09 with safe BLOCKED behavior.
 3. Independently verify PR #67 required/optional aggregation behavior against PR #64 Section 5.1; do not treat `test_requirement` as an unresolved source mismatch at the inspected revisions.
 4. Reconfirm PR #64 source heads and all pinned source blobs.
-5. Obtain owner disposition for CLS-01..12.
+5. Record and reconcile owner disposition for remaining clauses; CLS-02 semantic disposition is recorded separately and does not satisfy normative adoption gates.
 6. Only after normative approval, produce the final traceability matrix and request separate implementation authorization.
 
 ## 5. Current project boundary
 
 - This register closes no ODR.
+- CLS-02 is owner accepted with clarification at semantic level only; ODR-03 and ODR-08 remain OPEN.
 - No PR #64/#67/#69/#76 source file is modified.
 - No schema, validator, runtime, workflow or adapter is modified.
 - No fixture, filesystem, cleanup, installer, updater, rollback or production operation is performed.
