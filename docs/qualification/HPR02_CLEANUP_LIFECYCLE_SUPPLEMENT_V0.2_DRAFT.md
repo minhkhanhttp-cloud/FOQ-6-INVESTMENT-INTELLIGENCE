@@ -160,11 +160,15 @@ Null, empty, false, absent and unknown MUST remain distinguishable where the app
 
 ### CLS-09 — Per-object authorization and protected-fixture separation
 
+**Owner disposition:** ACCEPT WITH CLARIFICATION — semantic clause only (Option B; 2026-12-27, project conversation). The owner accepts the object/effect boundary with the clarifications below; this does not make CLS-09 normatively adopted or authorize implementation.
+
 Authorization for an operation on one declared temporary target MUST NOT imply authorization to mutate another fixture, protected object, recovery artifact, evidence artifact or user-owned data. The applicable plan and authorization must identify each in-scope object and permitted effect sufficiently to distinguish it from excluded objects.
 
-A positively observed mutation of an excluded or out-of-scope object MUST be FAIL. If object identity, ownership, target membership or permitted effect cannot be established, the operation MUST stop where the applicable safety contract requires and the affected claim MUST be BLOCKED with state preserved.
+A positively observed mutation of an excluded or out-of-scope object MUST be FAIL only when the affected object's identity, excluded status and observed effect are positively established. If object identity, ownership, target membership or permitted effect cannot be established, the operation MUST stop where the applicable safety contract requires and the affected claim MUST be BLOCKED with state preserved.
 
-Mutable-fixture expected-state semantics remain subject to ODR-09; exact scope serialization/digest remains subject to ODR-05. This clause does not define path normalization or grant cleanup authority.
+**Clarification:** The plan and authorization must distinguish in-scope from excluded objects using independently verifiable identity, ownership and scope evidence; a pathname, filename, prefix or path-string match alone is not sufficient proof of object identity or ownership. The permitted effect must be attributable to the identified object. This object/effect boundary is distinct from CLS-03's attribution of an operation to an obligation, decision and action.
+
+Mutable-fixture expected-state semantics remain subject to ODR-09; exact scope serialization/digest remains subject to ODR-05. This clause does not choose a scope encoding, digest, path-normalization rule or identity mechanism, and does not grant cleanup authority.
 
 **Redline rationale:** reduces overlap with CLS-03 by making CLS-03 about action attribution and CLS-09 about object/effect boundaries.
 
@@ -275,8 +279,9 @@ Before this supplement becomes normative:
 - O3D-02 Option B: SELECTED as document architecture only.
 - O3D-01 Option C: ACCEPTED and retained as a constraint.
 - CLS-01, CLS-08 and CLS-11: OWNER ACCEPTED AS WRITTEN at the semantic level only, subject to their recorded limits; no clause is normatively adopted.
+- CLS-09: OWNER ACCEPTED WITH CLARIFICATION (Option B; 2026-12-27) at the semantic level only; independently verifiable object identity/ownership/scope is required, pathname-only identification is insufficient, and positive excluded-object mutation is distinguished from unresolved identity/scope; ODR-05/09 remain OPEN; no path-normalization, scope-encoding, cleanup or implementation authority is created.
 - CLS-10: OWNER ACCEPTED WITH CLARIFICATION (Option B; 2026-12-27) at the semantic level only; the applicable source contract and declared retention policy control scope and duration; no independent retention period, indefinite retention, deletion authority or implementation authority is created.
-- CLS-02..07, CLS-09 and CLS-12: REDLINE PROPOSALS; remain unapproved.
+- CLS-02..07 and CLS-12: REDLINE PROPOSALS; remain unapproved.
 - CLI-INV-01..10: proposal source only; no automatic adoption.
 - CLAV-01..25: candidate test vectors; mandatory status requires an approved test matrix.
 - ODR-01..09: OPEN in the inspected PR #76 register.
