@@ -39,7 +39,7 @@ No row is considered closed merely because this register describes a safe interi
 |---|---|---|
 | CLS-01 | OWNER ACCEPTED AS WRITTEN — semantic clause only | Owner selected Option A on 2026-12-27; ODR-03/ODR-04 remain OPEN, identifier model unselected, and normative adoption/implementation remain pending. |
 | CLS-02 | OWNER ACCEPT WITH CLARIFICATION — semantic clause only | Owner selected Option B on 2026-12-27. Same-identity dual-effective outcomes are FAIL; no supersession inferred from timestamp/order/later appearance; unresolved distinct-decision chain is BLOCKED. ODR-03 action discovery/vocabulary and ODR-08 supersession policy remain OPEN; no completeness claim or policy selection. |
-| CLS-03 | Conditional / unresolved | ODR-03 observation completeness and ODR-05 exact scope remain open. |
+| CLS-03 | OWNER ACCEPT WITH CLARIFICATION — semantic clause only | Owner selected Option B on 2026-12-27. Positive evidence of violation of an established attribution/scope requirement is FAIL; missing/unverifiable attribution is BLOCKED unless a specific violation is independently established; non-observation is not proof of absence/completeness. CLS-03 binds operation to obligation/decision/scope reference; CLS-09 owns object identity/ownership/permitted effect. ODR-03 and ODR-05 remain OPEN; no vocabulary, adapter, telemetry or completeness mechanism selected. |
 | CLS-04 | Conditional / unresolved | ODR-01 event/proof and ODR-09 mutable expected state remain open. |
 | CLS-05 | Conditional / unresolved | ODR-02 durability and ODR-04 canonicalization remain open. |
 | CLS-06 | Conditional / unresolved | ODR-02/04/07 receipt, manifest and terminality semantics remain open. |
@@ -65,6 +65,7 @@ Owner disposition is clause-specific. CLS-01, CLS-08 and CLS-11 are accepted as 
 
 - This register closes no ODR.
 - CLS-02 is owner accepted with clarification at semantic level only; ODR-03 and ODR-08 remain OPEN.
+- CLS-03 is owner accepted with clarification at semantic level only; ODR-03 and ODR-05 remain OPEN; CLS-09 retains object/effect boundary responsibility.
 - No PR #64/#67/#69/#76 source file is modified.
 - No schema, validator, runtime, workflow or adapter is modified.
 - No fixture, filesystem, cleanup, installer, updater, rollback or production operation is performed.
@@ -77,3 +78,8 @@ Owner disposition is clause-specific. CLS-01, CLS-08 and CLS-11 are accepted as 
 The owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only**. The accepted boundaries are: mandatory source-aligned `test_requirement` with no inference; required FAIL versus required BLOCKED distinctions; optional outcomes cannot override required outcomes; counts/results are derived from Test Case records rather than caller summaries; and zero-required-test is schema-only only with explicit immutable-plan intent. An ambiguous or unverifiable declaration remains BLOCKED pending ODR-06.
 
 The decision is recorded in `docs/qualification/decisions/CLS-12_OWNER_DISPOSITION_V0.1.md`. This does not qualify PR #67, close ODR-06, normatively adopt CLS-12, or grant implementation/test/cleanup/production authority. ODR-01..09 remain OPEN; PR #144 remains Draft and unmerged; HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED.
+
+
+### CLS-03 owner-disposition follow-up — 2026-12-27
+
+The owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only**. This is a bounded semantic disposition, not normative adoption. A positively evidenced violation of an established attribution/scope requirement is FAIL; missing/unverifiable attribution is BLOCKED unless independent evidence establishes a specific violation; non-observation is not proof of absence or completeness. CLS-03 covers operation linkage to obligation, effective decision and scope reference; CLS-09 covers object identity, ownership and permitted effect. ODR-03 and ODR-05 remain OPEN. No action vocabulary, observation adapter, telemetry source, completeness mechanism, ODR closure or implementation authority is selected.
