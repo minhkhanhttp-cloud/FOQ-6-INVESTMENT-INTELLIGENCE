@@ -1,0 +1,278 @@
+# HPR-02 Cleanup Lifecycle Evidence Supplement v0.2.0 — DRAFT
+
+**Document ID:** HPR02-CLEANUP-LIFECYCLE-SUPPLEMENT  
+**Version:** 0.2.0-draft  
+**Status:** REDLINE CANDIDATE; NO CLAUSE NORMATIVELY APPROVED  
+**Authority architecture:** O3D-02 Option B — selected by owner  
+**Scope:** Cleanup-decision, protected-operation, fixture-preservation, evidence-closure and finalization semantics for runs that explicitly declare this supplement version.  
+**Not authorized:** schema/validator/runtime implementation, real cleanup, fixture mutation, T1/T2/T3/T4 execution, production deployment, HPR-02 PASS, release, or PR merge.
+
+> v0.2.0 is a clause-level redline candidate prepared after review of v0.1.0. The owner's acceptance of Option B selected the document architecture only. It did not approve CLS-01..12, CLI-INV-01..10, or CLAV-01..25. This draft MUST NOT be treated as an implementation or PASS authority.
+
+## 1. Purpose and governing boundaries
+
+This supplement proposes cross-record evidence semantics for cleanup lifecycle qualification. It is additive and subordinate to stricter applicable source requirements.
+
+It does not define or authorize:
+- HPR-02 parent-directory replacement race mechanics, trusted-anchor policy, native API requirements, production lock behavior or release gates;
+- the complete product install/update/upgrade/rollback/uninstall lifecycle or cleanup executor;
+- a complete action vocabulary or proof of operation-observation completeness;
+- canonical JSON, cryptographic authenticity, durability tiers, Windows platform support or a trusted machine root;
+- schemas, validators, harnesses, runtime adapters, workflows, filesystem operations or production behavior.
+
+PR #64 retains its own declared subject matter and status. No clause in this supplement may relax a stricter applicable PR #64 source requirement. PR #69 is proposal/rationale, PR #67 is subordinate implementation evidence, and CLAV-01..25 are candidate test vectors only.
+
+## 2. Source baseline and revision control
+
+This redline was prepared against the source revisions recorded in v0.1.0 and rechecked against the available PR metadata on 2026-12-27:
+
+| Source | Revision | Use |
+|---|---|---|
+| PR #64 contract set | commit e29653930b2f9740bdf746e7f38db4ff33fe8f08 | Existing HPR-02, data-safety, schema, lifecycle, harness and trust boundaries |
+| PR #69 adversarial validation | commit 91b11b898ac0ef202d4f8d9c9f1b9ee780366fbd | CLI-INV and CLAV proposal source only |
+| PR #76 owner decision register | commit 16cadf223a2759039277b673c711dc13dd4961c1 | ODR-01..09 status/dependencies |
+| PR #142 O3D-01 decision | commit 0670fdb44c07e5a8d42a88329b288a1a051b3335 | Option C accepted constraint |
+| PR #143 O3D-02 package | commit 9895693a0403551b0414bb2e9b668b8e8058cf08 | Option B architecture selection |
+| PR #144 v0.1.0 draft | commit 88cb1430a885446bb2690165917076444d0148e3 | Redline source |
+
+Any source-head change requires re-fetching the changed source and recording a compatibility disposition before this draft is relied upon. Branch names are not source identity.
+
+## 3. Authority, precedence and applicability
+
+### 3.1 Source roles
+
+1. Applicable approved or owner-accepted product safety/lifecycle sources retain their declared scope.
+2. PR #64 controls its declared HPR-02 race/probe, evidence and release-gate subjects. This supplement does not amend PR #64.
+3. This supplement, if separately approved, controls only the cleanup lifecycle evidence clauses expressly adopted and only for runs declaring its exact approved version.
+4. PR #69 remains proposal/rationale and traceability; its normative-looking language is not independently binding.
+5. CLAV-01..25 remain candidate adversarial vectors. A vector is mandatory only when an approved test matrix explicitly maps it to an approved clause and applicability condition.
+6. PR #67 schemas, validator behavior, tests and CI results are subordinate implementation artifacts; they cannot create or amend normative requirements.
+7. PR #76 and O3D decision packages record governance decisions/dependencies; they are not runtime specifications.
+
+### 3.2 Precedence rules
+
+- **No displacement:** this supplement does not displace an explicit stricter requirement in an applicable approved/owner-accepted source.
+- **Narrow authority:** this supplement governs only the cleanup lifecycle evidence subjects expressly adopted. PR #64 remains controlling for its HPR-02 race/probe and release-gate subjects.
+- **Additive safety only:** no supplement clause authorizes broader mutation, weaker preservation, weaker ownership checks, broader cleanup, or a lower release gate.
+- **Conflict handling:** direct contradiction, incompatible obligation, ambiguous overlap, unknown source status or unresolved authority MUST be entered in the conflict register. The affected claim is BLOCKED; no precedence is inferred from recency, branch order, code, tests or CI.
+- **No accidental normativity:** PR #69 text, schema fields, validator implementation, test names, CI logs and review comments do not become normative by appearing in a repository.
+- **Version compatibility:** a run that omits the required supplement version, declares an unsupported version or uses an incompatible source combination is BLOCKED for claims depending on this supplement.
+- **Prospective application:** an approved revision applies only to runs declaring that revision under its approved compatibility policy. It does not retroactively reinterpret v0.1 evidence or Runs #2–#5.
+- **No release implication:** supplement eligibility cannot establish HPR-02 production PASS, Phase A approval, Phase B authorization or release authorization.
+
+### 3.3 Result vocabulary
+
+For this draft:
+- **FAIL** means positive, sufficiently attributable evidence establishes a violation of an applicable approved invariant.
+- **BLOCKED** means required evidence, authority, applicability, attribution, source compatibility or a dependency is absent, unknown, malformed, unresolved or unverifiable.
+- **PASS eligible** means only that the specific modeled clause/test conditions are satisfied; it is not an overall suite PASS and never establishes HPR-02 or release PASS by itself.
+
+A missing fact MUST NOT be upgraded to a positive violation without evidence. A positive violation MUST NOT be downgraded to BLOCKED merely because other evidence is missing.
+
+## 4. Clause-level redline v0.2
+
+All clauses below remain **PROPOSED / NOT APPROVED**. The disposition notes are review guidance, not normative requirements.
+
+### CLS-01 — Run identity and typed reference integrity
+
+Every lifecycle decision, protected-operation observation, fixture record, evidence-closure record and finalization record that participates in a claim MUST identify the same immutable run identity. Every applicable fixture, obligation, decision, operation, artifact and manifest reference MUST resolve to an identity of the declared type within that run and declared scope.
+
+A positively established cross-run reference, type-confused reference or reference to a different existing object MUST be FAIL where the record is relied upon to satisfy an obligation. A missing, dangling, ambiguous or unverifiable reference MUST be BLOCKED unless independent evidence already establishes a violation.
+
+The clause does not select a canonical serialization, identifier registry or causal event model; those remain design dependencies.
+
+**Redline rationale:** separates positive identity contradiction (FAIL) from absent/unresolved evidence (BLOCKED), and avoids treating all dangling references as proven malicious or prohibited behavior.
+
+### CLS-02 — Cleanup decision identity and effective disposition
+
+Where the frozen plan declares a cleanup-disposition obligation, the evidence MUST identify the decision identity, operation class, applicable target scope, disposition and plan linkage. The evidence MUST permit a reviewer to determine which decision is claimed to govern the operation without inferring it from filenames or free text.
+
+If the required decision is absent, ambiguous or cannot be resolved under an approved decision-state policy, the result MUST be BLOCKED. A positively established operation performed after an effective refusal, or a positively established contradictory authorization/refusal for the same decision identity without an approved supersession path, MUST be FAIL.
+
+A later decision MUST NOT silently rewrite an earlier decision. Whether and how a later decision may supersede an earlier one remains subject to ODR-08; until resolved, evidence that depends on an ambiguous supersession chain is BLOCKED. Actor authentication and complete decision-state semantics are not defined here.
+
+**Redline rationale:** avoids inventing supersession rules while preserving fail-closed handling.
+
+### CLS-03 — Protected-operation attribution and scope
+
+Each protected operation relied upon by a claim MUST be attributable to a declared obligation, a resolvable effective decision, an operation identity/class and the exact authorized object/effect scope. An observed operation positively established to exceed that approved scope, or to follow an effective refusal, MUST be FAIL.
+
+If operation discovery, attribution, object identity, decision linkage or scope cannot be established, the affected claim MUST be BLOCKED. Absence of an observed operation MUST NOT be treated as proof that no operation occurred unless a separately approved observation architecture establishes completeness for the declared boundary.
+
+This clause does not define the complete action vocabulary, executor, telemetry source or completeness guarantee. ODR-03 and ODR-05 remain dependencies.
+
+**Redline rationale:** makes explicit that “not observed” is not equivalent to “did not occur.”
+
+### CLS-04 — Fixture class, expected state and preservation evidence
+
+Before execution, every fixture relevant to a claim MUST be bound to a plan-declared fixture identity, scope and policy class. At minimum, the plan must distinguish:
+1. immutable/observe-only fixtures, for which the protected state is expected to remain unchanged;
+2. mutable fixtures with an explicitly declared expected post-operation state or transformation; and
+3. fixtures outside the claim's applicability, which MUST NOT be counted as evidence for that claim.
+
+For immutable/observe-only fixtures, a verified mismatch in protected bytes, length, identity or required inventory MUST be FAIL. For mutable fixtures, the comparison target is the predeclared expected state, not automatic byte-for-byte equality with the baseline. Until ODR-09 defines accepted expected-change semantics, any claim depending on mutable-fixture interpretation is BLOCKED.
+
+Missing, unknown, unbound, incomplete or unverifiable required before/after evidence MUST be BLOCKED. A refusal event, authorization decision or cleanup outcome alone MUST NOT prove preservation. A matching digest/length alone MUST NOT prove capture provenance, source identity, inventory completeness or durability.
+
+Whether a distinct preservation event is independently mandatory in addition to proof remains subject to ODR-01. Until that decision is resolved, this clause requires verifiable preservation evidence for a preservation claim but does not independently mandate a second event type.
+
+**Redline rationale:** resolves the immutable-versus-mutable conflation without deciding ODR-01 or ODR-09.
+
+### CLS-05 — Evidence closure and accurately stated durability
+
+Before finalization, a run requiring evidence closure MUST identify the required evidence inventory and establish its completeness and internal consistency to the level claimed. The closure record MUST state only the operations actually performed and verified, such as write completion, flush/sync result, read-back, checksum verification and the applicable platform context.
+
+A successful write call MUST NOT be described as flush completion. A flush or read-back MUST NOT be described as host-crash or power-loss durability unless the applicable failure model and test evidence establish that claim. The evidence tier and failure model MUST be explicit; unknown or untested properties remain UNKNOWN/BLOCKED.
+
+Missing required closure evidence or an unresolved durability tier MUST be BLOCKED. A positively established ordering contradiction or integrity mismatch MUST be FAIL. ODR-02 and ODR-04 remain dependencies; no canonicalization or durability algorithm is selected here.
+
+**Redline rationale:** narrows the claim to observed operations and forbids implied durability.
+
+### CLS-06 — Finalization boundary and closed evidence inventory
+
+A finalization record, when required by the declared plan, MUST identify the run, result boundary and exact evidence inventory/result set it purports to close. It MUST NOT claim completeness if a required artifact, reference, assertion or applicable obligation is missing, unknown, inconsistent or outside the declared inventory.
+
+A missing or incomplete finalization record MUST be BLOCKED. Positively contradictory terminal records or a finalization record that demonstrably precedes a required closure event MUST be FAIL. Duplicate records whose effective terminal status cannot be resolved under an approved policy are BLOCKED pending ODR-07 unless their contents positively contradict one another.
+
+This clause does not select manifest canonicalization, a receipt schema, durable receipt proof or an acyclic closure protocol. Those remain subject to ODR-02, ODR-04 and ODR-07.
+
+**Redline rationale:** avoids assuming a finalization/manifest construction before the dependent decisions are made.
+
+### CLS-07 — Post-finalization records and dispositive boundary
+
+After finalization, no later record may silently change, replace, invalidate or improve the evidence/result set used for the finalized disposition. A positively established post-finalization mutation to a dispositive record or a lifecycle action that changes the finalized claim MUST be FAIL.
+
+A later record whose dispositive or diagnostic status cannot be determined MUST NOT be incorporated into the finalized evidence set and MUST cause the affected closure claim to be BLOCKED pending classification. Diagnostic telemetry may be accepted only if an approved policy defines its separate stream, non-dispositive status and exclusion from the finalized evidence digest. ODR-07 remains OPEN; this clause does not decide whether all post-finalization records are prohibited.
+
+**Redline rationale:** distinguishes proven dispositive mutation from unclassified telemetry and prevents telemetry from silently improving a result.
+
+### CLS-08 — Fail-closed treatment of unknown and omitted values
+
+Unknown, omitted, malformed, unsupported or unrecognized safety-critical values MUST NOT default to success or PASS. Missing or unverifiable required evidence MUST be BLOCKED. A value or record that positively contradicts an applicable approved invariant MUST be FAIL.
+
+Null, empty, false, absent and unknown MUST remain distinguishable where the applicable contract assigns them different meanings. No validator is authorized by this clause; any future implementation must preserve the distinction rather than coerce values through truthiness or default success.
+
+**Redline rationale:** retains the sound base clause and clarifies value distinctions without defining enums.
+
+### CLS-09 — Per-object authorization and protected-fixture separation
+
+Authorization for an operation on one declared temporary target MUST NOT imply authorization to mutate another fixture, protected object, recovery artifact, evidence artifact or user-owned data. The applicable plan and authorization must identify each in-scope object and permitted effect sufficiently to distinguish it from excluded objects.
+
+A positively observed mutation of an excluded or out-of-scope object MUST be FAIL. If object identity, ownership, target membership or permitted effect cannot be established, the operation MUST stop where the applicable safety contract requires and the affected claim MUST be BLOCKED with state preserved.
+
+Mutable-fixture expected-state semantics remain subject to ODR-09; exact scope serialization/digest remains subject to ODR-05. This clause does not define path normalization or grant cleanup authority.
+
+**Redline rationale:** reduces overlap with CLS-03 by making CLS-03 about action attribution and CLS-09 about object/effect boundaries.
+
+### CLS-10 — Evidence and recovery-material preservation
+
+Qualification evidence, prior run artifacts and recovery material MUST be preserved in accordance with the applicable source contract and declared retention policy. A cleanup decision, test teardown or lifecycle action MUST NOT delete, overwrite, truncate or relocate evidence required to substantiate the run or recover from an interrupted operation.
+
+Where ownership, retention status, evidence completeness or recovery relevance is ambiguous, the safe disposition is to preserve and report rather than perform speculative cleanup. This clause does not create an indefinite-retention requirement, define garbage collection, or authorize deletion.
+
+**Redline rationale:** preserves non-destructive safety while avoiding an unsupported perpetual-retention obligation.
+
+### CLS-11 — Tier and capability applicability
+
+Each test MUST declare its environment tier separately from its protected-operation capability/applicability in the frozen plan, consistent with the owner-accepted O3D-01 Option C decision.
+
+- Schema-only T0 may declare a plan-bound complete-empty protected-operation inventory only when the frozen plan establishes that no protected operation is modeled or invoked.
+- Synthetic lifecycle T0 MUST enumerate the obligations modeled by the test and use synthetic decision/action/observation records; its claim is limited to the semantics actually exercised.
+- T1/T2/T3 lifecycle-capable tests MUST enumerate applicable operations and provide evidence appropriate to the actual execution boundary.
+- T4 production activity requires separate production authorization and evidence.
+
+A missing, ambiguous, incomplete or unbound applicability/obligation inventory MUST be BLOCKED. Complete-empty resolves only applicability/inventory; it does not independently establish PASS, prove preservation or authorize a real operation. The field-level representation and zero-obligation proof remain subject to ODR-06.
+
+**Redline rationale:** preserves O3D-01 Option C and makes explicit that complete-empty is not a result.
+
+### CLS-12 — Independent result classification and test aggregation
+
+A caller-supplied PASS, test label, CI status or summary MUST NOT override a required FAIL or BLOCKED condition established under the applicable approved contract. A suite may be PASS eligible only after every applicable required obligation and evidence condition has been evaluated against the declared source versions and complete evidence set. Optional tests or unrelated successful checks MUST NOT conceal a required failure or missing required evidence.
+
+The required/optional classification MUST come from an approved, immutable plan/schema contract. The `test_requirement` field observed in PR #67 MUST be treated as an implementation extension until its exact definition and compatibility with PR #64 are explicitly resolved by the owner. It MUST NOT be silently treated as normative or copied into the supplement as an approved field.
+
+Until the required/optional source mapping is resolved, any suite result whose requiredness depends on the disputed field is BLOCKED. A positively failed required test is FAIL; a missing/unverifiable required test or evidence item is BLOCKED. Optional-test outcomes cannot downgrade either result.
+
+**Redline rationale:** resolves the immediate governance ambiguity without approving PR #67's extension.
+
+## 5. Evidence relationship requirements (semantic only)
+
+Any later machine-readable design must be able to represent, without filename inference or free-text-only linkage:
+1. immutable run and frozen plan identity, including exact source/supplement versions;
+2. tier separately from capability/applicability;
+3. applicable obligation inventory, including plan-bound complete-empty where permitted;
+4. decision identity, disposition and any explicitly authorized supersession relationship;
+5. operation observation, attribution and exact object/effect scope;
+6. fixture identity, policy class, protected-object inventory and expected-state rule;
+7. before/after evidence identity, length, digest, provenance and comparison result;
+8. evidence inventory, observed flush/read-back/checksum operations and actual durability tier;
+9. finalization identity, evidence/result boundary and terminal classification;
+10. explicit missing, unknown, malformed, contradictory and not-applicable outcomes.
+
+This is a semantic review list only. It approves no field names, enum registry, JSON schema, canonicalization, signature format, validator behavior or storage implementation.
+
+## 6. Result disposition matrix (proposed ceilings)
+
+| Condition | Proposed disposition ceiling |
+|---|---|
+| Required applicability or obligation inventory absent/incomplete | BLOCKED |
+| Valid complete-empty inventory but another required assertion absent | BLOCKED |
+| Required decision absent or supersession unresolved | BLOCKED |
+| Proven prohibited operation after effective refusal | FAIL |
+| Proven out-of-scope object/effect mutation | FAIL |
+| Operation observation completeness or attribution unproven | BLOCKED |
+| Immutable fixture mismatch | FAIL |
+| Mutable fixture expected-state policy unresolved | BLOCKED |
+| Required preservation evidence/provenance absent | BLOCKED |
+| Proven contradiction in required evidence integrity | FAIL |
+| Required evidence closure/durability tier unverified | BLOCKED |
+| Proven finalization ordering violation | FAIL |
+| Finalization record/inventory absent or incomplete | BLOCKED |
+| Dispositive post-finalization mutation proven | FAIL |
+| Post-finalization record classification unresolved | BLOCKED |
+| Caller-supplied PASS conflicts with missing required evidence | BLOCKED |
+| All adopted clauses satisfied | Eligible for broader evaluation only; not automatic PASS |
+
+These are proposed ceilings subordinate to stricter applicable sources. They do not resolve ODR-01..09.
+
+## 7. Open owner-decision dependencies
+
+| ODR | Current status in PR #76 register | Clause impact | Safe interim boundary |
+|---|---|---|---|
+| ODR-01 | OPEN | CLS-04 | Require verifiable preservation evidence; do not mandate a separate event type yet. |
+| ODR-02 | OPEN | CLS-05/06 | State only observed flush/read-back operations; no stronger durability claim. |
+| ODR-03 | OPEN | CLS-02/03/08 | No claim of complete action discovery or attribution. |
+| ODR-04 | OPEN | CLS-05/06/08 | No canonicalization or digest algorithm selected here. |
+| ODR-05 | OPEN | CLS-03/09 | No scope digest or normalization rule selected. |
+| ODR-06 | OPEN | CLS-11/12 | Complete-empty remains plan-bound and non-PASS; no field encoding selected. |
+| ODR-07 | OPEN | CLS-06/07 | Unclassified post-finalization records excluded; affected closure BLOCKED. |
+| ODR-08 | OPEN | CLS-02 | No inferred supersession; ambiguous chain BLOCKED. |
+| ODR-09 | OPEN | CLS-04/09 | Mutable-fixture claims BLOCKED until expected-state semantics are approved. |
+
+ODR-04 MUST be decided before ODR-05 is finalized. ODR-01, ODR-02, ODR-03, ODR-06, ODR-07, ODR-08 and ODR-09 remain dependencies before the relevant v0.2 normative clauses can be frozen. A recommendation is not an owner decision.
+
+## 8. Adoption gates
+
+Before this supplement becomes normative:
+1. Owner approves, rejects or revises each exact clause or an explicitly bounded clause set.
+2. Each blocking ODR is ACCEPTED or explicitly DEFERRED with an owner-approved safe behavior.
+3. PR #64 source intersections and the PR #67 `test_requirement` discrepancy are resolved.
+4. O3D-01 Option C applicability and complete-empty semantics are preserved.
+5. Authority, precedence, version compatibility and historical-evidence protections are approved.
+6. A final traceability matrix maps each accepted clause to source requirements, applicability, schema, validator and positive/negative/incomplete tests; PR #69 identifiers are not automatically mandatory.
+7. Separate implementation-scope authorization is obtained after normative approval.
+
+## 9. Current disposition
+
+- O3D-02 Option B: SELECTED as document architecture only.
+- O3D-01 Option C: ACCEPTED and retained as a constraint.
+- CLS-01..12 in v0.2.0: REDLINE PROPOSAL; none approved.
+- CLI-INV-01..10: proposal source only; no automatic adoption.
+- CLAV-01..25: candidate test vectors; mandatory status requires an approved test matrix.
+- ODR-01..09: OPEN in the inspected PR #76 register.
+- PR #64, #67, #69, #76, #142 and #143 source artifacts: unchanged by this redline.
+- No schema, validator, runtime, workflow, filesystem, fixture, cleanup or qualification operation authorized or performed.
+- PR #144 remains Draft; no merge requested.
+- HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED; Runs #2–#5 remain protected from retroactive reinterpretation.
+
+**Conclusion:** v0.2.0 narrows clause semantics and records safe interim boundaries. It is not an approved normative contract and cannot authorize implementation or PASS.
