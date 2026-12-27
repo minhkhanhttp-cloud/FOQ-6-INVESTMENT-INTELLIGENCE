@@ -288,3 +288,9 @@ The Owner selected **Option B — ACCEPT WITH CLARIFICATION** for CLS-07 at the 
 - ODR-07 remains OPEN; no terminality option, event-stream architecture, receipt, digest or telemetry policy is selected.
 
 **Audit qualification:** documentation reconciliation only; no tests were run, no CI PASS or HPR-02 qualification is claimed, and no normative adoption or implementation authority is created. PR #144 remains OPEN · DRAFT · unmerged; HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED; Runs #2–#5 remain protected from retroactive reinterpretation.
+
+### ODR-07 decision reconciliation — 2026-12-27
+
+The Owner selected **Option B — Dispositive terminality**. This resolves the Owner's semantic policy choice, not the technical specification. The finalized dispositive evidence/results and closure claim are immutable after finalization; positively established dispositive mutation is FAIL. Unclassified later records are excluded and make the affected closure claim BLOCKED where their material classification/effect is unresolved. Diagnostic telemetry requires an approved separate stream/identity policy with explicit classification, non-dispositive effect and exclusion from the finalized evidence set/digest.
+
+ODR-07 remains OPEN for technical specification and evidence requirements. This is documentation reconciliation only: no tests were run, no CI PASS or HPR-02 qualification is claimed, and no normative adoption or implementation authority is created. PR #144 remains OPEN · DRAFT · unmerged; HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED; Runs #2–#5 remain protected from retroactive reinterpretation.
