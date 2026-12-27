@@ -106,3 +106,11 @@ The Owner selected **Option B — Dispositive terminality**. The dispositive evi
 Diagnostic telemetry is non-dispositive only under an approved separate-stream/identity policy that defines classification, non-dispositive status/effect and exclusion from the finalized evidence set/digest. A label or timestamp alone is insufficient.
 
 ODR-07 remains OPEN for technical specification/evidence requirements. No stream, receipt, manifest, digest, validator or test architecture is selected; no implementation authority is granted.
+
+
+
+### ODR-08 Owner disposition — Option A (2026-12-27)
+
+The Owner selected **Option A — Immutable decision; no supersession for v0.2.0**. The decision record for an obligation cannot be replaced or silently revised by a later decision within that same obligation. A changed or mistaken decision requires a new obligation/run or a separately specified and approved cancellation mechanism; cancellation semantics are not defined by this decision.
+
+The CLS-02 same-identity dual-effective conflict remains FAIL when positively established. Missing or unresolved obligation/decision binding remains BLOCKED; no replacement is inferred from timestamp, order or later appearance. ODR-08 remains OPEN for technical specification and evidence requirements. No schema, state machine, validator, test, runtime, normative adoption or implementation authority is created.
