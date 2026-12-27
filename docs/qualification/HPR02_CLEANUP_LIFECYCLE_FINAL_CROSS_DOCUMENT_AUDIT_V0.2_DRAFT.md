@@ -141,3 +141,29 @@ The controlling PR #64 data-safety contract was re-fetched at its pinned source 
 - uncertain ownership, scope or safety requires stopping, preserving existing state and reporting rather than guessing.
 
 The inspected provisions establish preservation and non-destructive defaults. They do not establish a single universal retention duration for every evidence/recovery artifact. CLS-10 therefore correctly defers retention scope and duration to the applicable source contract and declared retention policy, without inventing a new period or deletion schedule.
+
+## 8. Post-audit owner-disposition addendum — CLS-09 (2026-12-27)
+
+The project owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only** for CLS-09.
+
+The decision is recorded in `docs/qualification/decisions/CLS-09_OWNER_DISPOSITION_V0.1.md` and reconciled in the Supplement v0.2, Clause Traceability v0.2 and Conflict Register v0.2.
+
+### Re-audit of the affected cross-document statements
+
+| Check | Current result |
+|---|---|
+| CLS-09 Supplement wording | Owner disposition and object/effect clarification present |
+| CLS-09 Traceability row | ACCEPT WITH CLARIFICATION; ODR-05/09 remain OPEN |
+| CLS-09 Conflict Register readiness | ACCEPT WITH CLARIFICATION — semantic clause only |
+| CLS-09 decision record | Created with limits and provenance qualification |
+| Object identity | Must be independently verifiable; pathname-only matching is insufficient |
+| Positive excluded-object mutation | FAIL only when object, exclusion and effect are positively established |
+| Unresolved identity, ownership, scope or permitted effect | BLOCKED; preserve state and stop where the applicable source contract requires |
+| CLS-03 boundary | Operation attribution remains distinct from CLS-09 object/effect boundary |
+| ODR-05 / ODR-09 | Both remain OPEN; no scope serialization or mutable-fixture semantics selected |
+| Cleanup / implementation authority | Not granted |
+| PR #144 | Remains OPEN · DRAFT; unmerged |
+
+The owner clarification does not select a path-normalization rule, canonical scope representation, digest, object-identity mechanism or mutable-fixture expected-state policy. No ODR is created, closed, accepted or deferred.
+
+**Addendum conclusion:** CLS-09 is owner accepted with clarification at the semantic clause level only. The cross-document disposition is synchronized, but normative adoption and implementation remain subject to the existing adoption gates and separate authorization.
