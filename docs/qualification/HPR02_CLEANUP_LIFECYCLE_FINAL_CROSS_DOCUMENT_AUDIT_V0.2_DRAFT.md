@@ -317,3 +317,8 @@ The Owner confirms the following limitation for v0.2.0:
 - Any same-obligation cancellation/revocation mechanism is OUT OF SCOPE for v0.2.0 and requires a separately specified, reviewed and Owner-approved future change.
 
 This is a semantic scope clarification to the Owner's Option A policy selection, not closure of ODR-08. ODR-08 remains OPEN for technical specification and evidence requirements, including identity, cardinality, immutability proof, duplicate/replay/conflict handling, refusal handling and cross-run binding. No normative adoption, schema, state machine, validator, test matrix/execution, runtime, workflow, filesystem, fixture, cleanup, production, Phase A/B, release or implementation authority is created. HPR-02 remains FAIL / BLOCKED.
+
+
+### ODR-08 technical specification proposal — v0.1 (2026-12-27)
+
+A separate non-normative proposal, `docs/qualification/decisions/ODR-08_TECHNICAL_SPECIFICATION_PROPOSAL_V0.1.md`, translates the Owner's Option A / no-same-obligation-cancellation policy into candidate identity, cardinality, duplicate/replay, refusal, new-obligation/new-run, stale/mismatch and immutability-evidence rules. It is a review artifact only. The proposal does not close ODR-08, select schema/event/digest/storage/validator design, make candidate vectors mandatory, or authorize implementation. ODR-03, ODR-04, ODR-02, ODR-05 and ODR-06 dependencies remain open.
