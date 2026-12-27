@@ -100,14 +100,14 @@ ODR-04 precedes ODR-05. The PR #76 register states that the listed unresolved de
 | ID | Issue | v0.2 disposition | Remaining gate |
 |---|---|---|---|
 | X-04 | Append-only lifecycle events vs finalization terminality | Separate dispositive records from unclassified/diagnostic records; unclassified records cannot enter the closed evidence set and cause BLOCKED | ODR-07 |
-| X-06 | PR #67 `test_requirement` vs PR #64 normative schema | Treat as unapproved implementation extension; disputed requiredness BLOCKED | Owner decision and source reconciliation |
+| X-06 | PR #64 Section 5.1 and PR #67 Test Case schema both define `test_requirement`; stale PR #67 gap-assessment text says otherwise | No source mismatch at inspected revisions; supersede the contrary X-06 statement in the v0.1 crosswalk. Treat the gap-assessment wording as a separate documentation inconsistency; independently review validator behavior. | Reconcile stale gap-assessment text in its owning workstream; keep ODR-06 zero-required-test representation open. |
 | X-08 | Tier vs capability/applicability | Keep separate under O3D-01 Option C; complete-empty is only an applicability declaration | ODR-06 representation |
 | X-11 | Flush, digest, terminality and durable closure | No stronger claim or implementation rule selected | ODR-02/04/07 |
 | X-12 | Decision/action/scope/supersession | No completeness or supersession inference | ODR-03/05/08 |
 | X-13 | Preservation event/proof and mutable fixture semantics | Require verifiable proof; no separate event mandate; mutable claims blocked | ODR-01/09 |
 | X-14 | Version/history boundary | Prospective application only; Runs #2–#5 unchanged | Approval and compatibility policy |
 
-Other v0.1 conflicts X-01..03, X-05, X-07, X-09 and X-10 remain as recorded in the v0.1 crosswalk and are not reopened or weakened by this redline.
+Other v0.1 crosswalk entries remain historical source-alignment records and are not reopened or weakened by this redline. X-06 is expressly superseded by this v0.2 disposition because the inspected PR #64 and PR #67 source revisions are aligned; the v0.1 crosswalk is retained unchanged as a historical draft.
 
 ## 7. Review disposition
 
