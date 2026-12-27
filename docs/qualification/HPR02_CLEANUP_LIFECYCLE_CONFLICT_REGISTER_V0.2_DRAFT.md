@@ -1,0 +1,71 @@
+# HPR-02 Cleanup Lifecycle Normative Conflict Register v0.2 — DRAFT
+
+**Status:** REVIEW ARTIFACT; NO CONFLICT CLOSED BY THIS DOCUMENT  
+**Companion:** HPR02_CLEANUP_LIFECYCLE_SUPPLEMENT_V0.2_DRAFT.md  
+**Baseline:** PR #64 / #67 / #69 / #76 / #142 / #143 source revisions recorded in the v0.2 supplement.
+
+## 1. Disposition vocabulary
+
+- **Compatible reinforcement:** requirements can coexist; stricter source remains controlling.
+- **Scope overlap:** related subjects exist in both sources; exact authority boundary must remain explicit.
+- **Unresolved dependency:** no final normative wording or implementation claim until the owner decision is resolved or explicitly deferred with safe behavior.
+- **Implementation extension:** behavior/field exists in subordinate implementation but lacks normative approval.
+- **Historical boundary:** later decisions cannot rewrite earlier run evidence.
+
+No row is considered closed merely because this register describes a safe interim behavior.
+
+## 2. Conflict and compatibility register
+
+| ID | Source intersection | Classification | v0.2 assessment | Safe interim disposition | Closure condition |
+|---|---|---|---|---|---|
+| X-01 | PR #64 HPR-02 preservation on unexpected state/timeout/exception/FAIL vs CLS-04/10 | Compatible reinforcement | Supplement cannot authorize teardown that weakens HPR-02 fixture preservation. | Preserve fixture and evidence; no speculative cleanup. | Confirm exact source revision at normative approval. |
+| X-02 | PR #64 external sentinel/handle-derived identity vs preservation proof | Complementary, not equivalent | Lifecycle before/after evidence cannot replace HPR-02 sentinel or handle identity assertions. | Keep every focused HPR-02 assertion unchanged. | Confirm source compatibility; no relaxation permitted. |
+| X-03 | PR #64 data-safety stop/preserve/report on uncertain ownership/scope vs CLS-03/09/10 | Compatible reinforcement | Supplement adds evidence linkage, not authority to mutate. | Uncertainty is BLOCKED; preserve state. | Confirm exact data-safety source revision. |
+| X-04 | PR #64 append-only lifecycle event vs terminal finalization (CLI-INV-08 / CLS-07) | Unresolved dependency | Dispositive evidence mutation differs from diagnostic telemetry, but ODR-07 has not approved the boundary. | Proven dispositive mutation FAIL; unclassified later record excluded from closure and BLOCKED. | ODR-07 accepted/deferred and event-stream policy approved. |
+| X-05 | PR #64 cleanup policy defaults to preserve vs explicit authorized/refused decision | Compatible with applicability model | Preserve-by-default is not blanket cleanup authorization and is not proof of preservation. | Preserve unless separately authorized within exact scope. | Confirm exact source policy and operation authority. |
+| X-06 | PR #64 normative evidence schema vs PR #67 `test_requirement` implementation extension | Implementation extension / normative mismatch | PR #67 adds a top-level Test Case field not defined in inspected PR #64 normative specification. CI success does not resolve the authority gap. | Do not treat field as normative; do not infer requiredness. Any affected aggregation claim is BLOCKED. | Owner selects source amendment, implementation change or alternate representation; exact revisions reconciled. |
+| X-07 | PR #64 harness evidence flush/validation vs CLAV durability/receipt claims | Compatible intent; failure model unresolved | “Flush” is not a universal power-loss guarantee. | State only operations actually observed; no unsupported host/power-loss durability claim. | ODR-02 selected and corresponding failure model qualified. |
+| X-08 | PR #64 tiers vs O3D-01 Option C tier + capability applicability | Compatible after separation | Tier alone does not establish whether protected operations are modeled or invoked. | Declare tier and capability separately; complete-empty is not PASS. | ODR-06 representation resolved; O3D-01 remains accepted. |
+| X-09 | PR #64 product update/rollback cleanup vs supplement evidence cleanup | Scope overlap | Product data cleanup and qualification evidence cleanup are not the same authority domain. | Product operation authority remains in its own source; supplement governs evidence semantics only. | Confirm exact operation boundary in final clause approval. |
+| X-10 | PR #64 provisioning/trust/recovery authority vs cleanup decision | Authority separation | Cleanup authorization cannot authorize provisioning, trust reset, re-enrollment, recovery or migration. | Require the separate authority model and approval. | Relevant trust/provisioning decisions accepted in their own governance process. |
+| X-11 | CLI-INV-06/07/08/25 vs ODR-02/04/07 | Unresolved dependency | Flush, canonical digest, terminality and durable receipt semantics are not fully selected. | No algorithm or durability assertion inferred; affected claim BLOCKED. | ODR-02, ODR-04 and ODR-07 resolved/deferred safely. |
+| X-12 | CLI-INV-01/02/03 vs ODR-03/05/08 | Unresolved dependency | Decision state, action discovery, exact scope and supersession are not complete. | No action-observation completeness or supersession inference. | ODR-03/05/08 resolved/deferred safely. |
+| X-13 | Preservation vectors vs ODR-01/09 | Unresolved dependency | Event/proof distinction and mutable expected-state semantics remain undecided. | Verifiable evidence required; mutable fixture claim BLOCKED pending expected-state policy. | ODR-01/09 resolved/deferred safely. |
+| X-14 | Supplement v0.2 vs PR #64 v0.1 and Runs #2–#5 | Historical/version boundary | New clauses cannot retroactively alter earlier run results or source declarations. | Prospective application only; preserve Runs #2–#5 as historical evidence. | Owner approval, version compatibility and exact run declaration policy. |
+
+## 3. Clause-level readiness
+
+| Clause | Readiness | Reason |
+|---|---|---|
+| CLS-01 | Candidate for owner review | FAIL/BLOCKED distinction tightened; identifier model remains unselected. |
+| CLS-02 | Conditional / unresolved | ODR-08 supersession and ODR-03 action/decision model remain open. |
+| CLS-03 | Conditional / unresolved | ODR-03 observation completeness and ODR-05 exact scope remain open. |
+| CLS-04 | Conditional / unresolved | ODR-01 event/proof and ODR-09 mutable expected state remain open. |
+| CLS-05 | Conditional / unresolved | ODR-02 durability and ODR-04 canonicalization remain open. |
+| CLS-06 | Conditional / unresolved | ODR-02/04/07 receipt, manifest and terminality semantics remain open. |
+| CLS-07 | Conditional / unresolved | ODR-07 post-finalization stream policy remains open. |
+| CLS-08 | Candidate for owner review | General fail-closed semantics do not select enums or implementation. |
+| CLS-09 | Conditional / unresolved | ODR-05 exact scope and ODR-09 mutable state remain open. |
+| CLS-10 | Candidate for owner review | Preserves source retention policy without inventing indefinite retention. |
+| CLS-11 | Candidate for owner review | Preserves accepted O3D-01 Option C; ODR-06 representation remains open. |
+| CLS-12 | Conditional / unresolved | Required/optional aggregation blocked by PR #67 extension discrepancy and ODR-06. |
+
+“Candidate for owner review” is not equivalent to approval. The owner may still reject or revise any clause.
+
+## 4. Required reconciliation sequence
+
+1. Confirm ODR-04 before finalizing ODR-05.
+2. Resolve or explicitly defer ODR-01/02/03/06/07/08/09 with safe BLOCKED behavior.
+3. Resolve PR #67 `test_requirement` discrepancy against PR #64's exact normative source.
+4. Reconfirm PR #64 source heads and all pinned source blobs.
+5. Obtain owner disposition for CLS-01..12.
+6. Only after normative approval, produce the final traceability matrix and request separate implementation authorization.
+
+## 5. Current project boundary
+
+- This register closes no ODR.
+- No PR #64/#67/#69/#76 source file is modified.
+- No schema, validator, runtime, workflow or adapter is modified.
+- No fixture, filesystem, cleanup, installer, updater, rollback or production operation is performed.
+- PR #144 remains Draft; no merge or implementation is requested.
+- HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED; Runs #2–#5 preserved.
