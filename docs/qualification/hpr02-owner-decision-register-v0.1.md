@@ -112,6 +112,36 @@ A decision that changes after acceptance MUST receive a new revision and impact 
 
 **Blocks:** Action Observation schema, observation provenance, negative tests.
 
+
+#### ODR-03 linked subdecision O3D-01 — Applicability and complete-empty policy
+
+**Status: ACCEPTED — OPTION C (TIERED + CAPABILITY-BASED DECLARATION).**
+
+**Owner decision:** The project owner explicitly selected Option C in the ChatGPT project conversation on 2026-12-27 (Asia/Ho_Chi_Minh). The selection adopts the policy described in PR #141, subject to the boundaries below.
+
+**Accepted policy**
+1. Each test declares its environment tier and protected-operation capability/applicability separately in its frozen test plan.
+2. Schema-only T0 may declare complete-empty only through an explicit, immutable, plan-bound declaration establishing that no protected operation is modeled or invoked.
+3. Synthetic lifecycle T0 must enumerate the protected-operation obligations modeled by the test and provide the corresponding synthetic decision/action/observation evidence. Its claims remain limited to in-memory validator semantics.
+4. T1/T2/T3 lifecycle-capable tests must enumerate applicable protected operations and provide evidence appropriate to the actual execution boundary; higher-tier claims require their own platform evidence.
+5. T4 production activity remains subject to separate production authorization and evidence.
+6. Missing, ambiguous, incomplete, or unbound applicability/inventory evidence is BLOCKED. A positively established prohibited or unauthorized operation is FAIL.
+7. Complete-empty closes only the applicability/inventory question; it does not independently establish PASS or authorize any real operation.
+
+**Rejected alternatives:** O3D-01 Option A (universal inventory declaration for every run) and Option B (lifecycle-only declaration without the tiered capability model) were not selected.
+
+**Decision boundary and unresolved dependencies**
+- This acceptance resolves O3D-01 only. ODR-03 remains OPEN because action vocabulary, protected-operation discovery/inventory authority, and observation-completeness architecture remain unresolved.
+- ODR-06 remains OPEN. This decision establishes the applicability policy but does not settle the final field-level representation, rationale/approval fields, canonicalization, or zero-obligation schema.
+- O3D-02..O3D-07 remain OPEN.
+- No PR #64 normative contract, PR #67 schema/validator, tests, runtime, workflow, installer/updater/uninstaller, filesystem, fixture, cleanup, T1/T2/T3/T4 or qualification implementation is approved by this decision.
+- No PR merge, Phase A/B transition, or HPR-02 gate transition is authorized.
+
+**Required follow-through:** Reconcile the accepted applicability policy into the normative contract and decision crosswalk through a separate reviewed documentation change. Any schema/validator/test implementation requires its own explicit scope authorization after dependent decisions and normative authority are resolved.
+
+**Provenance:** This record transcribes the project owner's explicit selection in the project conversation. It records the approval as communicated; it is not independent evidence of an external governance identity-verification process.
+
+
 ### ODR-04 — Which canonical JSON algorithm and library are pinned?
 
 **Question:** Which formal canonicalization specification and implementation version define the exact bytes used for record and manifest digests?
@@ -305,4 +335,4 @@ Documentation and synthetic in-memory design work do not authorize filesystem or
 
 ## 7. Current disposition
 
-All ODR items are OPEN. HPR-02 remains **FAIL / BLOCKED**. This register does not establish durability, preservation, action-observation completeness, or qualification PASS.
+All ODR items remain OPEN unless a linked subdecision is explicitly marked accepted above; ODR-03 and ODR-06 remain OPEN notwithstanding acceptance of O3D-01. HPR-02 remains **FAIL / BLOCKED**. This register does not establish durability, preservation, action-observation completeness, or qualification PASS.
