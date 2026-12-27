@@ -95,9 +95,9 @@ The same-identity conflict above is distinct from a second distinct decision ide
 
 This clause does not establish the completeness of action discovery or define an authoritative action vocabulary; ODR-03 remains OPEN. Decision identity is not, by itself, proof of obligation identity or proof that all relevant actions were observed. Actor authentication and complete decision-state semantics remain outside this clause.
 
-**Redline rationale:** avoids inventing supersession rules while preserving fail-closed handling.
+**Redline rationale:** enforces the Owner-selected no-supersession policy: a second distinct decision for the same obligation is not a replacement; proven duplicate cardinality is FAIL, while unresolved identity/binding/replay is BLOCKED.
 
-**Owner disposition:** ACCEPT WITH CLARIFICATION — semantic clause only (Option B; 2026-12-27). The clarification above is limited to same-identity conflict classification and non-inference of supersession. ODR-03 and ODR-08 remain OPEN; no action vocabulary, discovery-completeness or supersession policy is selected. No normative adoption or implementation authority is created.
+**Owner disposition:** ACCEPT WITH CLARIFICATION — semantic clause only (Option B; 2026-12-27). The original CLS-02 acceptance is supplemented by the later ODR-08 Option A policy selection: same-identity contradictory outcomes remain FAIL; two distinct decision identities positively bound to one obligation are a proposed FAIL under the one-decision rule; unresolved identity, binding or replay remains BLOCKED. No timestamp/order-based precedence or same-obligation supersession/cancellation is permitted in v0.2.0. ODR-03 and ODR-08 remain OPEN for action-observation and technical evidence details. No normative adoption or implementation authority is created.
 
 ### CLS-03 — Protected-operation attribution and scope
 
@@ -414,3 +414,8 @@ The Owner confirms the following limitation for v0.2.0:
 - Any same-obligation cancellation/revocation mechanism is OUT OF SCOPE for v0.2.0 and requires a separately specified, reviewed and Owner-approved future change.
 
 This is a semantic scope clarification to the Owner's Option A policy selection, not closure of ODR-08. ODR-08 remains OPEN for technical specification and evidence requirements, including identity, cardinality, immutability proof, duplicate/replay/conflict handling, refusal handling and cross-run binding. No normative adoption, schema, state machine, validator, test matrix/execution, runtime, workflow, filesystem, fixture, cleanup, production, Phase A/B, release or implementation authority is created. HPR-02 remains FAIL / BLOCKED.
+
+
+### ODR-08 technical specification proposal — review reference
+
+The non-normative candidate contract is recorded in `docs/qualification/decisions/ODR-08_TECHNICAL_SPECIFICATION_PROPOSAL_V0.1.md`. It proposes identity binding, exactly-one decision cardinality, duplicate/replay classification, refusal handling, new-obligation/new-run isolation, stale/mismatch outcomes and immutability evidence requirements. It does not close ODR-08 or select a schema, validator, event vocabulary, digest, durability tier or implementation. Owner review and source/dependency reconciliation remain required.
