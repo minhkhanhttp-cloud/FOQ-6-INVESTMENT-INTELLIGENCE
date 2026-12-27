@@ -101,13 +101,15 @@ This clause does not establish the completeness of action discovery or define an
 
 ### CLS-03 — Protected-operation attribution and scope
 
-Each protected operation relied upon by a claim MUST be attributable to a declared obligation, a resolvable effective decision, an operation identity/class and the exact authorized object/effect scope. An observed operation positively established to exceed that approved scope, or to follow an effective refusal, MUST be FAIL.
+Each protected operation relied upon by a claim MUST be attributable to a declared obligation, a resolvable effective decision, an operation identity/class and a scope reference identifying the authorized object/effect boundary. CLS-03 governs the binding of the observed operation to its obligation, effective decision and scope reference; it does not independently define object identity, ownership or the permitted-effect boundary, which remain within CLS-09.
 
-If operation discovery, attribution, object identity, decision linkage or scope cannot be established, the affected claim MUST be BLOCKED. Absence of an observed operation MUST NOT be treated as proof that no operation occurred unless a separately approved observation architecture establishes completeness for the declared boundary.
+An observed operation with positive evidence that it violates an established attribution or scope requirement MUST be FAIL. This includes a positively established prohibited operation or an operation positively attributable to an effective refusal. An observed operation for which information required to establish attribution is missing or unverifiable MUST be BLOCKED, unless independent evidence already establishes a specific violation, in which case that violation remains FAIL.
 
-This clause does not define the complete action vocabulary, executor, telemetry source or completeness guarantee. ODR-03 and ODR-05 remain dependencies.
+Absence of an observed operation MUST NOT be treated as proof that no operation occurred, or as proof of observation completeness, unless a separately approved observation architecture establishes completeness for the declared boundary. No such completeness mechanism is selected by this clause.
 
-**Redline rationale:** makes explicit that “not observed” is not equivalent to “did not occur.”
+This clause does not define the complete action vocabulary, executor, telemetry source, observation adapter or completeness mechanism. ODR-03 and ODR-05 remain dependencies.
+
+**Redline rationale:** separates operation-to-obligation/decision/scope-reference attribution from CLS-09 object/effect identity; distinguishes positively established violations from missing attribution evidence; and prevents non-observation from being treated as proof of absence.
 
 ### CLS-04 — Fixture class, expected state and preservation evidence
 
@@ -312,3 +314,17 @@ The accepted clarification establishes that:
 PR #64 Sections 5.1 and 9 and PR #67 schema/validator were inspected at the pinned revisions recorded in the decision record. Source-field alignment does not qualify the validator. Existing test evidence did not specifically establish optional-FAIL neutrality or the zero-required/schema-only plan-intent case; no tests were rerun for this disposition.
 
 ODR-06 and ODR-01..09 remain OPEN. CLS-12 is accepted at semantic level only and is not normatively adopted. No schema, validator, test, runtime, workflow, filesystem, fixture, cleanup, production, Phase A/B, release or qualification authority is granted. PR #144 remains OPEN · DRAFT and unmerged; HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED.
+
+
+### CLS-03 owner-disposition follow-up — 2026-12-27
+
+The owner selected **Option B — ACCEPT WITH CLARIFICATION, semantic clause only** for CLS-03.
+
+The accepted clarification is limited to the following:
+- An observed operation with positive evidence of violating an established attribution or scope requirement is FAIL.
+- An observed operation with missing or unverifiable information needed for attribution is BLOCKED, unless independent evidence already establishes a specific violation.
+- No observed operation does not prove that no operation occurred and does not establish observation completeness.
+- CLS-03 binds an operation to its obligation, effective decision and scope reference. CLS-09 retains responsibility for independently verifiable object identity, ownership, in-scope/excluded boundary and permitted effect.
+- CLS-03 selects no complete action vocabulary, observation adapter, telemetry source or completeness mechanism.
+
+ODR-03 (action vocabulary/discovery/observation completeness) and ODR-05 (scope representation/verification) remain OPEN. This disposition does not close, accept or defer either ODR and does not make CLS-03 normative. No schema, validator, harness, test, runtime, workflow, filesystem, fixture, cleanup, production, HPR-02 PASS, Phase A/B, release or implementation authority is granted.
