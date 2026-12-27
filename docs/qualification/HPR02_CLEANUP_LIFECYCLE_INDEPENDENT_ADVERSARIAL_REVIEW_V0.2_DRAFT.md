@@ -292,3 +292,13 @@ The Owner selected **Option B — Dispositive terminality**. The selected semant
 Diagnostic telemetry may be treated as non-dispositive only under an approved policy defining its separate stream/identity, classification, non-dispositive status/effect and exclusion from the finalized evidence set/digest. Labels or timestamps alone are insufficient.
 
 ODR-07 remains OPEN for technical specification and evidence requirements. No event-stream architecture, receipt/manifest, digest, canonicalization, validator or test matrix is selected. This decision is semantic policy only; no normative adoption, independent re-test or implementation/qualification authority is created.
+
+
+
+## ODR-08 Owner decision follow-up — Option A (2026-12-27)
+
+The Owner selected **Option A — Immutable decision; no supersession for v0.2.0**. A recorded decision for an obligation is immutable; a later decision cannot replace or silently revise it within that same obligation. A changed or mistaken decision requires a new obligation/run or a separately specified and approved cancellation mechanism. This selection does not define cancellation semantics.
+
+This resolves the policy choice against supersession for v0.2.0, but ODR-08 remains OPEN for technical specification: obligation/decision identity and cardinality, refusal/cancellation handling, evidence requirements and adversarial cases. Do not infer replacement from timestamp, record order or later appearance. The CLS-02 same-identity dual-effective conflict remains FAIL when positively established; unresolved binding/effective disposition remains BLOCKED.
+
+No schema, state machine, validator, test matrix, runtime or implementation/qualification authority is approved. PR #144 remains Draft and unmerged; HPR-02 remains FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED.
