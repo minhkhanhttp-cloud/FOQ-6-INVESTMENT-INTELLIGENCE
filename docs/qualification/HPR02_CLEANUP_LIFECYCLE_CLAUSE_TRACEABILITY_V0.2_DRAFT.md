@@ -111,7 +111,8 @@ Other v0.1 crosswalk entries remain historical source-alignment records and are 
 
 ## 7. Review disposition
 
-- CLS-01, CLS-08, CLS-11: acceptable clause candidates subject to owner approval.
+- CLS-01: OWNER ACCEPTED AS WRITTEN (Option A; 2026-12-27); semantic clause accepted, but normative adoption remains pending ODR-03/ODR-04 and the supplement adoption gates.
+- CLS-08, CLS-11: acceptable clause candidates subject to owner approval.
 - CLS-10: candidate for owner review, subject to retention-source confirmation.
 - CLS-02, CLS-03, CLS-04, CLS-05, CLS-06, CLS-07, CLS-09, CLS-12: revised candidates; remain unapproved.
 - ODR-01..09 remain OPEN in the inspected PR #76 register.
