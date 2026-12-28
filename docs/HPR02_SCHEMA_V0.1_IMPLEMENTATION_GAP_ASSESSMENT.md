@@ -91,7 +91,7 @@ Read-only source comparison was performed against the exact normative specificat
 ## Next gated sequence
 
 1. Keep PR #64 unchanged in this correction. Treat it as the current normative Draft source, not as a formally frozen or wholly approved contract; retain XW-02 as a conformance check rather than an extension decision.
-2. Resolve XW-01 through XW-07 in an isolated schema/validator revision, using only synthetic in-memory vectors.
+2. Resolve XW-01 and XW-03 through XW-07 in an isolated schema/validator revision, using only synthetic in-memory vectors; verify XW-02 conformance to PR #64 §5.1 without treating it as a contract extension.
 3. Add cross-record event lifecycle and PASS-aggregation tests for XW-08 through XW-12.
 4. Freeze and independently review the six schemas, canonicalizer lock and **49-vector** T0 evidence.
 5. Independently inspect every validator path for writes, symlink traversal, unbounded reads, path escape, and false PASS conditions.
