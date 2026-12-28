@@ -324,7 +324,8 @@ A conversational approval can direct preparation of a proposed repository update
 
 ## 8. Disposition
 
-- O3D-01..07: **OPEN — OWNER DECISION REQUIRED**.
+- O3D-01..06: **OPEN — OWNER DECISION REQUIRED**.
+- O3D-07: **TECHNICAL CONFORMANCE REVIEW — NOT AN OWNER DECISION**; PR #64 §5.1 already defines `test_requirement`.
 - Existing ODR-01..09: **remain OPEN**.
 - PR #69 CLI-INV / CLAV: **proposal; not adopted**.
 - PR #64 source set: **unchanged**.
