@@ -24,7 +24,7 @@ Reference contract: `FOQ6_QUALIFICATION_EVIDENCE_SCHEMA_SPECIFICATION_V0.1.md` o
 
 ## Current validation boundary
 
-The successful 49/49 T0 run proves structural behavior of six core records plus the supplementary checksum manifest, and selected canonicalization vectors only. Latest suites: 19 parser/JCS tests, 21 checksum-manifest tests and 21 cross-record tests passed. The Test Case `test_requirement` field is defined normatively in PR #64 §5.1 as a required `required`/`optional` classification with no default and explicit aggregation semantics. It is not a contract extension. PR #64 remains an open Draft proposal and is not thereby frozen or approved as a whole. It does not establish evidence authenticity, completeness, durable storage, updater safety, filesystem crash behavior, or HPR-02 qualification.
+The successful 49/49 T0 run proves structural behavior of six core records plus the supplementary checksum manifest, and selected canonicalization vectors only. Latest suites: 19 parser/JCS tests, 21 checksum-manifest tests and 21 cross-record tests passed. The Test Case `test_requirement` field is defined normatively in PR #64 §5.1 as a required `required`/`optional` classification with no default and explicit aggregation semantics. It is not a contract extension. PR #64 remains an open Draft proposal and is not thereby frozen or approved as a whole. The 49/49 T0 result does not establish evidence authenticity, completeness, durable storage, updater safety, filesystem crash behavior, or HPR-02 qualification.
 
 The in-memory cross-record validator correctly classifies the current synthetic bundle as **BLOCKED** because:
 - no after-sentinel capture is present;
