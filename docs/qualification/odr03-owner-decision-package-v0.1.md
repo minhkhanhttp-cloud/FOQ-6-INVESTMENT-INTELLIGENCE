@@ -309,7 +309,7 @@ Until these gates are satisfied, unknown or incomplete evidence must remain BLOC
 
 ## 7. Owner decision response template
 
-For each O3D item, record:
+For each owner-decision item (O3D-01..06), record. O3D-07 is handled by its conformance checklist, not by selecting an owner option:
 
 - **Decision ID / revision:**
 - **Selected option:** A / B / C / D / DEFER / REJECT (as applicable)
