@@ -1,6 +1,6 @@
 # ODR-03 Owner Decision Package v0.1
 
-**Status: OWNER REVIEW REQUIRED / ALL DECISIONS OPEN / NON-NORMATIVE**
+**Status: OWNER REVIEW REQUIRED / O3D-01 ACCEPTED — OPTION C / O3D-02..06 OPEN / NON-NORMATIVE**
 **Parent reconciliation:** PR #139 — `docs/qualification/odr03-normative-reconciliation-pr64-pr69-pr67-v0.1.md`
 **Purpose:** present the decisions needed to resolve ODR-03 and its coupled cleanup-lifecycle evidence questions without selecting an option or authorizing implementation.
 
@@ -27,7 +27,7 @@ Current governance remains: **HPR-02 FAIL / BLOCKED; Phase A NOT APPROVED; Phase
 
 | Package ID | Owner decision | Existing register linkage | Status |
 |---|---|---|---|
-| O3D-01 | Applicability and explicit no-cleanup/complete-empty declaration | ODR-06; ODR-03 | OPEN — OWNER DECISION REQUIRED |
+| O3D-01 | Applicability and explicit no-cleanup/complete-empty declaration | ODR-06; ODR-03 | **ACCEPTED — OPTION C** (owner decision record in Draft PR #142; not merged) |
 | O3D-02 | Normative authority and precedence for CLI-INV / CLAV | ODR-03; PR #64 / #69 | OPEN — OWNER DECISION REQUIRED |
 | O3D-03 | Action vocabulary, discovery and observation architecture | ODR-03 | OPEN — OWNER DECISION REQUIRED |
 | O3D-04 | Decision identity, cardinality, refusal and supersession | ODR-08; ODR-03 | OPEN — OWNER DECISION REQUIRED |
@@ -51,9 +51,9 @@ Current governance remains: **HPR-02 FAIL / BLOCKED; Phase A NOT APPROVED; Phase
 - B minimizes T0 changes but risks inconsistent discovery of whether cleanup was in scope.
 - C aligns evidence burden to tier, but requires clear, versioned tier rules and prevents lower-tier evidence from being represented as higher-tier proof.
 
-**Non-binding review position.** Prefer C, provided schema-only T0 has a verifiable, immutable no-cleanup declaration and every lifecycle-capable run has a complete inventory. This is not an owner selection.
+**Owner decision:** ACCEPTED — Option C (Tiered + Capability-Based Declaration), recorded in Draft PR #142. The accepted policy and boundaries are reproduced in the linked owner decision record; this package does not independently amend the normative contract or grant implementation authority.
 
-**Evidence required before acceptance**
+**Follow-through required for normative reconciliation**
 1. A tier/applicability matrix naming schema-only T0, synthetic lifecycle T0, T1 isolated-process, and any future filesystem/VM/production tier.
 2. Frozen plan fields identifying applicable operation classes and inventory completeness.
 3. Positive and negative examples distinguishing complete-empty from omitted, truncated, or undiscovered inventory.
@@ -78,7 +78,7 @@ Current governance remains: **HPR-02 FAIL / BLOCKED; Phase A NOT APPROVED; Phase
 
 **Non-binding review position.** B is the clearest path if the lifecycle semantics are materially additive; A may be appropriate if the owner wants a single consolidated contract. C is the safe interim state. No option is selected here.
 
-**Evidence required before acceptance**
+**Follow-through required for normative reconciliation**
 1. Clause-level redline identifying every proposed normative addition and its source.
 2. Explicit precedence rule for conflicts, omissions and version mismatches.
 3. Versioning/compatibility decision, including whether v0.1 remains immutable.
@@ -298,7 +298,7 @@ No existing ODR item is closed, accepted, rejected or deferred by this package.
 
 Before any schema/validator/test implementation proposal can be approved, the repository should contain:
 
-1. An owner-approved decision record for each applicable owner-decision item (O3D-01..06), including explicit defer/reject where appropriate. O3D-07 is a technical conformance checklist, not an owner-decision item.
+1. An owner-approved decision record for each remaining applicable owner-decision item (O3D-02..06), including explicit defer/reject where appropriate. O3D-01 Option C is recorded in Draft PR #142; O3D-07 is a technical conformance checklist, not an owner-decision item.
 2. A versioned normative source and precedence rule (or an explicit decision to retain the current proposal-only status).
 3. A field-level mapping from approved concepts to the six PR #67 core records, supplementary checksum manifest, and any justified new record type.
 4. A test catalogue mapping each accepted invariant to positive, negative, incomplete-evidence and contradictory-evidence cases.
@@ -310,7 +310,7 @@ Until these gates are satisfied, unknown or incomplete evidence must remain BLOC
 
 ## 7. Owner decision response template
 
-For each owner-decision item (O3D-01..06), record. O3D-07 is handled by its conformance checklist, not by selecting an owner option:
+For each remaining owner-decision item (O3D-02..06), record. O3D-01 is already accepted as Option C and recorded in Draft PR #142. O3D-07 is handled by its conformance checklist, not by selecting an owner option:
 
 - **Decision ID / revision:**
 - **Selected option:** A / B / C / D / DEFER / REJECT (as applicable)
@@ -325,7 +325,8 @@ A conversational approval can direct preparation of a proposed repository update
 
 ## 8. Disposition
 
-- O3D-01..06: **OPEN — OWNER DECISION REQUIRED**.
+- O3D-01: **ACCEPTED — OPTION C**, recorded in Draft PR #142 (head `0670fdb44c07e5a8d42a88329b288a1a051b3335`; owner decision record blob `f00b130a1367b28e09ca1ef2863c5246b7a79d11`). PR #142 remains OPEN/DRAFT and unmerged.
+- O3D-02..06: **OPEN — OWNER DECISION REQUIRED**.
 - O3D-07: **TECHNICAL CONFORMANCE REVIEW — NOT AN OWNER DECISION**; PR #64 §5.1 already defines `test_requirement`.
 - Existing ODR-01..09: **remain OPEN**.
 - PR #69 CLI-INV / CLAV: **proposal; not adopted**.
@@ -335,4 +336,4 @@ A conversational approval can direct preparation of a proposed repository update
 - HPR-02 remains **FAIL / BLOCKED**; Phase A **NOT APPROVED**; Phase B **NOT AUTHORIZED**.
 - Runs #2–#5 remain preserved.
 
-**Conclusion:** this package makes the owner choices explicit and traces their dependencies. It intentionally does not convert recommendations into decisions or documentation review into implementation authority.
+**Conclusion:** this package reflects the already accepted O3D-01 Option C decision and identifies the remaining owner choices. It does not convert other recommendations into decisions or documentation review into implementation authority.
