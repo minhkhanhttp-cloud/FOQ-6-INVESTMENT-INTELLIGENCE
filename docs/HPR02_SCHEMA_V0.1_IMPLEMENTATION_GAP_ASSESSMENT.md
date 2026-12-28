@@ -24,7 +24,7 @@ Reference contract: `FOQ6_QUALIFICATION_EVIDENCE_SCHEMA_SPECIFICATION_V0.1.md` o
 
 ## Current validation boundary
 
-The successful 49/49 T0 run proves structural behavior of six core records plus the supplementary checksum manifest, and selected canonicalization vectors only. Latest suites: 19 parser/JCS tests, 21 checksum-manifest tests and 21 cross-record tests passed. The test-case `test_requirement` field is an implementation extension needed to reconcile required/optional test counts; it is not yet reflected in the normative contract and must be reconciled before adoption. It does not establish evidence authenticity, completeness, durable storage, updater safety, filesystem crash behavior, or HPR-02 qualification.
+The successful 49/49 T0 run proves structural behavior of six core records plus the supplementary checksum manifest, and selected canonicalization vectors only. Latest suites: 19 parser/JCS tests, 21 checksum-manifest tests and 21 cross-record tests passed. The Test Case `test_requirement` field is defined normatively in PR #64 §5.1 as a required `required`/`optional` classification with no default and explicit aggregation semantics. It is not a contract extension. PR #64 remains an open Draft proposal and is not thereby frozen or approved as a whole. It does not establish evidence authenticity, completeness, durable storage, updater safety, filesystem crash behavior, or HPR-02 qualification.
 
 The in-memory cross-record validator correctly classifies the current synthetic bundle as **BLOCKED** because:
 - no after-sentinel capture is present;
@@ -43,7 +43,7 @@ Read-only source comparison was performed against the exact normative specificat
 | ID | Normative requirement | Observed implementation | Classification / consequence |
 |---|---|---|---|
 | XW-01 | Test IDs resolve to stable IDs in the immutable qualification-plan snapshot; renamed IDs need migration mapping | Test Case carries `plan_digest` and `plan_section`; validator checks digest consistency but does not load the immutable plan snapshot or resolve IDs against its test registry | **GAP — BLOCKING**. A self-consistent digest does not prove the test exists in the plan. |
-| XW-02 | Test Case contains expected assertions and required/optional assertion designation; Final Result reports required/optional test counts | Schema adds top-level `test_requirement` to Test Case; PR #64 does not define a test-level requiredness field | **CONTRACT EXTENSION — BLOCKING until accepted**. The extension is understandable but cannot be silently adopted. |
+| XW-02 | Test Case explicitly declares test-level `test_requirement`; Final Result reports required/optional test counts | PR #67 Test Case schema requires top-level `test_requirement`; PR #64 §5.1 defines the same required field, enum (`required`/`optional`), no-default rule and aggregation semantics | **ALIGNED at the contract-field level.** Retain exact schema/validator conformance review against §5.1; this is not a contract extension or an owner-decision blocker. |
 | XW-03 | Event `details` are restricted to the declared event-type schema | Event schema has one shared details object and event-specific `required` keys; fields permitted for one event type remain permitted for other event types | **PARTIAL / GAP**. Required-key checks are not event-type-specific closed schemas. |
 | XW-04 | Sentinel metadata is limited to fields required by the specific assertion; unknown fields rejected by default | Sentinel object `metadata` is an unconstrained object; it does not set `additionalProperties:false` or select a versioned metadata schema | **GAP — BLOCKING for evidence adoption**. Metadata can carry arbitrary undeclared keys. |
 | XW-05 | Test steps use typed, allow-listed operations; destructive actions cannot be arbitrary shell strings or wildcard paths | `operation` is enumerated, but `parameters` is an unconstrained object without operation-specific schemas | **PARTIAL / GAP**. The operation name is constrained, but parameter shape and unsafe command/path payloads are not constrained by schema. |
@@ -52,21 +52,21 @@ Read-only source comparison was performed against the exact normative specificat
 | XW-08 | Final PASS requires all referenced evidence to exist, validate, and include environment identity | Final Result schema has a PASS conditional for evidence valid, no required assertion failures/inconclusives, complete sentinel comparison, and no unproven required faults. It does not itself require non-empty environment identity; that identity exists in Run Manifest and depends on cross-record validation | **PARTIAL**. PASS safety relies on the validator joining manifest and result; schema alone cannot enforce it. |
 | XW-09 | Cross-record validator rejects missing plan test IDs, missing/gapped/reordered events, invalid references, and finalization before evidence closure | Some identity, sequence, assertion, sentinel and reference checks exist; plan snapshot resolution and complete event lifecycle semantics remain absent/partial | **GAP — BLOCKING** until explicit plan and event state-machine checks exist. |
 | XW-10 | Six core records are defined; checksum manifest is a supporting inventory and not self-included | Six core schemas plus one supplementary checksum schema; checksum verifier checks raw bytes, closure, path uniqueness and self-inclusion | **ALIGNED in structure**, but authenticity, detached digest provenance and durable storage remain unqualified. |
-| XW-11 | A suite with zero required tests is invalid unless explicitly declared schema-only | Final Result schema restricts `required_test_count=0` to T0/`SCHEMA_ONLY`; it does not itself require an explicit plan declaration of schema-only intent | **PARTIAL**. Need immutable plan-level authorization, not only a tier/profile pair. |
+| XW-11 | A suite with zero required tests is invalid unless the immutable qualification plan explicitly authorizes a schema-only run | Final Result schema restricts `required_test_count=0` to T0/`SCHEMA_ONLY`; it does not itself prove that the frozen plan explicitly authorizes schema-only intent | **PARTIAL / BLOCKING for a zero-required-test PASS.** Require an explicit, immutable plan-level `SCHEMA_ONLY` declaration/authorization; tier/profile labels alone are insufficient. |
 | XW-12 | Stable reason codes and exact record/field locations accompany validation failures | Final Result reason codes are patterned; validator returns code sets, but field/record location coverage is not fully demonstrated | **PARTIAL**. Add location-level diagnostic tests before acceptance. |
 
 ### Crosswalk conclusions
 
 1. The six schemas are a useful first executable translation, not a complete implementation of the normative contract.
 2. The most important blockers are immutable plan/test-ID resolution, event-type-specific detail closure and lifecycle semantics, typed sentinel metadata (including SQLite logical checks), operation-specific step parameter schemas, and subject identity conditionals.
-3. The top-level `test_requirement` addition must be decided by the owner and incorporated into PR #64's normative contract before schema adoption. Do not edit PR #64 automatically as part of this implementation audit.
+3. PR #64 §5.1 already defines `test_requirement`; XW-02 is not an extension mismatch. Verify PR #67's schema and aggregation implementation against that clause. PR #64 remains Draft/open, so this correction does not imply whole-contract freeze or approval. Do not edit PR #64 automatically as part of this implementation audit.
 4. JSON Schema cannot by itself enforce all cross-record, provenance, ordering, storage, or runtime properties. Those require explicit validator rules and independent evidence.
 
 ## Remaining gaps against the normative evidence specification
 
 | Requirement | Current state | Required next action |
 |---|---|---|
-| Required/optional test designation | Implementation adds required `test_requirement` so Final Result counts can be reconciled; the normative spec does not yet define this field | Explicitly accept this extension and update the normative specification before schema adoption |
+| Required/optional test designation | PR #64 §5.1 defines required `test_requirement`, the `required`/`optional` enum, no default, and required/optional aggregation; PR #67 implements the field | Verify exact schema/validator behavior against §5.1, including count recomputation and required-result aggregation; no separate contract-extension approval is needed |
 | Test ID resolves to immutable qualification-plan snapshot | Test-case digest is checked; plan-to-test ID mapping is not loaded | Add immutable plan snapshot input and mapping validation |
 | Artifact/checksum manifest record model | Supplementary checksum-manifest schema and in-memory exact-byte verifier implemented; detached digest equality and artifact bytes are tested; cross-record tests consume its returned artifact inventory | Independently verify the checksum-manifest file's detached provenance and durable storage; integrate caller-side byte acquisition only after separate authorization |
 | Event JSONL parser and partial final line | In-memory parser implemented; complete line, terminal LF, truncation, duplicate keys, invalid UTF-8, blank lines and record type are tested | Integrate with cross-record input loading and independently verify append-only durability; no filesystem writer is authorized |
@@ -90,7 +90,7 @@ Read-only source comparison was performed against the exact normative specificat
 
 ## Next gated sequence
 
-1. Keep PR #64 normative contract untouched pending explicit decision on the `test_requirement` extension.
+1. Keep PR #64 unchanged in this correction. Treat it as the current normative Draft source, not as a formally frozen or wholly approved contract; retain XW-02 as a conformance check rather than an extension decision.
 2. Resolve XW-01 through XW-07 in an isolated schema/validator revision, using only synthetic in-memory vectors.
 3. Add cross-record event lifecycle and PASS-aggregation tests for XW-08 through XW-12.
 4. Freeze and independently review the six schemas, canonicalizer lock and **49-vector** T0 evidence.
