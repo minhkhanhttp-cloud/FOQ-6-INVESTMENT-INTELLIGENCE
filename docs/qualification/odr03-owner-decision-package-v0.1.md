@@ -33,7 +33,7 @@ Current governance remains: **HPR-02 FAIL / BLOCKED; Phase A NOT APPROVED; Phase
 | O3D-04 | Decision identity, cardinality, refusal and supersession | ODR-08; ODR-03 | OPEN — OWNER DECISION REQUIRED |
 | O3D-05 | Scope, operation inventory and preservation/expected-effect model | ODR-01; ODR-05; ODR-06; ODR-09 | OPEN — OWNER DECISION REQUIRED |
 | O3D-06 | Evidence flush, durability and finalization closure | ODR-02; ODR-07 | OPEN — OWNER DECISION REQUIRED |
-| O3D-07 | PR #67 `test_requirement` contract extension | PR #64 evidence specification / PR #67 implementation | OPEN — OWNER DECISION REQUIRED |
+| O3D-07 | PR #67 `test_requirement` conformance to PR #64 §5.1 | PR #64 evidence specification / PR #67 implementation | TECHNICAL CONFORMANCE REVIEW — NOT AN OWNER DECISION |
 
 ## 3. Decision records
 
@@ -221,31 +221,29 @@ For post-finalization records, PR #76 ODR-07 offers strict terminality, disposit
 **Dependencies:** ODR-02; ODR-07; ODR-04; O3D-02.  
 **Blocks:** flush schema, durability claims, finalization receipt, terminality validator and PASS rules.
 
-### O3D-07 — PR #67 `test_requirement` schema extension
+### O3D-07 — PR #67 `test_requirement` conformance review (non-decision)
 
-**Question.** Should the PR #67 Test Case `test_requirement` field, used to aggregate required versus optional tests, be adopted into the PR #64 evidence contract?
+**Purpose.** Verify that the existing PR #67 Test Case field and cross-record aggregation conform to PR #64 §5.1. PR #64 already defines this field; no A/B/C owner choice or contract-extension adoption is outstanding.
 
-**Options**
-- **A — Amend PR #64 schema specification.** Define field, enum, default prohibition, compatibility/version impact and aggregation semantics in the normative source.
-- **B — Separate approved schema extension.** Keep the extension in a versioned supplement with explicit precedence and compatibility mapping.
-- **C — Remove/defer the implementation extension.** Do not use it as normative behavior until the contract has an approved equivalent representation.
+**Normative requirements to verify**
+1. Every Test Case MUST contain `test_requirement`; omission is invalid and there is no implicit default.
+2. The value MUST be exactly one of the case-sensitive strings `required` or `optional`.
+3. Final Result required/optional test counts MUST be recomputed from Test Case records and MUST equal the declared counts.
+4. Test-level requiredness MUST remain distinct from required/optional assertion designation; test outcomes and counts must not be inferred from assertion labels.
+5. A required test classified `FAIL` makes the suite `FAIL`; a required test classified `BLOCKED` or `NOT RUN` prevents suite `PASS` and makes it `BLOCKED`; only required-test `PASS` satisfies that test's required-result condition.
+6. Optional tests MUST be reported separately and MUST NOT conceal or override required-test failure or missing required evidence.
+7. Zero required tests are invalid unless the immutable qualification plan explicitly declares and authorizes a schema-only validation run; T0/`SCHEMA_ONLY` labels alone do not prove plan authorization.
+8. No defaulting, coercion, or retroactive reinterpretation of historical v0.1 records is permitted.
 
-**Trade-offs**
-- A gives one source of truth but requires an explicit contract version/revision decision.
-- B preserves modularity but adds another authority dependency.
-- C avoids silent drift but may require redesigning current aggregation behavior before adoption.
+**Conformance evidence**
+- Exact field/type/enum/requiredness comparison between PR #64 §5.1 and PR #67 Test Case schema.
+- Cross-record validator and synthetic-vector evidence for count recomputation, mismatches, missing Test Cases, required FAIL/BLOCKED/NOT RUN, optional isolation, and zero-required-test plan authorization.
+- Historical compatibility check confirming no retroactive interpretation.
 
-**Non-binding review position.** No option is recommended as selected. The gap must be resolved independently of ODR-03 action-observation architecture; it must not be silently bundled into the cleanup lifecycle decision.
+**Disposition.** Record only observed conformance gaps. Do not amend schema, validator, runtime or tests under this checklist. PR #64 remains OPEN/DRAFT and is not declared contract-frozen by this review.
 
-**Evidence required before acceptance**
-1. Exact field path, type, allowed values, and whether omission is invalid.
-2. Required/optional test aggregation truth table, including zero required tests and missing tests.
-3. Compatibility analysis against PR #64's current schema specification and PR #67 implementation.
-4. Explicit versioning and migration policy.
-5. Owner approval before validator/schema changes.
-
-**Dependencies:** PR #64 evidence schema authority; PR #67 implementation crosswalk; ODR-06.  
-**Blocks:** adoption of PR #67 aggregation semantics into an authoritative contract.
+**Dependencies:** PR #64 §5.1 as the current normative Draft; PR #67 schema and validator crosswalk; ODR-06 only for the zero-required-test/plan-applicability distinction.  
+**Blocks:** no owner decision or ODR-03 architecture; unresolved conformance gaps remain implementation/adoption blockers as applicable.
 
 ## 4. Cross-decision dependency graph
 
@@ -266,7 +264,7 @@ ODR-03 Action model ────────┘
 ODR-02 Durability ──┐
 ODR-07 Finalization ─┴──> O3D-06 evidence closure
 O3D-02 Normative authority ──> authoritative baseline for all implementation decisions
-O3D-07 test_requirement ──> separate PR #67 aggregation-contract resolution
+PR #64 §5.1 `test_requirement` ──> PR #67 schema/validator conformance review (O3D-07; no separate owner decision)
 ```
 
 ### Required ordering constraints
@@ -277,7 +275,7 @@ O3D-07 test_requirement ──> separate PR #67 aggregation-contract resolution
 4. Resolve action architecture and inventory authority before claiming observation completeness.
 5. Resolve decision/supersession semantics before implementing exactly-one-effective-decision checks.
 6. Resolve durability and post-finalization semantics before defining a finalization PASS rule.
-7. Resolve `test_requirement` separately; it is not a prerequisite for deciding ODR-03 architecture.
+7. Verify PR #67 `test_requirement` conformance to PR #64 §5.1; this is a technical crosswalk, not a separate ODR or prerequisite to ODR-03 architecture.
 
 ## 5. Existing ODR-01..09 register alignment
 
