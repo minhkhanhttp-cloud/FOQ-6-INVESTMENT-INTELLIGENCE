@@ -229,11 +229,12 @@ For post-finalization records, PR #76 ODR-07 offers strict terminality, disposit
 1. Every Test Case MUST contain `test_requirement`; omission is invalid and there is no implicit default.
 2. The value MUST be exactly one of the case-sensitive strings `required` or `optional`.
 3. Final Result required/optional test counts MUST be recomputed from Test Case records and MUST equal the declared counts.
-4. Test-level requiredness MUST remain distinct from required/optional assertion designation; test outcomes and counts must not be inferred from assertion labels.
-5. A required test classified `FAIL` makes the suite `FAIL`; a required test classified `BLOCKED` or `NOT RUN` prevents suite `PASS` and makes it `BLOCKED`; only required-test `PASS` satisfies that test's required-result condition.
-6. Optional tests MUST be reported separately and MUST NOT conceal or override required-test failure or missing required evidence.
-7. Zero required tests are invalid unless the immutable qualification plan explicitly declares and authorizes a schema-only validation run; T0/`SCHEMA_ONLY` labels alone do not prove plan authorization.
-8. No defaulting, coercion, or retroactive reinterpretation of historical v0.1 records is permitted.
+4. Final Result `test_results` MUST map one-to-one to the Test Case set: no duplicate, missing, or unplanned test-result IDs.
+5. Test-level requiredness MUST remain distinct from required/optional assertion designation; test outcomes and counts must not be inferred from assertion labels.
+6. A required test classified `FAIL` makes the suite `FAIL`; a required test classified `BLOCKED` or `NOT RUN` prevents suite `PASS` and makes it `BLOCKED`; only required-test `PASS` satisfies that test's required-result condition.
+7. Optional tests MUST be reported separately and MUST NOT conceal or override required-test failure or missing required evidence.
+8. Zero required tests are invalid unless the immutable qualification plan explicitly declares and authorizes a schema-only validation run; T0/`SCHEMA_ONLY` labels alone do not prove plan authorization.
+9. No defaulting, coercion, or retroactive reinterpretation of historical v0.1 records is permitted.
 
 **Conformance evidence**
 - Exact field/type/enum/requiredness comparison between PR #64 §5.1 and PR #67 Test Case schema.
