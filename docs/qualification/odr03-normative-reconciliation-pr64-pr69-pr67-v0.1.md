@@ -31,7 +31,7 @@ This is a static document/source review. It does not amend PR #64, adopt PR #69,
 | PR #69 | `docs/qualification/cleanup-lifecycle-adversarial-validation-v0.1.md`, branch `test/cleanup-lifecycle-adversarial-validation-v0.1`, blob `c2954a7bab5d14c6961a63ac41f730fc82296d3a` | Independent, documentation-only proposed cleanup lifecycle contract, invariants and synthetic adversarial test catalogue. Explicitly says it is not implementation and must be reconciled with PR #64 before implementation. |
 | PR #67 | `tools/hpr02_cross_record_validator.py`, branch `test/hpr02-schema-implementation-v0.1-clean`, blob `af71b0da0772ccdde1c71ed9c778030e7240c5f6` | Executable pure in-memory cross-record validator. |
 | PR #67 | `tests/hpr02_cross_record_validator_test.py`, same branch, blob `c43b3c9cba9ba0868f6a63c5b89c1a696fa1d8e1` | 21 cross-record unit tests. |
-| PR #67 | `docs/HPR02_SCHEMA_V0.1_IMPLEMENTATION_GAP_ASSESSMENT.md`, same branch, blob `23d8ff6ac8aa0ea25b67cb92e4728baa49f9b261` | Existing implementation-vs-PR64 crosswalk, XW-01..12 and scope limits. |
+| PR #67 | `docs/HPR02_SCHEMA_V0.1_IMPLEMENTATION_GAP_ASSESSMENT.md`, same branch, blob `5b8b049bb5b1eb308267aa9fac6de71db027a6d9` | Existing implementation-vs-PR64 crosswalk, XW-01..12 and scope limits. |
 
 **Authority rule:** PR #69's own status and exit criteria make it a proposal requiring reconciliation and explicit authorization. Its CLI-INV and CLAV IDs are authoritative identifiers *within PR #69*, but they are not automatically normative PR #64 clauses. PR #67 implementation behavior cannot silently amend either contract.
 
