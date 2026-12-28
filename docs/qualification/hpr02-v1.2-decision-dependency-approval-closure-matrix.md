@@ -5,7 +5,7 @@
 **Overall disposition:** HPR-02 remains **FAIL / BLOCKED**. Implementation authorization: **NOT GRANTED**.  
 **Mode:** Documentation-only decision-readiness audit.  
 **Baseline:** main at 54528cc62e63746c294f1ddd9631a57ecf3d7aae; review inputs include HPR-02 PRs #64–#84.  
-**Preservation boundary:** Do not modify existing PRs, branches, Runs #2–#5, qualification evidence, or historical artifacts.
+**Preservation boundary:** This correction is confined to this matrix on its dedicated Draft PR branch. Do not modify other existing PRs or branches, Runs #2–#5, qualification evidence, or historical artifacts.
 
 ## 1. Purpose and decision authority
 
@@ -38,7 +38,7 @@ The ratings assess the current proposal package, not implementation status.
 | ODR-03 | Action vocabulary and independent observation | R1 | Not yet | Identify trusted journal source, completeness boundary, correlation rules, missing/duplicate observation behavior and independence from action source | Source/trust model; typed event examples; ordering/completeness rules; threat cases |
 | ODR-04 | Canonical JSON profile | R1 | Not yet | Pin candidate implementation/runtime; define duplicate-key, Unicode, numeric, absent/null and cross-implementation conformance criteria | Profile selection; dependency/version review; conformance vectors/results; compatibility statement |
 | ODR-05 | Structured scope and digest | R1 — gated | No, until ODR-04 accepted | Define scope grammar, path normalization, domain separation, versioning, wildcard prohibition and recomputation semantics | ODR-04 approval; scope schema; digest vectors; ambiguity/path traversal tests |
-| ODR-06 | Zero obligations vs zero required tests | R2 | Yes | Freeze complete inventory semantics; distinguish empty obligations from absent inventory and zero required tests; define discovery of unplanned obligations | Approved empty-plan example; completeness proof fields; test_requirement compatibility mapping; adversarial vectors |
+| ODR-06 | Complete-empty obligations vs zero required tests / schema-only plan | R2 | Yes, for the policy distinction only | Freeze a complete, authoritative inventory; distinguish (a) zero cleanup obligations with a proven complete-empty inventory, (b) zero required tests, and (c) an absent/incomplete inventory. A zero-required-test suite is not valid merely because its tier/profile is T0/SCHEMA_ONLY; the immutable qualification plan must explicitly declare and authorize schema-only intent. Unplanned obligations must be discoverable and cannot be silently omitted. | Approved examples for complete-empty obligations and plan-authorized SCHEMA_ONLY; inventory completeness fields/proof; required/optional aggregation conformance to PR #64 §5.1; adversarial vectors for absent inventory, zero required tests without plan authorization, and unplanned obligations |
 | ODR-07 | Post-finalization telemetry and receipt boundary | R1 — strongly gated | No; defer until prerequisites close | ODR-02/03/04/05/06/08; resolve #71/#72/#75 conflict; specify package/stream identity, boundary, storage, non-dispositive isolation, crash/retry/idempotency | All prerequisite approvals; finalization protocol; sequence/boundary examples; crash-window and injection tests |
 | ODR-08 | Decision immutability and supersession | R2 | Yes | Define refusal/cancel safe path sufficiently to prevent action under a rejected/stale decision; no implementation until separately specified | Immutable decision examples; revision binding; refusal/cancel state table; stale/mismatch adversarial cases |
 | ODR-09 | Mutable fixture expected transition | R2, if narrowly scoped | Yes; coordinate with ODR-01 | Define immutable vs mutable object classes, exact operation allow-list, expected post-state and evidence distinguishing preservation from expected mutation | Fixture classification table; before/after examples; expected-state proof; out-of-policy mutation tests |
@@ -183,7 +183,7 @@ An unchecked item prevents R3 acceptance unless the owner explicitly narrows sco
 
 ## 9. Scope and preservation statement
 
-This proposal adds only this Markdown decision matrix on a new audit branch. It does not alter main, PR #83 or #84, prior branches, schemas, validators, runtime, workflows, tests, migrations, fixtures, filesystem behavior, installers, uninstallers, cleanup logic, or evidence artifacts. Runs #2–#5 remain immutable. No qualification tests are run or claimed.
+This correction changes only this Markdown decision matrix on its dedicated Draft PR branch. It does not alter main, other existing PRs or branches, schemas, validators, runtime, workflows, tests, migrations, fixtures, filesystem behavior, installers, uninstallers, cleanup logic, or evidence artifacts. Runs #2–#5 remain immutable. No qualification tests are run or claimed.
 
 ## 10. Recommended next step
 
