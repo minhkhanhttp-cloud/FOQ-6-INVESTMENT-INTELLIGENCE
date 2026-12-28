@@ -138,9 +138,11 @@ PR #69 says its tests are synthetic/in-memory and does not authorize T1 or produ
 
 A schema-only run with no cleanup obligation should not be forced to invent an authorization/refusal event. Conversely, if the test plan declares a cleanup disposition required, absence must not be treated as proof of no action. The plan needs an explicit, immutable applicability/obligation declaration and a verifiable complete-empty state where appropriate.
 
-### 7.2 Existing PR #67 extension mismatch remains separate
+### 7.2 PR #67 `test_requirement` is already defined by PR #64 §5.1
 
-PR #67 adds top-level Test Case `test_requirement` to support required/optional test aggregation, while PR #64's schema specification does not define that field. The PR #67 gap assessment records this as a contract extension requiring owner acceptance and PR #64 reconciliation. This issue is independent of CLI-INV-01..10 and must not be silently bundled into the ODR-03 implementation.
+PR #64 §5.1 explicitly defines Test Case `test_requirement` as a required field with the case-sensitive values `required` and `optional`, no implicit default, and test-level aggregation semantics for Final Result counts and suite outcomes. PR #67's field is therefore not a contract extension and does not require a new owner option to adopt the field into the current normative Draft.
+
+The remaining task is a conformance review: verify that PR #67's schema and cross-record validator implement §5.1 exactly, including recomputed required/optional counts, required-test outcome aggregation, and the zero-required-test restriction. PR #64 remains OPEN/DRAFT; this correction does not declare the whole contract frozen, approved, or merged. This issue is separate from CLI-INV-01..10 and ODR-03 action-observation architecture.
 
 ### 7.3 PR #69's CLI-INV namespace correction
 
@@ -167,7 +169,7 @@ No owner decision is required merely to complete this source reconciliation. Bef
 4. **Preservation model:** required fixture inventory authority, capture provenance, object identity, and treatment of unsupported metadata.
 5. **Evidence closure:** flush/read-back/durability level required at each tier and the acyclic finalization receipt model.
 6. **ODR-03 architecture:** action vocabulary, discovery/inventory authority, observer/independent-journal option and completeness proof.
-7. **PR #67 schema extension:** separately resolve `test_requirement` and any event-details schema closure changes.
+7. **PR #67 conformance review:** verify its `test_requirement` schema and aggregation behavior against PR #64 §5.1; this is a technical crosswalk, not a separate owner decision. Event-details schema closure remains a distinct implementation gap.
 
 These are owner decisions; this audit does not select answers.
 
