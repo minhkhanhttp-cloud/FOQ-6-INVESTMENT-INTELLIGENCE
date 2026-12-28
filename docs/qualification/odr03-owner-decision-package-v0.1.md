@@ -297,7 +297,7 @@ No existing ODR item is closed, accepted, rejected or deferred by this package.
 
 Before any schema/validator/test implementation proposal can be approved, the repository should contain:
 
-1. An owner-approved decision record for each applicable O3D item, including explicit defer/reject where appropriate.
+1. An owner-approved decision record for each applicable owner-decision item (O3D-01..06), including explicit defer/reject where appropriate. O3D-07 is a technical conformance checklist, not an owner-decision item.
 2. A versioned normative source and precedence rule (or an explicit decision to retain the current proposal-only status).
 3. A field-level mapping from approved concepts to the six PR #67 core records, supplementary checksum manifest, and any justified new record type.
 4. A test catalogue mapping each accepted invariant to positive, negative, incomplete-evidence and contradictory-evidence cases.
