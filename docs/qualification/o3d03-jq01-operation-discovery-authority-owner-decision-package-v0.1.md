@@ -236,3 +236,43 @@ Please select one:
 - **D — Defer JQ-01; keep completeness claims BLOCKED until further evidence/design is available.**
 
 The Owner may add conditions or reject all options. No option becomes accepted by silence, recommendation, or PR creation.
+
+
+---
+
+## 13. Owner decision — JQ-01 Option C (accepted with operational-usability constraint)
+
+**Status: ACCEPTED — OPTION C, WITH USABILITY AND OPERABILITY CONDITIONS.**
+
+**Owner decision:** The project owner selected Option C in the FOQ-6 project conversation on 2026-12-29 (Asia/Ho_Chi_Minh), adding the explicit requirement that the hybrid design be optimized for practical use throughout operation.
+
+**Accepted direction**
+1. Retain a governed baseline catalogue for stable, shared operation semantics.
+2. Use versioned platform discovery profiles for platform-specific execution paths, alternate/delegated mechanisms, and known blind spots.
+3. Bind each frozen plan to exact catalogue/profile versions and declare only the applicability relevant to its tier/capability.
+4. Require separate AO and IOJ coverage attestations over the same declared boundary and interval.
+5. Preserve independent review, adversarial qualification, explicit unknown handling, and fail-closed completeness decisions.
+
+**Operational-usability conditions**
+1. **Governance complexity stays behind the workflow.** Users should interact through a small number of clear, guided steps; they should not need to understand or manually coordinate every internal catalogue/profile/attestation relationship.
+2. **Reuse by default.** Approved catalogue entries, platform profiles, plan templates, and previously qualified evidence should be reusable by exact version/reference. Reuse is permitted only while scope, platform, tier/capability, collector version, and relevant assumptions remain compatible.
+3. **Declare once, validate automatically.** The same applicability or platform facts should not be re-entered in multiple places. The workflow should derive/check bindings from authoritative versioned references where feasible; it must not silently invent missing evidence.
+4. **Automate deterministic checks.** Consistency checks, missing-reference detection, version compatibility, coverage-boundary comparison, and change-impact identification should be machine-checkable where possible.
+5. **Explain exceptions in user terms.** Unknown operation, unsupported surface, stale profile, coverage gap, or incompatible evidence should produce a concise explanation of what is missing, why it matters, and the smallest safe next action.
+6. **Keep normal use lightweight.** Routine runs should not require repeating full discovery or independent review when a valid, compatible, previously qualified profile and attestation can be reused. Any reuse must remain traceable and invalidated by relevant changes.
+7. **No false automation.** A generated declaration, green checklist, successful synthetic test, or silent collector must never be presented as proof of actual platform coverage unless the required evidence supports that claim.
+8. **Safe defaults remain fail-closed.** Convenience must not convert missing, stale, ambiguous, unsupported, or mismatched evidence into PASS. Unknown or newly discovered operation paths trigger a bounded review/update path, not silent acceptance.
+9. **Progressive disclosure.** The default workflow should show only decisions and exceptions that require user attention; detailed catalogue mappings, provenance, coverage evidence, and audit trails remain inspectable when needed.
+10. **Windows-first practicality does not imply Windows-only semantics.** The design may optimize the initial supported workflow for the project's qualified platform, but must declare platform boundaries explicitly and must not imply portability or coverage on unqualified platforms.
+
+**Acceptance boundary**
+- Option C is accepted as the JQ-01 architectural/governance direction, subject to the operational-usability conditions above.
+- This does not mean the catalogue, profiles, coverage attestations, discovery method, or platform mappings are already complete or qualified.
+- JQ-01's concrete vocabulary, governance roles, platform discovery method, profile format, invalidation rules, and evidence acceptance criteria remain to be specified before normative adoption.
+- JQ-01 acceptance does not close the other JQ-02/JQ-03/JQ-04 gaps or complete ODR-03.
+- ODR-03 remains PARTIALLY ACCEPTED; O3D-03 Option B remains architecture direction only until all required design constraints are resolved and approved.
+
+**Non-authorization**
+This decision does not authorize changes to PR #64 or #67, schema/validator/runtime/instrumentation/collector/adapter/test implementation, filesystem/fixture/cleanup operations, T1/T2/T3/T4 execution or qualification, changes to Runs #2–#5, PR merge, HPR-02 PASS, Phase A approval, Phase B authorization, or release.
+
+**Provenance:** This record transcribes the project owner's explicit Option C selection and operational-usability condition in the project conversation. It records the decision as communicated and is not independent evidence of an external governance identity-verification process.
