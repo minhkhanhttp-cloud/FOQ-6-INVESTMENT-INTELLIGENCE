@@ -79,7 +79,7 @@ ODR-03 remains PARTIALLY ACCEPTED. HPR-02 remains FAIL / BLOCKED. Phase A remain
 - **AO record:** a typed, versioned Action Observation emitted by the AO observation path.
 - **IOJ record:** a record independently collected by the operation journal/trusted execution trace.
 - **Source-local record ID:** an identifier unique within the issuing source's declared identity/epoch; it is not assumed to be shared across AO and IOJ.
-- **Boundary key:** the exact frozen context to which evidence is bound, including plan snapshot, catalogue/profile versions, platform/build, application/runtime, tier/capability, run/test/fixture as applicable, and observation interval.
+- **Boundary key:** the exact shared frozen comparison context to which AO and IOJ evidence must both bind, including plan snapshot, catalogue/profile versions, platform/build, application/runtime, tier/capability, run/test/fixture as applicable, and observation interval. Source identity and source epoch are source-specific provenance attributes, not shared boundary-key values.
 - **Operation identity:** the evidence-supported identity of a real protected operation, distinct from either source's record identity.
 - **Correlation:** an evidence-backed determination that one AO record and one IOJ record refer to the same real operation.
 - **Correlation candidate:** a possible cross-source pairing that has not yet met the required evidence threshold.
@@ -158,8 +158,9 @@ The comparison context should bind, as applicable, to:
 - platform/build and relevant application/runtime versions;
 - tier and capability/applicability;
 - run, test, fixture, and obligation context where applicable;
-- source identity and source epoch;
 - declared observation interval and closure state.
+
+Each record must additionally retain its own source identity and source epoch as source-specific provenance. Those values distinguish AO from IOJ and must not be incorrectly required to be equal as part of the shared boundary key.
 
 A boundary mismatch must not be repaired by matching timestamps, operation attributes, or identifiers. Evidence from another run or plan cannot fill a gap in the current run.
 
