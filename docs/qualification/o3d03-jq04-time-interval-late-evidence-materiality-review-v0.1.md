@@ -34,7 +34,8 @@ At least five conceptually distinct temporal facts may be relevant:
 | Source observation | When a particular source observed or captured the operation | Does not necessarily equal occurrence time |
 | Record creation/emission | When the source or collection path created/emitted the evidence record | Does not independently prove event occurrence |
 | Receipt/ingestion | When the evidence entered the receiving system or evidence package | Establishes availability to the receiver, not event time |
-| Closure/finalization | When the declared interval was closed and a snapshot/assessment was issued | Does not prove all evidence about the interval had arrived |
+| Observation-interval closure | When the declared observation/obligation interval is treated as ended under its still-unresolved boundary semantics | Does not establish that all evidence has arrived or that a snapshot has been finalized |
+| Snapshot finalization | When a specific evidence-set inventory and assessment are frozen/issued as a snapshot | Does not redefine the observation interval boundary or prove source coverage completeness |
 
 These facts must not be collapsed into a single timestamp or treated as interchangeable.
 
@@ -53,6 +54,9 @@ A declared interval requires an unambiguous boundary reference. The design must 
 - which governed run/obligation and frozen plan the interval belongs to;
 - which boundary definition is used for the beginning and end of the interval;
 - whether boundary inclusion/exclusion is defined and how an event exactly at a boundary is treated;
+- which temporal fact governs interval membership for the relevant claim (operation occurrence, source observation/capture, or another explicitly justified source event), especially when occurrence and observation straddle the interval boundary;
+- whether the source's claimed coverage is defined by operation occurrence, observation/capture, or a separately specified collection guarantee; these must not be assumed equivalent;
+- how observation-interval closure is distinguished from snapshot finalization, including any period between them in which evidence can still arrive;
 - which clock domain or source-local ordering facts are relevant;
 - how clock uncertainty, discontinuity, adjustment, restart, and unavailable time are represented;
 - how the interval relates to source-local epochs and final covered positions;
@@ -166,6 +170,7 @@ These are design-review scenarios, not approved test cases and not authorization
 12. Closure evidence itself arrives late and changes the support for source health, continuity, or pending-record disposition.
 13. The record is temporally relevant but outside the frozen plan/catalogue/profile applicability.
 14. A late record changes the evidence supporting a previously issued assessment relied upon by a downstream decision.
+15. An operation is asserted to have occurred before the interval boundary but is first observed/captured after that boundary; determine whether the applicable claim is occurrence-based or observation-coverage-based without conflating the two.
 
 No expected PASS/FAIL threshold, synthetic-to-host inference, or execution result is defined by this list.
 
@@ -173,8 +178,8 @@ No expected PASS/FAIL threshold, synthetic-to-host inference, or execution resul
 
 Before qualification design, the project still needs explicit review and resolution of:
 
-1. Interval boundary definition and boundary inclusion semantics.
-2. Temporal fact vocabulary and provenance for occurrence, observation, creation/emission, receipt/ingestion, closure, and finalization.
+1. Interval boundary definition and boundary inclusion semantics, including which temporal fact governs membership for each claimed scope.
+2. Temporal fact vocabulary and provenance for occurrence, observation/capture, creation/emission, receipt/ingestion, observation-interval closure, and snapshot finalization, keeping the latter two distinct.
 3. Source-specific clock/ordering capabilities, uncertainty, restart, epoch, and continuity semantics.
 4. Source-local final covered position and its relationship to pending/buffered/in-transit records.
 5. Rules for partial ordering and the limits of cross-source temporal comparison.
