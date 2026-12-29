@@ -27,7 +27,11 @@ At least three distinct claims may be involved:
 
 These claims are related but not interchangeable. The question is not simply which timestamp is “the right timestamp”; it is which claim the interval is intended to support and what evidence can support that claim.
 
+**Evidence availability is not an interval-membership basis by itself.** Record creation/emission, receipt/ingestion, transport, and inclusion/reference in an evidence-set inventory describe when evidence was created, became available, or was accounted for. Snapshot finalization describes when a particular evidence set and assessment were frozen/issued. None of these facts becomes the operation-occurrence time or source-observation time merely because it determines when a record became available or entered a snapshot. Their relationships to the governed interval and to reassessment remain separate questions.
+
 ## 3. Options for Owner consideration
+
+The options below are **comparison models, not an exhaustive or closed choice set**. They do not exhaust the unresolved question recorded in PR #157. An Owner may later consider another claim-specific temporal fact or collection guarantee only if it is independently justified by the intended claim, source semantics, and supporting evidence. No such alternative is defined, recommended, or adopted here. Nor is an additional option implied merely because a temporal fact exists.
 
 ### Option A — Occurrence-based interval membership
 
@@ -194,7 +198,25 @@ The original snapshot inventory must represent what was actually included or ref
 
 A source closure artifact may be authentic without proving complete coverage. A snapshot may be immutable without being complete. Neither substitutes for the other.
 
+### 6.1 Source-closure sufficiency dependencies retained from PR #156
+
+Choosing A, B, or C does not resolve whether a source has adequately supported its own closure/coverage claim. All source-closure questions in PR #156 remain OPEN, including at least:
+
+- **Exact binding:** the closure artifact's binding to the exact frozen plan, declared interval, applicable profile, source identity, and source epoch.
+- **Source-local final covered position/extent:** what the source claims as its final covered position/extent and what source-specific evidence supports that claim. AO and IOJ positions are independent; equality is not presumed.
+- **Health and continuity:** evidence of source/collector health over the relevant period and at closure, including gaps, restart, reconnect, disabled periods, truncation, loss, and overflow.
+- **Pending and in-flight disposition:** what is known about records buffered, queued, delayed, or in transit; how disposition is evidenced; and where pending state is unknown.
+- **Provenance, integrity, and retrievability:** who/what issued the closure artifact, how its origin and integrity are supported, and whether the artifact can be retrieved and inspected.
+- **Independent source treatment:** one source's closure evidence cannot attest on behalf of the other; cross-source reconciliation must preserve distinct identities, epochs, positions, and provenance.
+- **Residual uncertainty:** the limitations that remain and whether they prevent the particular bounded coverage claim.
+
+Process exit, a quiet period, an empty queue, successful status, or an unsupported “complete” flag is not independently sufficient to establish source closure. A terminal-looking status cannot erase an earlier health/continuity gap or prove that all delayed/in-flight records have been accounted for.
+
+This list preserves the unresolved dependencies identified in PR #156; it does not define a complete normative checklist, evidence threshold, or qualification rule.
+
 ## 7. Cross-cutting questions not answered by choosing A, B, or C
+
+The A/B/C comparison is not exhaustive. Any other claim-specific temporal fact or collection guarantee, if later proposed, requires its own justification and evidence analysis; it must not be inferred or adopted by this package.
 
 Even an Owner direction on interval membership would not by itself resolve:
 
@@ -238,4 +260,4 @@ No tests or qualification were run. This is documentation-only Owner decision an
 
 ## 10. Provenance
 
-Prepared as a continuation of the PR #156/#157/#158 documentation review chain. The package uses the temporal-fact distinctions and unresolved issues recorded in the PR #157 working document and the six cross-review findings recorded in PR #158. It does not claim to reproduce or supersede any Owner Decision Record. Formal crosswalks to other decision IDs are not inferred.
+Prepared as a continuation of the PR #156/#157/#158 documentation review chain and refined in response to the documentation-only cross-review recorded in PR #160. The package uses the temporal-fact distinctions and unresolved issues recorded in PR #157, the snapshot/source-closure dependencies recorded in PR #156, and the cross-review findings recorded in PR #158 and PR #160. It does not claim to reproduce or supersede any Owner Decision Record. Formal crosswalks to other decision IDs are not inferred.
