@@ -1,6 +1,6 @@
 # O3D-03 JQ-02 — Negative Evidence and Coverage Completeness Owner Decision Package v0.1
 
-**Status:** Proposed Owner Decision Package; not Owner-approved and not normative.  
+**Status:** OWNER-ACCEPTED — OPTION C as the JQ-02 design direction, subject to the boundaries and interim rule recorded in `jq02-owner-decision-record-option-c-v0.1.md`. Not yet normative or implementation-authorizing.  
 **Parent architecture:** ODR-03 / O3D-03 Option B — typed Action Observation plus independently collected operation journal.  
 **Related accepted decision:** JQ-01 Option C — governed baseline catalogue + versioned platform discovery profiles + frozen-plan-bound coverage attestations, subject to operational-usability conditions.  
 **Parent design specification:** `docs/qualification/o3d03-independent-journal-qualification-spec-v0.1.md`.  
@@ -229,17 +229,15 @@ JQ-02 cannot close independently of the following:
 
 JQ-02 may define the evidence questions and conservative interim classification now, but must not claim that the dependent contracts are already resolved.
 
-## 9. Questions for the Owner
+## 9. Owner decision
 
-1. Which option should govern JQ-02: A, B, C, or D?
-2. If Option C is selected, should it be accepted as the required design direction with the exact bounded-claim and usability constraints above, while leaving all technology and normative details open?
-3. Should the interim rule explicitly prohibit any “no operation occurred” conclusion until JQ-01, JQ-03, and JQ-04 are sufficiently specified and qualified?
+The Owner selected **Option C — Layered, dual-source, bounded negative-evidence qualification** on 2026-12-29 (Asia/Ho_Chi_Minh). The accepted scope, rationale, interim rule, residual open dependencies, and authorization limits are recorded in `jq02-owner-decision-record-option-c-v0.1.md`.
 
-No Owner choice is presumed by this package.
+The selection adopts Option C as the design direction only. Until JQ-01, JQ-03, and JQ-04 are sufficiently specified and qualified, no “no operation occurred” conclusion is permitted. Empty/silent AO or IOJ evidence remains only “zero records observed”; unresolved coverage, health, continuity, integrity, reconciliation, or closure remains BLOCKED.
 
 ## 10. Governance and authorization boundary
 
-This package is a proposed decision analysis only. It is not Owner-approved, normative, or implementation-ready.
+This package records an Owner-accepted design direction, but is not normative or implementation-ready.
 
 It does not authorize:
 - amendment or merge of PR #64;
@@ -253,4 +251,4 @@ It does not authorize:
 
 ODR-03 remains PARTIALLY ACCEPTED. HPR-02 remains FAIL / BLOCKED; Phase A remains NOT APPROVED; Phase B remains NOT AUTHORIZED.
 
-**Proposed next step:** Owner selects an option. Any accepted choice is to be recorded separately as an Owner decision; this proposal itself does not enact that choice.
+**Required follow-through:** Complete JQ-03 and JQ-04 specifications, then reconcile all accepted JQ decisions into the normative contract through a separately reviewed documentation change. No implementation authority is granted.
