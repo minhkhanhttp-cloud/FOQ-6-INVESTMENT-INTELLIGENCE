@@ -29,11 +29,13 @@ These claims are related but not interchangeable. The question is not simply whi
 
 **Evidence availability is not an interval-membership basis by itself.** Record creation/emission, receipt/ingestion, transport, and inclusion/reference in an evidence-set inventory describe when evidence was created, became available, or was accounted for. Snapshot finalization describes when a particular evidence set and assessment were frozen/issued. None of these facts becomes the operation-occurrence time or source-observation time merely because it determines when a record became available or entered a snapshot. Their relationships to the governed interval and to reassessment remain separate questions.
 
-## 3. Options for Owner consideration
+## 3. Comparison models for Owner consideration
 
-The options below are **comparison models, not an exhaustive or closed choice set**. They do not exhaust the unresolved question recorded in PR #157. An Owner may later consider another claim-specific temporal fact or collection guarantee only if it is independently justified by the intended claim, source semantics, and supporting evidence. No such alternative is defined, recommended, or adopted here. Nor is an additional option implied merely because a temporal fact exists.
+The three labels below are local **comparison-model labels, not an exhaustive or closed choice set**. They are unrelated to the accepted **JQ-04 Option C**, which refers only to immutable snapshot finalization plus separately versioned late-evidence reassessment. No crosswalk between that accepted governance direction and any model below is intended or implied.
 
-### Option A — Occurrence-based interval membership
+They do not exhaust the unresolved questions recorded in PR #157. Another explicitly justified claim-specific temporal fact/event may be considered as a possible basis for interval membership only where its role in the relevant claim is independently justified. Separately, a collection guarantee may support a source-coverage claim if that guarantee is independently specified and justified. A collection guarantee is not itself a temporal fact or an interval-membership basis by default; it must not be treated as one unless a future explicit, claim-specific justification defines that role. These are distinct unresolved questions. No alternative temporal basis or collection guarantee is defined, recommended, or adopted here, and no additional model is implied merely because either concept exists.
+
+### Comparison Model A — Occurrence-based interval membership
 
 **Concept:** Membership of the represented operation in the interval is determined by the supported operation-occurrence fact, rather than by when a particular source first observed/captured it.
 
@@ -59,7 +61,7 @@ The options below are **comparison models, not an exhaustive or closed choice se
 - The same record may still reveal a gap or limitation in the source's observation coverage.
 - If occurrence membership cannot be supported, the affected interval claim remains unresolved/BLOCKED under the controlling interim posture.
 
-### Option B — Observation-based interval membership
+### Comparison Model B — Observation-based interval membership
 
 **Concept:** Membership for the relevant source-coverage claim is determined by when that source observed/captured the operation, rather than by the operation's asserted occurrence time.
 
@@ -85,7 +87,7 @@ The options below are **comparison models, not an exhaustive or closed choice se
 - It may nevertheless be relevant to an earlier operation-membership claim, which this option alone does not resolve.
 - Missing or delayed observation evidence cannot be used to infer absence under JQ-02.
 
-### Option C — Dual independent claims: operation membership plus source-observation coverage
+### Comparison Model C — Dual independent claims: operation membership plus source-observation coverage
 
 **Concept:** Keep operation interval membership and each source's observation-coverage relationship as separate claims. Evaluate each with its own relevant temporal fact and evidence; do not force one to substitute for the other.
 
@@ -116,7 +118,7 @@ The options below are **comparison models, not an exhaustive or closed choice se
 
 ## 4. Side-by-side comparison
 
-| Dimension | Option A: occurrence-based | Option B: observation-based | Option C: dual claims |
+| Dimension | Comparison Model A: occurrence-based | Comparison Model B: observation-based | Comparison Model C: dual claims |
 |---|---|---|---|
 | Primary question | Did the operation occur in the interval? | Did this source observe/capture it in the interval? | Answer both questions independently |
 | Temporal fact primarily relevant | Supported occurrence | Source-specific observation/capture | Occurrence for operation claim; observation for source-coverage claim |
@@ -145,7 +147,7 @@ Questions:
 - Is there source-local continuity and closure evidence covering the relevant period?
 - Does the record change the original snapshot's assessment, and what separately versioned reassessment is required?
 
-A must not treat later receipt as proof of later occurrence. B must not treat occurrence evidence as proof of in-interval AO observation. C keeps both claims distinct.
+Comparison Model A must not treat later receipt as proof of later occurrence. Comparison Model B must not treat occurrence evidence as proof of in-interval AO observation. Comparison Model C keeps both claims distinct.
 
 ### Scenario 2 — Observation before boundary; occurrence after boundary
 
@@ -200,7 +202,7 @@ A source closure artifact may be authentic without proving complete coverage. A 
 
 ### 6.1 Source-closure sufficiency dependencies retained from PR #156
 
-Choosing A, B, or C does not resolve whether a source has adequately supported its own closure/coverage claim. All source-closure questions in PR #156 remain OPEN, including at least:
+Choosing among Comparison Model A, Comparison Model B, and Comparison Model C does not resolve whether a source has adequately supported its own closure/coverage claim. All source-closure questions in PR #156 remain OPEN, including at least:
 
 - **Exact binding:** the closure artifact's binding to the exact frozen plan, declared interval, applicable profile, source identity, and source epoch.
 - **Source-local final covered position/extent:** what the source claims as its final covered position/extent and what source-specific evidence supports that claim. AO and IOJ positions are independent; equality is not presumed.
@@ -216,7 +218,7 @@ This list preserves the unresolved dependencies identified in PR #156; it does n
 
 ## 7. Cross-cutting questions not answered by choosing A, B, or C
 
-The A/B/C comparison is not exhaustive. Any other claim-specific temporal fact or collection guarantee, if later proposed, requires its own justification and evidence analysis; it must not be inferred or adopted by this package.
+The comparison models are not exhaustive. Any other explicitly justified claim-specific temporal fact/event potentially relevant to interval membership must be separately specified and justified for the relevant claim. A separately specified collection guarantee may support a source-coverage claim, but is not by default an interval-membership basis. These two questions must remain distinct; neither is inferred or adopted by this package.
 
 Even an Owner direction on interval membership would not by itself resolve:
 
@@ -236,7 +238,7 @@ Even an Owner direction on interval membership would not by itself resolve:
 If the Owner wishes to decide this issue, the decision should state:
 
 - whether interval membership is to be considered for operation claims, source-observation claims, or both as distinct claims;
-- which option or explicitly described alternative is accepted as a design direction;
+- which comparison model or explicitly described alternative is accepted as a design direction;
 - the precise scope of the direction and any exceptions;
 - which questions remain OPEN and which records must be updated;
 - whether a separate follow-on package is required before any normative specification.
