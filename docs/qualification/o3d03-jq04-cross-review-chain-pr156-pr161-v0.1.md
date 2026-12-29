@@ -2,7 +2,7 @@
 
 **Record date:** 2026-12-29 (Asia/Ho_Chi_Minh)  
 **Record type:** Documentation-only independent chain review; non-normative.  
-**Review scope:** PR #156 through PR #161, including the initial reviewed PR #159/PR #161 revisions and the follow-up documentation revisions at PR #159 commit `49f6fcef720c3bbd82e68b2e86ab873144a502e1` and PR #161 commit `96ecf1e8b988d5da1f494ad92048ed2967dd2a77`. PR #161's updated branch incorporates the revised PR #159 baseline through merge commit `3310833515fa00aeac8cb614ef360f8d10de97f4`.  
+**Review scope:** PR #156 through PR #161, including the initial reviewed PR #159/PR #161 revisions and the follow-up documentation revisions at PR #159 commit `49f6fcef720c3bbd82e68b2e86ab873144a502e1` and PR #161 commit `c4e8d0b8d2ee70dc3296fba2adb7dd9e6d3d9aca`. PR #161's updated branch incorporates the revised PR #159 baseline through merge commit `3310833515fa00aeac8cb614ef360f8d10de97f4`.  
 **Purpose:** Review the full document chain for semantic consistency, terminology collisions, evidence-claim separation, and governance-boundary preservation. This is not an Owner decision, normative specification, operational evidence assessment, or qualification result.
 
 ## 1. Scope and evidence inspected
@@ -14,7 +14,7 @@ The review inspected the current branch versions of:
 - PR #158 — cross-review of PRs #156 and #157.
 - PR #159 — Owner decision package comparing occurrence-based and observation-based interval claims, including the initial refinement and the later disambiguation at commit `49f6fcef720c3bbd82e68b2e86ab873144a502e1`.
 - PR #160 — initial cross-review of PR #159 and its CR-159-01 through CR-159-06 findings.
-- PR #161 — follow-up review of the earlier PR #159 refinements, subsequently updated at commit `96ecf1e8b988d5da1f494ad92048ed2967dd2a77` to verify CR-CHAIN-01/02 and the updated PR #159 baseline.
+- PR #161 — follow-up review of the earlier PR #159 refinements, subsequently updated at commit `c4e8d0b8d2ee70dc3296fba2adb7dd9e6d3d9aca` to verify CR-CHAIN-01/02 and the updated PR #159 baseline.
 
 The review distinguishes the historical purpose of PR #160 (reviewing the earlier PR #159 revision) from PR #161 (checking the subsequent refinements). It does not treat a prior review's “addressed” disposition as proof that every semantic issue in the full chain has been exhausted.
 
@@ -132,7 +132,7 @@ The two documentation corrections recommended in the original review have now be
 1. **CR-CHAIN-01:** local comparison labels are now Comparison Model A/B/C and are explicitly unrelated to accepted JQ-04 Option C.
 2. **CR-CHAIN-02:** another claim-specific temporal fact/event and a separately specified collection guarantee are now expressed as distinct unresolved concepts with distinct potential claim roles.
 
-PR #161 commit `96ecf1e8b988d5da1f494ad92048ed2967dd2a77` records these checks in FCR-05 and FCR-06. Its file blob is `4d35e46227c424bd96d970c4be08c64dc294bc64`. PR #161's branch incorporates PR #159's revised baseline through merge commit `3310833515fa00aeac8cb614ef360f8d10de97f4`.
+PR #161 commit `c4e8d0b8d2ee70dc3296fba2adb7dd9e6d3d9aca` records these checks in FCR-05 and FCR-06. Its file blob is `328ea42857149023a32b3a81b5c47b3c6bf48bbf`. PR #161's branch incorporates PR #159's revised baseline through merge commit `3310833515fa00aeac8cb614ef360f8d10de97f4`.
 
 **Disposition:** CR-CHAIN-01 and CR-CHAIN-02 are closed only as documentation wording/claim-boundary findings for the reviewed text. They are not closed as JQ-04 semantics, operational evidence, source-coverage sufficiency, or qualification questions. This review does not choose or recommend a comparison model.
 
@@ -156,4 +156,4 @@ No tests or qualification were run. This is a documentation-only semantic consis
 
 ## 8. Provenance
 
-Prepared by inspecting the PR #156–#161 document chain, the revised PR #159 file at commit `49f6fcef720c3bbd82e68b2e86ab873144a502e1` (blob `30ffcbdd52ef472951ae0b18430244ac51e67e6a`), the updated PR #161 follow-up review at commit `96ecf1e8b988d5da1f494ad92048ed2967dd2a77` (blob `4d35e46227c424bd96d970c4be08c64dc294bc64`), and the PR #159/#161/#162 metadata checked during follow-up on 2026-12-29 (Asia/Ho_Chi_Minh). PR #162's branch incorporates the revised PR #161 baseline through merge commit `4be2cd88adc3b547c627beac46d66f2c9c31f9d3`. This document records document-level semantic analysis only; it is not raw AO/IOJ operational evidence and does not supersede an Owner Decision Record.
+Prepared by inspecting the PR #156–#161 document chain, the revised PR #159 file at commit `49f6fcef720c3bbd82e68b2e86ab873144a502e1` (blob `30ffcbdd52ef472951ae0b18430244ac51e67e6a`), the updated PR #161 follow-up review at commit `c4e8d0b8d2ee70dc3296fba2adb7dd9e6d3d9aca` (blob `328ea42857149023a32b3a81b5c47b3c6bf48bbf`), and the PR #159/#161/#162 metadata checked during follow-up on 2026-12-29 (Asia/Ho_Chi_Minh). PR #162's branch incorporates the revised PR #161 baseline through merge commit `8001b2278c5185c681d78d4262ee65027aa65f10`. This document records document-level semantic analysis only; it is not raw AO/IOJ operational evidence and does not supersede an Owner Decision Record.
