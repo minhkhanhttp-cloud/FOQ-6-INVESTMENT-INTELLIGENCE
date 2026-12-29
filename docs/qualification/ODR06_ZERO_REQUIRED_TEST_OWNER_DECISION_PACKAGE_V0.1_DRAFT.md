@@ -42,7 +42,7 @@ The following exact source revisions were inspected for this package:
 
 | Source | Revision | Relevant boundary |
 |---|---|---|
-| PR #64 independent qualification contract | `e29653930b2f9740bdf746e7f38db4ff33fe8f08` | §5.1 required/optional classification; §9 schema-only exception |
+| PR #64 qualification evidence schema specification (`docs/FOQ6_QUALIFICATION_EVIDENCE_SCHEMA_SPECIFICATION_V0.1.md`) | `e29653930b2f9740bdf746e7f38db4ff33fe8f08` | §5.1 required/optional classification; §9.1 result aggregation and schema-only exception |
 | PR #67 schema/validator | `8164eb5d4736fa1ce711de2bf265327652b25ddc` | Test Case schema, Final Result schema, cross-record validator |
 | PR #145 ODR-06 decision branch | `84472de6ac0c16b86a823fec8ce06b7850428457` | O6D-01 Option C and ODR-06 partial acceptance |
 | PR #144 cleanup lifecycle supplement | `ae20d3500026d91a7af81f03ad27661f2dfb43d6` | CLS-11 / CLS-12 semantics and ODR-06 open boundary |
@@ -52,6 +52,19 @@ At the inspected PR #64 and #67 revisions, the Test Case requiredness field is a
 The PR #67 Final Result schema constrains a zero-required result to T0 / SCHEMA_ONLY. That constraint is not, by itself, evidence that the frozen plan explicitly declared schema-only intent.
 
 The inspected cross-record validator derives required and optional Test Case sets from records, checks required outcomes, and rejects an empty Test Case collection. However, a non-empty collection consisting only of optional Test Cases can still produce a zero-required set. This source inspection identifies a review target; it is not a claim that the validator has been qualified or that a test was executed.
+
+### 3.1 Model 3 compatibility review — source-level findings
+
+A bounded follow-up inspection of the exact PR #64 and PR #67 revisions identifies a concrete contract/data-model gap:
+
+- **PR #64 source correction:** the requiredness and zero-required/schema-only clauses cited above are in `docs/FOQ6_QUALIFICATION_EVIDENCE_SCHEMA_SPECIFICATION_V0.1.md`, specifically §§5.1 and 9.1. They are not in `docs/HPR02_INDEPENDENT_QUALIFICATION_CONTRACT_V0.1.md`. The source table identifies the actual document and section.
+- **Plan-intent representation:** the PR #67 Run Manifest schema requires a plan object containing version, path, and content digest. It does not itself define a typed schema-only-intent field. This does not prove that the frozen plan cannot contain such a declaration; it means the declaration's location, parsing, digest binding, and independent verification remain to be specified.
+- **Single result channel:** the PR #67 Final Result schema defines one `classification` field. The cross-record validator likewise returns one `classification` value. Neither inspected artifact defines separate, independently bound schema-validation and aggregate HPR-02 result namespaces.
+- **Workflow boundary:** the PR #67 workflow is named “HPR-02 Schema-only T0” and runs schema validation plus synthetic-data cross-record checks. A successful workflow/check run is evidence that those configured checks completed successfully; it is not, by itself, an aggregate HPR-02 lifecycle qualification PASS.
+- **Coverage gap:** the inspected cross-record validator tests load a single Test Case fixture. The visible test module has no dedicated all-optional / zero-required case, no plan-intent mismatch case, and no Model 3 dual-result separation case. No tests were run during this review.
+- **Optional-failure ambiguity:** PR #64 §5.1 says optional outcomes do not change required-test aggregation, while CLS-12 requires optional outcomes to be reported separately and not to conceal or override required FAIL/BLOCKED outcomes. Neither source fully determines the aggregate treatment of an optional FAIL when the required-test set is empty.
+
+**Compatibility conclusion:** Model 3 is semantically compatible with the separation principle in CLS-12, but it is **not represented by the current inspected PR #67 result schema/validator contract**. It cannot safely be implemented by relabeling the existing single `classification` field. A future normative design must define the two result channels, their evidence bindings, and the rule that prevents a schema-validation PASS from being consumed as an HPR-02 qualification PASS. This is a documentation-level review finding only; no schema, validator, workflow, test, or runtime changes are made or authorized here.
 
 ## 4. Decision models for Owner consideration
 
