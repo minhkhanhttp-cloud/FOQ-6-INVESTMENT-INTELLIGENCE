@@ -1,6 +1,6 @@
 # ODR-06 Zero-Required-Test Owner Decision Package v0.1 (Draft)
 
-**Status:** NON-NORMATIVE OWNER REVIEW PACKAGE — NO MODEL SELECTED  
+**Status:** NON-NORMATIVE OWNER REVIEW PACKAGE — MODEL 3 SELECTED BY OWNER (SEMANTIC DIRECTION ONLY)  
 **Decision scope:** Zero-required-test authorization and suite-result aggregation only  
 **Parent decision:** ODR-06 PARTIALLY ACCEPTED — O6D-01 Option C  
 **Related semantic disposition:** CLS-12 Option B — ACCEPT WITH CLARIFICATION (semantic clause only)  
@@ -9,7 +9,7 @@
 
 ## 1. Purpose and decision boundary
 
-This package isolates the unresolved part of umbrella ODR-06: when a plan with zero required Test Cases may be treated as a valid schema-only validation plan, what evidence is necessary to establish that intent and its execution, and how that result may be aggregated.
+This package isolates the unresolved part of umbrella ODR-06: when a plan with zero required Test Cases may be treated as a valid schema-only validation plan, what evidence is necessary to establish that intent and its execution, and how that result may be aggregated. On 2026-12-29, the Owner selected Model 3 as the semantic direction: keep a schema-validation sub-result distinct from the aggregate HPR-02 qualification result. The remaining evidence, status-vocabulary, optional-failure, and downstream-use questions remain unresolved.
 
 It does not reopen or alter O6D-01. The accepted O6D-01 Option C remains limited to zero-obligation representation: a complete-empty obligation inventory, an explicit typed `no_cleanup_obligations` declaration, a substantive rationale, and an approval reference resolving to the approved frozen qualification test plan.
 
@@ -21,7 +21,7 @@ It also preserves the owner-accepted CLS-12 Option B clarification. In particula
 - Optional outcomes are reported separately and cannot conceal or override a required FAIL or BLOCKED result.
 - A zero-required-test suite is schema-only only where the immutable plan explicitly declares that intent. T0 / SCHEMA_ONLY schema constraints alone do not prove plan intent.
 
-**No model below is selected or recommended as an Owner decision.** This is a decision package, not a normative amendment or implementation specification.
+**Owner decision recorded:** Model 3 was selected on 2026-12-29. This records the semantic direction only; it is not normative adoption, does not resolve the open details listed in §8, and is not an implementation specification.
 
 ## 2. Terms that must remain distinct
 
@@ -55,7 +55,7 @@ The inspected cross-record validator derives required and optional Test Case set
 
 ## 4. Decision models for Owner consideration
 
-These are deliberately named **Models 1–3**, not Options A/B/C, to avoid collision with O6D-01 Option C and other accepted Option C decisions.
+These are deliberately named **Models 1–3**, not Options A/B/C, to avoid collision with O6D-01 Option C and other accepted Option C decisions. **Owner disposition (2026-12-29): Model 3 selected.** Models 1 and 2 were not selected.
 
 ### Model 1 — Explicit schema-only run may PASS
 
@@ -126,7 +126,7 @@ The matrix below is a discussion aid only. It does not replace or amend the acce
 | Optional Test Case fails while no required Test Case exists | OPEN | CLS-12 says optional outcomes cannot conceal/override required outcomes; it does not fully specify optional-failure neutrality |
 | Zero cleanup obligations represented under O6D-01 Option C | Not a test result | Complete-empty resolves inventory representation only |
 
-No row in this table grants PASS to an HPR-02 run. The Owner must select the model and resolve the open boundaries before normative adoption.
+No row in this table grants PASS to an HPR-02 run. Model 3 has been selected as the semantic direction; the remaining open boundaries must be resolved before normative adoption.
 
 ## 7. Required negative and positive review cases
 
@@ -152,16 +152,19 @@ These are candidate review cases, not mandatory test IDs. No tests were created 
 
 ## 8. Owner decisions requested
 
-The Owner is asked to decide only the following semantic questions:
+The Owner's model-selection decision is resolved:
 
-1. Which model governs zero-required-test runs: Model 1, Model 2, or Model 3?
+1. **Resolved — Model 3 selected (2026-12-29):** keep the schema-validation sub-result distinct from the aggregate HPR-02 qualification result.
+
+The following Owner decisions remain open:
+
 2. What minimum evidence establishes that schema-only intent was explicitly declared in the approved frozen plan?
 3. Must the schema-validation assertion inventory be a distinct plan-bound inventory, or may it be derived from another approved immutable source?
-4. What is the exact distinction between a schema-validation sub-result and an overall HPR-02 qualification result?
+4. What exact status vocabulary and aggregation rule distinguish the schema-validation sub-result from an overall HPR-02 qualification result?
 5. How should an optional-test FAIL be treated when there are zero required Test Cases?
 6. What downstream claims and gate uses must be prohibited for a schema-only result?
 
-No decision is implied by the ordering of models. The Owner may revise, combine, reject, or defer them.
+Model 3 selection does not silently answer these questions. The Owner may provide further clarifications before normative adoption.
 
 ## 9. Preserved decisions and explicit non-authorizations
 
@@ -169,7 +172,7 @@ No decision is implied by the ordering of models. The Owner may revise, combine,
 - O6D-01 Option C remains accepted for zero-obligation representation only.
 - CLS-11 remains accepted at the semantic level only; complete-empty is not PASS.
 - CLS-12 Option B remains accepted at the semantic level only; requiredness, fail-closed classification, and aggregation boundaries are preserved.
-- ODR-06 remains PARTIALLY ACCEPTED until the zero-required-test and suite-aggregation questions are decided.
+- ODR-06 remains PARTIALLY ACCEPTED. Model 3 is selected as a semantic direction, but the remaining evidence, aggregation, optional-failure, and downstream-use questions are unresolved.
 - ODR-03 remains OPEN for action vocabulary, independent discovery/inventory authority, and observation completeness.
 - ODR-04 and ODR-05 remain OPEN.
 - HPR-02 remains FAIL / BLOCKED; Phase A remains NOT APPROVED; Phase B remains NOT AUTHORIZED.
