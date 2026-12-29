@@ -1,0 +1,325 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foq6.invalid/schemas/hpr02/evidence/v0.1/run-manifest.schema.json",
+  "title": "Run Manifest",
+  "type": "object",
+  "required": [
+    "record_type",
+    "schema_version",
+    "run_id",
+    "created_at_utc",
+    "repository",
+    "harness",
+    "plan",
+    "subject",
+    "execution",
+    "fixture_ids",
+    "evidence_policy"
+  ],
+  "properties": {
+    "record_type": {
+      "const": "run_manifest"
+    },
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "created_at_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "full_name",
+        "commit_sha"
+      ],
+      "properties": {
+        "full_name": {
+          "type": "string",
+          "minLength": 3
+        },
+        "commit_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "harness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "source_digest",
+        "canonicalization"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_digest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "algorithm",
+            "encoding",
+            "value",
+            "scope"
+          ],
+          "properties": {
+            "algorithm": {
+              "const": "sha256"
+            },
+            "encoding": {
+              "const": "hex_lower"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "scope": {
+              "enum": [
+                "raw_file_bytes",
+                "canonical_json_bytes",
+                "package_bytes"
+              ]
+            }
+          }
+        },
+        "canonicalization": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "algorithm",
+            "implementation",
+            "version"
+          ],
+          "properties": {
+            "algorithm": {
+              "const": "RFC8785"
+            },
+            "implementation": {
+              "const": "rfc8785"
+            },
+            "version": {
+              "const": "0.1.4"
+            }
+          }
+        }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "path",
+        "content_digest"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "content_digest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "algorithm",
+            "encoding",
+            "value",
+            "scope"
+          ],
+          "properties": {
+            "algorithm": {
+              "const": "sha256"
+            },
+            "encoding": {
+              "const": "hex_lower"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "scope": {
+              "enum": [
+                "raw_file_bytes",
+                "canonical_json_bytes",
+                "package_bytes"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "identified",
+            "not_applicable"
+          ]
+        },
+        "product": {
+          "type": "string",
+          "minLength": 1
+        },
+        "build": {
+          "type": "string",
+          "minLength": 1
+        },
+        "package_digest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "algorithm",
+            "encoding",
+            "value",
+            "scope"
+          ],
+          "properties": {
+            "algorithm": {
+              "const": "sha256"
+            },
+            "encoding": {
+              "const": "hex_lower"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "scope": {
+              "enum": [
+                "raw_file_bytes",
+                "canonical_json_bytes",
+                "package_bytes"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tier",
+        "profile",
+        "event_type",
+        "runner_identity"
+      ],
+      "properties": {
+        "tier": {
+          "enum": [
+            "T0",
+            "T1",
+            "T2",
+            "T3"
+          ]
+        },
+        "profile": {
+          "enum": [
+            "L",
+            "H",
+            "SCHEMA_ONLY"
+          ]
+        },
+        "event_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runner_identity": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "fixture_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "evidence_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "append_only",
+        "retention_policy_id",
+        "redaction_policy_id",
+        "durability_policy_id"
+      ],
+      "properties": {
+        "append_only": {
+          "const": true
+        },
+        "retention_policy_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "redaction_policy_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "durability_policy_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "subject": {
+            "properties": {
+              "status": {
+                "const": "not_applicable"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "subject"
+        ]
+      },
+      "then": {
+        "properties": {
+          "execution": {
+            "properties": {
+              "tier": {
+                "const": "T0"
+              },
+              "profile": {
+                "const": "SCHEMA_ONLY"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": false
+}

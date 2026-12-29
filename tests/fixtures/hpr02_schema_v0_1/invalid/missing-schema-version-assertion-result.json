@@ -1,0 +1,16 @@
+{
+  "record_type": "assertion_result",
+  "run_id": "schema-t0-synthetic-0001",
+  "test_id": "SCHEMA-STRUCT-001",
+  "assertion_id": "ASSERT-001",
+  "definition_ref": "schema-test/ASSERT-001",
+  "definition_version": "0.1.0",
+  "observed": "valid",
+  "expected": "valid",
+  "operator": "equals",
+  "status": "passed",
+  "evidence_refs": [
+    "artifact-synthetic-001"
+  ],
+  "required": true
+}

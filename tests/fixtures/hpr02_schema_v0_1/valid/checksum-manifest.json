@@ -1,0 +1,18 @@
+{
+  "record_type": "checksum_manifest",
+  "schema_version": "0.1.0",
+  "run_id": "schema-t0-synthetic-0001",
+  "artifacts": [
+    {
+      "artifact_id": "artifact-synthetic-001",
+      "relative_path": "evidence/assertion.json",
+      "byte_length": 25,
+      "digest": {
+        "algorithm": "sha256",
+        "encoding": "hex_lower",
+        "value": "0000000000000000000000000000000000000000000000000000000000000000",
+        "scope": "raw_file_bytes"
+      }
+    }
+  ]
+}

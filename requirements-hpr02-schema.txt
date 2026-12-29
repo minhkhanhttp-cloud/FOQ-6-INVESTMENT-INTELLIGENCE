@@ -1,0 +1,4 @@
+# Human-readable direct package pins for the isolated HPR-02 schema tool.
+# Install using the complete hash-locked file: requirements-hpr02-schema.lock
+jsonschema==4.26.0
+rfc8785==0.1.4

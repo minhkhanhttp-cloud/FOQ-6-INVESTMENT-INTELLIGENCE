@@ -1,0 +1,31 @@
+{
+  "record_type": "sentinel_manifest",
+  "run_id": "schema-t0-synthetic-0001",
+  "test_id": "SCHEMA-STRUCT-001",
+  "fixture_id": "fixture-syn-001",
+  "capture_phase": "before",
+  "captured_at_utc": "2026-12-23T02:00:02Z",
+  "sequence": 1,
+  "volume_identity": "SYNTHETIC-NOT-A-VOLUME",
+  "fixture_root_identity": "IN-MEMORY-ONLY",
+  "objects": [
+    {
+      "object_id": "obj-001",
+      "relative_path": "fixture/object.bin",
+      "object_type": "file",
+      "logical_role": "synthetic-sentinel",
+      "owner_class": "fixture_owned",
+      "content_length": 4,
+      "digest": {
+        "algorithm": "sha256",
+        "encoding": "hex_lower",
+        "value": "0000000000000000000000000000000000000000000000000000000000000000",
+        "scope": "raw_file_bytes"
+      },
+      "mutation_policy": "immutable"
+    }
+  ],
+  "capture_complete": true,
+  "unsupported_metadata_fields": [],
+  "mutation_policy": "immutable"
+}

@@ -1,0 +1,82 @@
+{
+  "record_type": "result",
+  "schema_version": "0.1.0",
+  "run_id": "schema-t0-synthetic-0001",
+  "finalized_at_utc": "2026-12-23T02:00:03Z",
+  "repository": {
+    "full_name": "minhkhanhttp-cloud/FOQ-6-INVESTMENT-INTELLIGENCE",
+    "commit_sha": "750a21b741cdf2dd848e896b3bca4e89680ce28a"
+  },
+  "harness": {
+    "version": "0.1.0",
+    "source_digest": {
+      "algorithm": "sha256",
+      "encoding": "hex_lower",
+      "value": "0000000000000000000000000000000000000000000000000000000000000000",
+      "scope": "canonical_json_bytes"
+    },
+    "canonicalization": {
+      "algorithm": "RFC8785",
+      "implementation": "rfc8785",
+      "version": "0.1.4"
+    }
+  },
+  "plan": {
+    "version": "0.1.0",
+    "content_digest": {
+      "algorithm": "sha256",
+      "encoding": "hex_lower",
+      "value": "0000000000000000000000000000000000000000000000000000000000000000",
+      "scope": "canonical_json_bytes"
+    }
+  },
+  "subject": {
+    "status": "not_applicable"
+  },
+  "tier": "T0",
+  "profile": "SCHEMA_ONLY",
+  "required_test_count": 1,
+  "optional_test_count": 0,
+  "test_results": [
+    {
+      "test_id": "SCHEMA-STRUCT-001",
+      "classification": "BLOCKED",
+      "reason_codes": [
+        "SENTINEL_AFTER_MISSING",
+        "CHECKSUM_MANIFEST_MISSING"
+      ]
+    }
+  ],
+  "assertion_summary": {
+    "required_total": 1,
+    "required_passed": 1,
+    "required_failed": 0,
+    "required_inconclusive": 0
+  },
+  "sentinel_comparison_summary": {
+    "complete": false,
+    "violations": 0
+  },
+  "fault_activation_summary": {
+    "required_total": 0,
+    "proven": 0,
+    "unproven": 0
+  },
+  "evidence_validation": {
+    "valid": false,
+    "errors": [
+      "Synthetic-only bundle has no after-sentinel capture",
+      "Checksum manifest artifact is not present in the synthetic evidence bundle",
+      "No run_finalized event is present"
+    ]
+  },
+  "checksum_manifest_ref": "synthetic/checksum-manifest-not-created.json",
+  "cleanup_disposition": "not_applicable",
+  "classification": "BLOCKED",
+  "reason_codes": [
+    "SENTINEL_AFTER_MISSING",
+    "CHECKSUM_MANIFEST_MISSING",
+    "RUN_FINALIZED_EVENT_MISSING"
+  ],
+  "explanation": "Schema shape vector only; not qualification evidence and not a PASS."
+}
