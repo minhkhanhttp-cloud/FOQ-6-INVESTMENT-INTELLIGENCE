@@ -34,8 +34,9 @@ At least five conceptually distinct temporal facts may be relevant:
 | Source observation | When a particular source observed or captured the operation | Does not necessarily equal occurrence time |
 | Record creation/emission | When the source or collection path created/emitted the evidence record | Does not independently prove event occurrence |
 | Receipt/ingestion | When the evidence entered the receiving system or evidence package | Establishes availability to the receiver, not event time |
-| Observation-interval closure | When the declared observation/obligation interval is treated as ended under its still-unresolved boundary semantics | Does not establish that all evidence has arrived or that a snapshot has been finalized |
-| Snapshot finalization | When a specific evidence-set inventory and assessment are frozen/issued as a snapshot | Does not redefine the observation interval boundary or prove source coverage completeness |
+| Observation-interval boundary/closure | The declared end boundary of the observation/obligation interval, under its still-unresolved inclusion and source semantics | Does not establish that all source records or closure attestations have arrived, or that a snapshot has been finalized |
+| Source-closure assertion | When a source/collector issues an assertion about its final covered position/extent, health, continuity, and pending/buffered-record disposition | Is an evidence artifact about source-local coverage; its issue time is not automatically the interval end or snapshot-finalization time, and the assertion does not prove its own completeness |
+| Snapshot finalization | When a specific evidence-set inventory and assessment are frozen/issued as a snapshot | Does not redefine the observation interval boundary, substitute for source-closure evidence, or prove source coverage completeness |
 
 These facts must not be collapsed into a single timestamp or treated as interchangeable.
 
@@ -56,7 +57,7 @@ A declared interval requires an unambiguous boundary reference. The design must 
 - whether boundary inclusion/exclusion is defined and how an event exactly at a boundary is treated;
 - which temporal fact governs interval membership for the relevant claim (operation occurrence, source observation/capture, or another explicitly justified source event), especially when occurrence and observation straddle the interval boundary;
 - whether the source's claimed coverage is defined by operation occurrence, observation/capture, or a separately specified collection guarantee; these must not be assumed equivalent;
-- how observation-interval closure is distinguished from snapshot finalization, including any period between them in which evidence can still arrive;
+- how observation-interval closure is distinguished from source-closure assertion/attestation and snapshot finalization, including periods between these events in which records or closure evidence can still arrive;
 - which clock domain or source-local ordering facts are relevant;
 - how clock uncertainty, discontinuity, adjustment, restart, and unavailable time are represented;
 - how the interval relates to source-local epochs and final covered positions;
