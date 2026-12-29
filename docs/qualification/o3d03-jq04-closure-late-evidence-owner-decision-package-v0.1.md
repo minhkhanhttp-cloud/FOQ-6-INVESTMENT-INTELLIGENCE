@@ -1,6 +1,6 @@
 # O3D-03 JQ-04 — Closure, Late Evidence, and Finalization Owner Decision Package v0.1
 
-**Status:** Proposed options for Owner review; no option selected; non-normative.  
+**Status:** Historical option-analysis package; Owner selected Option C as the JQ-04 design direction on 2026-12-29; the decision record is authoritative for the selection. This package remains non-normative.  
 **Parent architecture:** ODR-03 / O3D-03 Option B — typed Action Observation (AO) plus independently collected Independent Operation Journal (IOJ).  
 **Related accepted design directions:** JQ-01 Option C; JQ-02 Option C; JQ-03 Option C.  
 **Scope:** Documentation and decision analysis only.  
@@ -247,16 +247,11 @@ This package intentionally does not select:
 
 No implementation default may silently resolve these questions.
 
-## 13. Owner decision prompt
+## 13. Owner decision — recorded separately
 
-Please select one option as the JQ-04 architectural/design direction, or explicitly defer/reject and provide a revised direction:
+The Owner selected **Option C — Immutable finalization plus separately versioned late-evidence reassessment** on 2026-12-29 (Asia/Ho_Chi_Minh). The selection is recorded in the separate JQ-04 Owner Decision Record, which is the direct record of the Owner's selection and governs over this historical option prompt.
 
-- **Option A — Strict source-terminal closure**
-- **Option B — Bounded close-and-drain protocol**
-- **Option C — Immutable finalization plus separately versioned late-evidence reassessment**
-- **Option D — Defer final negative-evidence closure**
-
-A selection would establish only the JQ-04 design direction and its stated boundaries. It would not make this package normative, close JQ-04, authorize qualification, or grant implementation/merge authority. Any selected direction would still require detailed specification, consistency review, and separate qualification/governance approval.
+The accepted scope is design direction only. It does not make this package normative, close JQ-04, authorize qualification, or grant implementation or merge authority. Detailed specification, consistency review, qualification, and any future governance approvals remain separate and outstanding.
 
 ## 14. Governance and authorization boundary
 
@@ -273,7 +268,7 @@ This package is proposed documentation and decision analysis only. It does not:
 - close JQ-01, JQ-02, JQ-03, JQ-04, or ODR-03;
 - establish HPR-02 PASS, Phase A approval, Phase B authorization, or release.
 
-**Current status remains:** JQ-01/02/03 ACCEPTED as design directions only; JQ-04 OPEN; ODR-03 PARTIALLY ACCEPTED; HPR-02 FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED; Runs #2–#5 unchanged.
+**Current status remains:** JQ-01/02/03 ACCEPTED as design directions only; JQ-04 Option C ACCEPTED as design direction only (JQ-04 is not closed); ODR-03 PARTIALLY ACCEPTED; HPR-02 FAIL / BLOCKED; Phase A NOT APPROVED; Phase B NOT AUTHORIZED; Runs #2–#5 unchanged.
 
 ## 15. Provenance
 
