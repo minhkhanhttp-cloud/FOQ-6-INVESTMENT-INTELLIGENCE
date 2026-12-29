@@ -1,6 +1,6 @@
 # O3D-03 JQ-01 — Operation Discovery Authority Owner Decision Package v0.1
 
-**Status:** Proposed Owner Decision Package; not Owner-approved and not normative.  
+**Status:** Historical option-analysis package with an appended Owner decision record. JQ-01 Option C is Owner-accepted as the architectural/governance direction, subject to the operational-usability conditions in Section 13; detailed semantics remain incomplete and non-normative.  
 **Linked architecture decision:** ODR-03 / O3D-03 — Option B (independent Action Observation + independently collected operation journal).  
 **Parent design proposal:** `docs/qualification/o3d03-independent-journal-qualification-spec-v0.1.md`.  
 **Scope:** Documentation and decision analysis only.
@@ -224,18 +224,18 @@ It does not authorize:
 - merge of this or any stacked PR;
 - HPR-02 PASS, Phase A approval, Phase B authorization, or release.
 
-ODR-03 remains PARTIALLY ACCEPTED through O3D-03 Option B. JQ-01 remains OPEN until the Owner selects an option and the remaining acceptance conditions are resolved. HPR-02 remains FAIL / BLOCKED; Phase A remains NOT APPROVED; Phase B remains NOT AUTHORIZED.
+HISTORICAL STATUS — SUPERSEDED BY THE OWNER DECISION IN SECTION 13: At the time this option-analysis text was drafted, JQ-01 was awaiting Owner selection. The current JQ-01 decision is ACCEPTED — OPTION C, WITH USABILITY AND OPERABILITY CONDITIONS, as recorded in Section 13 and the separate `jq01-owner-decision-record-option-c-v0.1.md`. This historical paragraph is retained for traceability and must not be read as the current JQ-01 status. ODR-03 remains PARTIALLY ACCEPTED; HPR-02 remains FAIL / BLOCKED; Phase A remains NOT APPROVED; Phase B remains NOT AUTHORIZED.
 
-## 12. Owner decision
+## 12. Historical Owner decision prompt — superseded
 
-Please select one:
+The following options were presented for Owner selection in the original proposal. This is a preserved historical record, not an outstanding request for a decision:
 
 - **A — Closed centrally governed catalogue.**
 - **B — Plan-declared inventory with independent completeness evidence.**
 - **C — Hybrid governed catalogue + platform discovery profiles + plan-bound coverage attestations.**
 - **D — Defer JQ-01; keep completeness claims BLOCKED until further evidence/design is available.**
 
-The Owner may add conditions or reject all options. No option becomes accepted by silence, recommendation, or PR creation.
+**Disposition:** The Owner subsequently selected Option C with operational-usability conditions on 2026-12-29 (Asia/Ho_Chi_Minh), as recorded in Section 13 and `jq01-owner-decision-record-option-c-v0.1.md`. No further option selection is pending.
 
 
 ---
@@ -276,3 +276,13 @@ The Owner may add conditions or reject all options. No option becomes accepted b
 This decision does not authorize changes to PR #64 or #67, schema/validator/runtime/instrumentation/collector/adapter/test implementation, filesystem/fixture/cleanup operations, T1/T2/T3/T4 execution or qualification, changes to Runs #2–#5, PR merge, HPR-02 PASS, Phase A approval, Phase B authorization, or release.
 
 **Provenance:** This record transcribes the project owner's explicit Option C selection and operational-usability condition in the project conversation. It records the decision as communicated and is not independent evidence of an external governance identity-verification process.
+
+## Current status and interpretation (editorial clarification)
+
+- JQ-01 is **ACCEPTED — OPTION C, WITH OPERATIONAL-USABILITY CONDITIONS** as a design direction, not as a completed or qualified implementation.
+- Section 13 and the separate Owner Decision Record are the controlling record of the Owner's selection and conditions.
+- Sections 1–10 and the original option analysis remain proposal/design material; they do not become normative merely because Option C was selected.
+- The concrete catalogue, platform profiles, discovery methods, coverage semantics, invalidation rules, and evidence acceptance criteria remain open for specification and review.
+- ODR-03 remains PARTIALLY ACCEPTED; JQ-02 and JQ-03 retain their accepted design directions and constraints; JQ-04 remains OPEN.
+- HPR-02 remains FAIL / BLOCKED; Phase A remains NOT APPROVED; Phase B remains NOT AUTHORIZED.
+- This clarification is documentation-only. It grants no implementation, qualification, test, merge, cleanup, or release authority.
