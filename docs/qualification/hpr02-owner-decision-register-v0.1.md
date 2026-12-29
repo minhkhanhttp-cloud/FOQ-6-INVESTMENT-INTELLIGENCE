@@ -25,7 +25,7 @@ A decision that changes after acceptance MUST receive a new revision and impact 
 |---|---|---|---|
 | ODR-01 | Preservation event versus proof record | OPEN | Event schema, preservation validator |
 | ODR-02 | Durability tiers and failure models | OPEN | Flush schema, PASS criteria |
-| ODR-03 | Action vocabulary and action discovery | OPEN | Action schema, refusal/scope enforcement |
+| ODR-03 | Action vocabulary and action discovery | PARTIALLY ACCEPTED — O3D-03 Option B; vocabulary/coverage details OPEN | Action schema, refusal/scope enforcement |
 | ODR-04 | Canonical JSON and canonicalization library | OPEN | All content digests and deterministic validation |
 | ODR-05 | Scope digest serialization | OPEN | Authorization binding and scope comparison |
 | ODR-06 | Zero-obligation / zero-required-test representation | PARTIALLY ACCEPTED — O6D-01; zero-required-test semantics OPEN | Plan completeness and aggregation |
@@ -141,6 +141,45 @@ A decision that changes after acceptance MUST receive a new revision and impact 
 
 **Provenance:** This record transcribes the project owner's explicit selection in the project conversation. It records the approval as communicated; it is not independent evidence of an external governance identity-verification process.
 
+
+
+### ODR-03 linked subdecision O3D-03 — Action discovery and observation architecture
+
+**Status: ACCEPTED — OPTION B (TYPED ACTION OBSERVATION + INDEPENDENT OPERATION JOURNAL).**
+
+**Owner decision:** The project owner selected Option B in the FOQ-6 project conversation on 2026-12-29 (Asia/Ho_Chi_Minh). The stated rationale was: “Chọn B vì cần đối chiếu Action Observation với nguồn ghi nhận thao tác độc lập để phát hiện operation bị bỏ sót.”
+
+**Accepted architectural direction**
+1. Protected operations MUST be represented by typed, versioned Action Observation records.
+2. Action Observations MUST be cross-checked against a separate operation journal or trusted execution trace that is independently collected from the Action Observation instrumentation.
+3. The selected architecture is intended to detect operations present in the independent journal but missing from Action Observations, as well as unbound, mismatched, duplicated, reordered, or out-of-scope evidence.
+4. The independent journal is a second evidence source, not an automatic truth oracle. Its provenance, trust boundary, coverage, integrity, retention, and failure modes MUST be established before it can support a completeness claim.
+5. Absence of an Action Observation alone MUST NOT prove that no protected operation occurred. An empty or silent journal likewise cannot prove completeness unless its coverage and collection health are independently established.
+6. Any synthetic/in-memory journal used at T0 MUST be explicitly identified as synthetic and can support only the corresponding validator/model semantics; it MUST NOT be represented as real OS/process observation or higher-tier evidence.
+7. A positively observed prohibited, unauthorized, unbound, or out-of-scope protected operation is FAIL. Missing, lossy, unverifiable, unsupported, or incomplete observation evidence is BLOCKED unless a prohibited operation is positively established.
+
+**Alternatives not selected**
+- Option A — closed typed Action Observation vocabulary with completeness dependent on a single instrumentation path.
+- Option C — adapter-specific observation contracts as the primary architecture. Adapter-specific evidence may be considered later as a transport/provider implementation detail only if it satisfies the accepted independent-source requirement; this decision does not select or approve that design.
+
+**Required design constraints before normative adoption**
+1. Define the action vocabulary: stable action type IDs, schema/version, actor class, target/effect semantics, and permitted/prohibited/conditional classification.
+2. Define journal source identity and independence: collection mechanism, trust/privilege boundary, provenance, tamper resistance, and why it does not share the same failure mode as the Action Observation emitter.
+3. Define correlation: stable run/test/fixture/operation/obligation/decision identifiers, causal ordering, duplicate handling, clock assumptions, and reconciliation rules.
+4. Define completeness coverage: monitored boundary, start/stop interval, supported operation classes, blind spots, dropped records, overflow, buffering, shutdown, and collector failure.
+5. Define deterministic outcomes for journal-only operations, event-only observations, mismatched identities/scopes, duplicate/reordered records, unknown operation types, and incomplete intervals.
+6. Provide a threat model and adversarial acceptance catalogue covering suppressed, omitted, forged, altered, duplicated, reordered, truncated, and unavailable observations.
+7. Demonstrate the independent source detects a protected operation lacking a matching decision; obtain independent review of that demonstration and its limits.
+
+**Decision boundary and unresolved items**
+- This decision selects the architecture direction only. It does not define or approve a concrete journal technology, OS API, provider, adapter, trust root, signing scheme, event schema, correlation algorithm, coverage guarantee, diagnostic code, or durability tier.
+- ODR-03 is PARTIALLY ACCEPTED. Exact action vocabulary, discovery authority, independent-source qualification, observation coverage/completeness, and final classification details remain OPEN until the above design constraints are specified and reconciled.
+- O3D-01 Option C remains accepted for tier/capability applicability; O6D-01 Option C remains accepted for zero-obligation representation. Neither substitutes for independent operation observation.
+- O3D-02, O3D-04, O3D-05, O3D-06 and the ODR-01/02/04/05/07/08/09 dependencies remain OPEN.
+- No PR #64 normative amendment, PR #67 schema/validator/test change, runtime, workflow, instrumentation, journal collector, adapter, filesystem, fixture, cleanup, T1/T2/T3/T4, or qualification implementation is authorized.
+- No PR merge or HPR-02 / Phase A / Phase B gate transition is authorized.
+
+**Provenance:** This record transcribes the project owner's explicit Option B selection and rationale in the FOQ-6 project conversation. It records the decision as communicated and is not independent evidence of an external governance identity-verification process.
 
 ### ODR-04 — Which canonical JSON algorithm and library are pinned?
 
@@ -373,4 +412,4 @@ Documentation and synthetic in-memory design work do not authorize filesystem or
 
 ## 7. Current disposition
 
-All ODR items remain OPEN unless a linked subdecision is explicitly marked accepted above. O3D-01 is ACCEPTED — Option C. ODR-03 remains OPEN. ODR-06 is PARTIALLY ACCEPTED through O6D-01 for zero-obligation representation only; zero-required-test authorization and aggregation semantics remain OPEN. HPR-02 remains **FAIL / BLOCKED**. This register does not establish durability, preservation, action-observation completeness, or qualification PASS.
+All ODR items remain OPEN unless a linked subdecision is explicitly marked accepted above. O3D-01 is ACCEPTED — Option C. ODR-03 is PARTIALLY ACCEPTED through O3D-03 Option B; detailed vocabulary, source-independence qualification and observation-completeness semantics remain OPEN. ODR-06 is PARTIALLY ACCEPTED through O6D-01 for zero-obligation representation only; zero-required-test authorization and aggregation semantics remain OPEN. HPR-02 remains **FAIL / BLOCKED**. This register does not establish durability, preservation, action-observation completeness, or qualification PASS.
