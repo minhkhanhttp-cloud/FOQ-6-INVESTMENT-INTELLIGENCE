@@ -4,7 +4,7 @@
 **Decision scope:** Zero-required-test authorization and suite-result aggregation only  
 **Parent decision:** ODR-06 PARTIALLY ACCEPTED — O6D-01 Option C  
 **Related semantic disposition:** CLS-12 Option B — ACCEPT WITH CLARIFICATION (semantic clause only)  
-**Source branch:** `docs/record-o3d01-option-c-owner-decision-v0.1`  
+**Parent PR #145 head branch:** `docs/record-odr06-option-c-owner-decision-v0.1`  
 **Prepared:** 2026-12-29 (Asia/Ho_Chi_Minh)
 
 ## 1. Purpose and decision boundary
