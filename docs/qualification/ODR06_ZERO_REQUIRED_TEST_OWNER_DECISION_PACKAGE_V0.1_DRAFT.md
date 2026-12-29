@@ -66,6 +66,8 @@ A bounded follow-up inspection of the exact PR #64 and PR #67 revisions identifi
 
 **Compatibility conclusion:** Model 3 is semantically compatible with the separation principle in CLS-12, but it is **not represented by the current inspected PR #67 result schema/validator contract**. It cannot safely be implemented by relabeling the existing single `classification` field. A future normative design must define the two result channels, their evidence bindings, and the rule that prevents a schema-validation PASS from being consumed as an HPR-02 qualification PASS. This is a documentation-level review finding only; no schema, validator, workflow, test, or runtime changes are made or authorized here.
 
+A separate non-normative follow-on design proposal is recorded in `ODR06_MODEL3_RESULT_SEPARATION_SPECIFICATION_PROPOSAL_V0.1_DRAFT.md` in this PR. It distinguishes individual record/schema conformance, cross-record integrity validation, and aggregate HPR-02 qualification; proposes separate evidence-bound result namespaces without adopting field names or enums; and lists the remaining Owner decisions. That proposal does not amend this package's accepted boundaries or authorize implementation.
+
 ## 4. Decision models for Owner consideration
 
 These are deliberately named **Models 1–3**, not Options A/B/C, to avoid collision with O6D-01 Option C and other accepted Option C decisions. **Owner disposition (2026-12-29): Model 3 selected.** Models 1 and 2 were not selected.
