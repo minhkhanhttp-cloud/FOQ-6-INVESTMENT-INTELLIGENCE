@@ -28,7 +28,7 @@ A decision that changes after acceptance MUST receive a new revision and impact 
 | ODR-03 | Action vocabulary and action discovery | OPEN | Action schema, refusal/scope enforcement |
 | ODR-04 | Canonical JSON and canonicalization library | OPEN | All content digests and deterministic validation |
 | ODR-05 | Scope digest serialization | OPEN | Authorization binding and scope comparison |
-| ODR-06 | Zero-obligation / zero-required-test representation | OPEN | Plan completeness and aggregation |
+| ODR-06 | Zero-obligation / zero-required-test representation | PARTIALLY ACCEPTED — O6D-01; zero-required-test semantics OPEN | Plan completeness and aggregation |
 | ODR-07 | Post-finalization telemetry policy | OPEN | Terminality and evidence closure |
 | ODR-08 | Decision supersession policy | OPEN | Exactly-one-effective-decision invariant |
 | ODR-09 | Mutable fixture expected-change semantics | OPEN | Sentinel comparison and preservation result |
@@ -217,6 +217,44 @@ A decision that changes after acceptance MUST receive a new revision and impact 
 
 **Blocks:** Plan schema, obligation completeness validator, aggregate result rules.
 
+### ODR-06 linked subdecision O6D-01 — Zero-obligation representation
+
+**Status: ACCEPTED — OPTION C (COMPLETE-EMPTY INVENTORY + EXPLICIT DECLARATION).**
+
+**Owner decision:** The project owner selected Option C in the FOQ-6 project conversation on 2026-12-29 (Asia/Ho_Chi_Minh), with the following refinements: approval reference = frozen test plan; rationale = required.
+
+**Accepted semantics**
+1. A valid zero-obligation plan MUST carry an explicitly complete inventory with an empty `obligations` array.
+2. It MUST also carry a typed `no_cleanup_obligations` declaration.
+3. A non-empty, substantive rationale is mandatory and MUST explain why no protected cleanup operation is modeled or applicable for the declared test tier/capability.
+4. The declaration's approval reference MUST resolve to the approved frozen qualification test plan, using a stable plan identity/version/section locator. It does not require a separate Owner approval for each run.
+5. The declaration and inventory MUST bind to the same frozen plan snapshot and must not contradict the plan's tier, capability/applicability, or operation scope.
+6. Plan identity/digest binding is supplied by the immutable plan snapshot and its run-manifest reference. The approval locator MUST NOT create a self-referential digest if the declaration is embedded in that plan.
+7. An omitted inventory, an empty inventory without explicit completeness, a missing declaration, missing rationale, unresolved approval reference, or inconsistent plan binding is BLOCKED.
+8. A positively established prohibited or unauthorized operation is FAIL. Complete-empty does not itself establish PASS or authorize any operation.
+9. An operation discovered during execution but absent from the frozen plan MUST NOT be silently appended or ignored. Its classification remains subject to the ODR-03 observation/discovery contract and the accepted O3D-01 failure boundary.
+
+**Alternatives not selected**
+- Option A — complete-empty inventory without an explicit declaration.
+- Option B — explicit declaration without a complete-empty inventory.
+
+**Decision boundary and unresolved items**
+- This acceptance resolves the zero-obligation representation choice only.
+- ODR-06's separate zero-required-test authorization and suite-aggregation semantics remain OPEN; this decision does not authorize a zero-required-test PASS.
+- ODR-03 remains OPEN for action vocabulary, independent discovery/inventory authority, and observation completeness.
+- ODR-04 and ODR-05 remain OPEN; exact canonicalization and scope-digest semantics are not selected here.
+- ODR-07 remains OPEN for finalization and evidence-closure semantics.
+- No PR #64 normative amendment, PR #67 schema/validator/test change, runtime, workflow, filesystem, fixture, cleanup, T1/T2/T3/T4, or qualification implementation is authorized.
+- No PR merge or HPR-02 / Phase A / Phase B gate transition is authorized.
+
+**Required follow-through**
+1. Reconcile the accepted semantics into the normative contract only after normative authority and dependent decision conflicts are resolved.
+2. Define the plan locator and digest-binding rules without circularity.
+3. Produce positive and negative semantic examples for complete-empty, omitted inventory, missing rationale, invalid plan reference, contradictory capability, and unexpected operation.
+4. Keep schema/validator implementation separately gated and unauthorized.
+
+**Provenance:** This record transcribes the project owner's explicit selection in the project conversation. It records the approval as communicated and is not independent evidence of an external governance identity-verification process.
+
 ### ODR-07 — What may be recorded after finalization?
 
 **Question:** Does finalization prohibit all subsequent events, or only dispositive evidence mutations?
@@ -335,4 +373,4 @@ Documentation and synthetic in-memory design work do not authorize filesystem or
 
 ## 7. Current disposition
 
-All ODR items remain OPEN unless a linked subdecision is explicitly marked accepted above; ODR-03 and ODR-06 remain OPEN notwithstanding acceptance of O3D-01. HPR-02 remains **FAIL / BLOCKED**. This register does not establish durability, preservation, action-observation completeness, or qualification PASS.
+All ODR items remain OPEN unless a linked subdecision is explicitly marked accepted above. O3D-01 is ACCEPTED — Option C. ODR-03 remains OPEN. ODR-06 is PARTIALLY ACCEPTED through O6D-01 for zero-obligation representation only; zero-required-test authorization and aggregation semantics remain OPEN. HPR-02 remains **FAIL / BLOCKED**. This register does not establish durability, preservation, action-observation completeness, or qualification PASS.
